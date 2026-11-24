@@ -261,3 +261,13 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 Not used yet because the features do not exist: `Main_Menu` (no main menu yet), `Stun or freeze`
 (no stun status yet), `Timer running out warning` (no timer yet). The keys are already registered,
 just call `Audio.play_music("menu")` / `Audio.sfx("stun")` / `Audio.sfx("timer")`.
+
+## Gameplay video
+
+`tests/gameplay_demo.gd` plays one full duel through the real UI (bot moves, drawn cursor). Record it with
+Movie Maker, then add the "PROTOTYPE 1 / WORK IN PROGRESS" title and badge with ffmpeg (`../tools/video_overlay.sh`):
+
+```powershell
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --fixed-fps 60 --write-movie "$env:TEMP\raw.avi" --script res://tests/gameplay_demo.gd
+sh tools/video_overlay.sh "$env:TEMP\raw.avi" media/finale_prototype1_gameplay.mp4
+```
