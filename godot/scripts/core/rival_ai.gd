@@ -86,6 +86,14 @@ static func serve_preview(d: Duel, stack: Array[CardInstance], side := "enemy", 
 		out.pressure += extra
 		out.value += extra * p.w_attack
 		out.lethal = out.pressure - foe.composure >= foe.confidence
+	# Marco's Showtime: serving a stack he held long enough lands a flat bonus.
+	for s in Duel.STATIONS:
+		if is_same(k.stack(s), stack) and d.showtime_ready(s, side):
+			var bonus := d.pressure_from(side, d.enemy_def.showtime_bonus)
+			var rival := d.fighter(Duel._other(side))
+			out.pressure += bonus
+			out.value += bonus * p.w_attack
+			out.lethal = out.pressure - rival.composure >= rival.confidence
 	out.recipe = recipe
 	out.perfect = perfect
 	return out

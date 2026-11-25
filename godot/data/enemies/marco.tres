@@ -21,7 +21,7 @@ script = ExtResource("2")
 id = "marco"
 name = "Marco"
 title = "Pizza Showman"
-gimmick = "Showman: holds a stack for a big dish. (Showtime glow not built yet.)"
+gimmick = "Showtime: a stack Marco keeps on a Station into his next turn glows, and Serving it hits +6. Have Composure ready."
 confidence = 60
 tips = 30
 kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_pasta"), ExtResource("pool_tomatoSauce"), ExtResource("pool_mushroom")])
@@ -35,3 +35,4 @@ hand_size = 5
 ai = SubResource("ai")
 flow_thresholds = PackedInt32Array(2, 4, 5)
 
+showtime_held = 1

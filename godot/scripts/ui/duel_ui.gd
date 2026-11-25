@@ -171,8 +171,12 @@ func bind(d: Duel) -> void:
 	d.mise_en_place.connect(func(side: String, _drawn: CardInstance, _given: CardInstance) -> void: show_mise(side))
 	d.cuisine_reacted.connect(_on_cuisine_reacted)
 	d.weakness_shifted.connect(func(reason: String, cuisine: String) -> void:
-		_toast("%s studied your trick!" % d.enemy_def.name if reason == "studied"
-				else "%s changes tactics: now weak to %s!" % [d.enemy_def.name, RecipeDef.cuisine_name(cuisine)]))
+		# Phase 2 has its own callout (_on_gimmick) that names the new weakness.
+		if reason == "studied":
+			_toast("%s studied your trick!" % d.enemy_def.name)
+		elif not d.has_phase2():
+			_toast("%s changes tactics: now weak to %s!" % [d.enemy_def.name, RecipeDef.cuisine_name(cuisine)]))
+	d.gimmick.connect(_on_gimmick)
 	d.flow_offer.connect(_on_flow_offer)
 	d.modifier_gained.connect(_on_modifier_gained)
 	%FlowPick.hide()
@@ -626,10 +630,12 @@ func _refresh_rival_kitchen() -> void:
 	_rival_tops.clear()
 	for i in Duel.STATIONS:
 		var n := k.stack(i).size()
+		# Marco's Showtime (LEVEL_DESIGN.md §3.1): a held stack glows gold before it lands.
+		var glow := duel.showtime_ready(i)
 		var col := Ui.vbox(0.35)
 		col.alignment = BoxContainer.ALIGNMENT_BEGIN
 		col.custom_minimum_size.x = Pal.em(CARD_W_EM)
-		col.add_child(Ui.label("Station %d" % (i + 1), 0.85, Pal.HUD_MUTED))
+		col.add_child(Ui.label("SHOWTIME!" if glow else "Station %d" % (i + 1), 0.85, Pal.GOLD if glow else Pal.HUD_MUTED))
 		var holder := Control.new()
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.custom_minimum_size = Vector2(Pal.em(CARD_W_EM), Pal.em(RIVAL_BACK_H_EM) + Pal.em(RIVAL_BACK_STEP_EM) * maxi(n - 1, 0))
@@ -640,7 +646,7 @@ func _refresh_rival_kitchen() -> void:
 			holder.add_child(ph)
 		var x := (Pal.em(CARD_W_EM) - Pal.em(RIVAL_BACK_W_EM)) / 2.0
 		for j in n:
-			var back := _rival_back(Pal.RED_DARK, Pal.INK, j)
+			var back := _rival_back(Pal.RED_DARK, Pal.GOLD if glow else Pal.INK, j)
 			back.position.x = x
 			if j == n - 1:
 				var q := Ui.label("?", 2.6, Pal.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
@@ -655,10 +661,16 @@ func _refresh_rival_kitchen() -> void:
 			holder.add_child(badge)
 		col.add_child(holder)
 		_tip(col, "%s's station %d" % [duel.enemy_def.name, i + 1],
-				"%d card%s, face down. You see the dish only when it is served." % [n, "" if n == 1 else "s"], "serve")
+				"%d card%s, face down. You see the dish only when it is served.%s" % [n, "" if n == 1 else "s",
+				"\nSHOWTIME: held since last turn, Serving it hits +%d." % duel.enemy_def.showtime_bonus if glow else ""], "serve")
 		%RivalStations.add_child(col)
 	%RivalHand.text = "Hand %d" % k.hand.size()
-	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat]
+	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat + (duel.enemy_def.phase2_heat if duel.in_phase2() else 0)]
+	# Bruno: the Grill flare countdown in phase 1, SERIOUS in phase 2 (LEVEL_DESIGN.md §3.3).
+	var flare := duel.flare_in()
+	%RivalGimmick.visible = flare > 0 or (duel.in_phase2() and duel.has_phase2())
+	%RivalGimmick.text = ("Flare in %d" % flare) if flare > 0 else "SERIOUS"
+	%RivalGimmick.add_theme_color_override("font_color", Pal.GOLD if flare > 1 else Pal.RED)
 	%RivalDrawCount.text = str(k.draw_pile.size())
 	%RivalKitchen.reset_size()
 
@@ -1458,6 +1470,29 @@ func _hide_tip() -> void:
 
 func _anchor(target: String) -> Vector2:
 	return anchors.rival if target == "enemy" else anchors.player
+
+
+## Rival gimmicks (LEVEL_DESIGN.md §3): a callout, an emote, and a float over who it hits.
+func _on_gimmick(kind: String, amount: int) -> void:
+	var who := duel.enemy_def.name
+	match kind:
+		"showtime":
+			_toast("SHOWTIME! %s's held dish hits +%d!" % [who, amount])
+			_emote.pop("confident")
+		"crowded":
+			_toast("%s frowns at your crowded Station: Rattled!" % who)
+			_emote.pop("smug")
+		"flare":
+			_toast("Grill flare! Your next Serve is Burnt.")
+			_emote.pop("angry")
+		"phase2":
+			var w := duel.rival_weakness()
+			_toast("%s GETS SERIOUS!%s" % [who.to_upper(),
+					"  Now weak to %s." % RecipeDef.cuisine_name(w) if w != "" else ""])
+			_emote.pop("angry")
+			if fx:
+				fx.shake.add(0.6)
+	_refresh()
 
 
 func _toast(text: String) -> void:

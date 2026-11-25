@@ -40,7 +40,7 @@ Title → New Run (starter deck + Basics Cookbook)                              
   → Win: ending + run score · Lose: run summary → New Run                       ⏳
 ```
 
-**Status (26 Nov):** the game starts a run on the **Course Path** (graybox, [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)): Tony → Rosa/Marco → … → Bruno, with Tips and card rewards ("Learn their kitchen") from duels, an Elite book drop and Practice Kitchen Rest. Shop, Events and Kitchen Tools are not built yet ("Coming soon"); Marco, Élodie and Bruno are placeholder data without gimmicks. Turning off `Use Course` on the `Main` node goes back to a single duel (`Enemy Id`, `Dev Deck`, `Start Hype`). There is no meta-progression in the jam version (see §11).
+**Status (26 Nov):** the game starts a run on the **Course Path** (graybox, [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)): Tony → Rosa/Marco → … → Bruno, with Tips and card rewards ("Learn their kitchen") from duels, an Elite book drop and Practice Kitchen Rest. Shop, Events and Kitchen Tools are not built yet ("Coming soon"); Marco, Élodie and Bruno have their gimmicks (LEVEL_DESIGN.md §3) but no 3D models yet. Turning off `Use Course` on the `Main` node goes back to a single duel (`Enemy Id`, `Dev Deck`, `Start Hype`). There is no meta-progression in the jam version (see §11).
 
 ## 4. Duel mechanics ✅
 
@@ -309,9 +309,9 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 |---|---|---|---|---|---|---|---|
 | **Tony**, street noodle cook | Duel | **51** (raised from 48 for his Omelette weakness) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
 | **Rosa**, taco truck queen | Duel | **50** | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
-| **Marco**, pizza showman | Duel | ±60 *(not tuned yet)* | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ⏳ |
-| **Élodie**, rival pâtissière | Elite | ±75 *(not tuned yet)* | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ⏳ |
-| **"Iron" Bruno**, butcher-turned-grill master | Boss | ±120 *(not tuned yet)*, 2 phases | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ⏳ |
+| **Marco**, pizza showman | Duel | **60** | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
+| **Élodie**, rival pâtissière | Elite | **80** | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
+| **"Iron" Bruno**, butcher-turned-grill master | Boss | **150**, 2 phases | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
 
 Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty cuisine so their dishes match who they are.
 

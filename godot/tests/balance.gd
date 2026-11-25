@@ -12,6 +12,18 @@ const N := 300
 const SWEEP_N := 150
 
 const Bots := preload("res://tests/balance_runner.gd")
+## What a player roughly brings to the later fights (LEVEL_DESIGN.md §4.3): the starter deck
+## plus a few rewards, and a second book. Used for Marco, Élodie and Bruno.
+const MID_RUN := {
+	deck = ["egg", "egg", "bread", "tomato", "butter", "quickChop", "quickChop", "quickChop", "deepBreath", "deepBreath",
+			"noodles", "chicken", "beef", "cheese"],
+	books = ["basics", "grill"],
+}
+const LATE_RUN := {
+	deck = ["egg", "egg", "bread", "tomato", "butter", "quickChop", "quickChop", "quickChop", "deepBreath", "deepBreath",
+			"noodles", "chicken", "beef", "cheese", "tortilla", "flambe", "garlic"],
+	books = ["basics", "grill", "comfort"],
+}
 
 
 func _initialize() -> void:
@@ -27,6 +39,12 @@ func _report() -> void:
 	for id in ["tony", "rosa"]:
 		for bot in ["simple", "smart"]:
 			print(_line(id, bot, Bots.run(GameDB.enemy(id), bot, N, {})))
+	print("
+Later fights with a mid-run deck (marco) or a late-run deck (elodie, bruno)")
+	for id in ["marco", "elodie", "bruno"]:
+		var deck: Dictionary = MID_RUN if id == "marco" else LATE_RUN
+		for bot in ["simple", "smart"]:
+			print(_line(id, bot, Bots.run(GameDB.enemy(id), bot, N, deck.duplicate(true))))
 
 
 ## Grid of player max Confidence × rival Confidence × player Flow thresholds, the levers for

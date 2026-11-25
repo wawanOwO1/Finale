@@ -39,6 +39,9 @@ signal modifier_gained(side: String, modifier: ModifierDef, stacks: int)
 signal cuisine_reacted(side: String, recipe: RecipeDef, kind: String)
 ## The rival's weakness changed mid-duel. reason: "studied" (Élodie, now none) | "phase2" (Bruno).
 signal weakness_shifted(reason: String, cuisine: String)
+## A rival gimmick fired (LEVEL_DESIGN.md §3): "showtime" (Marco's held stack, amount = bonus),
+## "crowded" (Élodie Rattles you), "flare" (Bruno Burns you), "phase2" (Bruno gets serious).
+signal gimmick(kind: String, amount: int)
 signal changed
 
 ## Apis's starting Confidence (GDD §4.1). Tuned in phase G with tests/balance.gd.
@@ -152,6 +155,9 @@ var weakness_hits := 0
 var cuisine_serves := {}
 var _studied := false
 var _phase2 := false
+## Rival gimmicks: turn starts each rival Station's stack has survived (Showtime), rival turns so far (flare).
+var held_turns: Array[int] = [0, 0]
+var rival_turns := 0
 
 var _intent_index := 0
 ## Rival turn: actions still to play this turn, and whether its start / end already ran.
@@ -442,6 +448,8 @@ func clear_station(station: int, side := "player") -> Dictionary:
 	k.discard.append_array(k.stack(station))
 	k.stack(station).clear()
 	_use_move(k)
+	if side == "enemy":
+		held_turns[station] = 0
 	_say("Station %d cleared." % (station + 1))
 	changed.emit()
 	return _ok()
@@ -614,6 +622,9 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 	var target := fighter(_other(side))
 	var served: Array[CardInstance] = k.stack(station).duplicate()
 	var perfect := recipe != null and RecipeMatch.in_order(recipe, served)
+	var showtime := showtime_ready(station, side)
+	if side == "enemy":
+		held_turns[station] = 0
 
 	k.fighter.heat -= SERVE_COST
 	k.served_this_turn = true
@@ -671,6 +682,11 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 	# Modifiers (GRAND_DESIGN §5.3): Hot Pan hits harder, Crowd Favorite builds Hype.
 	if serve_bonus(side) > 0 and not over():
 		_deal_pressure(_other(side), pressure_from(side, serve_bonus(side)))
+	# Marco's Showtime: a stack he held for turns lands extra Pressure.
+	if showtime and not over():
+		_say("SHOWTIME! %s's held dish hits +%d." % [enemy_def.name, enemy_def.showtime_bonus])
+		gimmick.emit("showtime", enemy_def.showtime_bonus)
+		_deal_pressure(_other(side), pressure_from(side, enemy_def.showtime_bonus))
 	if mods(side, "crowd_favorite") > 0:
 		_add_hype(int(GameDB.modifier("crowd_favorite").amount) * mods(side, "crowd_favorite"), side)
 	if perfect and mods(side, "extra_burner") > 0:
@@ -702,9 +718,52 @@ func _hit_weakness(side: String) -> void:
 		weakness_shifted.emit("studied", "")
 
 
+## Does this rival have a second phase (Bruno)?
+func has_phase2() -> bool:
+	return enemy_def.weakness_phase2 != RecipeDef.HOME or enemy_def.phase2_heat > 0 or enemy_def.phase2_focus > 0
+
+
+func in_phase2() -> bool:
+	return _phase2
+
+
+## Marco's Showtime (LEVEL_DESIGN.md §3.1): this rival Station's stack has been held long
+## enough that Serving it lands the bonus. Public: the HUD makes the stack glow.
+func showtime_ready(station: int, side := "enemy") -> bool:
+	return side == "enemy" and enemy_def.showtime_held > 0 and station >= 0 and station < STATIONS \
+			and not kitchen("enemy").stack(station).is_empty() and held_turns[station] >= enemy_def.showtime_held
+
+
+## Rival turns until Bruno's next Grill flare (1 = his next turn), or 0 when there is none to come.
+func flare_in() -> int:
+	if enemy_def.flare_every <= 0 or _phase2:
+		return 0
+	return enemy_def.flare_every - rival_turns % enemy_def.flare_every
+
+
+## Start of every rival turn (after Spicy and Heat): the rival's own gimmicks.
+func _rival_turn_gimmicks() -> void:
+	rival_turns += 1
+	var k := kitchen("enemy")
+	for s in STATIONS:
+		held_turns[s] = held_turns[s] + 1 if not k.stack(s).is_empty() else 0
+	var n := enemy_def.crowded_station
+	if n > 0 and kitchen("player").stations.any(func(st: Array) -> bool: return st.size() >= n):
+		_say("%s frowns at your crowded Station. Rattled!" % enemy_def.name)
+		_add_status("player", "rattled", enemy_def.crowded_rattled)
+		gimmick.emit("crowded", enemy_def.crowded_rattled)
+	if enemy_def.flare_every > 0 and not _phase2 and rival_turns % enemy_def.flare_every == 0 \
+			and player.stacks("burnt") == 0:
+		_say("Grill flare! %s scorches your next dish." % enemy_def.name)
+		_add_status("player", "burnt", 1)
+		gimmick.emit("flare", 1)
+	if _phase2 and enemy_def.phase2_focus > 0:
+		_add_status("enemy", "focus", enemy_def.phase2_focus)
+
+
 ## Bruno (GDD §4.11): below phase2_at of their Confidence the weakness switches.
 func _check_phase2() -> void:
-	if _phase2 or enemy_def.weakness_phase2 == RecipeDef.HOME:
+	if _phase2 or not has_phase2():
 		return
 	if enemy.confidence > enemy.max_confidence * enemy_def.phase2_at or enemy.confidence <= 0:
 		return
@@ -713,6 +772,7 @@ func _check_phase2() -> void:
 	if w != "":
 		_say("%s changes tactics! Now weak to %s." % [enemy_def.name, RecipeDef.cuisine_name(w)])
 	weakness_shifted.emit("phase2", w)
+	gimmick.emit("phase2", enemy_def.phase2_heat)
 
 
 # ---------------------------------------------------------------- turn flow (rules)
@@ -729,7 +789,11 @@ func _start_turn(side: String) -> void:
 	_tick_spicy(side)
 	if over():
 		return
-	k.fighter.heat = k.max_heat
+	k.fighter.heat = k.max_heat + (enemy_def.phase2_heat if side == "enemy" and _phase2 else 0)
+	if side == "enemy":
+		_rival_turn_gimmicks()
+		if over():
+			return
 	var stumped := k.fighter.stacks("stumped")
 	if stumped > 0:
 		k.fighter.heat = maxi(0, k.fighter.heat - stumped)
