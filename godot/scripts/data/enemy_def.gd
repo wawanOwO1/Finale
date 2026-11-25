@@ -34,6 +34,22 @@ extends Resource
 ## Elites and the Boss come prepared: your run Reputation counts as an extra Specialty.
 @export var knows_reputation := false
 
+@export_group("Gimmicks (LEVEL_DESIGN.md §3)")
+## Marco "Showtime": a Station whose stack survived this many of the rival's turn starts glows,
+## and Serving it deals `showtime_bonus` extra Pressure. 0 = no Showtime.
+@export_range(0, 5) var showtime_held := 0
+@export_range(0, 30) var showtime_bonus := 6
+## Élodie: at the start of her turn, if one of your Stations holds at least this many cards,
+## you get Rattled `crowded_rattled`. 0 = off.
+@export_range(0, 7) var crowded_station := 0
+@export_range(1, 5) var crowded_rattled := 1
+## Bruno "Grill flare": every this many rival turns (phase 1 only) you get Burnt 1. 0 = off.
+@export_range(0, 5) var flare_every := 0
+## Phase 2 (below `phase2_at`, see Cuisine): extra Heat every rival turn, and Focus gained at
+## the start of every rival turn. Either one (or `weakness_phase2`) makes the rival two-phased.
+@export_range(0, 3) var phase2_heat := 0
+@export_range(0, 3) var phase2_focus := 0
+
 @export_group("Drafting AI (GRAND_DESIGN §3)")
 ## The rival's own deck. With a deck and an AI profile the rival drafts by the player's rules;
 ## without, it falls back to the intent pattern below.

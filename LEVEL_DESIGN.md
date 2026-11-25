@@ -37,7 +37,7 @@
 > the `RunDirector` node in `main.tscn` (course, Rest fraction, run seed in the Inspector) and the `CoursePath` screen in
 > `duel_ui.tscn` (`course_path_view.gd`). Main's `use_course` (on by default) plays the run; off = the old single duel.
 > Duels pay Tips and a **card reward** (§4.2), the Élodie win can drop a Recipe Book, the Practice Kitchen has **Rest** only, Shop and Event show "Coming soon".
-> Marco, Élodie and Bruno exist as **placeholder data** (stats from §3, simple decks, no gimmicks yet).
+> Marco, Élodie and Bruno have data, simple decks and their gimmicks (§3); no 3D models yet (placeholder capsule).
 > Option syntax per step: `duel:<id>`, `elite:<id>`, `boss:<id>`, `duel:leftover`, `shop`, `event`, `practice`.
 > Tests: `tests/sim.gd` "Course", `tests/course_drive.gd` (window).
 
@@ -70,8 +70,8 @@
 
 | | Tony | Rosa | Marco | Élodie (Elite) | Bruno (Boss) |
 |---|---|---|---|---|---|
-| Confidence | 51 ✅ | 54 ✅ | **~60** | **~75** | **~120** (2 phases, 60 / 60) |
-| Heat / hand | 2 / 4 | 3 / 4 | 3 / 5 | 3 / 5 | 3 / 5 → **4** / 5 in phase 2 |
+| Confidence | 51 ✅ | 54 ✅ | 60 ✅ | 80 ✅ | 150 ✅ (2 phases, 75 / 75) |
+| Heat / hand | 2 / 4 | 3 / 4 | 3 / 5 | 3 / **4** | **2** / 4 → **3** / 4 in phase 2 |
 | Books | Basics | Basics + Spice | Basics + Grill (+ Pasta / Tomato Sauce cards) | Basics + Comfort | Grill + Comfort |
 | AI profile | greedy | trickster | showman | patient | boss |
 | Flow thresholds | 3/4/5 | 3/4/5 | 2/4/5 | 2/3/4 | 2/3/4 |
@@ -80,25 +80,31 @@
 | Kitchen pool (§4.2) | Noodles, Soy Sauce, Rice | Tortilla, Chili, Onion | Pasta, Tomato Sauce, Mushroom | Butter, Egg, Cream | — |
 | Tips | 20 | 30 | 30 | 50 | — |
 
-Marco / Élodie / Bruno numbers are first guesses; tune with `tests/balance.gd` and `tests/run_balance.gd` (§7).
+Marco / Élodie / Bruno: first tuning pass on 26 Nov with `tests/balance.gd` (§7). Bruno starts slow (Heat 2) and escalates in phase 2.
 Early rivals may need **less** damage output (§5): Tony and Rosa should cost an average player about 15–20 Confidence.
 
-### 3.1 Marco — "Showtime" ⏳
+### 3.1 Marco — "Showtime" ✅ (26 Nov)
+> In the code: `EnemyDef.showtime_held` (1 = a stack kept into his next turn) and `showtime_bonus` (6). `Duel.showtime_ready()`,
+> the face-down stack gets a gold border and a *SHOWTIME!* label, the AI counts the bonus when it previews a Serve.
 - `showman` profile: holds a stack for a big dish (Mixed Grill, Classic Steak, Burger).
 - **Gimmick:** a Station he has **held for ≥ 2 of his turns** gets **+6 Pressure** (flat, `@export`) when Served, and the stack **glows** on his table from the moment it qualifies. The Confident mood shows a turn earlier.
 - The glow is the "ready glow" from GDD §12's open question: Marco is the test of whether telegraphing works without Intent.
 - Counter: have Composure ready on the glow turn, or race him so he Serves early.
 
-### 3.2 Élodie — Elite ⏳
+### 3.2 Élodie — Elite ✅ (26 Nov)
+> In the code: `EnemyDef.crowded_station` (5) and `crowded_rattled` (1), checked at the start of her turn; toast + Smug emote.
 - `patient` profile: Perfect Order, defends when her Confidence < 40%.
 - **Gimmick:** if a player Station holds ≥ 5 cards at the start of her turn, the player is Rattled 1 (reads the public card count).
 - Weakness MEXICAN is **studied** after 2 hits (`STUDIED` chip). Your Reputation counts as an extra Specialty (`KNOWN`).
 - Directly counters Burger and other long combos, and one-cuisine decks.
 
-### 3.3 "Iron" Bruno — Boss ⏳
-- **Phase 1 (120 → 60):** "Grill flare" every 2 turns makes the player **Burnt** (next Serve −50%). A **countdown icon** on his HUD shows the turns until the next flare. Play around it: Serve before the flare, or serve something small to eat the Burnt.
+### 3.3 "Iron" Bruno — Boss ✅ (26 Nov, no cutscene yet)
+> In the code: `EnemyDef.flare_every` (2), `phase2_heat` (1), `phase2_focus` (1); `Duel.flare_in()` drives the *Flare in N* label on
+> his HUD, *SERIOUS* in phase 2. The phase change is a toast (*"IRON" BRUNO GETS SERIOUS! Now weak to French.*) + shake + Angry emote,
+> not a cutscene yet. His Stations are **not** cleared at the phase change.
+- **Phase 1 (150 → 75):** "Grill flare" every 2 turns makes the player **Burnt** (next Serve −50%). A **countdown icon** on his HUD shows the turns until the next flare. Play around it: Serve before the flare, or serve something small to eat the Burnt.
 - **Phase transition (≤ 50%):** short cutscene + announcer line *"THE IRON CHEF GETS SERIOUS!"*. Weakness switches ITALIAN → FRENCH (announced). Optional, decide in balancing: his Stations are cleared as a fair reset.
-- **Phase 2 (60 → 0):** Heat +1, and **Focus +1 every turn**. An escalation clock: the player must finish, the duel cannot drag.
+- **Phase 2 (75 → 0):** Heat +1, and **Focus +1 every turn**. An escalation clock: the player must finish, the duel cannot drag.
 - VS screen before the duel (FX F4 already has one), boss music.
 
 ---
@@ -217,18 +223,22 @@ Portrait + short text + 2–3 choices:
   - average Confidence at Bruno ≈ 60–70.
 - Every rival stays beatable without its weakness (GDD §4.11).
 
-**First numbers for the placeholder rivals** (26 Nov, `tests/sim.gd`, smart bot with the *starter* deck, 300 duels, no gimmicks):
+**Tuning pass with gimmicks** (26 Nov, `tests/balance.gd`, 300 duels). Tony and Rosa use the starter deck + Basics; the later
+fights use a rough later-run deck (`MID_RUN` for Marco: starter + Noodles, Chicken, Beef, Cheese, Basics + Grill; `LATE_RUN` for
+Élodie and Bruno: + Tortilla, Flambé, Garlic and Comfort Food). Full Confidence, so a real run (arriving hurt) is harder.
 
-| Rival | Wins | Turns | Confidence left on a win |
+| Rival | Smart bot wins | Turns | Simple bot wins |
 |---|---|---|---|
-| Tony | 96% | 4.7 | 66 |
-| Rosa | 86% | 4.7 | 55 |
-| Marco (placeholder) | 86% | 4.2 | 42 |
-| Élodie (placeholder) | **1%** | 11.2 | 36 |
-| Bruno (placeholder) | 19% | 6.2 | 23 |
+| Tony | 96% | 4.7 | 73% |
+| Rosa | 86% | 4.7 | 48% |
+| Marco | 39% (mid deck) · 74% (starter deck) | 4.2 | 9% |
+| Élodie | 86% | 8.0 | 0% |
+| Bruno | 45% | 7.1 | 0% |
 
-The starter deck is not what a player brings to Élodie or Bruno, so these are only a floor. Élodie's Comfort + defensive
-deck is clearly too sturdy at 75 Confidence; retune both once rewards exist (`run_balance.gd`).
+- Marco does better against the `MID_RUN` deck than against the starter deck: the extra cards dilute the bot's hands, so
+  `MID_RUN` is a poor stand-in for a real reward deck. `run_balance.gd` (real rewards) should replace these fixed decks.
+- The simple bot (random cards) never beats Élodie or Bruno. Fine for the Elite and the Boss if real players learn the gimmicks,
+  but check it in the first playtest.
 
 ---
 

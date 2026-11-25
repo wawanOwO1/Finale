@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_cuisine()
 	_course()
 	_rewards()
+	_gimmicks()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
@@ -1225,3 +1226,67 @@ func _rewards() -> void:
 	check("a 0% book drop never drops", Rewards.book_drop(r, SeededRng.new(2), 0.0) == "")
 	var all_books := RunState.start(Duel.PLAYER_CONFIDENCE, RunState.START_DECK, GameDB.ALL_BOOKS)
 	check("no book drops when you own them all", Rewards.book_drop(all_books, SeededRng.new(2), 1.0) == "")
+
+
+## Rival gimmicks (LEVEL_DESIGN.md §3): Marco's Showtime, Élodie's crowded Station, Bruno's
+## Grill flare and phase 2.
+func _gimmicks() -> void:
+	# Showtime: the same held Tacos-less stack, with and without the gimmick.
+	var hits: Array[int] = []
+	for held in [1, 0]:
+		var m := intent_only("marco")
+		m.showtime_held = held
+		var d := new_duel(31, m)
+		d.kitchen("enemy").stack(0).append_array(inst(["bread", "butter"]))
+		d.end_turn()
+		d.begin_enemy_turn()
+		if held > 0:
+			check("a stack kept into Marco's turn glows (Showtime)", d.showtime_ready(0) and not d.showtime_ready(1))
+		var fired := [false]
+		d.gimmick.connect(func(kind: String, _n: int) -> void: fired[0] = fired[0] or kind == "showtime")
+		var before := d.player.confidence
+		d.serve(0, "enemy")
+		hits.append(before - d.player.confidence)
+		if held > 0:
+			check("Serving it announces Showtime", fired[0])
+			check("and the Station stops glowing", not d.showtime_ready(0))
+	check("Showtime adds +%d Pressure" % GameDB.enemy("marco").showtime_bonus,
+			hits[0] - hits[1] == GameDB.enemy("marco").showtime_bonus, "with %d, without %d" % hits)
+	var fresh := new_duel(32, intent_only("marco"))
+	fresh.end_turn()
+	fresh.begin_enemy_turn()
+	fresh.kitchen("enemy").stack(1).append_array(inst(["bread"]))
+	check("a stack placed this turn does not glow yet", not fresh.showtime_ready(1))
+
+	# Élodie: 5 cards on one of your Stations at the start of her turn → Rattled.
+	for n in [5, 4]:
+		var d := new_duel(33, intent_only("elodie"))
+		d.stack(0).append_array(inst(["egg", "egg", "bread", "tomato", "butter"].slice(0, n)))
+		d.end_turn()
+		d.begin_enemy_turn()
+		if n == 5:
+			check("Élodie Rattles a 5-card Station", d.player.stacks("rattled") >= 1)
+		else:
+			check("a 4-card Station is fine", d.player.stacks("rattled") == 0)
+
+	# Bruno: flare every 2 rival turns in phase 1.
+	var b := new_duel(34, intent_only("bruno"))
+	check("first flare comes on his 2nd turn", b.flare_in() == 2)
+	b.end_turn()
+	b.run_enemy_turn()
+	check("no flare on his 1st turn", b.player.stacks("burnt") == 0 and b.flare_in() == 1)
+	b.end_turn()
+	b.run_enemy_turn()
+	check("Grill flare on his 2nd turn: you are Burnt", b.player.stacks("burnt") == 1 and b.flare_in() == 2)
+	# Phase 2 at half Confidence: Heat +1 and Focus +1 every turn, the flare stops, weakness switches.
+	var max_heat := b.kitchen("enemy").max_heat
+	b._lose_confidence("enemy", b.enemy.max_confidence / 2 + 1, "pressure")
+	check("Bruno enters phase 2 below half", b.in_phase2() and b.rival_weakness() == "FRENCH" and b.flare_in() == 0)
+	b.end_turn()
+	b.begin_enemy_turn()
+	check("phase 2: +1 Heat and Focus 1", b.enemy.heat == max_heat + 1 and b.enemy.stacks("focus") == 1)
+	b.run_enemy_turn()
+	b.end_turn()
+	b.begin_enemy_turn()
+	check("Focus keeps climbing every turn", b.enemy.stacks("focus") == 2)
+	check("Tony has no gimmicks", not new_duel(35, intent_only("tony")).has_phase2() and new_duel(35, intent_only("tony")).flare_in() == 0)
