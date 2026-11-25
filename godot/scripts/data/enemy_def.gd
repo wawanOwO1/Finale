@@ -11,6 +11,10 @@ extends Resource
 ## Grand final / boss duel: Boss appearance sting, and no Battle_Theme (boss theme comes later).
 @export var boss := false
 
+@export_group("Run (LEVEL_DESIGN.md §3)")
+## Tips the player earns for beating this rival.
+@export_range(0, 200) var tips := 0
+
 @export_group("Cuisine (GDD §4.11)")
 ## Home cuisine: your dishes of it hit for less ("Seen it before"). Always public.
 @export_enum("HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN") var specialty := "HOME"

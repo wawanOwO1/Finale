@@ -40,7 +40,7 @@ Title → New Run (starter deck + Basics Cookbook)                              
   → Win: ending + run score · Lose: run summary → New Run                       ⏳
 ```
 
-Right now only **a single duel** works (Apis vs Tony or Rosa), set up through the `Main` node's Inspector (`Enemy Id`, `Dev Deck`, `Start Hype`). The run layer on top of it does not exist yet. There is no meta-progression in the jam version (see §11).
+**Status (26 Nov):** the game starts a run on the **Course Path** (graybox, [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)): Tony → Rosa/Marco → … → Bruno, with Tips from duels and Practice Kitchen Rest. Shop, Events, card rewards and Kitchen Tools are not built yet ("Coming soon"); Marco, Élodie and Bruno are placeholder data without gimmicks. Turning off `Use Course` on the `Main` node goes back to a single duel (`Enemy Id`, `Dev Deck`, `Start Hype`). There is no meta-progression in the jam version (see §11).
 
 ## 4. Duel mechanics ✅
 

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
+[ext_resource type="Resource" path="res://data/decks/elodie.tres" id="4"]
+
+[sub_resource type="Resource" id="ai"]
+script = ExtResource("3")
+id = "patient"
+w_attack = 0.9
+w_defend = 0.9
+w_patience = 0.6
+w_debuff = 0.5
+
+[resource]
+script = ExtResource("2")
+id = "elodie"
+name = "Élodie"
+title = "Rival Pâtissière"
+gimmick = "Patient: cooks in Perfect Order and defends when low. Knows your Reputation. (Long-stack Rattled not built yet.)"
+confidence = 75
+tips = 50
+specialty = "FRENCH"
+weakness = "MEXICAN"
+weakness_hint = "Butter, cream, technique. Street food with tortillas? Not in my kitchen."
+deck = ExtResource("4")
+books = PackedStringArray("basics", "comfort")
+max_heat = 3
+hand_size = 5
+ai = SubResource("ai")
+flow_thresholds = PackedInt32Array(2, 3, 4)
+studies_weakness_after = 2
+knows_reputation = true

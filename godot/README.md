@@ -69,6 +69,7 @@ godot/
     ui/                   duel_ui.tscn, card_view.tscn        ← set the HUD layout in the 2D editor
   tests/sim.gd            Headless logic test (port of scripts/sim.ts)
   tests/ui_drive.gd       UI test with simulated mouse input + screenshots
+  tests/course_drive.gd   Course Path run drive (pick, win, continue, Rest, lose, new run)
   tests/hit_probe.gd      Checks every button's click area at several window sizes
   tests/balance.gd        Balancing: hundreds of bot vs rival duels, win rate + duel length (-- sweep)
   tests/glb_check.gd      Headless: character models (apis/tony.glb) contain 5 clips + loop flags
@@ -177,6 +178,7 @@ UI tests (need a window, not headless):
 
 ```powershell
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1920x1080 --script res://tests/ui_drive.gd -- "$env:TEMP"
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/course_drive.gd -- "$env:TEMP"
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1366x768 --script res://tests/hit_probe.gd
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/fx_drive.gd
 ```

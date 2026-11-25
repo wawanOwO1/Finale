@@ -35,11 +35,15 @@ func _initialize() -> void:
 	_almanac()
 	_run_state()
 	_cuisine()
+	_course()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
 	_smart_playthroughs("starter vs Tony", GameDB.enemy("tony"))
 	_smart_playthroughs("starter vs Rosa", GameDB.enemy("rosa"))
+	_smart_playthroughs("starter vs Marco", GameDB.enemy("marco"))
+	_smart_playthroughs("starter vs Elodie", GameDB.enemy("elodie"))
+	_smart_playthroughs("starter vs Bruno", GameDB.enemy("bruno"))
 	_balance()
 
 	print("\n%d check(s) failed" % failures if failures else "\nAll checks passed")
@@ -1119,3 +1123,68 @@ func _balance() -> void:
 		check("%s: rival averages <= 6 actions a turn (§9): %.1f" % [pair[0], s.acts_per_turn], s.acts_per_turn <= 6.0)
 	check("Chef's Flow: a careful player gets ~1 modifier a duel (>= 0.7): %.2f / %.2f" % [
 			tony_smart.flow_player, rosa_smart.flow_player], tony_smart.flow_player >= 0.7 and rosa_smart.flow_player >= 0.7)
+
+
+## Course Path (LEVEL_DESIGN.md §2): the Market Street spine, leftover duel, non-fight draws.
+func _course() -> void:
+	var def := GameDB.course("market_street")
+	check("Market Street course loads with 9 steps", def != null and def.steps.size() == 9)
+	for id in ["marco", "elodie", "bruno"]:
+		var e := GameDB.enemy(id)
+		check("%s exists and drafts" % id, e != null and e.drafts() and e.tips >= 0)
+	check("Bruno is the boss and knows your Reputation", GameDB.enemy("bruno").boss and GameDB.enemy("bruno").knows_reputation)
+
+	var c := Course.start(def, 42)
+	check("step 1 is Tony only", c.options() == [{kind = "duel", enemy = "tony"}])
+	c.choose(0)
+	check("step 2 offers Rosa and Marco", c.options() == [{kind = "duel", enemy = "rosa"}, {kind = "duel", enemy = "marco"}])
+	var first: Dictionary = c.choose(1)
+	check("picking Marco", first.enemy == "marco")
+	check("step 3 draws 2 non-fight stops", c.options().size() == 2 and c.options().all(func(o: Dictionary) -> bool: return not Course.is_fight(o)))
+	c.choose(0)
+	check("step 4 is the rival you skipped", c.options() == [{kind = "duel", enemy = "rosa"}])
+	c.choose(0)
+	c.choose(0)
+	check("step 6 is Élodie (Elite)", c.options() == [{kind = "elite", enemy = "elodie"}])
+	c.choose(0)
+	c.choose(0)
+	check("step 8 is the Practice Kitchen", c.options() == [{kind = "practice", enemy = ""}])
+	c.choose(0)
+	check("step 9 is Bruno", c.options() == [{kind = "boss", enemy = "bruno"}])
+	check("an invalid pick changes nothing", c.choose(5).is_empty() and c.index == 8)
+	c.choose(0)
+	check("the course is done after the boss", c.done() and c.options().is_empty() and c.fights_passed() == 5)
+
+	# Same seed, same draws; rules hold over many seeds (always picking the first card).
+	var same := true
+	var no_repeat := true
+	var shop_always := true
+	for s in range(1, 201):
+		var a := Course.start(def, s)
+		var b := Course.start(def, s)
+		var shop_seen := false
+		var last := ""
+		while not a.done():
+			same = same and a.options() == b.options()
+			var draw := a.step().draw > 0
+			if draw:
+				for o: Dictionary in a.options():
+					shop_seen = shop_seen or o.kind == "shop"
+					no_repeat = no_repeat and o.kind != last
+			var p := a.choose(0)
+			b.choose(0)
+			if draw:
+				last = p.kind
+		shop_always = shop_always and shop_seen
+	check("the same seed draws the same course", same)
+	check("a non-fight stop is never offered twice in a row", no_repeat)
+	check("every run offers at least one Shop", shop_always)
+
+	# RunState: Tips for a win, Practice Kitchen Rest.
+	var r := RunState.start()
+	var d := r.new_duel(GameDB.enemy("tony"), {seed = 3, player_flow = [99]})
+	d.phase = "won"
+	r.finish_duel(d)
+	check("beating Tony pays his Tips", r.tips == GameDB.enemy("tony").tips and r.tips > 0)
+	r.confidence = 40
+	check("Rest restores 30% of max Confidence", r.rest(0.3) == 30 and r.confidence == 70)
