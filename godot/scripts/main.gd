@@ -1,8 +1,11 @@
 extends Node
-## Graybox entry point: one duel. Pick the setup in the Inspector (select Main) instead of
-## the old URL params (?enemy=rosa, ?deck=dev, ?hype=100).
+## Entry point. With `use_course` on, a run walks the Course Path (LEVEL_DESIGN.md §2) through
+## the RunDirector node; off, it replays one duel against `enemy_id` (set up in the Inspector).
 
-@export_enum("tony", "rosa") var enemy_id := "tony"
+## Play a full run on the Course Path. Off = the single duel below (tests, matchup checks).
+@export var use_course := true
+## Single-duel rival (and the rival of the duel in progress during a run).
+@export_enum("tony", "rosa", "marco", "elodie", "bruno") var enemy_id := "tony"
 ## Starter deck + status cards and all four Recipe Books.
 @export var dev_deck := false
 ## 100 = Signature Dish in hand from turn 1.
@@ -45,6 +48,8 @@ extends Node
 @onready var signature_cutscene: SignatureCutscene = $SignatureCutscene
 ## End-of-duel cutscene (§6.3) before FINISHED / YOU WINS!; beats in its AnimationPlayer.
 @onready var finish_cutscene: FinishCutscene = $FinishCutscene
+## The run: RunState + Course Path (LEVEL_DESIGN.md §2); course and Rest tuning in its Inspector.
+@onready var run_director: RunDirector = $RunDirector
 
 var duel: Duel
 ## Deck, Confidence, Tips, books and Tools carried from duel to duel.
@@ -55,7 +60,7 @@ var round_number := 1
 
 
 func _ready() -> void:
-	ui.restart_requested.connect(_start_duel)
+	ui.restart_requested.connect(_on_result_button)
 	ui.pixel_toggled.connect(func() -> void: _set_pixel(not pixelated))
 	view.resized.connect(func() -> void: _set_pixel(pixelated))
 	_set_pixel(pixel_on_start)
@@ -71,7 +76,10 @@ func _ready() -> void:
 	ui.director = director
 	ui.almanac_keeper = almanac_keeper
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
-	_start_duel()
+	if use_course:
+		_begin_run()
+	else:
+		_start_duel()
 
 
 ## F11 = real fullscreen. Do not drag the window bigger than the screen instead: Windows then
@@ -100,10 +108,116 @@ func _new_run() -> void:
 	run.reputation_threshold = reputation_threshold
 
 
+# ================================================================ run (LEVEL_DESIGN.md §2)
+
+func _begin_run() -> void:
+	_new_run()
+	run_director.begin(run)
+	ui.run_mode = true
+	_next_step()
+
+
+## The result button: Continue / New run in a run, Duel again for a single duel.
+func _on_result_button() -> void:
+	if not use_course:
+		_start_duel()
+		return
+	run.finish_duel(duel)
+	if run.over:
+		_begin_run()
+		return
+	if not carry_confidence:
+		run.confidence = run.max_confidence
+	_next_step()
+
+
+## Show the current step's encounter cards and play the one picked.
+func _next_step() -> void:
+	if _stepping:
+		return
+	_stepping = true
+	Audio.play_music("deck")
+	if run_director.finished():
+		await _choose("Run complete!", [{kind = "boss", name = "New run",
+				lines = PackedStringArray(["You won The Grand Plate's first round.", "Start again from Market Street."])}])
+		_stepping = false
+		_begin_run()
+		return
+	var cards: Array[Dictionary] = []
+	for o in run_director.options():
+		cards.append(_option_card(o))
+	var o := run_director.choose(await _choose(run_director.course.step().title, cards))
+	match o.kind:
+		"duel", "elite", "boss":
+			enemy_id = o.enemy
+			_stepping = false
+			_start_duel()
+			return
+		"practice":
+			await _practice()
+		_:
+			await _choose("Coming soon", [{name = "Continue",
+					lines = PackedStringArray(["This stop is not built yet."])}], o.kind.to_upper())
+	_stepping = false
+	_next_step()
+
+
+var _stepping := false
+
+
+func _choose(title: String, cards: Array[Dictionary], kicker := "") -> int:
+	if kicker == "":
+		kicker = run_director.course_def.name.to_upper()
+	return await ui.course_path().choose(kicker, title, cards, run_director.strip(), _run_info())
+
+
+## Practice Kitchen (GDD §5.4). Only Rest is built; Upgrade / Master come with their tasks.
+func _practice() -> void:
+	var pick := await _choose("Pick one", [
+		{kind = "practice", name = "Rest", lines = PackedStringArray(["Restore %d Confidence." % run_director.rest_amount()])},
+		{name = "Upgrade a card", lines = PackedStringArray(["Coming soon"]), enabled = false},
+		{name = "Master a Recipe", lines = PackedStringArray(["Coming soon"]), enabled = false},
+	], "PRACTICE KITCHEN")
+	if pick == 0:
+		run_director.rest()
+
+
+## One encounter card: fights show the rival, their cuisines and the Tips they pay.
+func _option_card(o: Dictionary) -> Dictionary:
+	match o.kind:
+		"duel", "elite", "boss":
+			var e := GameDB.enemy(o.enemy)
+			var known := almanac_keeper.almanac.knows_weakness(e.id, e.weakness)
+			var lines := PackedStringArray([e.title,
+					"Specialty: %s" % RecipeDef.cuisine_name(e.specialty),
+					"Weakness: %s" % (RecipeDef.cuisine_name(e.weakness) if known else "???")])
+			if e.tips > 0:
+				lines.append("+%d Tips" % e.tips)
+			return {kind = o.kind, name = e.name, lines = lines}
+		"practice":
+			return {kind = "practice", name = "Practice Kitchen",
+					lines = PackedStringArray(["Rest, upgrade a card or master a recipe."])}
+		"shop":
+			return {kind = "shop", name = "Shop", lines = PackedStringArray(["Cards, Recipe Books and Kitchen Tools.", "Coming soon"])}
+		_:
+			return {kind = o.kind, name = "Street Event", lines = PackedStringArray(["Something is happening on the street.", "Coming soon"])}
+
+
+func _run_info() -> String:
+	var rep := run.reputation()
+	return "Confidence %d/%d  ·  Tips %d  ·  Deck %d cards  ·  Known for: %s" % [
+			run.confidence, run.max_confidence, run.tips, run.deck.size(),
+			RecipeDef.cuisine_name(rep) if rep != "" else "nothing yet"]
+
+
+# ================================================================ duel
+
 func _start_duel() -> void:
-	# The run carries between duels: a win keeps the Confidence you have left, a loss starts over.
-	# Restarting a duel in progress replays it from the run as it was.
-	if run == null or (duel and duel.phase == "lost"):
+	if use_course:
+		round_number = run_director.round_number()
+	# Single duel: the run still carries between duels (a win keeps the Confidence you have left,
+	# a loss starts over). Restarting a duel in progress replays it from the run as it was.
+	elif run == null or (duel and duel.phase == "lost"):
 		_new_run()
 	elif duel and duel.phase == "won":
 		round_number += 1

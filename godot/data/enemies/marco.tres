@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
+[ext_resource type="Resource" path="res://data/decks/marco.tres" id="4"]
+
+[sub_resource type="Resource" id="ai"]
+script = ExtResource("3")
+id = "showman"
+w_attack = 1.0
+w_defend = 0.6
+w_patience = 0.8
+w_debuff = 0.4
+
+[resource]
+script = ExtResource("2")
+id = "marco"
+name = "Marco"
+title = "Pizza Showman"
+gimmick = "Showman: holds a stack for a big dish. (Showtime glow not built yet.)"
+confidence = 60
+tips = 30
+specialty = "ITALIAN"
+weakness = "AMERICAN"
+weakness_hint = "Pizza, pasta, the classics of the old country. Your greasy diner food? I don't touch it."
+deck = ExtResource("4")
+books = PackedStringArray("basics", "grill", "spice")
+max_heat = 3
+hand_size = 5
+ai = SubResource("ai")
+flow_thresholds = PackedInt32Array(2, 4, 5)
+

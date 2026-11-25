@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DeckDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/deck_def.gd" id="deck"]
+[ext_resource type="Resource" path="res://data/cards/egg.tres" id="c_egg"]
+[ext_resource type="Resource" path="res://data/cards/butter.tres" id="c_butter"]
+[ext_resource type="Resource" path="res://data/cards/tomato.tres" id="c_tomato"]
+[ext_resource type="Resource" path="res://data/cards/mushroom.tres" id="c_mushroom"]
+[ext_resource type="Resource" path="res://data/cards/rice.tres" id="c_rice"]
+[ext_resource type="Resource" path="res://data/cards/cheese.tres" id="c_cheese"]
+[ext_resource type="Resource" path="res://data/cards/stock.tres" id="c_stock"]
+[ext_resource type="Resource" path="res://data/cards/onion.tres" id="c_onion"]
+[ext_resource type="Resource" path="res://data/cards/deepBreath.tres" id="c_deepBreath"]
+[ext_resource type="Resource" path="res://data/cards/quickChop.tres" id="c_quickChop"]
+[ext_resource type="Resource" path="res://data/cards/stareDown.tres" id="c_stareDown"]
+
+[resource]
+script = ExtResource("deck")
+id = "elodie"
+cards = Array[ExtResource("1")]([ExtResource("c_egg"), ExtResource("c_egg"), ExtResource("c_butter"), ExtResource("c_butter"), ExtResource("c_tomato"), ExtResource("c_mushroom"), ExtResource("c_rice"), ExtResource("c_cheese"), ExtResource("c_stock"), ExtResource("c_onion"), ExtResource("c_deepBreath"), ExtResource("c_quickChop"), ExtResource("c_stareDown")])

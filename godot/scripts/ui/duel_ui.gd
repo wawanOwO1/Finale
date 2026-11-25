@@ -85,6 +85,8 @@ var _busy := false
 var _hand_face_down := false
 ## Round shown by the announcer ("ROUND 2"). Set by main.gd before bind().
 var round_number := 1
+## Part of a run (Course Path): the result button says Continue / New run instead of Duel again.
+var run_mode := false
 ## Set by main.gd: the result announcer waits for its finish cutscene.
 var fx: FxDirector
 ## One frame per station (PanelContainer); meta "holder" = the stack Control.
@@ -112,7 +114,11 @@ var _mouse := Vector2(-1000, -1000)
 
 func _ready() -> void:
 	%EndTurn.pressed.connect(_end_turn)
-	%RestartButton.pressed.connect(func() -> void: restart_requested.emit())
+	%RestartButton.pressed.connect(func() -> void:
+		# The result box closes; in a run the Course Path comes next (LEVEL_DESIGN.md §2).
+		_result_done = false
+		%Overlay.hide()
+		restart_requested.emit())
 	%PixelButton.pressed.connect(func() -> void: pixel_toggled.emit())
 	%AlmanacButton.pressed.connect(toggle_almanac)
 	%BookAlmanac.pressed.connect(toggle_almanac)
@@ -240,6 +246,11 @@ func fx_debug() -> FxDebug:
 
 
 ## VS screen before the countdown.
+## The Course Path screen (LEVEL_DESIGN.md §2).
+func course_path() -> CoursePathView:
+	return %CoursePath
+
+
 func vs_intro() -> VsIntro:
 	return %VsIntro
 
@@ -532,6 +543,9 @@ func _refresh() -> void:
 		%ResultTitle.add_theme_color_override("font_color", Pal.RED if won else Pal.INK_SOFT)
 		%ResultText.text = ("%s gives up in %d turns. Confidence left: %d." % [d.enemy_def.name, d.turn, d.player.confidence]) \
 				if won else ("%s out-cooked you this time." % d.enemy_def.name)
+		if run_mode and won and d.enemy_def.tips > 0:
+			%ResultText.text += " +%d Tips." % d.enemy_def.tips
+		%RestartButton.text = ("Continue" if won else "New run") if run_mode else "Duel again"
 		_pop_in(%EndBox)
 
 
@@ -1140,7 +1154,7 @@ func _process(_delta: float) -> void:
 ## Hover is polled (not mouse_entered) so a lifted card does not flicker at its bottom edge.
 func _update_hover() -> void:
 	var target: CardView = null
-	if _drag.is_empty() and _sdrag.is_empty() and not _busy and not %Cookbook.visible and not %Overlay.visible and not _announcer.visible and not %FlowPick.visible and not %Almanac.visible:
+	if _drag.is_empty() and _sdrag.is_empty() and not _busy and not %Cookbook.visible and not %Overlay.visible and not _announcer.visible and not %FlowPick.visible and not %Almanac.visible and not %CoursePath.visible:
 		var m: Vector2 = _mouse
 		var lift := Pal.em(CardView.HOVER_LIFT_EM)
 		if _hover and is_instance_valid(_hover):

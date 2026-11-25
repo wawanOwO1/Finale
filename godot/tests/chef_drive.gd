@@ -12,6 +12,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	main.pixel_on_start = false
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = out_dir.path_join("almanac_test.save")

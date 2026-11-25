@@ -14,6 +14,8 @@ var failures := 0
 func _initialize() -> void:
 	_budgets()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = OS.get_user_data_dir().path_join("almanac_fx_check.save")
 	root.add_child(main)

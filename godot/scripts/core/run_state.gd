@@ -82,6 +82,7 @@ func finish_duel(d: Duel) -> void:
 		"won":
 			confidence = clampi(d.player.confidence, 1, max_confidence)
 			duels_won += 1
+			add_tips(d.enemy_def.tips if d.enemy_def else 0)
 		"lost":
 			over = true
 		_:
@@ -115,6 +116,11 @@ func heal(amount: int) -> int:
 	var before := confidence
 	confidence = clampi(confidence + amount, 1, max_confidence)
 	return confidence - before
+
+
+## Practice Kitchen Rest (GDD §5.4): restore `fraction` of the maximum. Returns what was restored.
+func rest(fraction: float) -> int:
+	return heal(roundi(max_confidence * fraction))
 
 
 ## Raise (or, negative, lower) the cap; Confidence follows by the same amount, never over the cap.

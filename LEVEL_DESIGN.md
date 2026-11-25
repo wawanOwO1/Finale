@@ -31,7 +31,15 @@
 
 ---
 
-## 2. Course Path (the spine) ⏳
+## 2. Course Path (the spine) ✅ graybox (26 Nov)
+
+> **In the code:** `CourseDef` / `CourseStepDef` (`data/courses/market_street.tres`), `Course` (pure, `scripts/core/course.gd`),
+> the `RunDirector` node in `main.tscn` (course, Rest fraction, run seed in the Inspector) and the `CoursePath` screen in
+> `duel_ui.tscn` (`course_path_view.gd`). Main's `use_course` (on by default) plays the run; off = the old single duel.
+> Duels pay Tips, the Practice Kitchen has **Rest** only, Shop and Event show "Coming soon".
+> Marco, Élodie and Bruno exist as **placeholder data** (stats from §3, simple decks, no gimmicks yet).
+> Option syntax per step: `duel:<id>`, `elite:<id>`, `boss:<id>`, `duel:leftover`, `shop`, `event`, `practice`.
+> Tests: `tests/sim.gd` "Course", `tests/course_drive.gd` (window).
 
 ```
  1  DUEL Tony                              fixed, tutorial
@@ -200,6 +208,19 @@ Portrait + short text + 2–3 choices:
   - simple bot reaches Bruno **~50%** and wins **15–25%**;
   - average Confidence at Bruno ≈ 60–70.
 - Every rival stays beatable without its weakness (GDD §4.11).
+
+**First numbers for the placeholder rivals** (26 Nov, `tests/sim.gd`, smart bot with the *starter* deck, 300 duels, no gimmicks):
+
+| Rival | Wins | Turns | Confidence left on a win |
+|---|---|---|---|
+| Tony | 96% | 4.7 | 66 |
+| Rosa | 86% | 4.7 | 55 |
+| Marco (placeholder) | 86% | 4.2 | 42 |
+| Élodie (placeholder) | **1%** | 11.2 | 36 |
+| Bruno (placeholder) | 19% | 6.2 | 23 |
+
+The starter deck is not what a player brings to Élodie or Bruno, so these are only a floor. Élodie's Comfort + defensive
+deck is clearly too sturdy at 75 Confidence; retune both once rewards exist (`run_balance.gd`).
 
 ---
 

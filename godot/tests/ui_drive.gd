@@ -12,6 +12,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	main.dev_deck = true
 	# Fresh Almanac each run, never the player's own save.
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
