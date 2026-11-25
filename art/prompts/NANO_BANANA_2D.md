@@ -189,6 +189,9 @@ The 10 modifiers from `MODIFIERS.md`. Each modifier = a **chip** (a frame per ra
 For now the HUD uses generic icons (`heat`, `check`, ...); these emblems replace them.
 
 ### 4.1 Chip / frame (2 rarities)
+Size matters: the sliced emblems are **30×30 px**, so the chip's center hole must be **≥ 30×30**. Generate at
+1:1 1024×1024 with the two chips side by side, each about 420 px wide. Then one chip art pixel ≈ 10 screen px,
+the same as an emblem pixel (3×3 sheet at 1024), so chip and emblem have the same pixel density.
 ```
 [STYLE]
 Square 1:1 image. Two square badge frames side by side, centered vertically, each about 40% of the image
@@ -234,8 +237,8 @@ Row 3:
  8 FREE MOVE — a curved double arrow looping between two small card shapes.
  9 spare — a wooden spoon.
 ```
-Rare **harus 3×3 juga** (bukan 2×2): di sheet 2×2 tiap sel 512 px, emblem jadi 45 px dan tidak muat di chip.
-Upload sheet Common yang sudah jadi sebagai referensi.
+Rare **must be a 3×3 sheet too** (not 2×2): in a 2×2 sheet each cell is 512 px, the emblems come out 45 px
+and do not fit the chip. Upload the finished Common sheet as the reference.
 ```
 [STYLE]
 Square 1:1 image, exactly 3x3 equal cells, plain flat magenta (#FF00FF) background, no divider lines,
