@@ -189,14 +189,23 @@ Nama file: `godot/assets/pixel/card_art/<card_id>.png` (`beef`, `chicken`, `fish
 Saat ini HUD memakai ikon generik (`heat`, `check`, ...); emblem ini menggantikannya.
 
 ### 4.1 Chip / bingkai (2 rarity)
+Ukuran penting: emblem hasil slice = **30×30 px**, jadi lubang tengah chip harus **≥ 30×30**. Gambar ukuran
+1:1 1024×1024, dua chip berdampingan, masing-masing ±420 px lebar. Dengan begitu 1 pixel art chip ≈ 10 px
+layar, sama dengan pixel emblem (sheet 3×3 di 1024), jadi chip dan emblem menyatu tanpa beda kerapatan.
 ```
 [STYLE]
-Two small square badge frames side by side, each in its own cell, separated by magenta (#FF00FF),
-for power-up modifiers in a card game. Each badge: rounded-square pixel frame, dark body (#241d19)
-with an EMPTY center for an icon, a small empty circle socket on the bottom-right corner for a stack number.
-Left badge COMMON: cream rim (#d9cdb8) with a teal (#2f6f7a) inner line.
-Right badge RARE: gold rim (#f2b632) with a purple (#8a3fb0) inner line and two tiny white sparkle pixels.
-No text, no icon inside.
+Square 1:1 image. Two square badge frames side by side, centered vertically, each about 40% of the image
+width, with plain flat magenta (#FF00FF) everywhere else, no divider lines.
+Each badge is drawn on a 40x40 pixel grid (every art pixel is one uniform square block about 10 screen
+pixels wide). Each badge is a thin square frame: a rim only 4 to 5 pixels thick with slightly rounded
+pixel corners and a 1px dark outline (#1e1410). The whole center is one big EMPTY square hole of
+30x30 pixels filled with plain magenta (#FF00FF), no dark body inside, nothing in the hole.
+A small round stack socket (6x6 pixels, dark #241d19 with a cream ring) sits ON the bottom-right
+corner of the rim, overlapping the corner outward, NOT inside the hole.
+Left badge COMMON: cream rim (#d9cdb8) with a 1px teal (#2f6f7a) inner line.
+Right badge RARE: gold rim (#f2b632) with a 1px purple (#8a3fb0) inner line and two tiny white sparkle
+pixels on opposite corners.
+No text, no numbers, no icon inside.
 ```
 
 ### 4.2 Pick card modifier (overlay FlowPick, opsional)
@@ -228,13 +237,20 @@ Row 3:
  8 FREE MOVE — a curved double arrow looping between two small card shapes.
  9 spare — a wooden spoon.
 ```
+Rare **harus 3×3 juga** (bukan 2×2): di sheet 2×2 tiap sel 512 px, emblem jadi 45 px dan tidak muat di chip.
+Upload sheet Common yang sudah jadi sebagai referensi.
 ```
 [STYLE]
-A 2x2 sprite sheet of RARE power-up emblems, same rules, each with a faint gold (#f2b632) aura of pixels.
-Top-left: MISE MASTER — three tidy prep bowls with a small gold crown above.
-Top-right: PLATING PRO — tweezers placing a leaf garnish on a plate, with two sparkles.
-Bottom-left: spare — a gold chef hat.
-Bottom-right: spare — a purple gem.
+Square 1:1 image, exactly 3x3 equal cells, plain flat magenta (#FF00FF) background, no divider lines,
+no corner marks. Match the exact pixel size, outline and scale of the attached emblem sheet.
+Each emblem is drawn on a 28x28 pixel grid (every art pixel one uniform block about 10 screen pixels wide),
+centered in its cell with at least 15% empty margin on every side. RARE emblems: each sits inside a thin
+1px gold (#f2b632) circle ring, and the ring is part of the 28x28 (the whole emblem incl. ring fits 28x28).
+Row 1: MISE MASTER — three tidy prep bowls with a small gold crown above.
+       PLATING PRO — tweezers placing a leaf garnish on a plate, with two sparkles.
+       spare — a gold chef hat.
+Row 2: spare — a purple gem. spare — a gold trophy cup. spare — a golden whisk.
+Row 3: spare — a gold star medal. spare — a glowing recipe scroll. spare — a gold knife.
 ```
 
 Nama file: `godot/assets/pixel/modifiers/<id>.png` (`hot_pan`, `steady_hands`, `encore`, `extra_burner`,
