@@ -43,6 +43,13 @@ SHEETS = [
     ("3.webp", 1, 1, "cards", ["frame_signature"], "magenta", 0.0, False),
     ("4.webp", 1, 1, "cards", ["frame_technique"], "magenta", 0.0, False),
     ("8.webp", 1, 1, "cards", ["card_back"], "magenta", 0.0, False),
+    ("14.webp", 1, 1, "modifiers", ["pick_card"], "magenta", 0.0, False),
+    ("15.webp", 2, 1, "modifiers", ["chip_common", "chip_rare"], "magenta", 0.0, True),
+    ("17.webp", 3, 3, "modifiers", ["hot_pan", "steady_hands", "encore", "extra_burner",
+                                    "prep_cook", "crowd_favorite", "spice_whisperer",
+                                    "free_move", "spare_spoon"], "magenta", 0.02, True),
+    ("16.webp", 2, 2, "modifiers", ["mise_master", "plating_pro", "spare_gold_hat",
+                                    "spare_gem"], "magenta", 0.0, True),
 ]
 
 
