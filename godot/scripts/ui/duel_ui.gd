@@ -65,6 +65,9 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export var stations_size_px := Vector2(432, 560)
 ## Space kept above each Stations panel for its tab when the panel above it grows.
 @export var stations_tab_room_px := 52.0
+@export_group("FX")
+## Pressure loss that slams a big number instead of the usual float (FX_MASTERPLAN.md §5.6).
+@export var slam_number_at := 15
 @export_group("")
 
 var _views: Array[CardView] = []
@@ -75,6 +78,8 @@ var _drag := {}
 var _busy := false
 ## Round shown by the announcer ("ROUND 2"). Set by main.gd before bind().
 var round_number := 1
+## Set by main.gd: the result announcer waits for its finish cutscene.
+var fx: FxDirector
 ## One frame per station (PanelContainer); meta "holder" = the stack Control.
 var _cols: Array[PanelContainer] = []
 ## Dragging a station's top card to another station.
@@ -149,14 +154,20 @@ func bind(d: Duel) -> void:
 	d.duel_ended.connect(_on_duel_ended)
 	%VenueSub.text = "vs %s" % d.enemy_def.name
 	d.changed.connect(_refresh)
-	d.signature_served.connect(_play_cutin)
 	d.dish_revealed.connect(_show_dish)
 	d.mise_en_place.connect(func(side: String, _drawn: CardInstance, _given: CardInstance) -> void: show_mise(side))
+	d.cuisine_reacted.connect(_on_cuisine_reacted)
+	d.weakness_shifted.connect(func(reason: String, cuisine: String) -> void:
+		_toast("%s studied your trick!" % d.enemy_def.name if reason == "studied"
+				else "%s changes tactics: now weak to %s!" % [d.enemy_def.name, RecipeDef.cuisine_name(cuisine)]))
 	d.flow_offer.connect(_on_flow_offer)
 	d.modifier_gained.connect(_on_modifier_gained)
 	%FlowPick.hide()
 	d.confidence_lost.connect(func(target: String, amount: int, source: String) -> void:
-		_float(_anchor(target), "-%d" % amount, Pal.ORANGE if source == "spicy" else Pal.RED, 2.3))
+		if source == "pressure" and amount >= slam_number_at:
+			_slam_number(_anchor(target), "-%d" % amount, amount)
+		else:
+			_float(_anchor(target), "-%d" % amount, Pal.ORANGE if source == "spicy" else Pal.RED, 2.3))
 	d.pressure_dealt.connect(func(target: String, _amount: int, blocked: int) -> void:
 		if blocked > 0:
 			_float(_anchor(target), str(blocked), Pal.BLUE, 1.4, "composure"))
@@ -174,6 +185,8 @@ func bind(d: Duel) -> void:
 func _intro() -> void:
 	_busy = true
 	_hide_tip()
+	# VS screen first (FX_MASTERPLAN.md §6.4), then 3 · 2 · 1.
+	await vs_intro().play(duel.enemy_def)
 	await _announcer.intro(round_number)
 	await director.first_turn()
 	_busy = false
@@ -199,6 +212,79 @@ func announcer() -> Announcer:
 ## "Hold click or Space to speed up" (SpeedHint in duel_ui.tscn), shown on the rival turn.
 func speed_hint() -> Label:
 	return %SpeedHint
+
+
+## Full-screen flash / desaturate overlay, driven by FxDirector.
+func fx_screen() -> ColorRect:
+	return %FxScreen
+
+
+## F3 overlay (FPS, draw calls, particles, FX state).
+func fx_debug() -> FxDebug:
+	return %FxDebug
+
+
+## VS screen before the countdown.
+func vs_intro() -> VsIntro:
+	return %VsIntro
+
+
+## Layer above the HUD holding the cut-in, letterbox and every FX overlay: a cutscene can fade the
+## HUD (%Root) out and keep these.
+func fx_layer() -> CanvasLayer:
+	return %FxLayer
+
+
+## The HUD root (a cutscene fades its modulate).
+func hud_root() -> Control:
+	return %Root
+
+
+func letterbox() -> Control:
+	return %Letterbox
+
+
+## Procedural speed lines / shockwave ring, driven by FxDirector.
+func fx_lines() -> ColorRect:
+	return %FxLines
+
+
+## Particles + manga words, driven by FxDirector.
+func fx_hud() -> FxHud:
+	return %FxHud
+
+
+## Confidence bar of a side ("player" | "enemy").
+func hp_bar(target: String) -> HpBar:
+	return %RivalHp if target == "enemy" else %PlayerHp
+
+
+## Where a side's last Serve happened: Apis's served station, or the rival's face-down stations.
+func serve_rect(side: String) -> Rect2:
+	if side == "enemy":
+		return %RivalKitchen.get_global_rect()
+	var si := duel.last_served_station if duel else -1
+	if si >= 0 and si < _cols.size() and is_instance_valid(_cols[si]):
+		return _cols[si].get_global_rect()
+	return %Board.get_global_rect()
+
+
+## Where a just-played card landed: the top edge of the top card of its station (crumbs spill
+## over the ticket and the dark panel, not over the card's own color), or the rival's stations.
+func card_point(side: String, card: CardInstance) -> Vector2:
+	if side == "enemy" or duel == null:
+		return %RivalKitchen.get_global_rect().get_center()
+	for i in duel.stations.size():
+		if card in duel.stations[i]:
+			var r := _top_card_rect(i)
+			if r.has_area():
+				return Vector2(r.get_center().x, r.position.y)
+	return %Board.get_global_rect().get_center()
+
+
+## A side's floating-number spot (above the chef).
+func hit_point(target: String) -> Vector2:
+	return _anchor(target)
 
 
 ## Locks card/station input (rival turn, banners). The result sequence also sets it.
@@ -253,6 +339,9 @@ func _on_duel_ended(winner: String) -> void:
 	_busy = true
 	_hide_tip()
 	await get_tree().create_timer(0.7).timeout
+	# The finish cutscene (FX_MASTERPLAN.md §6.3) plays first; the announcer follows it.
+	while fx and fx.finish_pending() and duel and duel.over():
+		await get_tree().process_frame
 	await _announcer.result(won)
 	_busy = false
 	_result_done = true
@@ -381,6 +470,7 @@ func _refresh() -> void:
 		_refresh_rival_kitchen()
 	%RivalName.text = d.enemy_def.name
 	%RivalTitle.text = d.enemy_def.title
+	_fill_rival_cuisine()
 	%RivalHp.ratio = float(d.enemy.confidence) / d.enemy.max_confidence
 	%RivalHp.shield = d.enemy.composure
 	%RivalHp.text = "%d/%d" % [d.enemy.confidence, d.enemy.max_confidence]
@@ -505,7 +595,6 @@ func _refresh_rival_kitchen() -> void:
 		%RivalStations.remove_child(c)
 		c.queue_free()
 	_rival_tops.clear()
-	var right := _grid_right_column()
 	for i in Duel.STATIONS:
 		var n := k.stack(i).size()
 		var col := Ui.vbox(0.35)
@@ -538,20 +627,11 @@ func _refresh_rival_kitchen() -> void:
 		col.add_child(holder)
 		_tip(col, "%s's station %d" % [duel.enemy_def.name, i + 1],
 				"%d card%s, face down. You see the dish only when it is served." % [n, "" if n == 1 else "s"], "serve")
-		(%RivalStations if i == 0 else right).add_child(col)
-	%RivalStations.add_child(right)
+		%RivalStations.add_child(col)
 	%RivalHand.text = "Hand %d" % k.hand.size()
 	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat]
 	%RivalDrawCount.text = str(k.draw_pile.size())
 	%RivalKitchen.reset_size()
-
-
-## Right column of a Stations panel: Station 2 over Station 3.
-func _grid_right_column() -> VBoxContainer:
-	var v := Ui.vbox(STATION_GAP_EM)
-	v.alignment = BoxContainer.ALIGNMENT_BEGIN
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return v
 
 
 func _rival_back(bg: Color, border: Color, index: int) -> Panel:
@@ -568,12 +648,10 @@ func _refresh_stations() -> void:
 		%StationsRow.remove_child(c)
 		c.queue_free()
 	_cols.clear()
-	var right := _grid_right_column()
 	for i in Duel.STATIONS:
 		var frame := _station_column(i)
-		(%StationsRow if i == 0 else right).add_child(frame)
+		%StationsRow.add_child(frame)
 		_cols.append(frame)
-	%StationsRow.add_child(right)
 	_highlight_stations(-1)
 
 
@@ -669,6 +747,13 @@ func _ticket_view(i: int, tk: Dictionary) -> Control:
 		stamp.rotation_degrees = 8.0
 		head.add_child(stamp)
 	vb.add_child(head)
+	# Cuisine (GDD §4.11): the chip shows before you Serve, so the choice is always informed.
+	var reaction := duel.cuisine_reaction(recipe) if recipe else ""
+	if reaction != "":
+		var chip_row := Ui.hbox(0.2)
+		chip_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		chip_row.add_child(_cuisine_chip(reaction, 0.6))
+		vb.add_child(chip_row)
 
 	var steps := Ui.hbox(0.15)
 	steps.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -703,10 +788,87 @@ func _ticket_view(i: int, tk: Dictionary) -> Control:
 		var seq: PackedStringArray = []
 		for r in recipe.requires:
 			seq.append(_req_name(r))
-		_tip(p, recipe.name, "%s.\nOrder: %s." % [recipe.text, " > ".join(seq)], "book")
+		var tip := "%s.\nOrder: %s.\nCuisine: %s." % [recipe.text, " > ".join(seq), RecipeDef.cuisine_name(recipe.cuisine)]
+		if reaction != "":
+			tip += "\n" + _cuisine_line(reaction)
+		_tip(p, recipe.name, tip, "book")
 	if state == "empty":
 		p.modulate.a = 0.75
 	return p
+
+
+## WEAK! / HOME / KNOWN chip for a cuisine reaction (GDD §4.11).
+func _cuisine_chip(kind: String, size_em := 0.6) -> Control:
+	match kind:
+		"weak":
+			return HudKit.tag("WEAK! +%d" % duel.weakness_bonus, Pal.GREEN, Pal.CREAM, size_em)
+		"home":
+			return HudKit.tag("HOME -%d" % duel.specialty_penalty, Pal.HUD_EMPTY, Pal.CREAM, size_em)
+		"known":
+			return HudKit.tag("KNOWN -%d" % duel.specialty_penalty, Pal.PURPLE, Pal.CREAM, size_em)
+	return Control.new()
+
+
+func _cuisine_line(kind: String) -> String:
+	var n := duel.enemy_def.name
+	match kind:
+		"weak":
+			return "%s can't cook this: +%d Pressure, %s is Stumped (-%d Heat next turn), +%d Hype." % [
+					n, duel.weakness_bonus, n, duel.stumped_heat, duel.weakness_hype]
+		"home":
+			return "%s's home cuisine: -%d Pressure." % [n, duel.specialty_penalty]
+		"known":
+			return "%s came prepared for your Reputation: -%d Pressure." % [n, duel.specialty_penalty]
+	return ""
+
+
+## Rival cuisine badge (GDD §4.11): Home always, Weak once discovered ("???" before, with the
+## pre-duel hint as the tooltip), and whether they know your Reputation.
+func _fill_rival_cuisine() -> void:
+	var box: HBoxContainer = %RivalCuisine
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	var e := duel.enemy_def
+	box.visible = e.specialty != RecipeDef.HOME or e.weakness != RecipeDef.HOME
+	if not box.visible:
+		return
+	if e.specialty != RecipeDef.HOME:
+		var home := HudKit.tag("HOME %s" % RecipeDef.cuisine_name(e.specialty).to_upper(), Pal.HUD_EMPTY, Pal.CREAM, 0.75)
+		_tip(home, "Home: %s" % RecipeDef.cuisine_name(e.specialty), _cuisine_line("home"), "book")
+		box.add_child(home)
+	var w := duel.rival_weakness()
+	if duel.weakness_studied():
+		var st := HudKit.tag("STUDIED", Pal.INK, Pal.HUD_MUTED, 0.75)
+		_tip(st, "Studied", "%s has learned your trick: no weakness left this duel." % e.name, "book")
+		box.add_child(st)
+	elif w != "":
+		var known := almanac_keeper != null and almanac_keeper.almanac.knows_weakness(e.id, w)
+		var weak := HudKit.tag("WEAK %s" % (RecipeDef.cuisine_name(w).to_upper() if known else "???"), Pal.GREEN if known else Pal.INK, Pal.CREAM, 0.75)
+		_tip(weak, "Weakness", _cuisine_line("weak") if known else
+				("\"%s\"\nServe the right cuisine to find out." % e.weakness_hint if e.weakness_hint != "" else "Serve the right cuisine to find out."), "book")
+		box.add_child(weak)
+	var rep := duel.known_cuisine()
+	if rep != "":
+		var kn := HudKit.tag("KNOWS %s" % RecipeDef.cuisine_name(rep).to_upper(), Pal.PURPLE, Pal.CREAM, 0.75)
+		_tip(kn, "Your Reputation", "You are known for %s food. %s" % [RecipeDef.cuisine_name(rep), _cuisine_line("known")], "book")
+		box.add_child(kn)
+
+
+## A cuisine reaction lands: popup over the rival, a matching emote.
+func _on_cuisine_reacted(side: String, _recipe: RecipeDef, kind: String) -> void:
+	if side != "player":
+		return
+	match kind:
+		"weak":
+			_float(_anchor("enemy") + Vector2(0, -Pal.em(3.0)), "THEY'VE NEVER TASTED THIS!", Pal.GREEN, 1.3, "", 0.05)
+			_emote.pop("shocked")
+		"home":
+			_float(_anchor("enemy") + Vector2(0, -Pal.em(3.0)), "SEEN IT BEFORE.", Pal.HUD_MUTED, 1.2, "", 0.05)
+			_emote.pop("smug")
+		"known":
+			_float(_anchor("enemy") + Vector2(0, -Pal.em(3.0)), "THEY CAME PREPARED.", Pal.PURPLE, 1.2, "", 0.05)
+			_emote.pop("smug")
 
 
 func _req_name(req: String) -> String:
@@ -1280,6 +1442,29 @@ func show_mise(side: String) -> void:
 	_float(at + Vector2(0, -Pal.em(1.0)), "Mise en place!", Pal.GOLD, 1.3, "inspired", 0.1)
 
 
+## Big hit number (FX_MASTERPLAN.md §5.6): slams in huge, holds, then drops. Grows with the hit.
+func _slam_number(at: Vector2, text: String, amount: int) -> void:
+	var size_em := lerpf(3.4, 5.2, clampf((amount - slam_number_at) / 25.0, 0.0, 1.0))
+	var l := Ui.outlined(text, size_em, Pal.GOLD if amount >= slam_number_at * 2 else Pal.RED, 0.16)
+	l.add_theme_color_override("font_shadow_color", Pal.HUD_INK)
+	l.add_theme_constant_override("shadow_offset_x", roundi(Pal.em(0.3)))
+	l.add_theme_constant_override("shadow_offset_y", roundi(Pal.em(0.3)))
+	%Floaters.add_child(l)
+	l.reset_size()
+	l.pivot_offset = l.size / 2.0
+	var p := at - l.size / 2.0 - Vector2(0, Pal.em(1.0))
+	l.position = p
+	l.rotation = deg_to_rad(randf_range(-6.0, 6.0))
+	l.scale = Vector2.ONE * 2.4
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE * 0.9, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.08)
+	tw.tween_interval(0.55)
+	tw.tween_property(l, "position", p + Vector2(0, Pal.em(2.5)), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_ease(Tween.EASE_IN)
+	tw.tween_callback(l.queue_free)
+
+
 func _float(at: Vector2, text: String, color: Color, size_em: float, icon_name := "", delay := 0.0) -> void:
 	var row := Ui.hbox(0.15)
 	if icon_name != "":
@@ -1322,16 +1507,18 @@ func _show_dish(side: String, recipe: RecipeDef, perfect: bool, signature: bool,
 		%DishTags.add_child(_dish_tag("burnt", "Burnt -50%", Pal.RED, Color.WHITE))
 	if recipe and not perfect:
 		%DishTags.add_child(_dish_tag("", "Out of order", Color(1, 1, 1, 0.13), Pal.CREAM))
+	match duel.cuisine_reaction(recipe, side) if recipe else "":
+		"weak":
+			%DishTags.add_child(_dish_tag("", "Weakness +%d" % duel.weakness_bonus, Pal.GREEN, Pal.CREAM))
+		"home":
+			%DishTags.add_child(_dish_tag("", "Home cuisine -%d" % duel.specialty_penalty, Pal.HUD_EMPTY, Pal.CREAM))
+		"known":
+			%DishTags.add_child(_dish_tag("", "Known -%d" % duel.specialty_penalty, Pal.PURPLE, Pal.CREAM))
 	%DishTags.visible = %DishTags.get_child_count() > 0
 	var b: Control = %DishBanner
 	b.show()
 	b.reset_size()
-	var board: Rect2 = %Board.get_global_rect()
-	var si := duel.last_served_station if duel else -1
-	if rival:
-		board = %RivalKitchen.get_global_rect()
-	elif si >= 0 and si < _cols.size() and is_instance_valid(_cols[si]):
-		board = _cols[si].get_global_rect()
+	var board := serve_rect(side)
 	var p := Vector2(board.get_center().x - b.size.x / 2.0, board.position.y - 12.0 - b.size.y)
 	b.position = p
 	b.pivot_offset = b.size / 2.0
@@ -1358,10 +1545,9 @@ func _dish_tag(icon_name: String, text: String, bg: Color, fg: Color) -> Control
 
 
 ## Signature Dish cut-in (GDD §4.5): spinning rays, slammed ink banner, fade out.
-## Apis only: the Signature Dish is the MC's move (GDD §4.5).
-func _play_cutin(side: String, dish: String) -> void:
-	if side != "player":
-		return
+## Apis only: the Signature Dish is the MC's move (GDD §4.5). Played by FxDirector / SignatureCutscene.
+## Runs on real time, so it keeps moving while a cutscene freezes the world.
+func play_cutin(dish: String) -> void:
 	%CutInDish.text = dish
 	var c: Control = %CutIn
 	c.show()
@@ -1376,13 +1562,25 @@ func _play_cutin(side: String, dish: String) -> void:
 	bar.scale = Vector2.ONE
 	if _cutin_tw and _cutin_tw.is_valid():
 		_cutin_tw.kill()
-	_cutin_tw = create_tween()
+	_cutin_tw = create_tween().set_ignore_time_scale(true)
 	_cutin_tw.tween_method(func(v: float) -> void:
 		(%CutInRays.material as ShaderMaterial).set_shader_parameter("spin", v), 0.0, 25.0, 1.6)
 	_cutin_tw.parallel().tween_property(bar, "position", center, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_cutin_tw.parallel().tween_property(bar, "scale", Vector2.ONE * 1.08, 0.32)
 	_cutin_tw.parallel().tween_property(bar, "scale", Vector2.ONE, 0.16).set_delay(0.32)
 	_cutin_tw.parallel().tween_property(c, "modulate:a", 0.0, 0.32).set_delay(1.28)
+	_cutin_tw.tween_callback(c.hide)
+
+
+## Fade the cut-in out early (a cutscene cuts to its close-up). Real time.
+func end_cutin(time := 0.15) -> void:
+	var c: Control = %CutIn
+	if not c.visible:
+		return
+	if _cutin_tw and _cutin_tw.is_valid():
+		_cutin_tw.kill()
+	_cutin_tw = create_tween().set_ignore_time_scale(true)
+	_cutin_tw.tween_property(c, "modulate:a", 0.0, time)
 	_cutin_tw.tween_callback(c.hide)
 
 
@@ -1424,7 +1622,7 @@ func _show_book_page(i: int) -> void:
 	_book_page = wrapi(i, 0, _book_recipes.size())
 	var r := _book_recipes[_book_page]
 	%PageDishName.text = r.name
-	%PageDishBook.text = "%s · %d steps" % [r.book.capitalize(), r.requires.size()]
+	%PageDishBook.text = "%s · %d steps · %s" % [r.book.capitalize(), r.requires.size(), RecipeDef.cuisine_name(r.cuisine)]
 	%PageNum.text = "%d / %d" % [_book_page + 1, _book_recipes.size()]
 	for c in %PageDishArt.get_children():
 		c.queue_free()

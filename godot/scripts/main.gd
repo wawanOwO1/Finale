@@ -12,7 +12,21 @@ extends Node
 @export_range(10, 300) var player_confidence := Duel.PLAYER_CONFIDENCE
 ## Chef's Flow: Perfect Serves needed for each modifier; the last value repeats.
 @export var player_flow: PackedInt32Array = Duel.PLAYER_FLOW
+@export_group("Cuisine (GDD §4.11)")
+## Flat Pressure added when your dish is the rival's weakness (after every multiplier).
+@export_range(0, 30) var weakness_bonus := Duel.WEAKNESS_BONUS
+## Flat Pressure taken off when your dish is their Specialty or your known Reputation.
+@export_range(0, 30) var specialty_penalty := Duel.SPECIALTY_PENALTY
+## Hype gained on a weakness hit.
+@export_range(0, 50) var weakness_hype := Duel.WEAKNESS_HYPE
+## Heat the rival loses on its next turn after a weakness hit (Stumped).
+@export_range(0, 3) var stumped_heat := Duel.STUMPED_HEAT
+## Serves of one cuisine before it becomes your run Reputation.
+@export_range(1, 20) var reputation_threshold := RunState.REPUTATION_THRESHOLD
 @export_group("")
+## Run (RunState): after a win the next duel starts with the Confidence you have left.
+## Off = every duel starts at full Confidence (handy for replaying one matchup).
+@export var carry_confidence := true
 ## Vertical resolution of the 3D view when the pixel filter is on.
 @export var pixel_height := 270
 ## Start with the pixel filter on (P / the HUD button toggles it). Only the 3D view; the HUD stays sharp.
@@ -25,8 +39,16 @@ extends Node
 @onready var director: TurnDirector = $TurnDirector
 ## Discovery + save (GRAND_DESIGN §6); the window is the Almanac node in duel_ui.tscn.
 @onready var almanac_keeper: AlmanacKeeper = $AlmanacKeeper
+## Hitstop, shake, flash (FX_MASTERPLAN.md); cues are in its Inspector.
+@onready var fx: FxDirector = $FxDirector
+## Apis's Signature Dish cutscene (FX_MASTERPLAN.md §6.2); beats in its AnimationPlayer.
+@onready var signature_cutscene: SignatureCutscene = $SignatureCutscene
+## End-of-duel cutscene (§6.3) before FINISHED / YOU WINS!; beats in its AnimationPlayer.
+@onready var finish_cutscene: FinishCutscene = $FinishCutscene
 
 var duel: Duel
+## Deck, Confidence, Tips, books and Tools carried from duel to duel.
+var run: RunState
 var pixelated := false
 ## Duel number shown by the announcer ("ROUND 2"). Goes up after a win.
 var round_number := 1
@@ -38,6 +60,14 @@ func _ready() -> void:
 	view.resized.connect(func() -> void: _set_pixel(pixelated))
 	_set_pixel(pixel_on_start)
 	director.ui = ui
+	director.hit_stop = fx.hit_stop
+	fx.setup(stage, ui)
+	signature_cutscene.setup(stage, ui, fx)
+	fx.cutscene = signature_cutscene
+	finish_cutscene.setup(stage, ui, fx)
+	fx.finish = finish_cutscene
+	ui.fx = fx
+	ui.fx_debug().fx = fx
 	ui.director = director
 	ui.almanac_keeper = almanac_keeper
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
@@ -63,19 +93,33 @@ func _process(_delta: float) -> void:
 	}
 
 
+## A new run: the Inspector's deck / books / Confidence until the Course Path picks them.
+func _new_run() -> void:
+	run = RunState.start(player_confidence, "dev" if dev_deck else RunState.START_DECK,
+			GameDB.ALL_BOOKS if dev_deck else RunState.START_BOOKS)
+	run.reputation_threshold = reputation_threshold
+
+
 func _start_duel() -> void:
-	var books: PackedStringArray = GameDB.ALL_BOOKS if dev_deck else PackedStringArray(["basics"])
-	var recipes := GameDB.book_recipes(books)
-	var deck := GameDB.deck("dev" if dev_deck else "starter")
-	almanac_keeper.prepare(deck, recipes)
+	# The run carries between duels: a win keeps the Confidence you have left, a loss starts over.
+	# Restarting a duel in progress replays it from the run as it was.
+	if run == null or (duel and duel.phase == "lost"):
+		_new_run()
+	elif duel and duel.phase == "won":
+		round_number += 1
+		run.finish_duel(duel)
+		if not carry_confidence:
+			run.confidence = run.max_confidence
+	var recipes := run.recipes()
+	almanac_keeper.prepare(run.deck, recipes)
 	stage.set_plate([])
+	stage.crowd_still = false
 	Audio.play_music("deck")
 	await ui.show_cookbook(recipes)
-	if duel and duel.phase == "won":
-		round_number += 1
 	ui.round_number = round_number
-	duel = Duel.new(deck, GameDB.enemy(enemy_id), recipes,
-			{hype = start_hype, max_confidence = player_confidence, player_flow = player_flow})
+	duel = run.new_duel(GameDB.enemy(enemy_id), {hype = start_hype, player_flow = player_flow,
+			weakness_bonus = weakness_bonus, specialty_penalty = specialty_penalty,
+			weakness_hype = weakness_hype, stumped_heat = stumped_heat})
 	# Visuals listen to the duel's signals; the duel never knows about them (GDD §9).
 	duel.changed.connect(_sync_plate)
 	duel.confidence_lost.connect(func(target: String, _amount: int, _source: String) -> void:
@@ -84,6 +128,7 @@ func _start_duel() -> void:
 	almanac_keeper.watch(duel)
 	ui.bind(duel)
 	Audio.bind(duel)
+	fx.bind(duel)
 	_sync_plate()
 
 
@@ -127,4 +172,5 @@ func _set_pixel(on: bool) -> void:
 	var vp: SubViewport = view.get_node("StageViewport")
 	vp.msaa_3d = Viewport.MSAA_DISABLED if on else Viewport.MSAA_2X
 	stage.pixel_post.visible = on
+	stage.cut_pixel_post.visible = on
 	ui.set_pixel_on(on)
