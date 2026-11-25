@@ -8,13 +8,24 @@ extends Node
 @export var course_def: CourseDef
 ## Practice Kitchen Rest: share of max Confidence restored (GDD §5.4).
 @export_range(0.0, 1.0, 0.05) var rest_fraction := 0.3
-## 0 = a new random seed every run. Anything else replays the same course draws.
+## 0 = a new random seed every run. Anything else replays the same course draws and rewards.
 @export var run_seed := 0
+@export_group("Rewards (LEVEL_DESIGN.md §4)")
+## Cards offered after a duel win (pick 1 or skip).
+@export_range(1, 5) var reward_cards := 3
+## Chance that one slot comes from the beaten rival's kitchen pool ("Learn their kitchen").
+@export_range(0.0, 1.0, 0.05) var kitchen_chance := 1.0
+## How much likelier a card is when a recipe you mastered uses it.
+@export_range(1.0, 5.0, 0.25) var build_weight := 2.0
+## Chance an Elite drops a Recipe Book you do not own.
+@export_range(0.0, 1.0, 0.05) var elite_book_chance := 0.33
+@export_group("")
 
 var run: RunState
 var course: Course
 ## The option being played right now ({} between steps).
 var current := {}
+var _rewards_rng: SeededRng
 
 
 ## Start walking the course with a fresh RunState.
@@ -22,7 +33,18 @@ func begin(state: RunState) -> void:
 	run = state
 	var s := run_seed if run_seed != 0 else randi()
 	course = Course.start(course_def, s)
+	_rewards_rng = SeededRng.stream(s, "rewards")
 	current = {}
+
+
+## Card reward for beating `enemy` (Rewards.card_offer with this node's tuning).
+func card_offer(enemy: EnemyDef) -> Array[Dictionary]:
+	return Rewards.card_offer(run, enemy, _rewards_rng, reward_cards, kitchen_chance, build_weight)
+
+
+## Elite book drop: a book id, or "" (no drop this time).
+func book_drop() -> String:
+	return Rewards.book_drop(run, _rewards_rng, elite_book_chance)
 
 
 func options() -> Array[Dictionary]:

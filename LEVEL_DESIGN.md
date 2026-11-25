@@ -36,7 +36,7 @@
 > **In the code:** `CourseDef` / `CourseStepDef` (`data/courses/market_street.tres`), `Course` (pure, `scripts/core/course.gd`),
 > the `RunDirector` node in `main.tscn` (course, Rest fraction, run seed in the Inspector) and the `CoursePath` screen in
 > `duel_ui.tscn` (`course_path_view.gd`). Main's `use_course` (on by default) plays the run; off = the old single duel.
-> Duels pay Tips, the Practice Kitchen has **Rest** only, Shop and Event show "Coming soon".
+> Duels pay Tips and a **card reward** (§4.2), the Élodie win can drop a Recipe Book, the Practice Kitchen has **Rest** only, Shop and Event show "Coming soon".
 > Marco, Élodie and Bruno exist as **placeholder data** (stats from §3, simple decks, no gimmicks yet).
 > Option syntax per step: `duel:<id>`, `elite:<id>`, `boss:<id>`, `duel:leftover`, `shop`, `event`, `practice`.
 > Tests: `tests/sim.gd` "Course", `tests/course_drive.gd` (window).
@@ -116,7 +116,15 @@ Early rivals may need **less** damage output (§5): Tony and Rosa should cost an
 
 Every pick can be skipped.
 
-### 4.2 "Learn their kitchen" ⏳
+### 4.2 "Learn their kitchen" ✅ (26 Nov)
+
+> **In the code:** `EnemyDef.kitchen_pool` (Inspector), `Rewards` (pure, `scripts/core/rewards.gd`), tuning on the `RunDirector`
+> node (`reward_cards` 3, `kitchen_chance` 1.0, `build_weight` 2.0, `elite_book_chance` 0.33). The general pool is every card
+> except the starter basics; cards a mastered recipe uses are twice as likely. The reward screen shows real cards, the kitchen
+> card last with a gold *"From Tony's kitchen"* ribbon, plus **Skip**. Offered cards are discovered in the Almanac.
+> Pools: Tony Noodles / Soy Sauce / Rice · Rosa Tortilla / Chili / Onion · Marco Pasta / Tomato Sauce / Mushroom · Élodie Butter / Egg / Cheese
+> (Cream once it exists). Kitchen Tools from the Elite are still ⏳. Tests: `tests/sim.gd` "Rewards", `tests/course_drive.gd`.
+
 After a duel, **one of the 3 card slots always comes from the beaten rival's kitchen pool** (`EnemyDef.kitchen_pool`), marked with a ribbon *"From Tony's kitchen"* and the rival's small portrait. The other two slots come from the general pool (weighted to the build, like modifier offers).
 
 Why: the pools chain into the weakness loop (GDD §4.11), so each rival's ingredients are a key to a later rival:

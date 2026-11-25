@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="EnemyDef" format=3]
 
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="card_def"]
+[ext_resource type="Resource" path="res://data/cards/rice.tres" id="pool_rice"]
+[ext_resource type="Resource" path="res://data/cards/soySauce.tres" id="pool_soySauce"]
+[ext_resource type="Resource" path="res://data/cards/noodles.tres" id="pool_noodles"]
 [ext_resource type="Script" path="res://scripts/data/intent_def.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
@@ -42,6 +46,7 @@ title = "Street Noodle Cook"
 gimmick = "Greedy: serves the moment any recipe fits and rarely blocks. Cooks from Basics with 2 Heat and 4 cards a turn."
 confidence = 51
 tips = 20
+kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_noodles"), ExtResource("pool_soySauce"), ExtResource("pool_rice")])
 specialty = "ASIAN"
 weakness = "FRENCH"
 weakness_hint = "Noodles, dumplings, street woks... just don't ask me for anything with butter and a fancy French name."

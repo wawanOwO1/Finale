@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="EnemyDef" format=3]
 
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="card_def"]
+[ext_resource type="Resource" path="res://data/cards/onion.tres" id="pool_onion"]
+[ext_resource type="Resource" path="res://data/cards/chili.tres" id="pool_chili"]
+[ext_resource type="Resource" path="res://data/cards/tortilla.tres" id="pool_tortilla"]
 [ext_resource type="Script" path="res://scripts/data/intent_def.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
@@ -51,6 +55,7 @@ title = "Taco Truck Queen"
 gimmick = "Trickster: her deck is full of Onions and Stare Downs that leave you Flustered. Cooks from Basics and the Spice book."
 confidence = 54
 tips = 30
+kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_tortilla"), ExtResource("pool_chili"), ExtResource("pool_onion")])
 specialty = "MEXICAN"
 weakness = "ASIAN"
 weakness_hint = "Tacos, burritos, I've made it all... just not that fancy rice stuff."

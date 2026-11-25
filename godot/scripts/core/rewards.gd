@@ -1,0 +1,72 @@
+class_name Rewards
+extends RefCounted
+## Run rewards (LEVEL_DESIGN.md §4). Pure logic, no nodes: the RunDirector rolls them with the
+## run's `rewards` stream, Main shows them on the Course Path screen.
+##
+## Card offer after a duel: `size` different cards. One slot ("Learn their kitchen", §4.2) comes
+## from the beaten rival's kitchen pool; the rest from the general pool, where cards a mastered
+## recipe uses are `build_weight` times as likely (rewards lean toward your build).
+
+## Cards the general pool never offers: the starter basics (they are in every deck already).
+const STARTER_ONLY: PackedStringArray = ["egg", "bread", "tomato", "butter", "quickChop", "deepBreath"]
+
+
+## The general reward pool, sorted by id so an offer is reproducible from a seed.
+static func general_pool() -> Array[CardDef]:
+	var out: Array[CardDef] = []
+	for c: CardDef in GameDB.all("cards"):
+		if c.special == "" and not STARTER_ONLY.has(c.id):
+			out.append(c)
+	out.sort_custom(func(a: CardDef, b: CardDef) -> bool: return a.id < b.id)
+	return out
+
+
+## [{card: CardDef, kitchen: bool}]: general cards first, the kitchen card (if any) last.
+## `kitchen_chance` < 1 makes the kitchen slot appear only sometimes (LEVEL_DESIGN.md §4.2).
+static func card_offer(run: RunState, enemy: EnemyDef, rng: SeededRng, size := 3,
+		kitchen_chance := 1.0, build_weight := 2.0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var kitchen: CardDef = null
+	if enemy and not enemy.kitchen_pool.is_empty() and rng.next() < kitchen_chance:
+		var pool := enemy.kitchen_pool.duplicate()
+		pool.sort_custom(func(a: CardDef, b: CardDef) -> bool: return a.id < b.id)
+		kitchen = pool[rng.index(pool.size())]
+	var recipes := run.recipes()
+	var candidates: Array[CardDef] = []
+	candidates.assign(general_pool().filter(func(c: CardDef) -> bool: return c != kitchen))
+	var weights: Array[float] = []
+	for c in candidates:
+		weights.append(build_weight if not Almanac.uses_of(c, recipes).is_empty() else 1.0)
+	var general := size - (1 if kitchen else 0)
+	while out.size() < general and not candidates.is_empty():
+		var i := _weighted(weights, rng)
+		out.append({card = candidates[i], kitchen = false})
+		candidates.remove_at(i)
+		weights.remove_at(i)
+	if kitchen:
+		out.append({card = kitchen, kitchen = true})
+	return out
+
+
+## An Elite's book drop (LEVEL_DESIGN.md §4.1): a random book you do not own, or "" when the
+## roll misses or you own them all.
+static func book_drop(run: RunState, rng: SeededRng, chance: float) -> String:
+	if rng.next() >= chance:
+		return ""
+	var left: PackedStringArray = []
+	for id in GameDB.ALL_BOOKS:
+		if not run.has_book(id):
+			left.append(id)
+	return "" if left.is_empty() else left[rng.index(left.size())]
+
+
+static func _weighted(weights: Array[float], rng: SeededRng) -> int:
+	var total := 0.0
+	for w in weights:
+		total += w
+	var roll := rng.next() * total
+	for i in weights.size():
+		roll -= weights[i]
+		if roll < 0.0:
+			return i
+	return weights.size() - 1
