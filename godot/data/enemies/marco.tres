@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="EnemyDef" format=3]
 
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="card_def"]
+[ext_resource type="Resource" path="res://data/cards/mushroom.tres" id="pool_mushroom"]
+[ext_resource type="Resource" path="res://data/cards/tomatoSauce.tres" id="pool_tomatoSauce"]
+[ext_resource type="Resource" path="res://data/cards/pasta.tres" id="pool_pasta"]
 [ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
 [ext_resource type="Resource" path="res://data/decks/marco.tres" id="4"]
@@ -20,6 +24,7 @@ title = "Pizza Showman"
 gimmick = "Showman: holds a stack for a big dish. (Showtime glow not built yet.)"
 confidence = 60
 tips = 30
+kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_pasta"), ExtResource("pool_tomatoSauce"), ExtResource("pool_mushroom")])
 specialty = "ITALIAN"
 weakness = "AMERICAN"
 weakness_hint = "Pizza, pasta, the classics of the old country. Your greasy diner food? I don't touch it."

@@ -2,7 +2,7 @@ class_name CoursePathView
 extends Control
 ## The Course Path screen (LEVEL_DESIGN.md §2, GDD §7 "every choice is a card"): a progress strip
 ## of the district's steps and the encounter cards of the current one. The same screen shows the
-## Practice Kitchen choices, the stops that are not built yet and the end of a run.
+## Practice Kitchen choices, the card reward, the stops that are not built yet and the end of a run.
 ## The node lives in duel_ui.tscn (CoursePath); Main fills it, `await choose(...)` returns the pick.
 
 signal picked(index: int)
@@ -11,6 +11,8 @@ signal picked(index: int)
 @export var card_size_em := Vector2(12.5, 16.5)
 ## Strip node size, in em.
 @export var node_size_em := 2.6
+## Size of a reward card (CardView is drawn at 1x = 141 x 198 px).
+@export var reward_card_scale := 1.5
 
 const KIND_STYLE := {
 	duel = {kicker = "DUEL", icon = "pressure", color = Pal.RED},
@@ -19,6 +21,7 @@ const KIND_STYLE := {
 	shop = {kicker = "SHOP", icon = "tips", color = Pal.GOLD},
 	event = {kicker = "EVENT", icon = "taunt", color = Pal.BLUE},
 	practice = {kicker = "PRACTICE", icon = "composure", color = Pal.GREEN},
+	book = {kicker = "RECIPE BOOK", icon = "book", color = Pal.BLUE},
 	# Strip only: a step whose options are different kinds (shop / event / practice).
 	stop = {kicker = "", icon = "arrow", color = Pal.GOLD},
 }
@@ -28,20 +31,40 @@ var _open := false
 
 func _ready() -> void:
 	hide()
+	Ui.style_button(%CourseSkip, Pal.HUD_PANEL, Pal.CREAM, 1.0, 1.6, 0.5)
+	%CourseSkip.pressed.connect(pick.bind(-1))
 
 
 ## Show a step and wait for a pick. `cards`: [{kind, name, lines: PackedStringArray, enabled}],
 ## `kind` picks the kicker, icon and color (KIND_STYLE; "" = a plain button-like card).
 ## `strip`: [{kind, state: "done" | "current" | "locked"}]. Returns the picked card's index.
 func choose(kicker: String, title: String, cards: Array[Dictionary], strip: Array[Dictionary], info: String) -> int:
+	_begin(kicker, title, strip, info, false)
+	for i in cards.size():
+		%CourseCards.add_child(_card(i, cards[i]))
+	return await _wait_pick()
+
+
+## The card reward (LEVEL_DESIGN.md §4): real cards to pick 1 of, or Skip (returns -1).
+## `offers`: [{card: CardDef, ribbon: String}], ribbon = "From Tony's kitchen" or "".
+func choose_card(kicker: String, title: String, offers: Array[Dictionary], strip: Array[Dictionary], info: String) -> int:
+	_begin(kicker, title, strip, info, true)
+	for i in offers.size():
+		%CourseCards.add_child(_reward_card(i, offers[i]))
+	return await _wait_pick()
+
+
+func _begin(kicker: String, title: String, strip: Array[Dictionary], info: String, skip: bool) -> void:
 	%CourseKicker.text = kicker
 	%CourseTitle.text = title
 	%CourseInfo.text = info
+	%CourseSkip.visible = skip
 	_fill_strip(strip)
 	for c in %CourseCards.get_children():
 		c.queue_free()
-	for i in cards.size():
-		%CourseCards.add_child(_card(i, cards[i]))
+
+
+func _wait_pick() -> int:
 	show()
 	_open = true
 	_pop_in()
@@ -126,6 +149,50 @@ func _card(i: int, c: Dictionary) -> Button:
 		var l := Ui.label(line, 0.8, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(l)
+	for n in col.find_children("*", "Control", true, false):
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	b.pressed.connect(pick.bind(i))
+	return b
+
+
+const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
+
+
+## A real card (CardView) in a clickable frame; the kitchen slot gets a gold ribbon above it.
+func _reward_card(i: int, offer: Dictionary) -> Button:
+	var def: CardDef = offer.card
+	var ribbon: String = offer.get("ribbon", "")
+	var card_px := Vector2(141, 198) * reward_card_scale
+	var b := Button.new()
+	b.name = "Reward%d" % i
+	Ui.style_button(b, Pal.HUD_PANEL, Pal.CREAM, 1.0, 0.6, 0.6)
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		var sb := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat
+		sb.border_color = Pal.GOLD if ribbon != "" or st.begins_with("hover") else Pal.HUD_INK
+		b.add_theme_stylebox_override(st, sb)
+	var ribbon_h := Pal.em(2.0)
+	b.custom_minimum_size = card_px + Vector2(Pal.em(1.4), Pal.em(1.4) + ribbon_h)
+	var col := Ui.vbox(0.4)
+	Ui.fill(col)
+	col.offset_left = Pal.em(0.7)
+	col.offset_right = -Pal.em(0.7)
+	col.offset_top = Pal.em(0.6)
+	col.offset_bottom = -Pal.em(0.6)
+	var tag := Ui.label(ribbon if ribbon != "" else ("Ingredient" if def.is_ingredient() else "Technique"),
+			0.8, Pal.GOLD if ribbon != "" else Pal.HUD_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	tag.custom_minimum_size.y = ribbon_h - Pal.em(0.4)
+	col.add_child(tag)
+	var holder := Control.new()
+	holder.custom_minimum_size = card_px
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(holder)
+	var v: CardView = CARD_VIEW.instantiate()
+	holder.add_child(v)
+	v.setup(CardInstance.new(-1 - i, def), true, false)
+	v.pivot_offset = Vector2.ZERO
+	v.set_base_scale(reward_card_scale)
 	for n in col.find_children("*", "Control", true, false):
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE

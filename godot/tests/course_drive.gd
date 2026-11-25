@@ -39,7 +39,17 @@ func _initialize() -> void:
 	_shot("c2_won_tony")
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
-	_check("Continue goes back to the Course Path", view.is_open() and not ui.get_node("%Overlay").visible)
+	_check("Continue opens the card reward", view.is_open() and not ui.get_node("%Overlay").visible
+			and _cards() == 3 and ui.get_node("%CourseSkip").visible)
+	var kitchen_label: Label = ui.get_node("%CourseCards").get_child(2).find_children("*", "Label", true, false)[0]
+	_check("the last reward card is from Tony's kitchen", kitchen_label.text == "From Tony's kitchen")
+	_shot("c2b_reward")
+	var deck_before: int = main.run.deck.size()
+	await _click(_card_rect(2).get_center())
+	await _wait(0.5)
+	_check("picking a reward adds it to the deck", main.run.deck.size() == deck_before + 1
+			and GameDB.enemy("tony").kitchen_pool.has(main.run.deck.back()))
+	_check("then the Course Path", view.is_open() and not ui.get_node("%CourseSkip").visible)
 	_check("step 2 offers Rosa and Marco", _cards() == 2)
 	_check("Tony's Tips are in the run", main.run.tips == GameDB.enemy("tony").tips and "Tips 20" in ui.get_node("%CourseInfo").text)
 	_shot("c3_step2")
@@ -50,6 +60,10 @@ func _initialize() -> void:
 	await _finish(true)
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
+	var deck_now: int = main.run.deck.size()
+	await _click(ui.get_node("%CourseSkip").get_global_rect().get_center())
+	await _wait(0.5)
+	_check("Skip leaves the deck as it was", main.run.deck.size() == deck_now)
 	_check("step 3 offers 2 stops", _cards() == 2)
 	_shot("c4_step3")
 	var kinds: Array = main.run_director.options().map(func(o: Dictionary) -> String: return o.kind)
@@ -79,7 +93,7 @@ func _initialize() -> void:
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
 	_check("New run starts over at Tony with no Tips", view.is_open() and main.run_director.options()[0].enemy == "tony"
-			and main.run.tips == 0 and main.run.confidence == main.run.max_confidence)
+			and main.run.tips == 0 and main.run.confidence == main.run.max_confidence and main.run.deck.size() == 10)
 	print("COURSE DRIVE: %s" % ("all checks passed" if failures == 0 else "%d failed" % failures))
 	quit(1 if failures else 0)
 

@@ -36,6 +36,7 @@ func _initialize() -> void:
 	_run_state()
 	_cuisine()
 	_course()
+	_rewards()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
@@ -1188,3 +1189,39 @@ func _course() -> void:
 	check("beating Tony pays his Tips", r.tips == GameDB.enemy("tony").tips and r.tips > 0)
 	r.confidence = 40
 	check("Rest restores 30% of max Confidence", r.rest(0.3) == 30 and r.confidence == 70)
+
+
+## Rewards (LEVEL_DESIGN.md §4): card offers with "Learn their kitchen", Elite book drops.
+func _rewards() -> void:
+	var pool := Rewards.general_pool()
+	check("the reward pool has no starter basics", not pool.is_empty()
+			and pool.all(func(c: CardDef) -> bool: return not Rewards.STARTER_ONLY.has(c.id)))
+	var tony := GameDB.enemy("tony")
+	check("every regular rival and the Elite has a kitchen pool", ["tony", "rosa", "marco", "elodie"].all(
+			func(id: String) -> bool: return not GameDB.enemy(id).kitchen_pool.is_empty()))
+	var r := RunState.start()
+	var offer := Rewards.card_offer(r, tony, SeededRng.new(11))
+	var ids := offer.map(func(o: Dictionary) -> String: return o.card.id)
+	check("an offer has 3 different cards", offer.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2])
+	check("the last slot is from Tony's kitchen", offer[2].kitchen and tony.kitchen_pool.has(offer[2].card)
+			and not offer[0].kitchen and not offer[1].kitchen)
+	var again := Rewards.card_offer(r, tony, SeededRng.new(11))
+	check("the same seed offers the same cards", again.map(func(o: Dictionary) -> String: return o.card.id) == ids)
+	var no_kitchen := Rewards.card_offer(r, tony, SeededRng.new(11), 3, 0.0)
+	check("kitchen chance 0 = no kitchen slot", no_kitchen.size() == 3 and no_kitchen.all(func(o: Dictionary) -> bool: return not o.kitchen))
+	check("a rival without a pool gets 3 general cards", Rewards.card_offer(r, dummy, SeededRng.new(3)).size() == 3)
+	# Build weight: Chicken (Sandwich uses it) shows up more than Cheese (no Basics recipe does).
+	var chicken := 0
+	var cheese := 0
+	var rng := SeededRng.new(5)
+	for _i in 600:
+		for o in Rewards.card_offer(r, dummy, rng, 3, 0.0, 3.0):
+			chicken += 1 if o.card.id == "chicken" else 0
+			cheese += 1 if o.card.id == "cheese" else 0
+	check("offers lean toward cards your recipes use", chicken > cheese * 1.3, "chicken %d, cheese %d" % [chicken, cheese])
+	# Elite book drop.
+	var book := Rewards.book_drop(r, SeededRng.new(2), 1.0)
+	check("a sure book drop is a book you do not own", book != "" and book != "basics" and GameDB.book(book) != null)
+	check("a 0% book drop never drops", Rewards.book_drop(r, SeededRng.new(2), 0.0) == "")
+	var all_books := RunState.start(Duel.PLAYER_CONFIDENCE, RunState.START_DECK, GameDB.ALL_BOOKS)
+	check("no book drops when you own them all", Rewards.book_drop(all_books, SeededRng.new(2), 1.0) == "")

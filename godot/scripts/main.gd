@@ -128,7 +128,37 @@ func _on_result_button() -> void:
 		return
 	if not carry_confidence:
 		run.confidence = run.max_confidence
+	if duel.phase == "won" and not duel.enemy_def.boss:
+		await _rewards(duel.enemy_def, run_director.current.get("kind", "") == "elite")
 	_next_step()
+
+
+## After a win (LEVEL_DESIGN.md §4): pick 1 of 3 cards (one from the rival's kitchen) or skip;
+## an Elite may also drop a Recipe Book.
+func _rewards(enemy: EnemyDef, elite: bool) -> void:
+	var offer := run_director.card_offer(enemy)
+	var shown: Array[Dictionary] = []
+	for o in offer:
+		# Offered as a reward = discovered (GRAND_DESIGN §6.2).
+		almanac_keeper.almanac.discover_card(o.card.id)
+		shown.append({card = o.card, ribbon = "From %s's kitchen" % enemy.name if o.kitchen else ""})
+	var i := await ui.course_path().choose_card("REWARD", "Pick a card for your deck", shown,
+			run_director.strip(), _run_info())
+	if i >= 0:
+		run.add_card(offer[i].card)
+	if not elite:
+		return
+	var book_id := run_director.book_drop()
+	if book_id == "":
+		return
+	run.add_book(book_id)
+	var book := GameDB.book(book_id)
+	var names := PackedStringArray()
+	for r in book.recipes:
+		names.append(r.name)
+	await _choose("A Recipe Book!", [{kind = "book", name = book.name,
+			lines = PackedStringArray(["%s left it behind." % enemy.name, "Recipes: " + ", ".join(names)])}],
+			"%s DROPPED" % enemy.name.to_upper())
 
 
 ## Show the current step's encounter cards and play the one picked.

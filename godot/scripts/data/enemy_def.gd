@@ -14,6 +14,9 @@ extends Resource
 @export_group("Run (LEVEL_DESIGN.md §3)")
 ## Tips the player earns for beating this rival.
 @export_range(0, 200) var tips := 0
+## "Learn their kitchen" (LEVEL_DESIGN.md §4.2): one card slot of the reward after beating
+## this rival always comes from here, ingredients of their home cuisine.
+@export var kitchen_pool: Array[CardDef] = []
 
 @export_group("Cuisine (GDD §4.11)")
 ## Home cuisine: your dishes of it hit for less ("Seen it before"). Always public.
