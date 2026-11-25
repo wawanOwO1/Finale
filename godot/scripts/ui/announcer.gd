@@ -7,7 +7,12 @@ extends Control
 
 const WIN_TEXT := "YOU WINS!"
 const LOSE_TEXT := "LOSER"
+## Countdown dim (3 · 2 · 1 · FIGHT!): darkest around the text, lighter toward the screen edges.
+const DIM_CENTER := 0.72
+const DIM_EDGE := 0.38
+const DIM_FADE := 0.3
 
+var _dim: TextureRect
 var _strip: ColorRect
 var _kicker: Label
 var _big: Label
@@ -17,6 +22,13 @@ var _letters: HBoxContainer
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Ui.fill(self)
+	_dim = TextureRect.new()
+	_dim.texture = _dim_texture()
+	_dim.stretch_mode = TextureRect.STRETCH_SCALE
+	_dim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Ui.fill(_dim)
+	add_child(_dim)
 	_strip = ColorRect.new()
 	_strip.color = Color(Pal.INK, 0.82)
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -32,6 +44,7 @@ func _init() -> void:
 
 func intro(round_n: int) -> void:
 	_open()
+	create_tween().tween_property(_dim, "modulate:a", 1.0, DIM_FADE)
 	for n in [3, 2, 1]:
 		_kicker.text = "ROUND %d" % round_n
 		await _slam(str(n), Pal.CREAM, 0.62)
@@ -66,6 +79,22 @@ func turn_banner(text: String, color: Color, kicker := "", sfx := true) -> void:
 
 # ---------------------------------------------------------------- internals
 
+## Radial dim behind the countdown text.
+static func _dim_texture() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(Pal.INK.darkened(0.6), DIM_CENTER))
+	g.set_color(1, Color(Pal.INK.darkened(0.6), DIM_EDGE))
+	g.add_point(0.45, Color(Pal.INK.darkened(0.6), lerpf(DIM_CENTER, DIM_EDGE, 0.4)))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	return t
+
+
 func _open() -> void:
 	show()
 	modulate.a = 1.0
@@ -75,6 +104,7 @@ func _open() -> void:
 	_strip.scale = Vector2(1, 0)
 	_strip.pivot_offset = Vector2(0, Pal.em(6))
 	create_tween().tween_property(_strip, "scale:y", 1.0, 0.15)
+	_dim.modulate.a = 0.0
 	_big.text = ""
 	_letters.hide()
 

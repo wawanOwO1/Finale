@@ -53,6 +53,11 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export var hand_sink_em := 0.8
 ## Moves the hand right of center (em) so it clears the player panel and draw pile.
 @export var hand_offset_em := 1.0
+@export_group("Intro")
+## The opening hand waits face down through 3 · 2 · 1 and flips after FIGHT!: seconds per card,
+## and the delay between neighbouring cards.
+@export var intro_flip_time := 0.32
+@export var intro_flip_stagger := 0.07
 @export_group("Stations")
 ## Both Stations panels (Apis left, rival right) share this layout, in UI pixels (1920x1080 base).
 ## Size of the cards and stacks inside the panels (1 = as laid out in code).
@@ -76,6 +81,8 @@ var _placed_uid := -1
 var _hover: CardView
 var _drag := {}
 var _busy := false
+## The hand shows card backs (intro countdown); new CardViews start face down too.
+var _hand_face_down := false
 ## Round shown by the announcer ("ROUND 2"). Set by main.gd before bind().
 var round_number := 1
 ## Set by main.gd: the result announcer waits for its finish cutscene.
@@ -185,9 +192,17 @@ func bind(d: Duel) -> void:
 func _intro() -> void:
 	_busy = true
 	_hide_tip()
+	# The opening hand sits face down until FIGHT!, then flips over.
+	_hand_face_down = true
+	for v in _views:
+		v.set_face_down(true)
+	var d := duel
 	# VS screen first (FX_MASTERPLAN.md §6.4), then 3 · 2 · 1.
 	await vs_intro().play(duel.enemy_def)
 	await _announcer.intro(round_number)
+	if d != duel:
+		return
+	await _flip_hand_up()
 	await director.first_turn()
 	_busy = false
 	_emote_on_intent()
@@ -1061,6 +1076,7 @@ func _rebuild_hand(live: bool) -> void:
 		%Hand.add_child(v)
 		v.base_scale = hand_card_scale
 		v.setup(c, live and duel.can_play(c.uid).ok, k > 0.5)
+		v.set_face_down(_hand_face_down)
 		_views.append(v)
 	_layout_hand()
 	for v in _views:
@@ -1072,6 +1088,18 @@ func _rebuild_hand(live: bool) -> void:
 	_prev_hand = {}
 	for c in duel.hand:
 		_prev_hand[c.uid] = true
+
+
+## After FIGHT!: turn the face-down opening hand over, left to right.
+func _flip_hand_up() -> void:
+	_hand_face_down = false
+	var i := 0
+	for v in _views:
+		if v.face_down:
+			v.flip_up(i * intro_flip_stagger, intro_flip_time)
+			i += 1
+	if i > 0:
+		await get_tree().create_timer((i - 1) * intro_flip_stagger + intro_flip_time).timeout
 
 
 func _layout_hand() -> void:

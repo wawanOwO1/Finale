@@ -44,10 +44,14 @@ func _initialize() -> void:
 	await _wait(1.0)
 	_check("duel started after clicking the book button", main.duel != null)
 	_shot("2_intro_countdown")
+	_check("opening hand waits face down during the countdown",
+			not ui._views.is_empty() and ui._views.all(func(v: CardView) -> bool: return v.face_down))
+	_check("countdown dims the screen", ui._announcer._dim.modulate.a > 0.9)
 	await _wait(1.3)
 	_shot("2_intro_fight")
-	await _wait(3.4)
+	await _wait(4.0)
 	_check("intro announcer finished", not ui._announcer.visible)
+	_check("hand flipped face up after FIGHT!", ui._views.all(func(v: CardView) -> bool: return not v.face_down))
 	if main.duel == null:
 		return _end()
 	var duel: Duel = main.duel

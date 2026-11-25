@@ -23,6 +23,8 @@ var home_rot := 0.0
 ## Fan y without the arc lift; hover lifts from here.
 var base_y := 0.0
 var hovered := false
+## Showing the card back (see set_face_down()).
+var face_down := false
 
 var _tween: Tween
 var _glow: Tween
@@ -131,6 +133,32 @@ func deal_in(delay: float) -> void:
 	_tween.tween_property(self, "position", home_pos, 0.32).set_delay(delay)
 	_tween.tween_property(self, "rotation_degrees", home_rot, 0.32).set_delay(delay)
 	_tween.tween_property(self, "modulate:a", 1.0, 0.2).set_delay(delay)
+
+
+## Show the card back (the %Back panel) instead of the face. The opening hand waits face down
+## through the 3 · 2 · 1 countdown.
+func set_face_down(on: bool) -> void:
+	face_down = on
+	%Back.visible = on
+	%Body.visible = not on
+	$Inner.visible = not on
+	$Content.visible = not on
+	# A back never hints whether the card is playable.
+	modulate = Color.WHITE if on or playable else Color(0.86, 0.83, 0.8)
+
+
+## Turn over to the face: squash to an edge, swap sides, pop back with a small lift.
+func flip_up(delay: float, duration := 0.32) -> void:
+	_kill()
+	var half := duration / 2.0
+	var full := Vector2.ONE * base_scale
+	_tween = create_tween()
+	_tween.tween_interval(delay)
+	_tween.tween_property(self, "position:y", home_pos.y - Pal.em(1.6), half).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(self, "scale", Vector2(0.0, base_scale * 1.06), half).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween.tween_callback(set_face_down.bind(false))
+	_tween.tween_property(self, "scale", full, half).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(self, "position:y", home_pos.y, half).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 ## Rejected (can't play): quick sideways shake.
