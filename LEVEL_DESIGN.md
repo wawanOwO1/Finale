@@ -70,7 +70,8 @@
 
 | | Tony | Rosa | Marco | Élodie (Elite) | Bruno (Boss) |
 |---|---|---|---|---|---|
-| Confidence | 51 ✅ | 54 ✅ | 60 ✅ | 80 ✅ | 150 ✅ (2 phases, 75 / 75) |
+| Confidence | 46 ✅ | 48 ✅ | 50 ✅ | 60 ✅ | 120 ✅ (2 phases, 60 / 60) |
+| Pressure scale (§7.2) | ×0.55 | ×0.6 | ×0.6 | ×0.55 | ×0.65 |
 | Heat / hand | 2 / 4 | 3 / 4 | 3 / 5 | 3 / **4** | **2** / 4 → **3** / 4 in phase 2 |
 | Books | Basics | Basics + Spice | Basics + Grill (+ Pasta / Tomato Sauce cards) | Basics + Comfort | Grill + Comfort |
 | AI profile | greedy | trickster | showman | patient | boss |
@@ -81,7 +82,7 @@
 | Tips | 20 | 30 | 30 | 50 | — |
 
 Marco / Élodie / Bruno: first tuning pass on 26 Nov with `tests/balance.gd` (§7). Bruno starts slow (Heat 2) and escalates in phase 2.
-Early rivals may need **less** damage output (§5): Tony and Rosa should cost an average player about 15–20 Confidence.
+Run tuning (26 Nov, §7.2): every rival hits and blocks softer (`pressure_scale`) and has less Confidence than its one-off duel tuning, because 5 fights share one Confidence bar.
 
 ### 3.1 Marco — "Showtime" ✅ (26 Nov)
 > In the code: `EnemyDef.showtime_held` (1 = a stack kept into his next turn) and `showtime_bonus` (6). `Duel.showtime_ready()`,
@@ -242,7 +243,7 @@ fights use a rough later-run deck (`MID_RUN` for Marco: starter + Noodles, Chick
 - The simple bot (random cards) never beats Élodie or Bruno. Fine for the Elite and the Boss if real players learn the gimmicks,
   but check it in the first playtest.
 
-### 7.1 First full-run results (26 Nov) — the run is far too hard
+### 7.1 First full-run results (26 Nov) — the run was far too hard (before §7.2)
 
 `run_balance.gd`, current data, 300 runs per bot. Shop, Events, Kitchen Tools, Second Wind and Practice Upgrades are not built,
 so the bots have less power than a real player will have. Even so, the gap is large:
@@ -276,8 +277,47 @@ The duel tuning (GRAND_DESIGN §8.2) aimed for single duels ("smart bot beats To
   reachable or meaningful. Treat the smart bot as the main signal until a playtest.
 - New knob: `rival_pressure` (Duel option, `@export` on `Main` → Balance, default 1.0 = no change).
 
-**Open decision:** cut rival damage and rival Confidence (data per rival, or the global knobs), raise Apis's Confidence, and/or
-add healing (Second Wind, Family Recipe, more Practice Kitchens). Nothing is changed yet.
+**Decision (26 Nov):** softer rivals first (§7.2). Healing (Second Wind, Family Recipe) comes later, on top.
+
+### 7.2 Run tuning: softer rivals ✅ (26 Nov)
+
+New per-rival knob `EnemyDef.pressure_scale` (Inspector → Run group). It scales everything the rival puts out: their
+Pressure, the Spicy they put on Apis, **and the Composure they gain**. Scaling Composure too was needed. With only Pressure
+scaled, Élodie (patient, Composure-heavy) blocked ~60% of Apis's Pressure and duels ran 20–30 turns. The global
+`rival_pressure` knob on `Main` multiplies on top (default 1.0). `run_balance.gd` can override one rival without touching
+data: `-- tony=0.6/44` (scale / Confidence).
+
+| | Tony | Rosa | Marco | Élodie | Bruno |
+|---|---|---|---|---|---|
+| Confidence (was) | 46 (51) | 48 (54) | 50 (60) | 60 (80) | 120 (150) |
+| `pressure_scale` | 0.55 | 0.6 | 0.6 | 0.55 | 0.65 |
+
+`run_balance.gd`, 300 runs per bot:
+
+| Bot | Wins the run | Reaches Bruno | Confidence at Bruno |
+|---|---|---|---|
+| Smart | **77%** (target 70–80) ✅ | 89% | 86 (target 60–70: high, the bot rests 1.8× per run) |
+| Simple | 1% (target 15–25) ❌ | 6% | 54 |
+
+| Rival | Smart: lost on a win · turns · runs ended here | Simple: lost on a win · turns · runs ended here |
+|---|---|---|
+| Tony | −8 · 3.9 · 0% | −18 · 6.3 · 0% |
+| Rosa | −19 · 4.5 · 0% | −33 · 5.6 · 25% |
+| Marco | −26 · 4.3 · 3% | −47 · 4.9 · 28% |
+| Élodie | −17 · 13.7 · 8% | −31 · 8.2 · 88% |
+| Bruno | −38 · 10.1 · 14% | −52 · 8.1 · 89% |
+
+- The smart bot is on target, and the run gets harder fight by fight: the Elite and the Boss are where runs end.
+- **Élodie is still long (13.7 turns for the smart bot).** Her own Composure and Warm Soup heals plus a FRENCH-heavy
+  Reputation (Tony's weakness is FRENCH, so most runs lean French into her FRENCH Specialty) make her a wall. Next lever if
+  playtests agree: lower her `w_defend`, or her Composure recipes.
+- The simple bot dies at Élodie almost every time, as it did in the one-off duels (§7). It plays random cards into her
+  crowded-Station Rattle and never adapts. Still treated as a weak stand-in; check a real new player at the first playtest
+  before tuning for it.
+- The one-off duel checks in `sim.gd` (`_balance`) now test what a duel *costs*, not whether a simple player loses it.
+  Tony is the tutorial: a simple player wins ≥ 90% and pays 10–30 Confidence; Rosa costs more than Tony.
+- Confidence at Bruno is above target. Room to raise Bruno, or to add Shop/Events (which spend nothing yet), without
+  breaking the run.
 
 ---
 

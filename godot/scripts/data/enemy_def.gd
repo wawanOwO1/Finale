@@ -17,6 +17,10 @@ extends Resource
 ## "Learn their kitchen" (LEVEL_DESIGN.md §4.2): one card slot of the reward after beating
 ## this rival always comes from here, ingredients of their home cuisine.
 @export var kitchen_pool: Array[CardDef] = []
+## Run balance (LEVEL_DESIGN.md §5/§7): this rival's Pressure, the Spicy they apply and the
+## Composure they gain × this.
+## A run is 5 fights on one Confidence bar, so rivals hit softer than a one-off duel would.
+@export_range(0.3, 1.5, 0.05) var pressure_scale := 1.0
 
 @export_group("Cuisine (GDD §4.11)")
 ## Home cuisine: your dishes of it hit for less ("Seen it before"). Always public.

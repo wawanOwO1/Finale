@@ -294,8 +294,15 @@ func pressure_from(attacker: String, base: int) -> int:
 	if d.stacks("rattled") > 0:
 		v *= 1.5
 	if attacker == "enemy":
-		v *= rival_pressure
+		v *= rival_scale()
 	return maxi(0, floori(v))
+
+
+## How hard the rival hits: the duel option rival_pressure × the rival's own pressure_scale.
+## Scales their Pressure, the Spicy they put on Apis and their own Composure (LEVEL_DESIGN.md §5):
+## a softer rival hits and blocks less, so duels stay short.
+func rival_scale() -> float:
+	return rival_pressure * enemy_def.pressure_scale
 
 
 func over() -> bool:
@@ -899,6 +906,8 @@ func _lose_confidence(target: String, amount: int, source: String) -> void:
 
 
 func _add_status(side: String, id: String, delta: int) -> void:
+	if id == "spicy" and side == "player" and delta > 0:
+		delta = maxi(1, roundi(delta * rival_scale()))
 	var s := fighter(side).statuses
 	var v: int = s.get(id, 0) + delta
 	if v > 0:
@@ -924,6 +933,8 @@ func _cleanse(count: int, side: String) -> void:
 
 
 func _gain_composure(target: String, amount: int) -> void:
+	if target == "enemy" and amount > 0:
+		amount = maxi(1, roundi(amount * rival_scale()))
 	fighter(target).composure += amount
 	composure_gained.emit(target, amount)
 
