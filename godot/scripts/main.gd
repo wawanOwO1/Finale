@@ -15,6 +15,8 @@ extends Node
 @export_range(10, 300) var player_confidence := Duel.PLAYER_CONFIDENCE
 ## Chef's Flow: Perfect Serves needed for each modifier; the last value repeats.
 @export var player_flow: PackedInt32Array = Duel.PLAYER_FLOW
+## Rival Pressure × this. A run is 5 fights on one Confidence bar; check with tests/run_balance.gd (-- dmg=0.6).
+@export_range(0.3, 1.5, 0.05) var rival_pressure := 1.0
 @export_group("Cuisine (GDD §4.11)")
 ## Flat Pressure added when your dish is the rival's weakness (after every multiplier).
 @export_range(0, 30) var weakness_bonus := Duel.WEAKNESS_BONUS
@@ -263,7 +265,7 @@ func _start_duel() -> void:
 	ui.round_number = round_number
 	duel = run.new_duel(GameDB.enemy(enemy_id), {hype = start_hype, player_flow = player_flow,
 			weakness_bonus = weakness_bonus, specialty_penalty = specialty_penalty,
-			weakness_hype = weakness_hype, stumped_heat = stumped_heat})
+			weakness_hype = weakness_hype, stumped_heat = stumped_heat, rival_pressure = rival_pressure})
 	# Visuals listen to the duel's signals; the duel never knows about them (GDD §9).
 	duel.changed.connect(_sync_plate)
 	duel.confidence_lost.connect(func(target: String, _amount: int, _source: String) -> void:

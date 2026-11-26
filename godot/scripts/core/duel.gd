@@ -146,6 +146,9 @@ var weakness_bonus := WEAKNESS_BONUS
 var specialty_penalty := SPECIALTY_PENALTY
 var weakness_hype := WEAKNESS_HYPE
 var stumped_heat := STUMPED_HEAT
+## Run balance (LEVEL_DESIGN.md §5): the rival's Pressure × this (1 = as built). A run is 5 fights on one
+## Confidence bar, so rivals hit softer than a one-off duel would need.
+var rival_pressure := 1.0
 ## The player's run Reputation (a cuisine, "" = none yet). Only rivals that know_reputation use it.
 var reputation := ""
 ## Times the player hit the rival's weakness this duel (Élodie studies it).
@@ -186,6 +189,7 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	specialty_penalty = opts.get("specialty_penalty", SPECIALTY_PENALTY)
 	weakness_hype = opts.get("weakness_hype", WEAKNESS_HYPE)
 	stumped_heat = opts.get("stumped_heat", STUMPED_HEAT)
+	rival_pressure = opts.get("rival_pressure", 1.0)
 	reputation = opts.get("reputation", "")
 	kitchens.player =Kitchen.new("player", player, SeededRng.new(rng_seed))
 	kitchens.enemy = Kitchen.new("enemy", enemy, SeededRng.new(rng_seed ^ ENEMY_RNG_SALT))
@@ -289,6 +293,8 @@ func pressure_from(attacker: String, base: int) -> int:
 		v *= 0.75
 	if d.stacks("rattled") > 0:
 		v *= 1.5
+	if attacker == "enemy":
+		v *= rival_pressure
 	return maxi(0, floori(v))
 
 

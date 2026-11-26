@@ -217,7 +217,9 @@ Portrait + short text + 2–3 choices:
 ## 7. Balancing & tests
 
 - `tests/balance.gd` (exists): per-duel numbers for Marco, Élodie, Bruno once they are built. Targets: Marco ≈ Rosa difficulty, Élodie harder, Bruno 8–10 turns with a phase change around turn 4–5.
-- **`tests/run_balance.gd`** ⏳ (new, headless): simulates full runs (course choices + rewards picked by a bot). Targets:
+- **`tests/run_balance.gd`** ✅ (26 Nov, headless): plays whole Market Street runs with the game's rules (Course, RunState,
+  Rewards, Rest). Smart bot rests below 75% Confidence and takes the reward its recipes use most; simple bot picks at random.
+  Levers without touching data: `-- hp= conf= rest= win_heal= dmg=`, or `-- grid`. Targets:
   - smart bot wins the run **70–80%**;
   - simple bot reaches Bruno **~50%** and wins **15–25%**;
   - average Confidence at Bruno ≈ 60–70.
@@ -239,6 +241,43 @@ fights use a rough later-run deck (`MID_RUN` for Marco: starter + Noodles, Chick
   `MID_RUN` is a poor stand-in for a real reward deck. `run_balance.gd` (real rewards) should replace these fixed decks.
 - The simple bot (random cards) never beats Élodie or Bruno. Fine for the Elite and the Boss if real players learn the gimmicks,
   but check it in the first playtest.
+
+### 7.1 First full-run results (26 Nov) — the run is far too hard
+
+`run_balance.gd`, current data, 300 runs per bot. Shop, Events, Kitchen Tools, Second Wind and Practice Upgrades are not built,
+so the bots have less power than a real player will have. Even so, the gap is large:
+
+| Bot | Wins the run | Reaches Bruno | Where runs end |
+|---|---|---|---|
+| Smart | **0%** | 1% | Rosa 41% of her fights, Marco 76%, Élodie 95% |
+| Simple | **0%** | 0% | Tony 25%, Rosa 91%, Marco 98% |
+
+Confidence lost per fight **on a win** (smart bot): Tony −36, Rosa −36, Marco −53, Élodie −33. The §5 budget was −20 / −25 / −25 / −30.
+The duel tuning (GRAND_DESIGN §8.2) aimed for single duels ("smart bot beats Tony with ~66 left"), which is about twice what
+5 fights on one Confidence bar can afford. Rest helps little: it is offered at step 3/5 only some of the time, and step 8 comes after Élodie.
+
+**Lever grid** (150 runs per bot each, smart bot shown; the simple bot stays at 0–3% run wins in every row):
+
+| Levers | Smart wins | Reaches Bruno | Confidence at Bruno |
+|---|---|---|---|
+| none | 0% | 1% | 46 |
+| Apis 150 Confidence + rivals ×0.8 Confidence | 22% | 37% | 106 |
+| rival Pressure ×0.6 (`dmg`) | 21% | 33% | 70 |
+| ×0.6 Pressure + ×0.85 Confidence | 39% | 52% | 76 |
+| ×0.6 Pressure + ×0.75 Confidence | 57% | 71% | 80 |
+| ×0.5 Pressure + ×0.75 Confidence | 65% | 73% | 87 |
+| ×0.6 Pressure + ×0.75 Confidence + 8 heal per win | 64% | 70% | 92 |
+| ×0.7 Pressure + ×0.7 Confidence + Apis 130 | 65% | 71% | 110 |
+
+- Lowering only rival damage makes duels drag (10.7 turns at ×0.5), so total damage taken falls slower than expected. Shorter
+  duels (lower rival Confidence) are needed too.
+- Rosa still costs ~33 at ×0.5 Pressure: her Spicy is not scaled by `rival_pressure`.
+- The simple bot (random cards, random serves) is probably too weak a stand-in for a new human; its 15–25% target may not be
+  reachable or meaningful. Treat the smart bot as the main signal until a playtest.
+- New knob: `rival_pressure` (Duel option, `@export` on `Main` → Balance, default 1.0 = no change).
+
+**Open decision:** cut rival damage and rival Confidence (data per rival, or the global knobs), raise Apis's Confidence, and/or
+add healing (Second Wind, Family Recipe, more Practice Kitchens). Nothing is changed yet.
 
 ---
 
