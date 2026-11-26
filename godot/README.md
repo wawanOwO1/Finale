@@ -73,6 +73,7 @@ godot/
   tests/gimmick_drive.gd  Rival gimmick HUD (Marco Showtime glow, Bruno flare countdown + phase 2)
   tests/hit_probe.gd      Checks every button's click area at several window sizes
   tests/balance.gd        Balancing: hundreds of bot vs rival duels, win rate + duel length (-- sweep)
+  tests/run_balance.gd    Whole Market Street runs with both bots (-- grid, or levers hp= conf= rest= win_heal= dmg=)
   tests/glb_check.gd      Headless: character models (apis/tony.glb) contain 5 clips + loop flags
   tests/chef_drive.gd     Window: chef clips follow duel events in the real game + screenshots
 ```

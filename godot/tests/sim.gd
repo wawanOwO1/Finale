@@ -38,6 +38,7 @@ func _initialize() -> void:
 	_course()
 	_rewards()
 	_gimmicks()
+	_rival_pressure()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
@@ -1290,3 +1291,11 @@ func _gimmicks() -> void:
 	b.begin_enemy_turn()
 	check("Focus keeps climbing every turn", b.enemy.stacks("focus") == 2)
 	check("Tony has no gimmicks", not new_duel(35, intent_only("tony")).has_phase2() and new_duel(35, intent_only("tony")).flare_in() == 0)
+
+
+## Run balance knob (LEVEL_DESIGN.md §5): rival Pressure × rival_pressure; Apis's is untouched.
+func _rival_pressure() -> void:
+	var d := new_duel(41)
+	check("rival_pressure defaults to 1", d.rival_pressure == 1.0 and d.pressure_from("enemy", 10) == 10)
+	var h := Duel.new(GameDB.deck("starter"), intent_only("tony"), basics, {seed = 41, rival_pressure = 0.5})
+	check("rival_pressure 0.5 halves the rival's Pressure only", h.pressure_from("enemy", 10) == 5 and h.pressure_from("player", 10) == 10)
