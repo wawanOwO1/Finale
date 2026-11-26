@@ -81,6 +81,7 @@ func intent_only(id: String) -> EnemyDef:
 	var e: EnemyDef = GameDB.enemy(id).duplicate()
 	e.deck = null
 	e.ai = null
+	e.pressure_scale = 1.0
 	return e
 
 ## Put exact cards in hand (and nothing else).
@@ -1113,16 +1114,18 @@ func _balance() -> void:
 	var tony_smart: Dictionary = Bots.run(GameDB.enemy("tony"), "smart", n, {})
 	var rosa_simple: Dictionary = Bots.run(GameDB.enemy("rosa"), "simple", n, {})
 	var rosa_smart: Dictionary = Bots.run(GameDB.enemy("rosa"), "smart", n, {})
-	check("Tony loses about 80%% to a simple player (65-90): %d%%" % tony_simple.win_pct,
-			tony_simple.win_pct >= 65 and tony_simple.win_pct <= 90)
-	check("Tony rarely beats a careful player (>= 90): %d%%" % tony_smart.win_pct, tony_smart.win_pct >= 90)
-	check("Rosa is harder than Tony for both players",
-			rosa_simple.win_pct < tony_simple.win_pct and rosa_smart.win_pct < tony_smart.win_pct)
-	check("a careful player still beats Rosa mostly (70-95): %d%%" % rosa_smart.win_pct,
-			rosa_smart.win_pct >= 70 and rosa_smart.win_pct <= 95)
+	# A run is 5 fights on one Confidence bar (LEVEL_DESIGN.md §5, §7.1), so a single duel is
+	# about what it costs, not whether you win. tests/run_balance.gd checks the whole run.
+	check("Tony is the tutorial: a simple player wins >= 90%%: %d%%" % tony_simple.win_pct, tony_simple.win_pct >= 90)
+	check("Tony costs a simple player 10-30 Confidence: %.0f" % (100.0 - tony_simple.conf_left),
+			tony_simple.conf_left >= 70 and tony_simple.conf_left <= 90)
+	check("Tony costs a careful player <= 15 Confidence: %.0f" % (100.0 - tony_smart.conf_left), tony_smart.conf_left >= 85)
+	check("Rosa costs more Confidence than Tony for both players",
+			rosa_simple.conf_left < tony_simple.conf_left and rosa_smart.conf_left < tony_smart.conf_left)
+	check("a careful player beats Rosa >= 95%% from full Confidence: %d%%" % rosa_smart.win_pct, rosa_smart.win_pct >= 95)
 	for pair in [["Tony simple", tony_simple], ["Tony smart", tony_smart], ["Rosa simple", rosa_simple], ["Rosa smart", rosa_smart]]:
 		var s: Dictionary = pair[1]
-		check("%s: duel lasts 4.5-8.5 turns on average: %.1f" % [pair[0], s.turns], s.turns >= 4.5 and s.turns <= 8.5)
+		check("%s: duel lasts 3.5-8.5 turns on average: %.1f" % [pair[0], s.turns], s.turns >= 3.5 and s.turns <= 8.5)
 		check("%s: rival averages <= 6 actions a turn (§9): %.1f" % [pair[0], s.acts_per_turn], s.acts_per_turn <= 6.0)
 	check("Chef's Flow: a careful player gets ~1 modifier a duel (>= 0.7): %.2f / %.2f" % [
 			tony_smart.flow_player, rosa_smart.flow_player], tony_smart.flow_player >= 0.7 and rosa_smart.flow_player >= 0.7)
@@ -1297,5 +1300,11 @@ func _gimmicks() -> void:
 func _rival_pressure() -> void:
 	var d := new_duel(41)
 	check("rival_pressure defaults to 1", d.rival_pressure == 1.0 and d.pressure_from("enemy", 10) == 10)
+	var soft: EnemyDef = intent_only("tony")
+	soft.pressure_scale = 0.5
+	var sd := Duel.new(GameDB.deck("starter"), soft, basics, {seed = 41, rival_pressure = 0.8})
+	check("a rival's pressure_scale stacks with rival_pressure", is_equal_approx(sd.rival_scale(), 0.4) and sd.pressure_from("enemy", 10) == 4)
+	sd._add_status("player", "spicy", 5)
+	check("pressure_scale also softens the Spicy a rival applies (5 -> 2)", sd.player.stacks("spicy") == 2)
 	var h := Duel.new(GameDB.deck("starter"), intent_only("tony"), basics, {seed = 41, rival_pressure = 0.5})
 	check("rival_pressure 0.5 halves the rival's Pressure only", h.pressure_from("enemy", 10) == 5 and h.pressure_from("player", 10) == 10)
