@@ -163,6 +163,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0, 1)
 [node name="Player" parent="." instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 2.0)
 character = "apis"
+recolor_enabled = true
 body_color = Color(0.184, 0.435, 0.561, 1)
 
 [node name="Anchor" type="Marker3D" parent="Player"]
