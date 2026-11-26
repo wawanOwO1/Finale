@@ -84,6 +84,19 @@ Derived from the current `Pal.gd`, shifted toward the wooden-table feel of ref 1
 
 Ingredient tag colors stay as in `Pal.TAG` (PROTEIN orange, VEGGIE green, etc.) and are used on the **card corners**, like the colored triangles in ref 1.
 
+### 3.1a Value hierarchy (stage)
+Check the game in grayscale: the chefs must be the first thing that reads. Bands (CIE L*):
+
+| Layer | L* | How |
+|---|---|---|
+| HUD frame | 12–18 | dark wood panels |
+| Backdrop / floor | 45–60 | sunset orange (`env.background_color`, `floor_mat`), never cream |
+| Stage platform | 65–72 | muted tan (`stage_mat`), slightly cool from the bluish ambient |
+| Chefs | lights 90+, darks 15–35 | only the chefs (and the Plate) carry both ends of the range; ink hull outline (`Chef.outline_*`) |
+
+Keep big bright areas (counter tops, platform) below the chef's hat value, and keep the
+backdrop a different hue family from the chef's main colors.
+
 ### 3.2 Fonts (all freely licensed, re-check when installed)
 | Use | Candidate | Style |
 |---|---|---|

@@ -18,6 +18,25 @@ extends Node3D
 		body_color = value
 		_apply_color()
 
+@export_group("Outline")
+## Ink outline around the character model (inverted hull), so the chef separates from the stage.
+@export var outline_enabled := true:
+	set(value):
+		outline_enabled = value
+		_apply_outline()
+@export var outline_color := Color("#3b2414"):
+	set(value):
+		outline_color = value
+		_apply_outline()
+## Outline thickness in world units.
+@export_range(0.0, 0.2, 0.001) var outline_thickness := 0.05:
+	set(value):
+		outline_thickness = value
+		_apply_outline()
+
+const OUTLINE_SHADER := preload("res://assets/shaders/outline_hull.gdshader")
+var _outline_mat: ShaderMaterial
+
 @export_group("Animation")
 ## Cross-fade between clips, in seconds.
 @export_range(0.0, 1.0, 0.01) var blend_time := 0.15
@@ -34,6 +53,7 @@ var _final := false
 func _ready() -> void:
 	_apply_color()
 	_apply_character()
+	_apply_outline()
 
 
 func has_model() -> bool:
@@ -103,6 +123,22 @@ func _apply_character() -> void:
 		placeholder.visible = _anim == null
 	if _anim and not Engine.is_editor_hint():
 		reset()
+
+
+## Overlay the hull outline on every mesh of the character models (not the Placeholder).
+func _apply_outline() -> void:
+	if not is_node_ready():
+		return
+	if _outline_mat == null:
+		_outline_mat = ShaderMaterial.new()
+		_outline_mat.shader = OUTLINE_SHADER
+	_outline_mat.set_shader_parameter("color", outline_color)
+	_outline_mat.set_shader_parameter("thickness", outline_thickness)
+	for child in get_children():
+		if child.name == "Placeholder":
+			continue
+		for mi in child.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = _outline_mat if outline_enabled else null
 
 
 func _apply_color() -> void:
