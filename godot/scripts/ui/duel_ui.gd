@@ -13,6 +13,7 @@ signal pixel_toggled
 
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
 const MODIFIER_BADGE := preload("res://scenes/ui/modifier_badge.tscn")
+const FLOW_PICK_CARD := preload("res://scenes/ui/flow_pick_card.tscn")
 const DRAG_THRESHOLD := 6.0
 ## Techniques play when released above this fraction of the screen height.
 const PLAY_ZONE_FRAC := 0.66
@@ -1761,11 +1762,8 @@ func _book_step(req: String) -> Control:
 
 ## Seconds after a Serve before the pick overlay opens (the dish reveal plays first).
 const FLOW_PICK_DELAY := 1.2
-const FLOW_CARD_W_EM := 12.5
-const FLOW_CARD_H_EM := 15.0
-## Pixel chip size in the HUD modifier row and on the pick cards.
+## Pixel chip size in the HUD modifier row.
 const FLOW_BADGE_EM := 2.2
-const FLOW_PICK_BADGE_EM := 5.4
 
 
 ## "FLOW ●●○" toward the next modifier, then one chip per modifier owned (tooltip = what it does).
@@ -1829,7 +1827,6 @@ func show_flow_pick(choices: Array[ModifierDef]) -> void:
 	_pop_in(%FlowBox)
 	var i := 0
 	for card: Control in %FlowChoices.get_children():
-		card.pivot_offset = Vector2(Pal.em(FLOW_CARD_W_EM), Pal.em(FLOW_CARD_H_EM)) / 2.0
 		card.scale = Vector2.ONE * 0.7
 		card.modulate.a = 0.0
 		var tw := create_tween().set_parallel()
@@ -1838,37 +1835,12 @@ func show_flow_pick(choices: Array[ModifierDef]) -> void:
 		i += 1
 
 
-func _flow_card(m: ModifierDef, owned: int) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(Pal.em(FLOW_CARD_W_EM), Pal.em(FLOW_CARD_H_EM))
-	Ui.style_button(b, Pal.CREAM, Pal.INK, 1.0, 0.8, 0.8)
-	if m.is_rare():
-		for st in ["normal", "hover", "pressed", "hover_pressed"]:
-			var sb := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat
-			sb.border_color = Pal.GOLD
-			b.add_theme_stylebox_override(st, sb)
-	b.name = "Pick_" + m.id
-	var col := Ui.vbox(0.45)
-	Ui.fill(col)
-	col.offset_left = Pal.em(0.8)
-	col.offset_right = -Pal.em(0.8)
-	col.offset_top = Pal.em(0.8)
-	col.offset_bottom = -Pal.em(0.8)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(Ui.label("RARE" if m.is_rare() else "COMMON", 0.7, Pal.GOLD.darkened(0.25) if m.is_rare() else Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(_modifier_badge(m, owned, FLOW_PICK_BADGE_EM))
-	col.add_child(Ui.label(m.name, 1.25, Pal.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	var text := Ui.label(m.describe(owned + 1), 0.85, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(text)
-	if owned > 0:
-		col.add_child(Ui.label("Stack %d → %d" % [owned, owned + 1], 0.8, Pal.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
-	for n in col.find_children("*", "Control", true, false):
-		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	b.pressed.connect(_pick_flow.bind(m.id))
-	return b
+## One pick card (scenes/ui/flow_pick_card.tscn, drawn on pick_card.png).
+func _flow_card(m: ModifierDef, owned: int) -> FlowPickCard:
+	var card: FlowPickCard = FLOW_PICK_CARD.instantiate()
+	card.setup(m, owned)
+	card.pressed.connect(_pick_flow.bind(m.id))
+	return card
 
 
 func _pick_flow(id: String) -> void:

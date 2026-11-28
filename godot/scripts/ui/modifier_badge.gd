@@ -18,6 +18,8 @@ const EMBLEM_PATH := "res://assets/pixel/modifiers/%s.png"
 ## Smallest stack number in screen pixels, for small HUD chips.
 @export var stack_font_min := 14
 @export var stack_color := Color("fff4dc")
+## Off: emblem only (e.g. sitting on the pick card's plate); the stack number stays.
+@export var show_chip := true
 
 var _stacks := 1
 
@@ -46,6 +48,7 @@ func _layout() -> void:
 		return
 	var s := minf(size.x, size.y) / chip_px
 	%Art.scale = Vector2.ONE * s
+	%Chip.visible = show_chip
 	%Art.position = (size - Vector2.ONE * chip_px * s) / 2.0
 	var stack: Label = %Stack
 	stack.visible = _stacks > 1
