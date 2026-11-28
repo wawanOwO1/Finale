@@ -75,7 +75,7 @@ func _grid(n: int) -> void:
 
 func _runs(bot: String, n: int) -> Dictionary:
 	var st := {runs = n, wins = 0, reached_boss = 0, died_to = {}, conf_in = {}, fights_in = {}, conf_loss = {},
-			deck_at_boss = 0, books_at_boss = 0, rests = 0, turns = 0, fights = 0, rep_at_boss = {}, turns_by = {}}
+			deck_at_boss = 0, books_at_boss = 0, rests = 0, turns = 0, fights = 0, rep_at_boss = {}, turns_by = {}, sw_heal = 0, sw_wins = 0}
 	var course_def := GameDB.course("market_street")
 	for s in range(1, n + 1):
 		var run := RunState.start(int(lever.hp))
@@ -109,6 +109,9 @@ func _runs(bot: String, n: int) -> Dictionary:
 				st.turns += d.turn
 				st.turns_by[o.enemy] = st.turns_by.get(o.enemy, 0) + d.turn
 				st.fights += 1
+				if d.phase == "won" and d.win_heal() > 0:
+					st.sw_heal += mini(d.win_heal(), run.max_confidence - d.player.confidence)
+					st.sw_wins += 1
 				run.finish_duel(d)
 				if run.over:
 					st.died_to[o.enemy] = st.died_to.get(o.enemy, 0) + 1
@@ -180,6 +183,8 @@ func _report(bot: String, st: Dictionary) -> void:
 	print("== %s bot: wins the run %d%%, reaches Bruno %d%%, avg duel %.1f turns, Practice rests %.1f per run" % [
 			bot, roundi(100.0 * st.wins / n), roundi(100.0 * st.reached_boss / n),
 			float(st.turns) / maxi(1, st.fights), float(st.rests) / n])
+	print("   Second Wind: on %d%% of won fights, %.1f Confidence restored per run" % [
+			roundi(100.0 * st.sw_wins / maxi(1, st.fights)), float(st.sw_heal) / n])
 	for id in ["tony", "rosa", "marco", "elodie", "bruno"]:
 		var met: int = st.fights_in.get(id, 0)
 		if met == 0:

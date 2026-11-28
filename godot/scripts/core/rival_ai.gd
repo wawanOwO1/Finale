@@ -300,6 +300,13 @@ static func modifier_value(d: Duel, m: ModifierDef, side: String, p: AiProfile) 
 		"free_move":
 			# The rival AI does not move cards yet.
 			return 1.0 if side == "player" else 0.1
+		"second_wind":
+			# Run healing: worth more the more Confidence Apis is missing; nothing for a rival.
+			if side != "player":
+				return 0.0
+			var me := d.fighter(side)
+			var missing := 1.0 - float(me.confidence) / maxf(1.0, me.max_confidence)
+			return m.amount * (0.2 + 0.6 * missing)
 		"mise_master":
 			return 1.5
 		"plating_pro":

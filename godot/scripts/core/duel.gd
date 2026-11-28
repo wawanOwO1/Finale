@@ -1139,6 +1139,12 @@ func serve_bonus(side: String) -> int:
 	return int(GameDB.modifier("hot_pan").amount) * mods(side, "hot_pan")
 
 
+## Second Wind (LEVEL_DESIGN.md §5): Confidence restored after this duel is won. RunState adds it.
+func win_heal(side := "player") -> int:
+	var m := GameDB.modifier("second_wind")
+	return int(m.amount) * mods(side, "second_wind") if m else 0
+
+
 ## The player picks one of the offered modifiers (the pick-1-of-3 overlay).
 func pick_modifier(id: String, side := "player") -> Dictionary:
 	var k := kitchen(side)
@@ -1187,6 +1193,8 @@ func _make_offer(side: String) -> Array[ModifierDef]:
 	var rares: Array[ModifierDef] = []
 	for m in GameDB.modifiers():
 		if not m.stackable and k.mod(m.id) > 0:
+			continue
+		if m.run_only and side == "enemy":
 			continue
 		# Never offer a modifier made for a tag this deck does not use.
 		if m.tag != "" and not build.has(m.tag):
