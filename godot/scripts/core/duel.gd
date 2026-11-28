@@ -151,6 +151,8 @@ var stumped_heat := STUMPED_HEAT
 var rival_pressure := 1.0
 ## The player's run Reputation (a cuisine, "" = none yet). Only rivals that know_reputation use it.
 var reputation := ""
+## Apis's Kitchen Tool ids (from the run, GDD §6.4). Rivals hold none.
+var tools: PackedStringArray = []
 ## Times the player hit the rival's weakness this duel (Élodie studies it).
 var weakness_hits := 0
 ## The player's Cooked/Perfect recipe Serves this duel, cuisine -> count (HOME not counted).
@@ -175,7 +177,7 @@ var _next_uid := 0
 
 ## opts: { confidence, max_confidence, hype, seed, player_flow: PackedInt32Array,
 ##         enemy_deck: Array[CardDef], enemy_recipes: Array[RecipeDef], reputation: String,
-##         weakness_bonus, specialty_penalty, weakness_hype, stumped_heat } — all optional. A drafting rival (EnemyDef with a
+##         tools: PackedStringArray (Apis's Kitchen Tools), weakness_bonus, specialty_penalty, weakness_hype, stumped_heat } — all optional. A drafting rival (EnemyDef with a
 ## deck and an AI profile) brings its own deck, books, Heat and hand size; enemy_deck /
 ## enemy_recipes override them (tests).
 func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef], opts := {}) -> void:
@@ -191,6 +193,7 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	stumped_heat = opts.get("stumped_heat", STUMPED_HEAT)
 	rival_pressure = opts.get("rival_pressure", 1.0)
 	reputation = opts.get("reputation", "")
+	tools = PackedStringArray(opts.get("tools", PackedStringArray()))
 	kitchens.player =Kitchen.new("player", player, SeededRng.new(rng_seed))
 	kitchens.enemy = Kitchen.new("enemy", enemy, SeededRng.new(rng_seed ^ ENEMY_RNG_SALT))
 	kitchens.player.ai_rng = SeededRng.stream(rng_seed, "ai_player")
@@ -676,7 +679,8 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 		_say("SERVE! %s (+%d Quality)%s%s" % [recipe.name, quality,
 				" Perfect Order!" if perfect else "", " ×2" if signature else ""])
 		# Recipe effect = base value + total Plate Quality (GDD §4.4), on the headline effect.
-		var used := _apply_effects(recipe.effects, quality, mult, side, cuisine_pressure(reaction))
+		var used := _apply_effects(recipe.effects, quality, mult, side, cuisine_pressure(reaction),
+				recipe_heal_bonus(side))
 		# A dish with no Pressure (Fresh Salad, Risotto) still lands the weakness bonus on its own.
 		if reaction == "weak" and not used and not over():
 			_deal_pressure(_other(side), weakness_bonus)
@@ -853,7 +857,9 @@ func _tick_spicy(side: String) -> void:
 ## Effects of a card or dish played by `side`. `bonus` is added to the first effect's amount
 ## (recipe Quality); `mult` scales it all. `pressure_delta` (cuisine, GDD §4.11) is added flat to
 ## the first Pressure effect after statuses and multipliers. Returns true when it was used.
-func _apply_effects(effects: Array[EffectDef], bonus: int, mult: float, side: String, pressure_delta := 0) -> bool:
+## `heal_bonus` (Family Recipe) is added flat to every Restore effect, after the multipliers.
+func _apply_effects(effects: Array[EffectDef], bonus: int, mult: float, side: String, pressure_delta := 0,
+		heal_bonus := 0) -> bool:
 	var used := false
 	for i in effects.size():
 		if over():
@@ -870,7 +876,9 @@ func _apply_effects(effects: Array[EffectDef], bonus: int, mult: float, side: St
 			EffectDef.Kind.COMPOSURE:
 				_gain_composure(side, scaled)
 			EffectDef.Kind.HEAL:
-				_heal(scaled, side)
+				if heal_bonus > 0:
+					_say("Family Recipe: +%d Confidence." % heal_bonus)
+				_heal(scaled + heal_bonus, side)
 			EffectDef.Kind.DRAW:
 				_draw(e.amount, side)
 			EffectDef.Kind.HYPE:
@@ -1137,6 +1145,19 @@ func dish_quality(recipe: RecipeDef, plate: Array[CardInstance], side: String) -
 ## Flat Pressure a Serve adds on top of the dish (Hot Pan).
 func serve_bonus(side: String) -> int:
 	return int(GameDB.modifier("hot_pan").amount) * mods(side, "hot_pan")
+
+
+## True when `side` holds this Kitchen Tool (only Apis ever does).
+func has_tool(id: String, side := "player") -> bool:
+	return side == "player" and tools.has(id)
+
+
+## Family Recipe (LEVEL_DESIGN.md §5): extra Confidence each Restore effect of a recipe gives.
+func recipe_heal_bonus(side := "player") -> int:
+	if not has_tool("family_recipe", side):
+		return 0
+	var t := GameDB.tool("family_recipe")
+	return int(t.amount) if t else 0
 
 
 ## Second Wind (LEVEL_DESIGN.md §5): Confidence restored after this duel is won. RunState adds it.

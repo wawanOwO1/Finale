@@ -63,6 +63,9 @@ func _initialize() -> void:
 	await _finish(true)
 	_check("the result names Second Wind", "Second Wind: +8 Confidence" in ui.get_node("%ResultText").text)
 	_shot("c3b_second_wind")
+	# Treat this win as an Elite (the drive never reaches Elodie): a Kitchen Tool pick follows the cards.
+	main.run_director.current.kind = "elite"
+	main.run_director.elite_book_chance = 0.0
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
 	_check("Second Wind restored the run (50 -> 58)", main.run.confidence == 58)
@@ -70,6 +73,13 @@ func _initialize() -> void:
 	await _click(ui.get_node("%CourseSkip").get_global_rect().get_center())
 	await _wait(0.5)
 	_check("Skip leaves the deck as it was", main.run.deck.size() == deck_now)
+	_check("an Elite then offers a Kitchen Tool (Family Recipe), with Skip", view.is_open() and _cards() == 1
+			and ui.get_node("%CourseSkip").visible and ui.get_node("%CourseTitle").text == "Pick a Kitchen Tool")
+	_shot("c3c_kitchen_tool")
+	view.pick(0)
+	await _wait(0.5)
+	_check("the tool is kept in the run and shown", main.run.has_tool("family_recipe")
+			and "Tools: Family Recipe" in ui.get_node("%CourseInfo").text)
 	_check("step 3 offers 2 stops", _cards() == 2)
 	_shot("c4_step3")
 	var kinds: Array = main.run_director.options().map(func(o: Dictionary) -> String: return o.kind)
@@ -94,6 +104,7 @@ func _initialize() -> void:
 	view.pick(0)
 	await _wait(0.4)
 	await _start_duel()
+	_check("the next duel holds the run's Kitchen Tool", main.duel.has_tool("family_recipe") and main.duel.recipe_heal_bonus() == 3)
 	await _finish(false)
 	_check("a loss says New run", ui.get_node("%RestartButton").text == "New run")
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())

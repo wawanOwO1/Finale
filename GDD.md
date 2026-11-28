@@ -293,6 +293,8 @@ Pick one: **Rest** (restore 30% Confidence), **Upgrade** one card, or **Master a
 
 ### 6.4 Kitchen Tools (±8) ⏳
 Run rewards (unlike the Flow modifiers, which are per duel). They need to be matched to the Station Stack.
+Built so far: `ToolDef` (`data/tools/*.tres`), `RunState.tools` → `Duel.tools` (Apis only), the Elite pick (1 of 2 or Skip, `RunDirector.elite_tools`).
+- **Family Recipe** ✅: recipes that restore Confidence restore 3 more (LEVEL_DESIGN.md §5).
 - **Grandma's Pan**: the first recipe Served each duel gets +5 Pressure.
 - **Sharp Santoku**: Techniques that deal Pressure get +2.
 - **Bigger Plate**: a Station holds 7 cards (up from 6).
