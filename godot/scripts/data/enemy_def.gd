@@ -21,6 +21,9 @@ extends Resource
 ## Composure they gain × this.
 ## A run is 5 fights on one Confidence bar, so rivals hit softer than a one-off duel would.
 @export_range(0.3, 1.5, 0.05) var pressure_scale := 1.0
+## The Composure this rival gains × this, on top of pressure_scale. Lower it for a rival that
+## walls (Élodie): their duels drag because Apis's Pressure keeps hitting Composure.
+@export_range(0.2, 1.5, 0.05) var composure_scale := 1.0
 
 @export_group("Cuisine (GDD §4.11)")
 ## Home cuisine: your dishes of it hit for less ("Seen it before"). Always public.

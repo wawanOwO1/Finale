@@ -82,6 +82,7 @@ func intent_only(id: String) -> EnemyDef:
 	e.deck = null
 	e.ai = null
 	e.pressure_scale = 1.0
+	e.composure_scale = 1.0
 	return e
 
 ## Put exact cards in hand (and nothing else).
@@ -1306,5 +1307,12 @@ func _rival_pressure() -> void:
 	check("a rival's pressure_scale stacks with rival_pressure", is_equal_approx(sd.rival_scale(), 0.4) and sd.pressure_from("enemy", 10) == 4)
 	sd._add_status("player", "spicy", 5)
 	check("pressure_scale also softens the Spicy a rival applies (5 -> 2)", sd.player.stacks("spicy") == 2)
+	soft.composure_scale = 0.5
+	var before := sd.enemy.composure
+	sd._gain_composure("enemy", 10)
+	check("composure_scale stacks with the rival scale (10 x 0.4 x 0.5 -> 2)", sd.enemy.composure - before == 2)
+	before = sd.player.composure
+	sd._gain_composure("player", 10)
+	check("Apis's own Composure is never scaled", sd.player.composure - before == 10)
 	var h := Duel.new(GameDB.deck("starter"), intent_only("tony"), basics, {seed = 41, rival_pressure = 0.5})
 	check("rival_pressure 0.5 halves the rival's Pressure only", h.pressure_from("enemy", 10) == 5 and h.pressure_from("player", 10) == 10)
