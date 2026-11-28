@@ -136,7 +136,7 @@ func _on_result_button() -> void:
 
 
 ## After a win (LEVEL_DESIGN.md §4): pick 1 of 3 cards (one from the rival's kitchen) or skip;
-## an Elite may also drop a Recipe Book.
+## an Elite also offers a Kitchen Tool (pick 1 or skip) and may drop a Recipe Book.
 func _rewards(enemy: EnemyDef, elite: bool) -> void:
 	var offer := run_director.card_offer(enemy)
 	var shown: Array[Dictionary] = []
@@ -150,6 +150,15 @@ func _rewards(enemy: EnemyDef, elite: bool) -> void:
 		run.add_card(offer[i].card)
 	if not elite:
 		return
+	var tools := run_director.tool_offer()
+	if not tools.is_empty():
+		var cards: Array[Dictionary] = []
+		for t in tools:
+			cards.append({kind = "tool", name = t.name, icon = t.icon,
+					lines = PackedStringArray([t.describe(), "Kept for the whole run."])})
+		var t := await _choose("Pick a Kitchen Tool", cards, "%s'S KITCHEN" % enemy.name.to_upper(), true)
+		if t >= 0:
+			run.add_tool(tools[t].id)
 	var book_id := run_director.book_drop()
 	if book_id == "":
 		return
@@ -197,10 +206,10 @@ func _next_step() -> void:
 var _stepping := false
 
 
-func _choose(title: String, cards: Array[Dictionary], kicker := "") -> int:
+func _choose(title: String, cards: Array[Dictionary], kicker := "", skip := false) -> int:
 	if kicker == "":
 		kicker = run_director.course_def.name.to_upper()
-	return await ui.course_path().choose(kicker, title, cards, run_director.strip(), _run_info())
+	return await ui.course_path().choose(kicker, title, cards, run_director.strip(), _run_info(), skip)
 
 
 ## Practice Kitchen (GDD §5.4). Only Rest is built; Upgrade / Master come with their tasks.
@@ -237,9 +246,15 @@ func _option_card(o: Dictionary) -> Dictionary:
 
 func _run_info() -> String:
 	var rep := run.reputation()
-	return "Confidence %d/%d  ·  Tips %d  ·  Deck %d cards  ·  Known for: %s" % [
+	var tool_names := PackedStringArray()
+	for id in run.tools:
+		tool_names.append(GameDB.tool(id).name)
+	var info := "Confidence %d/%d  ·  Tips %d  ·  Deck %d cards  ·  Known for: %s" % [
 			run.confidence, run.max_confidence, run.tips, run.deck.size(),
 			RecipeDef.cuisine_name(rep) if rep != "" else "nothing yet"]
+	if not tool_names.is_empty():
+		info += "  ·  Tools: " + ", ".join(tool_names)
+	return info
 
 
 # ================================================================ duel

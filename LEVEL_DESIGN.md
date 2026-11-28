@@ -130,7 +130,7 @@ Every pick can be skipped.
 > except the starter basics; cards a mastered recipe uses are twice as likely. The reward screen shows real cards, the kitchen
 > card last with a gold *"From Tony's kitchen"* ribbon, plus **Skip**. Offered cards are discovered in the Almanac.
 > Pools: Tony Noodles / Soy Sauce / Rice · Rosa Tortilla / Chili / Onion · Marco Pasta / Tomato Sauce / Mushroom · Élodie Butter / Egg / Cheese
-> (Cream once it exists). Kitchen Tools from the Elite are still ⏳. Tests: `tests/sim.gd` "Rewards", `tests/course_drive.gd`.
+> (Cream once it exists). The Elite's Kitchen Tool pick (1 of 2 you do not own, or Skip) is built; only Family Recipe exists so far (§7.5). Tests: `tests/sim.gd` "Rewards", `tests/course_drive.gd`.
 
 After a duel, **one of the 3 card slots always comes from the beaten rival's kitchen pool** (`EnemyDef.kitchen_pool`), marked with a ribbon *"From Tony's kitchen"* and the rival's small portrait. The other two slots come from the general pool (weighted to the build, like modifier offers).
 
@@ -173,7 +173,7 @@ Confidence (100) carries across the whole run (`RunState`). **There is no automa
 |---|---|---|
 | Heal recipes | Warm Soup Restore 5, Ramen Restore 4 (+Quality, ×1.5 Perfect) | In-duel healing carries into the run. Both are in Comfort Food. |
 | **Second Wind** (modifier, Common) ✅ 28 Nov | *"After you win this duel, restore X Confidence."* X = 8, stackable | Read once when the duel is won, then added to `RunState`. Gives Chef's Flow a run-level payoff. |
-| **Family Recipe** (new Kitchen Tool) ⏳ | Heal recipes restore +3 more | The permanent heal option |
+| **Family Recipe** (new Kitchen Tool) ✅ 29 Nov | *"Recipes that restore Confidence restore X more."* X = 3, flat, after Perfect/Signature multipliers | The permanent heal option |
 | Practice Kitchen | Rest = restore 30% | Fixed at step 8, optional at 3/5 |
 | Events | Small (5–10) | §6 |
 
@@ -358,6 +358,23 @@ which beats Hot Pan (3) below ~60% Confidence.
 - Too small to be the main healing source on its own. Practice Kitchen Rest still gives the most (1.8 rests × 30%).
   Family Recipe (Kitchen Tool) is next.
 
+### 7.5 Family Recipe + Kitchen Tools ✅ (29 Nov)
+
+The first Kitchen Tool, and the plumbing every later one uses:
+- `ToolDef` resource, one `.tres` per tool in `data/tools/` (`GameDB.tool()` / `GameDB.tools()`).
+- `RunState.tools` → `Duel.tools` through `duel_opts` (a copy). Only Apis holds tools: `Duel.has_tool(id, side)`.
+- **Family Recipe:** *"Recipes that restore Confidence restore X more."* X = 3. The amount is added flat to each Restore
+  effect of a Served recipe, after Quality and the Perfect/Signature multipliers (Warm Soup 5 → 8). The duel log says
+  "Family Recipe: +3 Confidence."
+- **Elite reward:** after the card pick, *"Pick a Kitchen Tool"*: up to `RunDirector.elite_tools` (2) tools you do not
+  own, or Skip (`Rewards.tool_offer`). With one tool built, the pick shows Family Recipe alone. Owned tools are listed
+  on the Course Path info line.
+
+`run_balance.gd` (both bots now take a tool at Élodie): smart bot wins the run 73% (74% before, which is noise),
+Confidence at Bruno 85. **Family Recipe barely moves the run**, because the heal recipes (Warm Soup, Ramen) are in
+Comfort Food and the bots rarely own it by Bruno (1.3 books). It pays off for a player who builds toward Comfort Food.
+It is only worth more as a pick once there are other tools to choose against it (Grandma's Pan, Lucky Apron…).
+
 ---
 
 ## 8. Story beats
@@ -374,7 +391,7 @@ which beats Hot Pan (3) below ~60% Confidence.
 1. `CourseDef` + `RunDirector` node in `main.tscn` + Course Path UI (graybox) + progress strip
 2. Reward screen (incl. kitchen pool slot) + Tips → Practice Kitchen → Shop
 3. **Marco** (showman + Showtime glow) → **Élodie** → **Bruno** (phases): data, gimmicks, `balance.gd`
-4. Second Wind modifier ✅ + Kitchen Tools (5 first, incl. Family Recipe) → `run_balance.gd`
+4. Second Wind modifier ✅ + Kitchen Tools (Family Recipe ✅ + the Elite pick; 4 more to come) → `run_balance.gd`
 5. Events (3)
 
 **If the schedule slips, cut in this order:** events → Élodie's "studied" rule → Bruno's phase-2 Station clear → Shop Kitchen Tools → Marco's glow (keep the +6).

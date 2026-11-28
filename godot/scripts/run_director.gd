@@ -19,6 +19,8 @@ extends Node
 @export_range(1.0, 5.0, 0.25) var build_weight := 2.0
 ## Chance an Elite drops a Recipe Book you do not own.
 @export_range(0.0, 1.0, 0.05) var elite_book_chance := 0.33
+## Kitchen Tools an Elite offers (pick 1 or skip). 0 = none.
+@export_range(0, 3) var elite_tools := 2
 @export_group("")
 
 var run: RunState
@@ -45,6 +47,11 @@ func card_offer(enemy: EnemyDef) -> Array[Dictionary]:
 ## Elite book drop: a book id, or "" (no drop this time).
 func book_drop() -> String:
 	return Rewards.book_drop(run, _rewards_rng, elite_book_chance)
+
+
+## Elite Kitchen Tool offer: tools you do not own (may be empty).
+func tool_offer() -> Array[ToolDef]:
+	return Rewards.tool_offer(run, _rewards_rng, elite_tools)
 
 
 func options() -> Array[Dictionary]:

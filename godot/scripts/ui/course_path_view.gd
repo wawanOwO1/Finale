@@ -22,6 +22,7 @@ const KIND_STYLE := {
 	event = {kicker = "EVENT", icon = "taunt", color = Pal.BLUE},
 	practice = {kicker = "PRACTICE", icon = "composure", color = Pal.GREEN},
 	book = {kicker = "RECIPE BOOK", icon = "book", color = Pal.BLUE},
+	tool = {kicker = "KITCHEN TOOL", icon = "buff", color = Pal.GOLD},
 	# Strip only: a step whose options are different kinds (shop / event / practice).
 	stop = {kicker = "", icon = "arrow", color = Pal.GOLD},
 }
@@ -36,10 +37,12 @@ func _ready() -> void:
 
 
 ## Show a step and wait for a pick. `cards`: [{kind, name, lines: PackedStringArray, enabled}],
-## `kind` picks the kicker, icon and color (KIND_STYLE; "" = a plain button-like card).
+## `kind` picks the kicker, icon and color (KIND_STYLE; "" = a plain button-like card); `icon` overrides
+## the kind's icon. `skip` shows the Skip button (returns -1).
 ## `strip`: [{kind, state: "done" | "current" | "locked"}]. Returns the picked card's index.
-func choose(kicker: String, title: String, cards: Array[Dictionary], strip: Array[Dictionary], info: String) -> int:
-	_begin(kicker, title, strip, info, false)
+func choose(kicker: String, title: String, cards: Array[Dictionary], strip: Array[Dictionary], info: String,
+		skip := false) -> int:
+	_begin(kicker, title, strip, info, skip)
 	for i in cards.size():
 		%CourseCards.add_child(_card(i, cards[i]))
 	return await _wait_pick()
@@ -139,7 +142,7 @@ func _card(i: int, c: Dictionary) -> Button:
 	col.offset_bottom = -Pal.em(0.8)
 	if style.kicker != "":
 		col.add_child(Ui.label(style.kicker, 0.75, style.color, HORIZONTAL_ALIGNMENT_CENTER))
-	var ic := Ui.icon(style.icon, style.color, 3.0)
+	var ic := Ui.icon(c.get("icon", style.icon), style.color, 3.0)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(ic)
 	var title := Ui.label(c.get("name", ""), 1.25, Pal.INK, HORIZONTAL_ALIGNMENT_CENTER)

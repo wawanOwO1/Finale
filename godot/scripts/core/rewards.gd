@@ -60,6 +60,17 @@ static func book_drop(run: RunState, rng: SeededRng, chance: float) -> String:
 	return "" if left.is_empty() else left[rng.index(left.size())]
 
 
+## An Elite's Kitchen Tool offer (LEVEL_DESIGN.md §4.1): up to `size` different tools you do not
+## own, in a random order. Empty when you own them all.
+static func tool_offer(run: RunState, rng: SeededRng, size := 2) -> Array[ToolDef]:
+	var left: Array[ToolDef] = []
+	left.assign(GameDB.tools().filter(func(t: ToolDef) -> bool: return not run.has_tool(t.id)))
+	var out: Array[ToolDef] = []
+	while out.size() < size and not left.is_empty():
+		out.append(left.pop_at(rng.index(left.size())))
+	return out
+
+
 static func _weighted(weights: Array[float], rng: SeededRng) -> int:
 	var total := 0.0
 	for w in weights:

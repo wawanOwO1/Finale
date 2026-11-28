@@ -40,6 +40,7 @@ func _initialize() -> void:
 	_gimmicks()
 	_rival_pressure()
 	_second_wind()
+	_family_recipe()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
@@ -1101,7 +1102,7 @@ func _run_state() -> void:
 	check("a mastered book adds its recipes", t.recipes().size() == GameDB.book_recipes(["basics", "grill"]).size())
 	check("a book is never mastered twice", not t.add_book("grill") and t.books.size() == 2)
 	check("an unknown book is refused", not t.add_book("nope") and t.books.size() == 2)
-	check("a Kitchen Tool is gained once", t.add_tool("grandmasPan") and t.has_tool("grandmasPan") and not t.add_tool("grandmasPan") and t.tools.size() == 1)
+	check("a Kitchen Tool is gained once", t.add_tool("family_recipe") and t.has_tool("family_recipe") and not t.add_tool("family_recipe") and t.tools.size() == 1)
 
 
 # ---------------------------------------------------------------- balance targets (phase G)
@@ -1368,3 +1369,51 @@ func _second_wind() -> void:
 	ld.phase = "lost"
 	l.finish_duel(ld)
 	check("a lost duel ends the run, Second Wind or not", l.over)
+
+
+## Family Recipe (LEVEL_DESIGN.md §5): a Kitchen Tool, heal recipes restore +3 more.
+func _family_recipe() -> void:
+	print("\n-- Family Recipe (Kitchen Tool)")
+	var fr := GameDB.tool("family_recipe")
+	check("Family Recipe exists: +3", fr != null and int(fr.amount) == 3 and fr.describe().contains("3"))
+	var soup := GameDB.recipe("warmSoup")
+	var heals := []
+	for with_tool in [false, true]:
+		var d := Duel.new(GameDB.deck("starter"), intent_only("tony"), all_recipes,
+				{seed = 90, player_flow = [99], confidence = 50,
+				tools = PackedStringArray(["family_recipe"]) if with_tool else PackedStringArray()})
+		var before := d.player.confidence
+		d._do_serve(soup, 0, "player")
+		heals.append(d.player.confidence - before)
+	check("Warm Soup restores 3 more with Family Recipe (%d -> %d)" % heals, heals[1] == heals[0] + 3 and heals[0] > 0)
+	var e := Duel.new(GameDB.deck("starter"), intent_only("tony"), all_recipes,
+			{seed = 91, tools = PackedStringArray(["family_recipe"])})
+	check("only Apis holds Kitchen Tools", e.recipe_heal_bonus("player") == 3 and e.recipe_heal_bonus("enemy") == 0
+			and not e.has_tool("family_recipe", "enemy"))
+	check("no tool, no bonus", new_duel(92).recipe_heal_bonus() == 0)
+
+	var r := RunState.start()
+	check("a new run has no tools", r.tools.is_empty())
+	check("unknown tool is refused", not r.add_tool("nope") and r.tools.is_empty())
+	check("add Family Recipe", r.add_tool("family_recipe") and r.has_tool("family_recipe"))
+	check("a tool is never held twice", not r.add_tool("family_recipe") and r.tools.size() == 1)
+	var rd := r.new_duel(intent_only("tony"), {seed = 93})
+	check("the run's tools reach the duel", rd.has_tool("family_recipe") and rd.recipe_heal_bonus() == 3)
+	r.tools.append("x")
+	check("the duel holds a copy of the run's tools", not rd.tools.has("x"))
+
+	var fresh := RunState.start()
+	var offer := Rewards.tool_offer(fresh, SeededRng.new(5), 2)
+	check("an Elite offers Family Recipe when you do not own it",
+			offer.any(func(t: ToolDef) -> bool: return t.id == "family_recipe"))
+	fresh.add_tool("family_recipe")
+	check("owned tools leave the offer",
+			not Rewards.tool_offer(fresh, SeededRng.new(5), 2).any(func(t: ToolDef) -> bool: return t.id == "family_recipe"))
+	check("an offer never repeats a tool", _distinct_tools(Rewards.tool_offer(RunState.start(), SeededRng.new(6), 3)))
+
+
+func _distinct_tools(offer: Array[ToolDef]) -> bool:
+	var ids := {}
+	for t in offer:
+		ids[t.id] = true
+	return ids.size() == offer.size()

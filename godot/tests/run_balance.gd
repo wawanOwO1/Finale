@@ -20,6 +20,7 @@ const REST_FRACTION := 0.3
 const KITCHEN_CHANCE := 1.0
 const BUILD_WEIGHT := 2.0
 const ELITE_BOOK_CHANCE := 0.33
+const ELITE_TOOLS := 2
 ## Smart bot: take the Practice Kitchen when Confidence is below this share of the max.
 const SMART_REST_BELOW := 0.75
 
@@ -75,7 +76,7 @@ func _grid(n: int) -> void:
 
 func _runs(bot: String, n: int) -> Dictionary:
 	var st := {runs = n, wins = 0, reached_boss = 0, died_to = {}, conf_in = {}, fights_in = {}, conf_loss = {},
-			deck_at_boss = 0, books_at_boss = 0, rests = 0, turns = 0, fights = 0, rep_at_boss = {}, turns_by = {}, sw_heal = 0, sw_wins = 0}
+			deck_at_boss = 0, books_at_boss = 0, tools_at_boss = 0, rests = 0, turns = 0, fights = 0, rep_at_boss = {}, turns_by = {}, sw_heal = 0, sw_wins = 0}
 	var course_def := GameDB.course("market_street")
 	for s in range(1, n + 1):
 		var run := RunState.start(int(lever.hp))
@@ -98,6 +99,7 @@ func _runs(bot: String, n: int) -> Dictionary:
 					st.reached_boss += 1
 					st.deck_at_boss += run.deck.size()
 					st.books_at_boss += run.books.size()
+					st.tools_at_boss += run.tools.size()
 					var rep := run.reputation()
 					st.rep_at_boss[rep] = st.rep_at_boss.get(rep, 0) + 1
 				st.conf_in[o.enemy] = st.conf_in.get(o.enemy, 0) + run.confidence
@@ -121,6 +123,10 @@ func _runs(bot: String, n: int) -> Dictionary:
 				if not enemy.boss:
 					_take_reward(bot, run, enemy, rng, choice)
 					if o.kind == "elite":
+						# Elite Kitchen Tool (pick 1 of 2): both bots take one (any tool helps).
+						var tools := Rewards.tool_offer(run, rng, ELITE_TOOLS)
+						if not tools.is_empty():
+							run.add_tool(tools[choice.index(tools.size())].id)
 						var book := Rewards.book_drop(run, rng, ELITE_BOOK_CHANCE)
 						if book != "":
 							run.add_book(book)
@@ -196,6 +202,7 @@ func _report(bot: String, st: Dictionary) -> void:
 				float(st.conf_loss.get(id, 0)) / maxi(1, survived), died, roundi(100.0 * died / met)])
 	if st.reached_boss > 0:
 		var r: int = st.reached_boss
-		print("   at Bruno: deck %.1f cards, %.1f books, Reputation %s" % [
-				float(st.deck_at_boss) / r, float(st.books_at_boss) / r, str(st.rep_at_boss)])
+		print("   at Bruno: deck %.1f cards, %.1f books, %.1f Kitchen Tools, Reputation %s" % [
+				float(st.deck_at_boss) / r, float(st.books_at_boss) / r, float(st.tools_at_boss) / r,
+				str(st.rep_at_boss)])
 	print("")
