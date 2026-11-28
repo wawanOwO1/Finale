@@ -12,7 +12,7 @@ Data used: `godot/data/cards`, `godot/data/modifiers`, `godot/data/recipes`, `go
 
 ## 0. How to use (read first)
 
-1. **One style key first.** Make the Ingredient card frame (§2.1) until it is right. That image becomes the **reference image**
+1. **One style key first.** Make the three card frames (§2.1) until they are right. That image becomes the **reference image**
    uploaded with every following prompt, plus the "Archons Exile" image. Add the sentence:
    `Match the exact pixel style, outline weight and palette of the attached reference image.`
 2. **No text in the image.** Names, costs, numbers and descriptions are drawn by Godot (`card_view.tscn`). Nano Banana
@@ -28,7 +28,8 @@ Data used: `godot/data/cards`, `godot/data/modifiers`, `godot/data/recipes`, `go
 
 | Asset | Prompt aspect ratio | Final art size |
 |---|---|---|
-| Card frame / back | 3:4 | 48×64 (or 96×128 if the card is scaled ×2) |
+| Card frames (3 in one sheet) | 21:9, on `card_frame_template.png` | 47×66 per card (×3 = CardView 141×198) |
+| Card back | 3:4 | 47×66 |
 | Card illustration | 1:1 (2×2 sheet) | 32×32 per cell |
 | Modifier chip | 1:1 | 24×24 |
 | Modifier emblem | 1:1 (3×3 / 2×2 sheet) | 16×16 per cell |
@@ -77,43 +78,61 @@ green #4d9a4a #5ea44f #2e5e2c; purple #8a3fb0 #7c63b5; ink #1e1410 #6b4a32; whit
 
 ## 2. Card frames
 
-The layout follows Card v2 in `card_view.gd` and the reference: a thick cream rim, a dark body, a **teal cost block at the top
-left**, a **name ribbon** on top, an **art window** in the middle, a pip column on the side, a **Quality bar** at the bottom.
-All slots are empty; Godot fills them.
+The three frames (Ingredient, Technique, Signature) are made **together in one sheet**, on top of a layout
+template, so they share one pixel grid and one layout. Earlier takes made one frame at a time and came out
+at different sizes (54×76, 62×86) with layouts that did not match `card_view`.
 
-### 2.1 Ingredient frame (the style key, make this first)
+**The template:** [`card_frame_template.png`](card_frame_template.png) (made by `art/tools/make_frame_template.py`).
+Each card is a **47×66 pixel grid**, which is exactly the CardView size (141×198) at ×3. Regions in card pixels:
+
+| Region | Pixels (x0, y0 – x1, y1) | Godot fills it with |
+|---|---|---|
+| Rim | ink line 0, rim 1–2, ink line 3 | — |
+| Cost block (teal) | 5,5 – 12,12 | the cost number |
+| Name banner | 14,6 – 41,11 | the card name |
+| Art trim | 5,14 – 41,37 | — (cream / purple / gold) |
+| **Art window (magenta = hole)** | 7,16 – 39,35 | tag-colored background + card art behind the frame |
+| Type line (plain body) | 5,39 – 41,41 | "Ingredient · VEGGIE" |
+| Text box | 5,43 – 41,55 (Technique: to 60) | the card text |
+| Quality slot (Ingredient, Signature) | 7,58 – 39,60 | the Quality fill |
+
+The art window stays **magenta on purpose**: the slicer turns it into a transparent hole, so one frame works
+for every tag color and the card art shows through.
+
+### 2.1 Three card frames (one sheet, the style key, make this first)
+Upload: `card_frame_template.png` (layout) + the "Archons Exile" image (style). Aspect ratio **21:9**
+(if 21:9 is not offered, use 16:9; the cards just get a wider magenta margin).
 ```
 [STYLE]
-A single empty trading card frame, portrait 3:4, filling most of the image.
-Thick light cream rim (#d9cdb8) with slightly chipped pixel corners and a 1px dark outline, small notch
-in the middle of the bottom edge. Inside the rim a dark charcoal-brown card body (#241d19).
-Top-left: a small square cost block in teal (#2f6f7a) with a lighter inner bevel, EMPTY (no number).
-Top: a wide flat name banner in pale cream (#e9dcc6) next to the cost block, EMPTY (no text).
-Middle: a large rectangular art window with a dark bevelled inner border, filled with plain flat
-mid-grey (#6b6b6b) as a placeholder.
-Left edge beside the art window: a small dark tab holding 2 empty round pip sockets.
-Bottom: one long empty horizontal bar slot, dark with a thin cream border, divided into 3 segments.
-Small empty dark text box under the art window.
-Symmetrical, clean, readable at tiny size.
+Redraw the attached layout template as finished pixel art: three empty trading card frames side by side,
+same size, same positions and same proportions as the template, each card exactly 47 pixels wide and
+66 pixels tall in chunky pixel art (every art pixel is a 9x9 block). Keep every region where it is in
+the template. Match the pixel style, outline weight and palette of the attached Archons Exile card.
+
+All three cards share: a 2-pixel rim with a 1-pixel dark outline (#1e1410) inside and outside, small
+chipped pixel corners; a dark charcoal-brown body (#241d19) with a faint 1-pixel bevel; a square teal
+cost block (#2f6f7a) top-left with a lighter top-left bevel, EMPTY; a flat name banner to its right,
+EMPTY; a large art window whose inside stays PURE FLAT MAGENTA (#FF00FF), untouched, no shading;
+a recessed dark text box (#2e2420) below it, EMPTY. Same slot positions on all three.
+
+Card 1, INGREDIENT: light cream rim (#d9cdb8) with a 1-pixel highlight (#fbf3e2) on top and left and a
+shadow (#a89a82) on bottom and right; cream banner (#e9dcc6); cream trim around the art window;
+a long empty quality slot at the bottom, dark inside with a thin cream border.
+
+Card 2, TECHNIQUE: same cream rim; muted purple (#7c63b5) trim around the art window with a darker
+purple (#5a4790) shadow edge; two tiny purple rivets on the banner ends; NO quality slot, the
+text box is taller instead (as in the template).
+
+Card 3, SIGNATURE (legendary): warm gold rim (#f2d27a, highlight #fff1b8, shadow #c9962a); a small
+3-point pixel crown on the top rim center; gold banner (#f2b632); gold trim around the art window;
+two tiny white sparkle pixels on opposite rim corners; same quality slot as card 1.
+
+Flat magenta (#FF00FF) background around the cards. No text, no numbers, no icons inside any slot.
 ```
 
-### 2.2 Technique frame
-```
-[STYLE]
-Same card frame layout as the attached reference card (cost block top-left, name banner, art window,
-side pip tab), but a TECHNIQUE card: the art window is filled with flat teal (#2f6f7a), the side tab
-and banner trim use muted purple (#7c63b5) accents, and there is NO bottom bar slot; instead the
-empty text box is taller. Cream rim (#d9cdb8), dark body (#241d19). All slots empty, no text.
-```
-
-### 2.3 Signature frame (rare)
-```
-[STYLE]
-Same card frame layout as the attached reference card, but a legendary SIGNATURE DISH card:
-the rim is warm gold (#f2d27a with #f2b632 highlights), a small pixel crown ornament sits on top of the
-rim center, tiny sparkle pixels (#ffffff) on two corners, the name banner is gold (#f2b632),
-the art window is filled with deep plum (#4a2a3a). Cost block stays teal. All slots empty, no text.
-```
+**If it drifts:** "Keep the exact layout of the template image, only add pixel shading and bevels" works
+better than describing the layout again. Check that the art windows came back pure magenta; if they got
+shaded, ask "fill the three art windows with flat #FF00FF again, change nothing else".
 
 ### 2.4 Card back
 ```
@@ -125,13 +144,12 @@ Small repeating checker pattern of two dark browns (#241d19, #3b2414) behind the
 Symmetrical. No text.
 ```
 
-### 2.5 Tag variants (optional, image edit)
-Upload the §2.1 frame, then:
+### 2.5 Tag variants (not needed any more)
+The art window is now a hole and Godot draws the tag color behind it, so one Ingredient frame covers every tag.
+Only make per-tag frames if the trim itself should change color; then upload the §2.1 sheet and ask:
 ```
-Edit this card frame: recolor only the side pip tab and the thin trim around the art window to {TAG COLOR},
-and fill the art window with a darker shade of {TAG COLOR}. Keep everything else pixel-identical.
+Edit only card 1: recolor the thin trim around the art window to {TAG COLOR}. Keep everything else pixel-identical.
 ```
-Replace `{TAG COLOR}` with a color from §1.3 (e.g. `VEGGIE green #5ea44f`).
 
 ---
 
@@ -354,8 +372,8 @@ The "burnt dish" cell can be used for the Improvised result.
 
 ## 7. Production checklist
 
-- [ ] The Ingredient frame (the style key) is approved
-- [ ] Technique frame, Signature, card back
+- [ ] The three card frames (§2.1, the style key) are approved
+- [ ] Card back
 - [ ] 5 ingredient illustration sheets + 2 technique sheets
 - [ ] Common/Rare modifier chips + 2 modifier emblem sheets
 - [ ] Icon pack: tags, stats, statuses, UI, methods, dishes
