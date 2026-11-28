@@ -46,9 +46,13 @@ SHEETS = [
     ("14.webp", 1, 1, "modifiers", ["pick_card"], "magenta", 0.0, False),
     ("18.webp", 2, 2, "modifiers", ["chip_common", "chip_rare", "chip_common_b", "chip_rare_b"],
      "magenta", 0.0, True),
-    ("17.webp", 3, 3, "modifiers", ["hot_pan", "steady_hands", "encore", "extra_burner",
-                                    "prep_cook", "crowd_favorite", "spice_whisperer",
-                                    "free_move", "spare_spoon"], "magenta", 0.02, True),
+    # Common emblems come from two takes; each name is taken from the take that reads best.
+    ("17.webp", 3, 3, "modifiers", ["hot_pan", "steady_hands", "encore", None,
+                                    "prep_cook", None, None,
+                                    None, "spare_spoon"], "magenta", 0.02, True),
+    ("19.webp", 3, 3, "modifiers", [None, None, None, "extra_burner",
+                                    None, "crowd_favorite", "spice_whisperer",
+                                    "free_move", None], "magenta", 0.02, 30),
     ("16.webp", 2, 2, "modifiers", ["mise_master", "plating_pro", "spare_gold_hat",
                                     "spare_gem"], "magenta", 0.0, True),
 ]
@@ -160,7 +164,8 @@ def main() -> None:
             sprite = trim(knock_out(low, bg))
             sprites.append((name, sprite, s))
         if square:  # one square canvas per sheet so sprites line up in the game
-            side = max(max(sp.shape[:2]) for _, sp, _ in sprites)
+            # `square` may also be a minimum side, so sprites from different sheets share one size.
+            side = max(max(max(sp.shape[:2]) for _, sp, _ in sprites), int(square))
             padded = []
             for name, sp, s in sprites:
                 canvas = np.zeros((side, side, 4), np.uint8)
