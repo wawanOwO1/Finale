@@ -44,7 +44,8 @@ SHEETS = [
     ("4.webp", 1, 1, "cards", ["frame_technique"], "magenta", 0.0, False),
     ("8.webp", 1, 1, "cards", ["card_back"], "magenta", 0.0, False),
     ("14.webp", 1, 1, "modifiers", ["pick_card"], "magenta", 0.0, False),
-    ("15.webp", 2, 1, "modifiers", ["chip_common", "chip_rare"], "magenta", 0.0, True),
+    ("18.webp", 2, 2, "modifiers", ["chip_common", "chip_rare", "chip_common_b", "chip_rare_b"],
+     "magenta", 0.0, True),
     ("17.webp", 3, 3, "modifiers", ["hot_pan", "steady_hands", "encore", "extra_burner",
                                     "prep_cook", "crowd_favorite", "spice_whisperer",
                                     "free_move", "spare_spoon"], "magenta", 0.02, True),
@@ -56,7 +57,7 @@ SHEETS = [
 def is_magenta(px: np.ndarray, strict: bool = False) -> np.ndarray:
     r, g, b = (px[..., i].astype(int) for i in range(3))
     if strict:
-        return (r > 190) & (b > 190) & (g < 90)
+        return (r > 180) & (b > 170) & (g < 70)
     return (r > 150) & (b > 150) & (g < 120) & (abs(r - b) < 90)
 
 
