@@ -80,7 +80,7 @@ func finish_duel(d: Duel) -> void:
 			cuisine_serves[c] = cuisine_serves.get(c, 0) + int(d.cuisine_serves[c])
 	match d.phase:
 		"won":
-			confidence = clampi(d.player.confidence, 1, max_confidence)
+			confidence = clampi(d.player.confidence + d.win_heal(), 1, max_confidence)
 			duels_won += 1
 			add_tips(d.enemy_def.tips if d.enemy_def else 0)
 		"lost":

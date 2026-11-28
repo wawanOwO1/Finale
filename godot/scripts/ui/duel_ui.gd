@@ -534,6 +534,8 @@ func _refresh() -> void:
 				if won else ("%s out-cooked you this time." % d.enemy_def.name)
 		if run_mode and won and d.enemy_def.tips > 0:
 			%ResultText.text += " +%d Tips." % d.enemy_def.tips
+		if run_mode and won and d.win_heal() > 0:
+			%ResultText.text += " Second Wind: +%d Confidence." % d.win_heal()
 		%RestartButton.text = ("Continue" if won else "New run") if run_mode else "Duel again"
 		_pop_in(%EndBox)
 

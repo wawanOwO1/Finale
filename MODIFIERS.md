@@ -29,11 +29,11 @@ in the data yet, so the thresholds in GRAND_DESIGN §5.4 only apply once they ar
 
 ---
 
-## 2. Modifier list (10)
+## 2. Modifier list (11)
 
 Card text uses `X` in place of a number. The number `X` = `amount` × the number of stacks.
 
-### Common (7)
+### Common (8)
 
 | Modifier | id | In-game text | Amount | Stack | Build tag |
 |---|---|---|---|---|---|
@@ -44,6 +44,7 @@ Card text uses `X` in place of a number. The number `X` = `amount` × the number
 | **Prep Cook** | `prep_cook` | Draw +X card at the start of each turn. | 1 | No | — |
 | **Crowd Favorite** | `crowd_favorite` | +X Hype on every Serve. | 10 | Yes (+10 / stack) | — |
 | **Spice Whisperer** | `spice_whisperer` | Placing a SPICE ingredient gives the rival Spicy X. | 1 | Yes (+1 / stack) | `SPICE` |
+| **Second Wind** | `second_wind` | After you win this duel, restore X Confidence. | 8 | Yes (+8 / stack) | — (run only: never offered to rivals) |
 
 ### Rare (3)
 
@@ -54,7 +55,7 @@ Card text uses `X` in place of a number. The number `X` = `amount` × the number
 | **Plating Pro** | `plating_pro` | Garnish gives xX Quality. | 2 | No | — |
 
 Icons: Hot Pan `heat`, Steady Hands `composure`, Encore `check`, Extra Burner `heat`, Prep Cook `draw`,
-Crowd Favorite `hype`, Spice Whisperer `spicy`, Free Move `arrow`, Mise Master `inspired`, Plating Pro `crown`.
+Crowd Favorite `hype`, Spice Whisperer `spicy`, Second Wind `confidence`, Free Move `arrow`, Mise Master `inspired`, Plating Pro `crown`.
 
 ---
 
@@ -70,6 +71,7 @@ Crowd Favorite `hype`, Spice Whisperer `spicy`, Free Move `arrow`, Mise Master `
 | **Crowd Favorite** | Every Serve | +`10 × stack` Hype, on top of the recipe's Hype. Speeds up the Signature Dish. | `serve()` |
 | **Spice Whisperer** | Each time a `SPICE`-tagged ingredient is placed | The opponent gets Spicy `1 × stack`. Only offered to decks that have a `SPICE` build. | `play_card` |
 | **Free Move** | The move-top-card action | The per-turn move allowance becomes 2 (instead of 1). | `Duel._move_left` |
+| **Second Wind** | When the duel is won | `RunState.finish_duel` adds `8 × stack` Confidence to the run (capped at max). Does nothing outside a run. Rivals never get it (`ModifierDef.run_only`). Shown on the result screen. | `Duel.win_heal` |
 | **Mise Master** | After the turn-start draw | Mise en Place (bad-luck protection) also triggers when the hand has ≤ 1 placeable ingredient, not only 0. Still max 1× per turn. | `Duel._mise_en_place` |
 | **Plating Pro** | When computing the dish's Quality | The Quality from Garnish cards (cards on the plate beyond the recipe's ingredients) is multiplied by 2. The initial design said "Garnish max +2 → +4", but the rules have no Garnish cap yet, so it was replaced by ×2. | `Duel.dish_quality` |
 

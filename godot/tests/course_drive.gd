@@ -57,9 +57,15 @@ func _initialize() -> void:
 	await _wait(0.4)
 	await _start_duel()
 	_check("the duel is against Marco, ROUND 2", main.duel.enemy_def.id == "marco" and ui.round_number == 2)
+	# Second Wind (LEVEL_DESIGN.md §5): heal the run after the win, shown on the result.
+	main.duel._take_modifier("player", GameDB.modifier("second_wind"))
+	main.duel.player.confidence = 50
 	await _finish(true)
+	_check("the result names Second Wind", "Second Wind: +8 Confidence" in ui.get_node("%ResultText").text)
+	_shot("c3b_second_wind")
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
+	_check("Second Wind restored the run (50 -> 58)", main.run.confidence == 58)
 	var deck_now: int = main.run.deck.size()
 	await _click(ui.get_node("%CourseSkip").get_global_rect().get_center())
 	await _wait(0.5)

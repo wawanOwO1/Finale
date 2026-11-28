@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_rewards()
 	_gimmicks()
 	_rival_pressure()
+	_second_wind()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
@@ -1316,3 +1317,54 @@ func _rival_pressure() -> void:
 	check("Apis's own Composure is never scaled", sd.player.composure - before == 10)
 	var h := Duel.new(GameDB.deck("starter"), intent_only("tony"), basics, {seed = 41, rival_pressure = 0.5})
 	check("rival_pressure 0.5 halves the rival's Pressure only", h.pressure_from("enemy", 10) == 5 and h.pressure_from("player", 10) == 10)
+
+
+## Second Wind (LEVEL_DESIGN.md §5): a Chef's Flow modifier that heals the run after a won duel.
+func _second_wind() -> void:
+	print("\n-- Second Wind")
+	var sw := GameDB.modifier("second_wind")
+	check("Second Wind exists: Common, stackable, 8, run only", sw != null and not sw.is_rare() and sw.stackable
+			and int(sw.amount) == 8 and sw.run_only)
+	var d := new_duel(77)
+	check("no Second Wind, no win heal", d.win_heal() == 0)
+	var never := true
+	for i in 60:
+		var e := new_duel(1000 + i)
+		e.kitchen("enemy").offer_rng = SeededRng.new(i)
+		for m in e._make_offer("enemy"):
+			never = never and m.id != "second_wind"
+	check("a rival is never offered Second Wind", never)
+	var seen := false
+	for i in 60:
+		var p := new_duel(2000 + i)
+		p.kitchen("player").offer_rng = SeededRng.new(i)
+		for m in p._make_offer("player"):
+			seen = seen or m.id == "second_wind"
+	check("Apis can be offered Second Wind", seen)
+	d._take_modifier("player", sw)
+	d._take_modifier("player", sw)
+	check("two stacks restore 16", d.win_heal() == 16)
+	check("Apis values Second Wind, a rival does not", RivalAI.modifier_value(d, sw, "player", RivalAI.profile(d)) > 0
+			and RivalAI.modifier_value(d, sw, "enemy", RivalAI.profile(d)) == 0.0)
+
+	var r := RunState.start()
+	r.confidence = 50
+	var w := r.new_duel(intent_only("tony"), {seed = 78, player_flow = [99]})
+	w._take_modifier("player", sw)
+	w.player.confidence = 40
+	w.phase = "won"
+	r.finish_duel(w)
+	check("a won duel with Second Wind restores 8 to the run (40 -> 48)", r.confidence == 48)
+	var full := RunState.start()
+	var f := full.new_duel(intent_only("tony"), {seed = 79, player_flow = [99]})
+	f._take_modifier("player", sw)
+	f.player.confidence = 97
+	f.phase = "won"
+	full.finish_duel(f)
+	check("Second Wind never goes over max Confidence", full.confidence == 100)
+	var l := RunState.start()
+	var ld := l.new_duel(intent_only("tony"), {seed = 80, player_flow = [99]})
+	ld._take_modifier("player", sw)
+	ld.phase = "lost"
+	l.finish_duel(ld)
+	check("a lost duel ends the run, Second Wind or not", l.over)

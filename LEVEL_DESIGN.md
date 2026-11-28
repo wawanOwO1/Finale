@@ -172,7 +172,7 @@ Confidence (100) carries across the whole run (`RunState`). **There is no automa
 | Source | Amount | Notes |
 |---|---|---|
 | Heal recipes | Warm Soup Restore 5, Ramen Restore 4 (+Quality, ×1.5 Perfect) | In-duel healing carries into the run. Both are in Comfort Food. |
-| **Second Wind** (new modifier, Common) ⏳ | *"After you win this duel, restore X Confidence."* X = 8, stackable | Read once when the duel is won, then added to `RunState`. Gives Chef's Flow a run-level payoff. |
+| **Second Wind** (modifier, Common) ✅ 28 Nov | *"After you win this duel, restore X Confidence."* X = 8, stackable | Read once when the duel is won, then added to `RunState`. Gives Chef's Flow a run-level payoff. |
 | **Family Recipe** (new Kitchen Tool) ⏳ | Heal recipes restore +3 more | The permanent heal option |
 | Practice Kitchen | Rest = restore 30% | Fixed at step 8, optional at 3/5 |
 | Events | Small (5–10) | §6 |
@@ -338,6 +338,26 @@ Composure is never scaled. Élodie now **hits harder and walls less**: Confidenc
 
 She is still the patient Elite (she holds for Perfect Order, defends when low), just no longer a 14-turn grind.
 
+### 7.4 Second Wind ✅ (28 Nov)
+
+A Chef's Flow Common: *"After you win this duel, restore X Confidence."* X = 8, stackable. `Duel.win_heal()` is read
+by `RunState.finish_duel` on a win (capped at max), and the result screen says "Second Wind: +8 Confidence." It is
+`run_only`, so rivals are never offered it. Apis's bot values it by how hurt Apis is: `8 × (0.2 + 0.6 × missing share)`,
+which beats Hot Pan (3) below ~60% Confidence.
+
+`run_balance.gd`, 300 runs (it now prints how often Second Wind paid out):
+
+| | Smart bot | Simple bot |
+|---|---|---|
+| Second Wind paid out | 18% of fights, **+8.4 Confidence per run** | 2% of fights, +0.5 per run |
+| Wins the run | 74% (78% when the bot almost never picked it) | 1% |
+| Confidence at Bruno | 85 | 50 |
+
+- It is a real trade-off: picking it gives up an in-duel modifier, so the run win rate does not rise. That fits "heal comes
+  from choices, not for free" (§0).
+- Too small to be the main healing source on its own. Practice Kitchen Rest still gives the most (1.8 rests × 30%).
+  Family Recipe (Kitchen Tool) is next.
+
 ---
 
 ## 8. Story beats
@@ -354,7 +374,7 @@ She is still the patient Elite (she holds for Perfect Order, defends when low), 
 1. `CourseDef` + `RunDirector` node in `main.tscn` + Course Path UI (graybox) + progress strip
 2. Reward screen (incl. kitchen pool slot) + Tips → Practice Kitchen → Shop
 3. **Marco** (showman + Showtime glow) → **Élodie** → **Bruno** (phases): data, gimmicks, `balance.gd`
-4. Second Wind modifier + Kitchen Tools (5 first, incl. Family Recipe) → `run_balance.gd`
+4. Second Wind modifier ✅ + Kitchen Tools (5 first, incl. Family Recipe) → `run_balance.gd`
 5. Events (3)
 
 **If the schedule slips, cut in this order:** events → Élodie's "studied" rule → Bruno's phase-2 Station clear → Shop Kitchen Tools → Marco's glow (keep the +6).
