@@ -934,7 +934,7 @@ func _cleanse(count: int, side: String) -> void:
 
 func _gain_composure(target: String, amount: int) -> void:
 	if target == "enemy" and amount > 0:
-		amount = maxi(1, roundi(amount * rival_scale()))
+		amount = maxi(1, roundi(amount * rival_scale() * enemy_def.composure_scale))
 	fighter(target).composure += amount
 	composure_gained.emit(target, amount)
 

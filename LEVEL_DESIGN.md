@@ -70,8 +70,8 @@
 
 | | Tony | Rosa | Marco | Élodie (Elite) | Bruno (Boss) |
 |---|---|---|---|---|---|
-| Confidence | 46 ✅ | 48 ✅ | 50 ✅ | 60 ✅ | 120 ✅ (2 phases, 60 / 60) |
-| Pressure scale (§7.2) | ×0.55 | ×0.6 | ×0.6 | ×0.55 | ×0.65 |
+| Confidence | 46 ✅ | 48 ✅ | 50 ✅ | 56 ✅ | 120 ✅ (2 phases, 60 / 60) |
+| Pressure scale (§7.2) | ×0.55 | ×0.6 | ×0.6 | ×0.85, Composure ×0.35 (§7.3) | ×0.65 |
 | Heat / hand | 2 / 4 | 3 / 4 | 3 / 5 | 3 / **4** | **2** / 4 → **3** / 4 in phase 2 |
 | Books | Basics | Basics + Spice | Basics + Grill (+ Pasta / Tomato Sauce cards) | Basics + Comfort | Grill + Comfort |
 | AI profile | greedy | trickster | showman | patient | boss |
@@ -308,9 +308,7 @@ data: `-- tony=0.6/44` (scale / Confidence).
 | Bruno | −38 · 10.1 · 14% | −52 · 8.1 · 89% |
 
 - The smart bot is on target, and the run gets harder fight by fight: the Elite and the Boss are where runs end.
-- **Élodie is still long (13.7 turns for the smart bot).** Her own Composure and Warm Soup heals plus a FRENCH-heavy
-  Reputation (Tony's weakness is FRENCH, so most runs lean French into her FRENCH Specialty) make her a wall. Next lever if
-  playtests agree: lower her `w_defend`, or her Composure recipes.
+- **Élodie was long (13.7 turns for the smart bot)**, fixed in §7.3.
 - The simple bot dies at Élodie almost every time, as it did in the one-off duels (§7). It plays random cards into her
   crowded-Station Rattle and never adapts. Still treated as a weak stand-in; check a real new player at the first playtest
   before tuning for it.
@@ -318,6 +316,27 @@ data: `-- tony=0.6/44` (scale / Confidence).
   Tony is the tutorial: a simple player wins ≥ 90% and pays 10–30 Confidence; Rosa costs more than Tony.
 - Confidence at Bruno is above target. Room to raise Bruno, or to add Shop/Events (which spend nothing yet), without
   breaking the run.
+
+### 7.3 Shorter Élodie ✅ (28 Nov)
+
+A probe of 40 Élodie duels (smart bot, mid-run deck, 75 Confidence) found **Composure** was the wall. She gained ~80 Composure
+a duel from her own dishes and Deep Breath, even at ×0.55. That blocked 62 of Apis's 135 Pressure. The FRENCH Specialty
+penalty was not the cause: it hardly fired. Her AI weights barely mattered (`w_defend` 0.9 → 0.4: 13.6 → 11.5 turns), because
+the Composure comes from her recipes, not from defend choices.
+
+New knob `EnemyDef.composure_scale` (Run group): the Composure a rival gains × this, on top of `pressure_scale`. Apis's own
+Composure is never scaled. Élodie now **hits harder and walls less**: Confidence 56 (was 60), `pressure_scale` 0.85 (was 0.55),
+`composure_scale` 0.35.
+
+| `run_balance.gd`, 300 runs | Before | After |
+|---|---|---|
+| Smart: Élodie turns | 13.7 | **8.3** |
+| Smart: lost on a win at Élodie | −17 | −23 |
+| Smart: runs ended at Élodie | 8% | 9% |
+| Smart: wins the run | 77% | **74%** ✅ |
+| Simple: Élodie turns / runs ended there | 8.2 / 88% | 5.1 / 85% |
+
+She is still the patient Elite (she holds for Perfect Order, defends when low), just no longer a 14-turn grind.
 
 ---
 
