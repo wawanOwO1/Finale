@@ -12,6 +12,7 @@ signal restart_requested
 signal pixel_toggled
 
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
+const MODIFIER_BADGE := preload("res://scenes/ui/modifier_badge.tscn")
 const DRAG_THRESHOLD := 6.0
 ## Techniques play when released above this fraction of the screen height.
 const PLAY_ZONE_FRAC := 0.66
@@ -1762,6 +1763,9 @@ func _book_step(req: String) -> Control:
 const FLOW_PICK_DELAY := 1.2
 const FLOW_CARD_W_EM := 12.5
 const FLOW_CARD_H_EM := 15.0
+## Pixel chip size in the HUD modifier row and on the pick cards.
+const FLOW_BADGE_EM := 2.2
+const FLOW_PICK_BADGE_EM := 5.4
 
 
 ## "FLOW ●●○" toward the next modifier, then one chip per modifier owned (tooltip = what it does).
@@ -1784,14 +1788,21 @@ func _fill_flow(box: HBoxContainer, side: String) -> void:
 	for id: String in k.modifiers:
 		var m := GameDB.modifier(id)
 		var n: int = k.modifiers[id]
-		var row := Ui.hbox(0.1)
-		row.add_child(Ui.icon(m.icon, Pal.GOLD if m.is_rare() else Pal.ORANGE, 1.1))
-		if n > 1:
-			row.add_child(Ui.label(str(n), 0.8))
-		var chip := Ui.panel(Ui.pad(Ui.box(Pal.CREAM, Pal.INK, 0.13, 0.45, 0.0), 0.3, 0.1), row)
+		var chip := _modifier_badge(m, n, FLOW_BADGE_EM)
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		_tip(chip, m.name + (" x%d" % n if n > 1 else ""), m.describe(n), m.icon)
 		box.add_child(chip)
+
+
+## A modifier's pixel chip + emblem (scenes/ui/modifier_badge.tscn), `size_em` square.
+func _modifier_badge(m: ModifierDef, stacks: int, size_em: float) -> ModifierBadge:
+	var b: ModifierBadge = MODIFIER_BADGE.instantiate()
+	b.custom_minimum_size = Vector2.ONE * Pal.em(size_em)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.setup(m, stacks)
+	return b
 
 
 func _on_flow_offer(side: String, choices: Array[ModifierDef]) -> void:
@@ -1845,9 +1856,7 @@ func _flow_card(m: ModifierDef, owned: int) -> Button:
 	col.offset_bottom = -Pal.em(0.8)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(Ui.label("RARE" if m.is_rare() else "COMMON", 0.7, Pal.GOLD.darkened(0.25) if m.is_rare() else Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER))
-	var ic := Ui.icon(m.icon, Pal.GOLD if m.is_rare() else Pal.ORANGE, 3.2)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(ic)
+	col.add_child(_modifier_badge(m, owned, FLOW_PICK_BADGE_EM))
 	col.add_child(Ui.label(m.name, 1.25, Pal.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	var text := Ui.label(m.describe(owned + 1), 0.85, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
