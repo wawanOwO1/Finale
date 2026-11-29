@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FINALE — Kitchen Clash · Deck Builder (prototype)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink: #2b1d14; --cream: #fbf3e2; --wood: #b07a4a; --wood-d: #7a4f2c; --hype: #d63fa0; --sig: #f2b134; --dish: #3f8fd6; --ing: #4caf6a; --ok: #3fa55a; --warn: #e0761f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #2a1c14; color: var(--cream); font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #1d130d; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 1px; }
+  header .sp { flex: 1; }
+  button.b { background: var(--wood); color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.b:hover { background: var(--wood-d); }
+  button.b.play { background: #d63fa0; font-size: 15px; padding: 9px 18px; }
+  button.b.play:disabled { background: #6b4a5e; cursor: default; }
+  select { font-size: 13px; padding: 4px; border-radius: 6px; }
+  main { display: grid; grid-template-columns: 1fr 340px; gap: 14px; padding: 14px 18px; }
+  section h2 { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { background: #0004; color: var(--cream); border: 1px solid #fff2; border-radius: 14px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
+  .tabs button.on { background: var(--cream); color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .card { height: 138px; border-radius: 10px; background: var(--cream); color: var(--ink); position: relative; cursor: pointer; border: 3px solid var(--dish); box-shadow: 0 4px 0 #0006; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .08s; overflow: hidden; }
+  .card:hover { transform: translateY(-4px); }
+  .card.signature { border-color: var(--sig); background: linear-gradient(#fff5d6, #f7dfa0); }
+  .card.ingredient { border-color: var(--ing); }
+  .card.in { opacity: .35; }
+  .card.in::after { content: 'IN DECK'; position: absolute; top: 42%; background: var(--ink); color: var(--cream); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+  .card.sel { outline: 3px solid #fff; }
+  .card .ico { font-size: 46px; line-height: 1; }
+  .card .nm { font-size: 12px; font-weight: 800; text-align: center; padding: 0 4px; margin-top: 6px; line-height: 1.1; }
+  .card .rl { font-size: 12px; margin-top: 3px; }
+  .card .cost { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--hype); color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 15px; border: 2px solid #fff; }
+  .card .tp { position: absolute; bottom: 0; left: 0; right: 0; font-size: 9px; text-align: center; letter-spacing: 1px; text-transform: uppercase; background: #0001; padding: 1px; }
+  .card .own { position: absolute; top: 5px; right: 6px; font-size: 9px; font-weight: 800; color: #9a6a00; }
+  .deck { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .slot { height: 120px; border-radius: 10px; border: 2px dashed #fff3; display: grid; place-items: center; font-size: 12px; opacity: .6; }
+  .deck .card { height: 120px; }
+  .deck .card .ico { font-size: 38px; }
+  .panel { background: #1d130d; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .stat { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; border-bottom: 1px solid #fff1; }
+  .stat b { font-size: 16px; }
+  .cov { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 0; }
+  .cov .m { width: 18px; text-align: center; }
+  .cov.ok .m { color: var(--ok); } .cov.no .m { color: var(--warn); }
+  .cov .why { opacity: .6; font-size: 11px; margin-left: auto; text-align: right; }
+  .err { color: #ffb0a8; font-size: 12px; min-height: 16px; margin-top: 6px; }
+  .curve { display: flex; align-items: flex-end; gap: 4px; height: 60px; margin-top: 6px; }
+  .curve div { flex: 1; background: var(--hype); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
+  .curve span { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-size: 10px; opacity: .7; }
+  #detail { min-height: 220px; }
+  #detail h3 { margin: 0; font-size: 18px; }
+  #detail .row { font-size: 12px; margin: 4px 0; line-height: 1.35; }
+  #detail .k { opacity: .6; }
+  #detail table { width: 100%; font-size: 12px; border-collapse: collapse; margin-top: 6px; }
+  #detail td { padding: 2px 4px; border-bottom: 1px solid #fff1; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #fff2; margin: 2px 3px 0 0; }
+  .rival { display: flex; align-items: center; gap: 8px; }
+  .rival .ri { font-size: 28px; }
+  .small { font-size: 11px; opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍳 KITCHEN CLASH · Deck Builder</h1>
+  <span class="small">Prototype · pick 8 cards · max 1 Signature Dish</span>
+  <div class="sp"></div>
+  <label class="small">Collection
+    <select id="collection">
+      <option value="all">Sandbox: every card</option>
+      <option value="run">Run start: starter + Salt + Skewer Grill</option>
+    </select>
+  </label>
+  <button class="b" id="btnStarter">Starter deck</button>
+  <button class="b" id="btnRandom">Random deck</button>
+  <button class="b" id="btnClear">Clear</button>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Your deck <span id="deckCount" class="small"></span></h2>
+      <div class="deck" id="deck"></div>
+      <div class="err" id="errors"></div>
+    </section>
+    <section style="margin-top:14px">
+      <h2>Collection</h2>
+      <div class="tabs" id="tabs">
+        <button data-f="all" class="on">All</button>
+        <button data-f="signature">⭐ Signature Dish</button>
+        <button data-f="dish">🍽 Dish</button>
+        <button data-f="ingredient">🧂 Cooking Ingredient</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </div>
+  <aside>
+    <div class="panel">
+      <div class="rival">
+        <span class="ri" id="rivalIcon">🍜</span>
+        <div style="flex:1"><div class="small">Next rival</div><select id="rival"></select></div>
+        <button class="b play" id="btnPlay">Play ▶</button>
+      </div>
+      <div class="small" id="rivalInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="panel">
+      <div class="stat"><span>Average Hype cost</span><b id="avg">–</b></div>
+      <div class="stat"><span>Cycle cost (cheapest 4)</span><b id="cycle">–</b></div>
+      <div class="curve" id="curve"></div>
+      <div style="height:16px"></div>
+    </div>
+    <div class="panel" id="coverage"></div>
+    <div class="panel" id="detail"><div class="small">Hover or right-click a card to see its details. Click to add / remove.</div></div>
+  </aside>
+</main>
+
+<script src="cards.js"></script>
+<script>
+'use strict';
+const K = window.KC;
+const $ = id => document.getElementById(id);
+const RUN_START = [...K.STARTER_DECK, 'pinch_salt', 'skewer_grill'];
+
+function hashParams() { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k) o[k] = decodeURIComponent(v || ''); }); return o; }
+const hp = hashParams();
+let deck = JSON.parse(localStorage.getItem('kc_deck') || 'null') || K.STARTER_DECK.slice();
+deck = deck.filter(id => K.BY_ID[id]);
+let filter = 'all';
+let collectionMode = localStorage.getItem('kc_collection') || 'all';
+let rival = hp.rival || localStorage.getItem('kc_rival') || 'tony';
+if (!K.RIVALS[rival]) rival = 'tony';
+
+function owned() { return collectionMode === 'all' ? K.CARDS : K.CARDS.filter(c => RUN_START.includes(c.id)); }
+
+function cardHtml(c, extra) {
+  const roles = c.roles.map(r => K.ROLES[r] ? K.ROLES[r].icon : '').join('');
+  return `<div class="card ${c.type} ${extra || ''}" data-id="${c.id}">
+    <div class="cost">${c.cost}</div>${c.owner ? `<div class="own">${c.owner}</div>` : ''}
+    <div class="ico">${c.icon}</div><div class="nm">${c.name}</div><div class="rl">${roles}</div>
+    <div class="tp">${c.type === 'ingredient' ? 'ingredient' : c.type === 'signature' ? 'signature dish' : 'dish'}</div></div>`;
+}
+
+function render() {
+  // deck
+  const slots = [];
+  for (let i = 0; i < 8; i++) {
+    const c = K.BY_ID[deck[i]];
+    slots.push(c ? cardHtml(c) : `<div class="slot">empty</div>`);
+  }
+  $('deck').innerHTML = slots.join('');
+  $('deckCount').textContent = deck.length + ' / 8';
+  // grid
+  const list = owned().filter(c => filter === 'all' || c.type === filter).slice().sort((a, b) => (typeOrder(a) - typeOrder(b)) || (a.cost - b.cost) || a.name.localeCompare(b.name));
+  $('grid').innerHTML = list.map(c => cardHtml(c, deck.includes(c.id) ? 'in' : '')).join('');
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.f === filter));
+  // wire
+  document.querySelectorAll('.card').forEach(el => {
+    el.onclick = () => toggle(el.dataset.id);
+    el.onmouseenter = () => showDetail(K.BY_ID[el.dataset.id]);
+    el.oncontextmenu = e => { e.preventDefault(); showDetail(K.BY_ID[el.dataset.id]); };
+  });
+  // stats
+  const cards = deck.map(id => K.BY_ID[id]);
+  if (cards.length) {
+    $('avg').textContent = (cards.reduce((s, c) => s + c.cost, 0) / cards.length).toFixed(1);
+    $('cycle').textContent = cards.map(c => c.cost).sort((a, b) => a - b).slice(0, 4).reduce((a, b) => a + b, 0);
+  } else { $('avg').textContent = '–'; $('cycle').textContent = '–'; }
+  const counts = [1, 2, 3, 4, 5, 6, 7].map(n => cards.filter(c => c.cost === n).length);
+  const mx = Math.max(1, ...counts);
+  $('curve').innerHTML = counts.map((n, i) => `<div style="height:${n / mx * 100}%"><span>${i + 1}${i === 6 ? '+' : ''}</span></div>`).join('');
+  coverage(cards);
+  const errs = K.validateDeck(deck);
+  $('errors').textContent = errs.join(' ');
+  $('btnPlay').disabled = errs.length > 0;
+  localStorage.setItem('kc_deck', JSON.stringify(deck));
+}
+function typeOrder(c) { return c.type === 'signature' ? 0 : c.type === 'dish' ? 1 : 2; }
+
+function coverage(cards) {
+  const has = f => cards.some(f);
+  const checks = [
+    ['Win condition', has(c => c.roles.includes('siege')), 'a Siege dish to take Stations'],
+    ['Anti-air', has(c => c.type !== 'ingredient' && c.unit.targets === 'both'), 'a dish that hits Airborne'],
+    ['Splash', has(c => c.roles.includes('splash')), 'answers swarms'],
+    ['Tank killer', has(c => c.roles.includes('killer') || (c.unit && (c.unit.count || 1) > 1)), 'Samurai or a swarm'],
+    ['Ingredient', has(c => c.type === 'ingredient'), 'at least 1 spell'],
+    ['Cheap cycle', cards.filter(c => c.cost <= 2).length >= 2, '2+ cards costing ≤ 2'],
+    ['Building / Taunt', has(c => c.roles.includes('building') || (c.unit && c.unit.taunt)), 'pulls Siege (optional)'],
+    ['Signature Dish', has(c => c.type === 'signature'), 'your anime moment (optional)'],
+  ];
+  $('coverage').innerHTML = '<div class="small" style="margin-bottom:4px">ROLE COVERAGE</div>' + checks.map(([n, ok, why]) =>
+    `<div class="cov ${ok ? 'ok' : 'no'}"><span class="m">${ok ? '✔' : '⚠'}</span>${n}<span class="why">${why}</span></div>`).join('');
+}
+
+function toggle(id) {
+  const c = K.BY_ID[id];
+  const i = deck.indexOf(id);
+  if (i >= 0) deck.splice(i, 1);
+  else {
+    const oldSig = deck.findIndex(d => K.BY_ID[d].type === 'signature');
+    if (c.type === 'signature' && oldSig >= 0) deck[oldSig] = id; // max 1 Signature: swap it in place
+    else if (deck.length >= 8) { flash('Deck is full (8). Click a deck card to remove it.'); return; }
+    else deck.push(id);
+  }
+  render();
+  showDetail(c);
+}
+function flash(msg) { $('errors').textContent = msg; }
+
+function showDetail(c) {
+  if (!c) return;
+  const u = c.unit, sp = c.spell;
+  const rows = [];
+  if (u) {
+    const speedName = Object.entries(K.SPEED).find(([, v]) => v === u.speed);
+    rows.push(['HP', u.hp + (u.count > 1 ? ' ×' + u.count : '') + (u.layers ? ` + ${u.layers.n}×${u.layers.hp} layers` : '')]);
+    if (u.dmg) rows.push(['Damage', `${u.dmg} every ${u.hit}s (${Math.round(u.dmg / u.hit)} DPS)`]);
+    if (u.dmg) rows.push(['Range', u.range >= 1.5 ? u.range + ' tiles' : 'melee']);
+    rows.push(['Targets', { ground: 'ground', both: 'air + ground', buildings: 'buildings only', none: '—' }[u.targets]]);
+    if (u.speed) rows.push(['Speed', speedName ? speedName[0] : u.speed]);
+    if (u.building) rows.push(['Lifetime', u.building.lifetime + ' s']);
+  }
+  if (sp) {
+    rows.push(['Radius', sp.r + ' tiles']);
+    if (sp.dmg) rows.push(['Damage', sp.dmg + ' (35% vs buildings)']);
+  }
+  $('detail').innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:44px">${c.icon}</span>
+    <div><h3>${c.name}</h3><div class="small">${c.type === 'signature' ? '⭐ Signature Dish · ' + c.owner : c.type === 'dish' ? 'Dish' : 'Cooking Ingredient'} · ${K.CUISINES[c.cuisine]} · <b style="color:#ff8ad0">${c.cost} Hype</b></div></div></div>
+    <div style="margin-top:6px">${c.roles.map(r => `<span class="tag" title="${K.ROLES[r].tip}">${K.ROLES[r].icon} ${K.ROLES[r].label}</span>`).join('')}</div>
+    <div class="row"><span class="k">Ability:</span> ${c.ability}</div>
+    ${c.skillText ? `<div class="row"><span class="k">Skill:</span> ${c.skillText}</div>` : ''}
+    <div class="row"><span class="k">Strong vs:</span> ${c.strong}</div>
+    <div class="row"><span class="k">Weak vs:</span> ${c.weak}</div>
+    <table>${rows.map(([k, v]) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+}
+
+function renderRival() {
+  $('rival').innerHTML = Object.values(K.RIVALS).map(r => `<option value="${r.id}" ${r.id === rival ? 'selected' : ''}>${r.name} — ${r.title}</option>`).join('');
+  const R = K.RIVALS[rival];
+  $('rivalIcon').textContent = R.icon;
+  $('rivalInfo').innerHTML = `HOME ${K.CUISINES[R.specialty]} · WEAK ${K.CUISINES[R.weakness]}<br>${R.gimmick}`;
+}
+
+$('tabs').onclick = e => { if (e.target.dataset.f) { filter = e.target.dataset.f; render(); } };
+$('btnStarter').onclick = () => { deck = K.STARTER_DECK.slice(); render(); };
+$('btnClear').onclick = () => { deck = []; render(); };
+$('btnRandom').onclick = () => {
+  const pool = owned();
+  const sigs = pool.filter(c => c.type === 'signature'), rest = pool.filter(c => c.type !== 'signature');
+  const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const pick = [];
+  if (sigs.length) pick.push(shuffle(sigs)[0].id);
+  const siege = shuffle(rest.filter(c => c.roles.includes('siege')))[0];
+  if (siege) pick.push(siege.id);
+  for (const c of shuffle(rest)) { if (pick.length >= 8) break; if (!pick.includes(c.id)) pick.push(c.id); }
+  deck = pick; render();
+};
+$('collection').value = collectionMode;
+$('collection').onchange = e => {
+  collectionMode = e.target.value; localStorage.setItem('kc_collection', collectionMode);
+  if (collectionMode === 'run') deck = deck.filter(id => RUN_START.includes(id));
+  render();
+};
+$('rival').onchange = e => { rival = e.target.value; localStorage.setItem('kc_rival', rival); renderRival(); };
+$('btnPlay').onclick = () => {
+  if (K.validateDeck(deck).length) return;
+  localStorage.setItem('kc_rival', rival);
+  location.href = 'duel.html#deck=' + deck.join(',') + '&rival=' + rival;
+};
+
+renderRival();
+render();
+showDetail(K.BY_ID[deck[0]] || K.CARDS[0]);
+</script>
+</body>
+</html>

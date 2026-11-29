@@ -1,5 +1,7 @@
 # GDD — *FINALE* (working title) · Jam Version
 
+> **29 Nov 2026: duel rework in progress.** The turn-based Station Stack duel in §4 is being replaced by a **realtime card battler** (8-card deck, Hype regen, Signature Dish / Dish / Cooking Ingredient). Grand Design v2: [REALTIME_DUEL.md](REALTIME_DUEL.md). Prototype: `prototype/realtime/`. §4 stays until the Godot port lands.
+
 > OpenGame Game Jam #1 · Track: **05 Strategy** (deck-builder) + sponsors **fal**, **ElevenLabs** · Solo
 > Upload deadline: **18 Dec 2026, 23:59 PT** (≈ 19 Dec 14:59 WIB) · First upload target: **14 Dec**
 > In-game language: **full English** · Tech: **Godot 4.7** (Compatibility renderer, Web export) in `godot/`

@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 5173
+    },
+    {
+      "name": "realtime-proto",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["prototype/realtime/serve.mjs", "5190"],
+      "port": 5190
     }
   ]
 }
