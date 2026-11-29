@@ -100,7 +100,7 @@
       <div class="rival">
         <span class="ri" id="rivalIcon">🍜</span>
         <div style="flex:1"><div class="small">Next rival</div><select id="rival"></select></div>
-        <button class="b play" id="btnPlay">Play ▶</button>
+        <div style="display:flex;flex-direction:column;gap:4px"><button class="b play" id="btnPlayRush" title="Dishes cook, then serve once down their lane">Kitchen Rush ▶</button><button class="b play" id="btnPlay" style="font-size:12px;padding:5px 10px;background:#8a3a6a" title="Dishes stay plated and out-taste the plate across">Table Showdown ▶</button></div>
       </div>
       <div class="small" id="rivalInfo" style="margin-top:6px"></div>
     </div>
@@ -116,6 +116,8 @@
 </main>
 
 <script src="cards.js"></script>
+<script src="engine.js"></script>
+<script src="rush.js"></script>
 <script>
 'use strict';
 const K = window.KC;
@@ -173,6 +175,7 @@ function render() {
   const errs = K.validateDeck(deck);
   $('errors').textContent = errs.join(' ');
   $('btnPlay').disabled = errs.length > 0;
+  $('btnPlayRush').disabled = errs.length > 0;
   localStorage.setItem('kc_deck', JSON.stringify(deck));
 }
 function typeOrder(c) { return c.type === 'signature' ? 0 : c.type === 'dish' ? 1 : 2; }
@@ -235,7 +238,19 @@ function showDetail(c) {
     ${K.isDish(c) ? `<div class="row k">${K.STYLES[c.style].tip}</div>` : ''}
     <div class="row"><span class="k">Strong vs:</span> ${c.strong}</div>
     <div class="row"><span class="k">Weak vs:</span> ${c.weak}</div>
-    <table>${rows.map(([k, v]) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+    <table>${rows.map(([k, v]) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>
+    ${rushInfo(c)}`;
+}
+
+function rushInfo(c) {
+  const r = window.KR && KR.CARD[c.id]; if (!r) return '';
+  let s = '';
+  if (r.type === 'ingredient') s = (r.text || '');
+  else if (r.role === 'guard') s = 'GUARD · ' + r.guardHp + ' HP for ' + r.guardFor + ' s · cooks ' + r.cook + ' s';
+  else if (r.role === 'platter') s = 'PLATTER · Dumplings: Taste ' + KR.CARD[r.token].taste + ', cook ' + KR.CARD[r.token].cook + ' s';
+  else s = KR.ROLES[r.role].label + ' · Taste ' + r.taste + (r.role === 'spread' ? ' per lane' : '') + ' · cooks ' + r.cook + ' s · Fresh ' + r.fresh;
+  if (r.type !== 'ingredient' && r.text) s += '<br>' + r.text;
+  return '<div class="row" style="margin-top:8px;padding:6px;background:#d63fa022;border-radius:6px"><span class="k">In Kitchen Rush:</span> ' + s + '</div>';
 }
 
 function renderRival() {
@@ -268,6 +283,11 @@ $('collection').onchange = e => {
   render();
 };
 $('rival').onchange = e => { rival = e.target.value; localStorage.setItem('kc_rival', rival); renderRival(); };
+$('btnPlayRush').onclick = () => {
+  if (K.validateDeck(deck).length) return;
+  localStorage.setItem('kc_rival', rival);
+  location.href = 'rush.html#deck=' + deck.join(',') + '&rival=' + rival;
+};
 $('btnPlay').onclick = () => {
   if (K.validateDeck(deck).length) return;
   localStorage.setItem('kc_rival', rival);

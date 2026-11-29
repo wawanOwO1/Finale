@@ -216,7 +216,8 @@ Ticks every `reaction` seconds (Tony 1.2 s … Bruno 0.5 s), with a `mistake` ch
 
 - `cards.js`: `KC.RULES`, `KC.FLAVORS`, `KC.STYLES`, `KC.CARDS`, `KC.RECIPES`, `KC.RIVALS`, `validateDeck`.
 - `engine.js`: the pure duel logic + AI (`KCEngine.createDuel`), no DOM; this is what the Godot `table_duel.gd` ports.
-- `sim.mjs`: headless AI-vs-AI smoke test, `node prototype/realtime/sim.mjs [runs] [stations]`.
+- `sim.mjs`: headless AI-vs-AI smoke test, `node prototype/realtime/sim.mjs [runs] [stations] [showdown|rush]`.
+- `rush.html` + `rush.js`: the Kitchen Rush variant (§13).
 - `duel.html`: the table duel. Drag a card onto a Station (or click card → click Station). Keys: 1–4 pick a card,
   Q/E (Q/W/E with 3 Stations) play it on that Station. URL: `#deck=a,b,…&rival=tony&stations=2`. `?sim` runs AI vs AI.
 - `deckbuilder.html`: pick 8 cards (max 1 Signature), coverage checks, curve, card details, Play → duel.
@@ -238,3 +239,42 @@ Ticks every `reaction` seconds (Tony 1.2 s … Bruno 0.5 s), with a `mistake` ch
 | Recipe upgrades confuse | Highlight valid pans while an Ingredient is selected; cut if playtests still miss it. |
 | Stalemates (both sides only defend) | Cooling + Bold + Flambé chip damage + Rush Hour; tune cooling first. |
 | Table Showdown not fun | Switch to Kitchen Rush: same cards, a plate Serves once instead of staying. |
+
+## 13. Kitchen Rush variant (comparison prototype, 30 Nov) 🧪
+
+**Playtest of Table Showdown (30 Nov):** the idea of keeping Stations filled was clear, but **readability was too low**.
+The player could not see what the rival was cooking, its flavor, or what it would do, so placing cards became a blind
+pick. Recipes confused, Out-tasted went unnoticed. 3 Stations felt better than 2. Generic emoji icons are not enough
+to read food at a glance.
+
+Kitchen Rush is built to compare, with **readability as the first rule**. Files: `rush.html` and `rush.js` (shares
+`cards.js` and the deck; `sim.mjs … rush` runs it headless). Deck builder: **Kitchen Rush ▶** / **Table Showdown ▶**.
+
+### 13.1 Rules
+
+1. **3 Stations.** Put a Dish on one of yours: it cooks (timer), then **serves once** straight across its lane and leaves.
+2. Lane empty across → the serve hits **Confidence** (2000 each; the rival's Weakness cuisine ×1.25).
+3. Rival **still cooking** across → the serve **knocks their pan (×2)** and can **SPOIL** it before it serves. The race to
+   the pass is the core counter: a cheap quick dish that finishes first beats an expensive slow one.
+4. A ready **Guard** shields its lane and soaks serves until it breaks or expires. **Bold** ignores the lane entirely.
+   **Spread** serves all 3 lanes with lower Taste. **Platter** fills every empty Station with quick Dumplings.
+5. Flavor triangle (×1.5 / ×0.75) applies dish vs dish. Signatures have Chef's Pride (first spoil/sabotage blocked).
+6. No recipes, no Out-tasted. Same Hype, timer, Rush Hour and Sudden Taste as §0.
+
+### 13.2 Readability features
+
+- Each dish tile: **flavor band** (color + word), **role tag** (QUICK / HEAVY / BOLD / GUARD / SPREAD), name, big
+  **Taste** number, countdown ring with seconds, Freshness bar, status pills (Frozen 2.1 s, Pride, Shell).
+- **Forecast pills in the Pass** for every cooking dish, both sides: "⏱2.4s 220 to YOU" (red), "SPOILS Plain Rice"
+  (yellow), "into Pumpkin Soup guard", "BLOCKED by … (Shell)". Arrows show the lane it will hit.
+- **Placement preview**: while a card is selected, every valid Station shows what would happen if you cooked it there,
+  including "⚠ Hot Wings serves first and SPOILS it". Ingredients show their exact effect on that target.
+- Confidence bars flash the **incoming** damage already on the table.
+- Hand cards show flavor · role · Taste · cook time. A "How to play" card opens before the first duel; Space pauses.
+- Empty Stations say whether a serve is coming at that lane.
+
+### 13.3 Rush numbers
+
+Kept in `rush.js` (`KR.NUM`), on top of the shared identities in `cards.js`. Quick 1.5–2.5 s / Taste 90–120;
+Heavy 3–6 s / 200–420; Bold 3–7 s / 170–520; Guard 450–1600 HP for 15–25 s; Spread 85–150 per lane. Spoil ×2.
+Cooking Freshness is low (120–480) so quick serves can actually spoil big dishes.
