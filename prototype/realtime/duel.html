@@ -2,1269 +2,597 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FINALE — Kitchen Clash (realtime duel prototype)</title>
+<title>FINALE — Table Showdown · Duel (prototype)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root {
-    --ink: #2b1d14; --cream: #fbf3e2; --wood: #b07a4a; --wood-d: #7a4f2c;
-    --me: #2f8f9d; --rival: #d0473d; --hype: #d63fa0; --gold: #f2b134;
-    --sig: #f2b134; --dish: #3f8fd6; --ing: #4caf6a;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #2a1c14; color: var(--cream); font-family: "Segoe UI", system-ui, sans-serif; user-select: none; overflow: hidden; }
-  #app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; height: 100%; }
-  .bar { width: var(--aw); display: flex; align-items: center; gap: 10px; }
-  #top { justify-content: space-between; }
-  .who { display: flex; align-items: center; gap: 8px; min-width: 260px; }
-  .portrait { width: 42px; height: 42px; transform: rotate(45deg); border: 3px solid var(--cream); display: grid; place-items: center; border-radius: 6px; }
-  .portrait span { transform: rotate(-45deg); font-size: 22px; }
-  .name { font-weight: 800; font-size: 17px; }
-  .sub { font-size: 12px; opacity: .8; }
-  .chip { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #0005; margin-right: 4px; }
-  .chip.weak { background: #2f7d3a; } .chip.home { background: #7a3a2f; }
-  #mood { font-size: 26px; width: 32px; text-align: center; }
-  #clock { text-align: center; min-width: 170px; }
-  #timer { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
-  #timer.rush { color: var(--gold); text-shadow: 0 0 10px #f2b13499; }
-  #phase { font-size: 11px; letter-spacing: 2px; opacity: .85; }
-  .stars { font-size: 22px; letter-spacing: 2px; min-width: 90px; text-align: center; }
-  .stars .off { opacity: .2; filter: grayscale(1); }
-  .hypebar { display: flex; gap: 3px; align-items: center; }
-  .hypebar .seg { width: 22px; height: 14px; border-radius: 3px; background: #0006; position: relative; overflow: hidden; border: 1px solid #fff2; }
-  .hypebar .seg i { position: absolute; inset: 0; background: var(--hype); transform-origin: left; }
-  .hypebar.rival .seg { width: 12px; height: 8px; }
-  .hypebar.rival .seg i { background: var(--rival); }
-  .hypebar.full .seg i { animation: blink .5s infinite alternate; }
-  .hypebar.rush .seg i { background: var(--gold); }
-  @keyframes blink { to { filter: brightness(1.6); } }
-  #hypeNum { font-size: 26px; font-weight: 900; width: 36px; text-align: center; color: #ffd0ec; }
-  #wrap { position: relative; }
-  canvas { display: block; border-radius: 10px; box-shadow: 0 6px 24px #0008; touch-action: none; }
-  #bottom { justify-content: center; align-items: flex-end; }
-  #hand { display: flex; gap: 8px; }
-  .card { width: 92px; height: 118px; border-radius: 10px; background: var(--cream); color: var(--ink); position: relative; cursor: grab; border: 3px solid var(--dish); box-shadow: 0 4px 0 #0006; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .08s; overflow: hidden; }
-  .card:hover { transform: translateY(-6px); }
-  .card.sel { transform: translateY(-12px); box-shadow: 0 0 0 3px #fff, 0 6px 0 #0006; }
-  .card.signature { border-color: var(--sig); background: linear-gradient(#fff5d6, #f7dfa0); }
-  .card.ingredient { border-color: var(--ing); }
-  .card .ico { font-size: 44px; line-height: 1; }
-  .card .nm { font-size: 11px; font-weight: 700; text-align: center; padding: 0 4px; margin-top: 4px; line-height: 1.1; }
-  .card .cost { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--hype); color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 14px; border: 2px solid #fff; }
-  .card .tp { position: absolute; bottom: 0; left: 0; right: 0; font-size: 9px; text-align: center; letter-spacing: 1px; text-transform: uppercase; background: #0001; }
-  .card .veil { position: absolute; inset: 0; background: #2b1d14b0; transform-origin: bottom; pointer-events: none; }
-  .card .key { position: absolute; top: 3px; right: 5px; font-size: 10px; opacity: .5; }
-  #nextBox { display: flex; flex-direction: column; align-items: center; font-size: 10px; letter-spacing: 1px; opacity: .85; margin-right: 6px; }
-  #nextBox .card { width: 56px; height: 72px; cursor: default; }
-  #nextBox .card .ico { font-size: 28px; } #nextBox .card .nm { display: none; }
-  #nextBox .card .cost { width: 18px; height: 18px; font-size: 11px; }
-  #nextBox .card:hover { transform: none; }
-  #skill { width: 110px; height: 76px; border-radius: 12px; border: 3px solid var(--gold); background: #3a2616; color: var(--cream); font-weight: 800; cursor: pointer; margin-left: 10px; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; overflow: hidden; }
-  #skill:disabled { opacity: .35; cursor: default; }
-  #skill .sc { color: #ffd0ec; }
-  #skill .cdv { position: absolute; inset: 0; background: #000a; transform-origin: bottom; }
-  #ghost { position: fixed; pointer-events: none; font-size: 40px; transform: translate(-50%, -50%); display: none; z-index: 10; filter: drop-shadow(0 3px 2px #0008); }
-  #banner { position: absolute; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; font-weight: 900; font-size: 54px; letter-spacing: 3px; color: var(--cream); text-shadow: 0 4px 0 #0009, 0 0 18px #000; opacity: 0; transition: opacity .15s; }
-  #banner small { display: block; font-size: 18px; letter-spacing: 2px; }
-  #banner.show { opacity: 1; animation: slam .35s ease-out; }
-  @keyframes slam { from { transform: scale(1.8); } to { transform: scale(1); } }
-  #result { position: absolute; inset: 0; display: none; place-items: center; background: #1a100bcc; border-radius: 10px; }
-  #result .box { background: var(--cream); color: var(--ink); padding: 18px 26px; border-radius: 14px; min-width: 520px; max-height: 92%; overflow: auto; }
-  #result h1 { margin: 0 0 4px; font-size: 40px; text-align: center; }
-  #result table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-  #result td, #result th { padding: 2px 6px; border-bottom: 1px solid #0002; text-align: left; }
-  button.b { background: var(--wood); color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 700; cursor: pointer; }
-  button.b:hover { background: var(--wood-d); }
-  #debug { width: var(--aw); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; opacity: .85; }
-  #debug select, #debug label { font-size: 12px; }
-  #debug button { padding: 3px 8px; font-size: 12px; }
-  #hint { font-size: 12px; opacity: .7; }
-  a { color: #ffd38a; }
+  html, body { margin: 0; height: 100%; background: #1a110b; color: #fbf3e2; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  #wrap { position: absolute; inset: 0 0 38px 0; display: grid; place-items: center; }
+  canvas { display: block; touch-action: none; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #0d0805; font-size: 12px; }
+  #bar select, #bar button { font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 0; }
+  #bar button { background: #b07a4a; color: #fff; font-weight: 700; cursor: pointer; }
+  #bar a { color: #ffcf8a; }
+  #bar .sp { flex: 1; }
+  #bar .help { opacity: .65; }
+  #result { position: absolute; inset: 0 0 38px 0; display: none; place-items: center; background: #000a; }
+  #result .box { background: #fbf3e2; color: #2b1d14; border-radius: 16px; padding: 22px 28px; min-width: 460px; text-align: center; box-shadow: 0 10px 0 #0008; }
+  #result h2 { margin: 0 0 4px; font-size: 34px; letter-spacing: 2px; }
+  #result table { margin: 12px auto; border-collapse: collapse; font-size: 14px; }
+  #result td { padding: 3px 12px; border-bottom: 1px solid #0001; }
+  #result td:first-child { text-align: left; opacity: .7; }
+  #result button { font-size: 15px; padding: 8px 18px; margin: 4px; border: 0; border-radius: 8px; background: #d63fa0; color: #fff; font-weight: 800; cursor: pointer; }
+  #result button.alt { background: #b07a4a; }
 </style>
 </head>
 <body>
-<div id="app">
-  <div class="bar" id="top">
-    <div class="who">
-      <div class="portrait" id="rivalPortrait"><span id="rivalIcon">🍜</span></div>
-      <div>
-        <div class="name" id="rivalName">Tony</div>
-        <div class="sub" id="rivalChips"></div>
-        <div class="hypebar rival" id="rivalHype"></div>
-      </div>
-      <div id="mood">🙂</div>
-    </div>
-    <div class="stars" id="myStars" title="Your Stars"></div>
-    <div id="clock"><div id="timer">3:00</div><div id="phase">DUEL</div></div>
-    <div class="stars" id="rivalStars" title="Rival Stars"></div>
-    <div style="min-width:260px; text-align:right" class="sub" id="gimmick"></div>
-  </div>
-
-  <div id="wrap">
-    <canvas id="arena"></canvas>
-    <div id="banner"></div>
-    <div id="result"><div class="box" id="resultBox"></div></div>
-  </div>
-
-  <div class="bar" id="bottom">
-    <div class="who" style="min-width:0">
-      <div class="portrait" style="background:var(--me)"><span>🍽️</span></div>
-      <div><div class="name">Apis</div><div class="sub">HYPE</div></div>
-      <div id="hypeNum">5</div>
-      <div class="hypebar" id="myHype"></div>
-    </div>
-    <div style="flex:1"></div>
-    <div id="nextBox"><div>NEXT</div><div id="nextCard"></div></div>
-    <div id="hand"></div>
-    <button id="skill" disabled><span id="skillName">Signature skill</span><span class="sc" id="skillCost"></span><span class="cdv" id="skillCd"></span></button>
-  </div>
-
-  <div id="debug">
-    <span>Rival</span><select id="rivalSel"></select>
-    <button class="b" id="btnRestart">Restart (R)</button>
-    <button class="b" id="btnPause">Pause (P)</button>
-    <span>Speed</span>
-    <button class="b" data-speed="0.5">½×</button><button class="b" data-speed="1">1×</button><button class="b" data-speed="2">2×</button><button class="b" data-speed="4">4×</button>
-    <label><input type="checkbox" id="chkRanges"> ranges</label>
-    <label><input type="checkbox" id="chkAi" checked> rival AI</label>
-    <label><input type="checkbox" id="chkRivalHand"> show rival hand</label>
-    <button class="b" id="btnHype">+5 Hype</button>
-    <a href="#" id="lnkDeck">← Deck builder</a>
-    <span id="hint">Drag a card onto your (left) half · Ingredients go anywhere · 1–4 select then click · Q = Signature skill · P pause</span>
-  </div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="result"><div class="box">
+  <h2 id="resTitle">VICTORY</h2><div id="resReason"></div>
+  <table id="resTable"></table>
+  <button id="btnRematch">Rematch</button><button class="alt" id="btnBuilder">Deck builder</button>
+</div></div>
+<div id="bar">
+  <label>Rival <select id="selRival"></select></label>
+  <label>Stations <select id="selStations"><option>2</option><option>3</option></select></label>
+  <label>Speed <select id="selSpeed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="0">pause</option></select></label>
+  <label><input type="checkbox" id="chkAuto"> AI plays for me</label>
+  <button id="btnRestart">Restart</button>
+  <a href="deckbuilder.html">← Deck builder</a>
+  <span class="sp"></span>
+  <span class="help">Drag a card onto a Station, or click card → Station · keys 1–4 pick, <b id="keyHint">Q / E</b> play · Esc cancel</span>
 </div>
-<div id="ghost"></div>
 
 <script src="cards.js"></script>
+<script src="engine.js"></script>
 <script>
 'use strict';
-const K = window.KC;
-
-// ───────────────────────────── config ─────────────────────────────
-const W = 32, H = 14, MID = 16, PASS = 0.5, BRIDGES = [3.5, 10.5], BR_HALF = 1.0;
-const CFG = {
-  duration: 180, rushAt: 60, overtime: 60,
-  hypeStart: 5, hypeMax: 10, hypeEvery: 2.8,
-  deployTime: 1.0, spellDelay: 0.35, spellVsBuilding: 0.35,
-  station: { hp: 1400, dmg: 55, hit: 0.8, range: 7, r: 1.0 },
-  chef: { hp: 2400, dmg: 75, hit: 1.0, range: 7, r: 1.3 },
-  sight: 5.5, weakMult: 1.25, specMult: 0.8, projSpeed: 11,
-};
-const STEP = 1 / 60;
-
-// ───────────────────────────── params ─────────────────────────────
-function parseHash() {
-  const out = {};
-  location.hash.replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k) out[k] = decodeURIComponent(v || ''); });
-  return out;
-}
-const params = parseHash();
-let playerDeck = (params.deck ? params.deck.split(',') : null) || JSON.parse(localStorage.getItem('kc_deck') || 'null') || K.STARTER_DECK;
-if (K.validateDeck(playerDeck).length) playerDeck = K.STARTER_DECK.slice();
-let rivalId = params.rival && K.RIVALS[params.rival] ? params.rival : (localStorage.getItem('kc_rival') || 'tony');
-if (!K.RIVALS[rivalId]) rivalId = 'tony';
-
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-// ───────────────────────────── state ─────────────────────────────
-let G;
-const dir = side => side === 0 ? 1 : -1;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const laneOf = y => y < H / 2 ? 0 : 1;
-
-function newStatus() { return { burnT: 0, burnDps: 0, slowT: 0, slow: 0, stunT: 0, frozen: false, flT: 0, fl: 0, rushT: 0, rush: 0, tauntBy: null, tauntT: 0, spicyT: 0, healT: 0, healRate: 0 }; }
-
-function newGame() {
-  const rival = K.RIVALS[rivalId];
-  const seed = (params.seed ? +params.seed : (Date.now() & 0xffffff));
-  G = {
-    rival, seed, rng: mulberry32(seed), aiRng: mulberry32(seed ^ 0x5bd1e995),
-    t: 0, timeLeft: CFG.duration, phase: 'intro', introT: 2.2, overtime: false, rushAnnounced: false,
-    units: [], projs: [], zones: [], fx: [], texts: [], pending: [], tele: [],
-    nextId: 1, slowT: 0, shake: 0, paused: false, speed: G ? G.speed : 1, showRanges: G ? G.showRanges : false,
-    aiOn: G ? G.aiOn : true, showRivalHand: G ? G.showRivalHand : false,
-    drag: null, selected: -1, hover: null, result: null,
-    stats: [{}, {}], phase2: false, flareT: rival.grillFlare || 0, studied: false, weakHitters: new Set(), weakAnnounced: false, homeAnnounced: false,
-    ai: { t: 0.5, planned: null, angryT: 0, push: null },
-  };
-  G.sides = [makeSide(0, playerDeck), makeSide(1, rival.deck)];
-  // towers
-  for (const s of [0, 1]) {
-    const sx = s === 0 ? 6 : W - 6, cx = s === 0 ? 2.6 : W - 2.6;
-    const stHp = Math.round(CFG.station.hp * (s === 1 && rival.stationHp ? rival.stationHp : 1));
-    G.sides[s].stations = BRIDGES.map((by, i) => makeTower(s, 'station', sx, by, stHp, i));
-    G.sides[s].chef = makeTower(s, 'chef', cx, H / 2, s === 1 && rival.chefHp ? rival.chefHp : CFG.chef.hp, -1);
-  }
-  buildHud();
-  banner('3 · 2 · 1', 'vs ' + rival.name);
-  setTimeout(() => { if (G.phase === 'intro') banner('FIGHT!'); }, 1300);
-}
-
-function makeSide(idx, deck) {
-  const rng = idx === 0 ? G.rng : mulberry32(G.seed ^ 0x9e3779b9);
-  const order = deck.slice();
-  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  return { idx, hype: CFG.hypeStart, hand: order.slice(0, 4), queue: order.slice(4), stars: 0, openLane: [false, false], sigUnit: null, sigCd: 0, discount: false, discountT: 0, lastStationLost: -99 };
-}
-
-function makeTower(side, type, x, y, hp, lane) {
-  const c = type === 'chef' ? CFG.chef : CFG.station;
-  const u = { id: G.nextId++, side, kind: 'tower', towerType: type, lane, name: type === 'chef' ? 'Chef' : 'Prep Station', icon: type === 'chef' ? '🍽️' : '🔪',
-    x, y, r: c.r, hp, maxHp: hp, air: false, targets: 'both', def: { dmg: c.dmg, hit: c.hit, range: c.range }, deployT: 0, atkCd: 0, target: null, retargetT: 0,
-    st: newStatus(), awake: type !== 'chef', shield: 0, shieldT: 0, flash: 0 };
-  G.units.push(u);
-  return u;
-}
-
-function makeUnit(side, def, meta, x, y, deployT) {
-  const u = {
-    id: G.nextId++, side, kind: def.building ? 'building' : 'unit', name: meta.name, icon: meta.icon, card: meta.card, cuisine: meta.cuisine,
-    x, y, r: def.radius, hp: def.hp, maxHp: def.hp, air: !!def.air, targets: def.targets, def,
-    deployT: deployT == null ? CFG.deployTime : deployT, atkCd: 0, target: null, retargetT: 0, st: newStatus(),
-    lastTargetId: null, attackCount: 0, shield: 0, shieldT: 0, flash: 0,
-    layers: def.layers ? def.layers.n : 0, layerHp: def.layers ? def.layers.hp : 0,
-    spawnT: 0, sig: !!meta.sig, skill: meta.skill || null,
-  };
-  G.units.push(u);
-  return u;
-}
-
-// ───────────────────────────── deploy ─────────────────────────────
-function effCost(side, card) { return Math.max(0, card.cost - (G.sides[side].discount && card.type === 'ingredient' ? 1 : 0)); }
-
-function validDeploy(side, card, x, y) {
-  if (x < 0.4 || x > W - 0.4 || y < 0.4 || y > H - 0.4) return false;
-  if (card.type === 'ingredient') return true;
-  if (Math.abs(x - MID) <= PASS + 0.3) return false;
-  const S = G.sides[side];
-  const own = side === 0 ? x <= MID - PASS - 0.3 : x >= MID + PASS + 0.3;
-  let ok = own;
-  if (!ok && !card.unit.building) {
-    const lane = laneOf(y);
-    if (S.openLane[lane]) ok = side === 0 ? x <= MID + 5 : x >= MID - 5;
-  }
-  if (!ok) return false;
-  for (const t of G.units) if (t.kind === 'tower' && !t.dead && Math.hypot(t.x - x, t.y - y) < t.r + 0.25) return false;
-  return true;
-}
-
-const FORMATION = { 1: [[0, 0]], 2: [[0, -0.4], [0, 0.4]], 3: [[0.35, 0], [-0.3, -0.45], [-0.3, 0.45]], 4: [[0.4, -0.4], [0.4, 0.4], [-0.4, -0.4], [-0.4, 0.4]] };
-
-function deployCard(side, slot, x, y) {
-  const S = G.sides[side];
-  const id = S.hand[slot];
-  const card = K.BY_ID[id];
-  if (!card) return false;
-  const cost = effCost(side, card);
-  if (S.hype < cost - 1e-6) return false;
-  if (!validDeploy(side, card, x, y)) return false;
-  S.hype -= cost;
-  if (S.discount && card.type === 'ingredient') { S.discount = false; S.discountT = 0; }
-  // cycle: played card goes to the back of the queue
-  S.queue.push(id);
-  S.hand[slot] = S.queue.shift();
-  stat(side, id).plays++;
-  if (card.type === 'ingredient') {
-    const from = S.chef;
-    G.pending.push({ side, card, x, y, t: CFG.spellDelay, fx: from.x, fy: from.y });
-  } else {
-    const n = card.unit.count || 1;
-    const offs = FORMATION[n] || FORMATION[1];
-    offs.forEach(([ox, oy]) => {
-      const u = makeUnit(side, card.unit, { name: card.name, icon: card.icon, card: card.id, cuisine: card.cuisine, sig: card.type === 'signature', skill: card.skill }, clamp(x + ox * dir(side), 0.5, W - 0.5), clamp(y + oy, 0.5, H - 0.5));
-      if (card.type === 'signature') { S.sigUnit = u; S.sigCd = 2; }
-    });
-    if (card.type === 'signature') {
-      G.slowT = 0.7;
-      banner(card.name.toUpperCase() + '!', side === 0 ? 'Signature Dish' : G.rival.name + "'s Signature");
-      if (side === 0) G.ai.shockT = 2;
-    }
-  }
-  floatText(x, y - 0.8, '-' + cost, '#ff8ad0', 16);
-  return true;
-}
-
-function stat(side, id) { return G.stats[side][id] || (G.stats[side][id] = { plays: 0, dmg: 0 }); }
-
-// ───────────────────────────── combat ─────────────────────────────
-function canTarget(u, e) {
-  if (e.dead || e.side === u.side) return false;
-  if (e.air && u.targets === 'ground') return false;
-  if (u.targets === 'buildings' && e.kind === 'unit') return false;
-  if (u.targets === 'none') return false;
-  return true;
-}
-function edgeDist(a, b) { return dist(a, b) - a.r - b.r; }
-function inRange(u, t) { return edgeDist(u, t) <= u.def.range + 0.05; }
-
-function acquire(u) {
-  const enemies = G.units.filter(e => canTarget(u, e));
-  if (u.kind === 'unit' && u.targets !== 'buildings') {
-    let tb = null, tbd = 1e9;
-    for (const e of enemies) if (e.def && e.def.taunt && e.deployT <= 0 && !e.air) { const d = edgeDist(u, e); if (d <= e.def.taunt && d < tbd) { tb = e; tbd = d; } }
-    if (tb) return tb;
-  }
-  let best = null, bd = 1e9;
-  const reach = u.kind === 'unit' ? Math.max(CFG.sight, u.def.range + 1) : u.def.range + 0.05;
-  for (const e of enemies) {
-    const d = edgeDist(u, e);
-    if (d <= reach && d < bd) { best = e; bd = d; }
-  }
-  if (best || u.kind !== 'unit') return best;
-  for (const e of enemies) {
-    if (e.kind === 'unit') continue;
-    const d = edgeDist(u, e);
-    if (d < bd) { best = e; bd = d; }
-  }
-  return best;
-}
-
-function speedMult(u) {
-  if (u.st.stunT > 0) return 0;
-  let m = (1 - (u.st.slowT > 0 ? u.st.slow : 0)) * (1 + (u.st.rushT > 0 ? u.st.rush : 0));
-  if (u.def.ironWill && u.hp < u.maxHp * 0.5) m *= 1 + u.def.ironWill;
-  return m;
-}
-function atkMult(u) {
-  let m = (1 - (u.st.slowT > 0 ? u.st.slow : 0)) * (1 + (u.st.rushT > 0 ? u.st.rush : 0)) * (1 - (u.st.flT > 0 ? u.st.fl : 0));
-  if (u.def.layers) m *= 1 + (u.def.layers.n - u.layers) * u.def.layers.atkBonus;
-  return m;
-}
-function dmgMult(u) { return (u.def.ironWill && u.hp < u.maxHp * 0.5) ? 1 + u.def.ironWill : 1; }
-
-function doAttack(u, t) {
-  let dmg = u.def.dmg * dmgMult(u);
-  if (u.def.firstHit && u.lastTargetId !== t.id) { dmg *= u.def.firstHit; floatText(t.x, t.y - 0.9, 'CLEAN CUT!', '#fff', 12); }
-  u.lastTargetId = t.id;
-  u.attackCount++;
-  if (u.def.everyNth && u.attackCount % u.def.everyNth.n === 0) dmg *= u.def.everyNth.mult;
-  if (u.def.range >= 1.5 || u.kind === 'tower') {
-    G.projs.push({ x: u.x, y: u.y - (u.air ? 0.5 : 0), t, tx: t.x, ty: t.y, src: u, dmg, side: u.side, color: u.kind === 'tower' ? (u.side === 0 ? '#9be7f0' : '#ffb0a8') : '#fff3b0' });
-  } else {
-    resolveHit(u, t, dmg, t.x, t.y);
-    G.fx.push({ kind: 'slash', x: t.x, y: t.y, t: 0.15, max: 0.15 });
-  }
-}
-
-function resolveHit(src, t, dmg, px, py) {
-  const hit = [];
-  if (src.def.spin) {
-    for (const e of G.units) if (canTarget(src, e) && !e.air && Math.hypot(e.x - src.x, e.y - src.y) <= src.def.spin + e.r) hit.push(e);
-    G.fx.push({ kind: 'ring', x: src.x, y: src.y, r: src.def.spin, t: 0.25, max: 0.25, color: '#fff' });
-  } else if (src.def.splash) {
-    for (const e of G.units) if (canTarget(src, e) && Math.hypot(e.x - px, e.y - py) <= src.def.splash + e.r) hit.push(e);
-    G.fx.push({ kind: 'ring', x: px, y: py, r: src.def.splash, t: 0.25, max: 0.25, color: '#ffe08a' });
-  } else if (!t.dead) hit.push(t);
-  for (const e of hit) {
-    damage(e, dmg, src);
-    if ((src.def.burn || (src.st && src.st.spicyT > 0)) && !e.dead) {
-      const b = src.def.burn || { dps: 15, dur: 3 };
-      e.st.burnDps = Math.max(e.st.burnT > 0 ? e.st.burnDps : 0, b.dps); e.st.burnT = b.dur;
-    }
-  }
-  if (src.def.chain && !t.dead) {
-    const others = G.units.filter(e => e !== t && canTarget(src, e) && Math.hypot(e.x - t.x, e.y - t.y) <= src.def.chain.r).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, src.def.chain.n);
-    for (const e of others) { damage(e, dmg * src.def.chain.mult, src); G.fx.push({ kind: 'line', x: t.x, y: t.y, x2: e.x, y2: e.y, t: 0.2, max: 0.2, color: '#ffd27a' }); }
-  }
-}
-
-function damage(e, amount, src, opts) {
-  if (e.dead || amount <= 0) return;
-  if (src && src.side === 0 && e.side === 1 && e.kind !== 'unit' && src.cuisine) {
-    const weak = G.phase2 && G.rival.weakness2 ? G.rival.weakness2 : G.rival.weakness;
-    if (src.cuisine === weak && !G.studied) {
-      amount *= CFG.weakMult;
-      if (!G.weakAnnounced) { G.weakAnnounced = true; floatText(e.x, e.y - 1.4, "WEAK! THEY'VE NEVER TASTED THIS!", '#8dff9a', 13); }
-      if (G.rival.studiesAfter && src.id) {
-        G.weakHitters.add(src.parentId || src.id);
-        if (G.weakHitters.size >= G.rival.studiesAfter) { G.studied = true; banner('STUDIED!', G.rival.name + ' learned your ' + weak + ' trick'); buildChips(); }
-      }
-    } else if (src.cuisine === G.rival.specialty) {
-      amount *= CFG.specMult;
-      if (!G.homeAnnounced) { G.homeAnnounced = true; floatText(e.x, e.y - 1.4, 'HOME. SEEN IT BEFORE.', '#ffb0a8', 13); }
-    }
-  }
-  const raw = amount;
-  if (e.layers > 0) {
-    const a = Math.min(e.layerHp, amount); e.layerHp -= a; amount -= a;
-    if (e.layerHp <= 0) { e.layers--; e.layerHp = e.def.layers.hp; floatText(e.x, e.y - 1, 'LAYER!', '#fff', 12); }
-  }
-  if (e.shield > 0 && amount > 0) { const a = Math.min(e.shield, amount); e.shield -= a; amount -= a; }
-  e.hp -= amount;
-  e.flash = 0.1;
-  if (src && src.card) stat(src.side, src.card).dmg += raw;
-  if (raw >= 100 && !(opts && opts.quiet)) floatText(e.x + (Math.random() - 0.5) * 0.4, e.y - 0.7, Math.round(raw), '#fff', raw >= 300 ? 18 : 13);
-  if (e.kind === 'tower' && e.towerType === 'chef' && !e.awake) wakeChef(e.side);
-  if (e.hp <= 0) kill(e);
-}
-
-function wakeChef(side) {
-  const c = G.sides[side].chef;
-  if (!c.awake && !c.dead) { c.awake = true; floatText(c.x, c.y - 1.6, 'CHEF IS AWAKE!', '#ffe08a', 13); }
-}
-
-function kill(u) {
-  if (u.dead) return;
-  u.dead = true; u.hp = 0;
-  const od = u.def.onDeath;
-  if (od && od.explode) {
-    const ex = od.explode;
-    for (const e of G.units) if (!e.dead && e.side !== u.side && Math.hypot(e.x - u.x, e.y - u.y) <= ex.r + e.r) {
-      damage(e, ex.dmg * (e.kind === 'unit' ? 1 : 0.5), u);
-      if (ex.burn && !e.dead) { e.st.burnDps = ex.burn.dps; e.st.burnT = ex.burn.dur; }
-    }
-    G.fx.push({ kind: 'boom', x: u.x, y: u.y, r: ex.r, t: 0.4, max: 0.4, color: '#ff9a3c' });
-  }
-  if (od && od.spawn) {
-    const tk = K.TOKENS[od.spawn.id];
-    const offs = FORMATION[od.spawn.count] || FORMATION[4];
-    offs.forEach(([ox, oy]) => { const m = makeUnit(u.side, tk.unit, { name: tk.name, icon: tk.icon, card: u.card, cuisine: u.cuisine }, u.x + ox, u.y + oy, 0.4); m.parentId = u.id; });
-  }
-  if (u.kind === 'tower') {
-    const other = 1 - u.side;
-    const S = G.sides[other];
-    G.shake = 0.5;
-    if (u.towerType === 'chef') {
-      S.stars = 3; updateStars();
-      endGame(other, 'KO! The Chef gave up.');
-      return;
-    }
-    S.stars++; updateStars();
-    G.sides[other].openLane[u.lane] = true;
-    G.sides[u.side].lastStationLost = G.t;
-    wakeChef(u.side);
-    banner('⭐ STATION DOWN!', other === 0 ? 'You earned a Star' : G.rival.name + ' earned a Star');
-    if (G.overtime) endGame(other, 'Overtime Star!');
-  }
-  if (G.sides[u.side].sigUnit === u) G.sides[u.side].sigUnit = null;
-}
-
-// ───────────────────────────── spells & skills ─────────────────────────────
-function applySpell(side, card, x, y) {
-  const sp = card.spell;
-  const src = { side, card: card.id, cuisine: null, def: {}, st: {} };
-  for (const e of G.units) {
-    if (e.dead) continue;
-    const d = Math.hypot(e.x - x, e.y - y);
-    if (d > sp.r + e.r * 0.5) continue;
-    if (e.side !== side) {
-      if (sp.dmg) damage(e, sp.dmg * (e.kind === 'unit' ? 1 : CFG.spellVsBuilding), src);
-      if (e.dead) continue;
-      if (e.kind === 'unit' || e.kind === 'building') {
-        if (sp.stun) { e.st.stunT = Math.max(e.st.stunT, sp.stun); e.st.frozen = false; e.atkCd = Math.max(e.atkCd, e.def.hit * 0.35); }
-        if (sp.freeze) { e.st.stunT = Math.max(e.st.stunT, sp.freeze); e.st.frozen = true; }
-        if (sp.slow) { e.st.slow = sp.slow.mult; e.st.slowT = Math.max(e.st.slowT, sp.slow.dur); }
-      }
-      if (sp.knock && e.kind === 'unit') { const ang = Math.atan2(e.y - y, e.x - x); e.x += Math.cos(ang) * sp.knock; e.y += Math.sin(ang) * sp.knock; }
-    } else if (sp.season && e.kind === 'unit') {
-      const s = sp.season;
-      if (s.spicy) e.st.spicyT = s.spicy;
-      if (s.shield) { e.shield = Math.max(e.shield, s.shield); e.shieldT = s.shieldDur; }
-      if (s.rush) { e.st.rush = s.rush; e.st.rushT = s.rushDur; }
-      if (s.heal) { e.st.healRate = s.heal / s.healDur; e.st.healT = s.healDur; }
-    }
-  }
-  if (sp.linger) G.zones.push({ side, x, y, r: sp.r, t: sp.linger, fl: sp.fluster, icon: card.icon });
-  G.fx.push({ kind: 'boom', x, y, r: sp.r, t: 0.45, max: 0.45, color: sp.dmg ? '#ff9a3c' : (sp.freeze ? '#9be7ff' : '#8dff9a'), icon: card.icon });
-}
-
-function skillReady(side) {
-  const S = G.sides[side], u = S.sigUnit;
-  return u && !u.dead && u.deployT <= 0 && S.sigCd <= 0 && S.hype >= u.skill.cost && u.st.stunT <= 0;
-}
-
-function useSkill(side) {
-  if (!skillReady(side)) return false;
-  const S = G.sides[side], u = S.sigUnit, sk = u.skill;
-  const enemies = G.units.filter(e => !e.dead && e.side !== side);
-  const src = u;
-  S.hype -= sk.cost; S.sigCd = sk.cd;
-  switch (sk.id) {
-    case 'golden_blanket':
-      u.shield = Math.max(u.shield, 600); u.shieldT = 4;
-      for (const e of enemies) if (e.kind === 'unit' && e.targets !== 'buildings' && dist(e, u) <= 4) { e.st.tauntBy = u; e.st.tauntT = 3; e.target = u; }
-      G.fx.push({ kind: 'ring', x: u.x, y: u.y, r: 4, t: 0.5, max: 0.5, color: '#ffd84a' });
-      break;
-    case 'slurp': {
-      const cands = enemies.filter(e => e.kind === 'unit' && dist(e, u) <= 6).sort((a, b) => b.hp - a.hp);
-      const t = cands[0];
-      if (t) {
-        const ang = Math.atan2(t.y - u.y, t.x - u.x), dd = u.r + t.r + 0.15;
-        G.fx.push({ kind: 'line', x: u.x, y: u.y, x2: t.x, y2: t.y, t: 0.3, max: 0.3, color: '#ffd27a' });
-        t.x = u.x + Math.cos(ang) * dd; t.y = u.y + Math.sin(ang) * dd; t.st.stunT = Math.max(t.st.stunT, 1); t.st.frozen = false;
-      }
-      break;
-    }
-    case 'salsa': {
-      const pool = enemies.filter(e => dist(e, u) <= 5);
-      let best = null, bc = 0;
-      for (const e of pool) { const c = pool.filter(o => dist(o, e) <= 2).length; if (c > bc) { bc = c; best = e; } }
-      if (best) {
-        const bx = best.x, by = best.y;
-        for (const e of enemies) if (Math.hypot(e.x - bx, e.y - by) <= 2 + e.r * 0.5) { damage(e, 150 * (e.kind === 'unit' ? 1 : 0.35), src); if (!e.dead) { e.st.slow = 0.4; e.st.slowT = 3; } }
-        G.fx.push({ kind: 'boom', x: bx, y: by, r: 2, t: 0.4, max: 0.4, color: '#ff5a3c', icon: '🍅' });
-      }
-      break;
-    }
-    case 'pizza_toss':
-      for (const e of enemies) if (dist(e, u) <= 3 + e.r) {
-        damage(e, 260 * (e.kind === 'unit' ? 1 : 0.5), src);
-        if (!e.dead && e.kind === 'unit') { const ang = Math.atan2(e.y - u.y, e.x - u.x); e.x += Math.cos(ang) * 1.5; e.y += Math.sin(ang) * 1.5; }
-      }
-      G.fx.push({ kind: 'boom', x: u.x, y: u.y, r: 3, t: 0.45, max: 0.45, color: '#ffb347', icon: '🍕' });
-      break;
-    case 'glaze':
-      for (const e of enemies) if ((e.kind === 'unit' || e.kind === 'building') && dist(e, u) <= 3 + e.r) { e.st.stunT = Math.max(e.st.stunT, 1.5); e.st.frozen = true; }
-      if (u.def.layers) u.layers = Math.min(u.def.layers.n, u.layers + 1);
-      G.fx.push({ kind: 'boom', x: u.x, y: u.y, r: 3, t: 0.45, max: 0.45, color: '#c9f1ff', icon: '❄️' });
-      break;
-    case 'sear': {
-      const x0 = u.x, x1 = clamp(u.x + dir(side) * 4, 0.6, W - 0.6);
-      for (const e of enemies) {
-        if (e.air) continue;
-        const lo = Math.min(x0, x1) - e.r, hi = Math.max(x0, x1) + e.r;
-        if (e.x >= lo && e.x <= hi && Math.abs(e.y - u.y) <= 1 + e.r) damage(e, 300 * (e.kind === 'unit' ? 1 : 0.5), src);
-      }
-      G.fx.push({ kind: 'line', x: x0, y: u.y, x2: x1, y2: u.y, t: 0.35, max: 0.35, color: '#ff6a2a', w: 0.8 });
-      u.x = x1;
-      break;
-    }
-  }
-  banner(sk.name.toUpperCase() + '!', '');
-  return true;
-}
-
-// ───────────────────────────── movement ─────────────────────────────
-function nearestBridge(y) { return Math.abs(y - BRIDGES[0]) < Math.abs(y - BRIDGES[1]) ? BRIDGES[0] : BRIDGES[1]; }
-function onBridge(y) { return BRIDGES.some(b => Math.abs(y - b) <= BR_HALF - 0.15); }
-
-function waypoint(u, t) {
-  if (u.air || u.def.hop) return [t.x, t.y];
-  const inPass = Math.abs(u.x - MID) <= PASS + 0.15;
-  const us = u.x < MID ? 0 : 1, ts = t.x < MID ? 0 : 1;
-  if (inPass) {
-    const goSide = (us === ts) ? ts : ts;
-    return [MID + (goSide ? 1 : -1) * (PASS + 0.7), nearestBridge(u.y)];
-  }
-  if (us === ts) return [t.x, t.y];
-  const by = Math.abs(u.y - BRIDGES[0]) + Math.abs(t.y - BRIDGES[0]) <= Math.abs(u.y - BRIDGES[1]) + Math.abs(t.y - BRIDGES[1]) ? BRIDGES[0] : BRIDGES[1];
-  const nearEdge = MID + (us ? 1 : -1) * (PASS + 0.35);
-  if (Math.abs(u.y - by) < 0.3 && Math.abs(u.x - nearEdge) < 0.6) return [MID + (ts ? 1 : -1) * (PASS + 0.7), by];
-  return [nearEdge, by];
-}
-
-function moveToward(u, tx, ty, dt) {
-  const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
-  if (d < 0.01) return;
-  const step = Math.min(d, u.def.speed * speedMult(u) * dt);
-  u.x += dx / d * step; u.y += dy / d * step;
-}
-
-function separate() {
-  const us = G.units.filter(u => !u.dead);
-  for (let i = 0; i < us.length; i++) {
-    const a = us[i];
-    for (let j = i + 1; j < us.length; j++) {
-      const b = us[j];
-      if (a.air !== b.air) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, min = a.r + b.r;
-      if (d >= min) continue;
-      const over = (min - d);
-      const aStatic = a.kind !== 'unit', bStatic = b.kind !== 'unit';
-      if (aStatic && bStatic) continue;
-      const ma = aStatic ? 1e9 : a.r * a.r, mb = bStatic ? 1e9 : b.r * b.r;
-      const wa = mb / (ma + mb), wb = ma / (ma + mb);
-      const nx = dx / d, ny = dy / d;
-      a.x -= nx * over * wa * 0.5; a.y -= ny * over * wa * 0.5;
-      b.x += nx * over * wb * 0.5; b.y += ny * over * wb * 0.5;
-    }
-  }
-  for (const u of us) {
-    if (u.kind !== 'unit') continue;
-    u.x = clamp(u.x, u.r, W - u.r); u.y = clamp(u.y, u.r, H - u.r);
-    if (!u.air && !u.def.hop && Math.abs(u.x - MID) < PASS + u.r * 0.6 && !onBridge(u.y)) {
-      // fell toward the Pass outside a bridge: push back to the near edge
-      u.x = u.x < MID ? MID - PASS - u.r * 0.6 : MID + PASS + u.r * 0.6;
-    }
-  }
-}
-
-// ───────────────────────────── update ─────────────────────────────
-function updateUnit(u, dt) {
-  const st = u.st;
-  if (st.burnT > 0) { st.burnT -= dt; damage(u, st.burnDps * dt, null, { quiet: true }); if (u.dead) return; }
-  if (st.healT > 0) { st.healT -= dt; u.hp = Math.min(u.maxHp, u.hp + st.healRate * dt); }
-  for (const k of ['slowT', 'flT', 'rushT', 'tauntT', 'spicyT']) if (st[k] > 0) st[k] -= dt;
-  if (st.stunT > 0) { st.stunT -= dt; if (st.stunT <= 0) st.frozen = false; }
-  if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
-  if (u.flash > 0) u.flash -= dt;
-  if (u.deployT > 0) { u.deployT -= dt; return; }
-  if (u.kind === 'building') {
-    const b = u.def.building;
-    u.hp -= u.maxHp / b.lifetime * dt;
-    if (u.hp <= 0) { kill(u); return; }
-    if (b.spawn) {
-      u.spawnT -= dt;
-      if (u.spawnT <= 0) {
-        u.spawnT = b.every;
-        const tk = K.TOKENS[b.spawn];
-        const m = makeUnit(u.side, tk.unit, { name: tk.name, icon: tk.icon, card: u.card, cuisine: u.cuisine }, u.x + dir(u.side) * (u.r + 0.4), u.y + (G.rng() - 0.5) * 0.6, 0.3);
-        m.parentId = u.id;
-      }
-    }
-  }
-  if (u.kind === 'tower' && !u.awake) return;
-  if (st.stunT > 0) return;
-  if (u.def.aura) {
-    for (const f of G.units) if (!f.dead && f !== u && f.side === u.side && f.kind === 'unit' && dist(f, u) <= u.def.aura.r) f.hp = Math.min(f.maxHp, f.hp + u.def.aura.hps * dt);
-  }
-  if (u.targets === 'none') return;
-
-  // targeting
-  u.retargetT -= dt;
-  if (st.tauntT > 0 && st.tauntBy && !st.tauntBy.dead && canTarget(u, st.tauntBy)) u.target = st.tauntBy;
-  else {
-    const valid = u.target && !u.target.dead && canTarget(u, u.target);
-    if (!valid || (u.retargetT <= 0 && !inRange(u, u.target))) { u.target = acquire(u); u.retargetT = 0.3; }
-    if (u.kind !== 'unit' && u.target && !inRange(u, u.target)) u.target = acquire(u);
-  }
-  const t = u.target;
-  if (!t) { u.atkCd = Math.max(u.atkCd - dt, u.def.hit * 0.35); return; }
-  if (inRange(u, t)) {
-    u.atkCd -= dt * atkMult(u);
-    if (u.atkCd <= 0) { doAttack(u, t); u.atkCd += u.def.hit; if (u.atkCd < 0) u.atkCd = u.def.hit * 0.5; }
-  } else {
-    u.atkCd = Math.max(u.atkCd - dt, u.def.hit * 0.35);
-    if (u.kind === 'unit') { const [wx, wy] = waypoint(u, t); moveToward(u, wx, wy, dt); }
-  }
-}
-
-function step(dt) {
-  if (G.phase === 'intro') { G.introT -= dt; if (G.introT <= 0) { G.phase = 'play'; } return; }
-  if (G.phase === 'end') { tickFx(dt); return; }
-  G.t += dt;
-  G.timeLeft -= dt;
-  // phases
-  const rush = G.overtime || G.timeLeft <= CFG.rushAt;
-  if (rush && !G.rushAnnounced && !G.overtime) { G.rushAnnounced = true; banner('RUSH HOUR!', 'Hype ×2'); }
-  if (G.timeLeft <= 0) {
-    if (!G.overtime) {
-      const [a, b] = [G.sides[0].stars, G.sides[1].stars];
-      if (a !== b) { endGame(a > b ? 0 : 1, 'Time! More Stars wins.'); return; }
-      G.overtime = true; G.timeLeft = CFG.overtime; banner('OVERTIME!', 'First Star wins · Hype ×2');
-    } else {
-      const lo = s => Math.min(...[G.sides[s].chef, ...G.sides[s].stations].filter(t => !t.dead).map(t => t.hp / t.maxHp));
-      const a = lo(0), b = lo(1);
-      endGame(Math.abs(a - b) < 1e-6 ? -1 : (a > b ? 0 : 1), 'Tiebreak: weakest building HP%.');
-      return;
-    }
-  }
-  // hype
-  for (const s of [0, 1]) {
-    const S = G.sides[s];
-    let rate = (rush ? 2 : 1);
-    if (s === 1) rate *= (G.rival.hypeRate || 1) * (G.phase2 ? (G.rival.phase2Rate || 1) : 1);
-    S.hype = Math.min(CFG.hypeMax, S.hype + dt / CFG.hypeEvery * rate);
-    if (S.sigCd > 0) S.sigCd -= dt;
-  }
-  // rival gimmicks
-  const R = G.rival, S1 = G.sides[1];
-  if (R.spellDiscountEvery && !S1.discount) { S1.discountT += dt; if (S1.discountT >= R.spellDiscountEvery) { S1.discount = true; floatText(S1.chef.x, S1.chef.y - 2, 'Ingredient −1!', '#ffd27a', 12); } }
-  if (R.phase2Rate && !G.phase2 && S1.chef.hp <= S1.chef.maxHp * 0.5) { G.phase2 = true; banner('IRON WILL!', 'Phase 2 · Weakness is now ' + R.weakness2); buildChips(); }
-  if (R.grillFlare) {
-    G.flareT -= dt;
-    if (G.flareT <= 0) {
-      G.flareT = R.grillFlare;
-      const counts = [0, 0];
-      G.units.forEach(u => { if (!u.dead && u.side === 0 && u.kind === 'unit') counts[laneOf(u.y)]++; });
-      const lane = counts[0] === counts[1] ? (G.aiRng() < 0.5 ? 0 : 1) : (counts[0] > counts[1] ? 0 : 1);
-      G.tele.push({ kind: 'flare', lane, t: 2, max: 2 });
-    }
-  }
-  // telegraphs
-  for (const tl of G.tele) {
-    tl.t -= dt;
-    if (tl.t <= 0 && !tl.done) {
-      tl.done = true;
-      if (tl.kind === 'flare') {
-        const by = BRIDGES[tl.lane];
-        for (const u of G.units) if (!u.dead && u.side === 0 && u.kind !== 'tower' && Math.abs(u.y - by) <= 2.5) damage(u, 180, { side: 1, card: null, def: {}, st: {} });
-        G.fx.push({ kind: 'band', y: by, t: 0.5, max: 0.5 });
-        G.shake = 0.3;
-      }
-    }
-  }
-  G.tele = G.tele.filter(t => t.t > -0.01 && !t.done);
-  // pending spells
-  for (const p of G.pending) { p.t -= dt; if (p.t <= 0) applySpell(p.side, p.card, p.x, p.y); }
-  G.pending = G.pending.filter(p => p.t > 0);
-  // lingering zones
-  for (const z of G.zones) {
-    z.t -= dt;
-    for (const e of G.units) if (!e.dead && e.side !== z.side && e.kind !== 'tower' && Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r * 0.5) { e.st.fl = z.fl; e.st.flT = 0.25; }
-  }
-  G.zones = G.zones.filter(z => z.t > 0);
-  // units
-  for (const u of G.units.slice()) if (!u.dead) updateUnit(u, dt);
-  separate();
-  // projectiles
-  for (const p of G.projs) {
-    const tx = p.t.dead ? p.tx : p.t.x, ty = p.t.dead ? p.ty : p.t.y - (p.t.air ? 0.5 : 0);
-    p.tx = tx; p.ty = ty;
-    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), s = CFG.projSpeed * dt;
-    if (d <= s) { p.done = true; resolveHit(p.src, p.t, p.dmg, p.t.x, p.t.y); }
-    else { p.x += dx / d * s; p.y += dy / d * s; }
-  }
-  G.projs = G.projs.filter(p => !p.done);
-  G.units = G.units.filter(u => !u.dead);
-  if (G.aiOn) aiTick(dt);
-  tickFx(dt);
-  if (G.ai.angryT > 0) G.ai.angryT -= dt;
-  if (G.ai.shockT > 0) G.ai.shockT -= dt;
-}
-
-function tickFx(dt) {
-  for (const f of G.fx) f.t -= dt;
-  G.fx = G.fx.filter(f => f.t > 0);
-  for (const t of G.texts) { t.t -= dt; t.y -= dt * 0.8; }
-  G.texts = G.texts.filter(t => t.t > 0);
-  if (G.shake > 0) G.shake -= dt;
-}
-
-function floatText(x, y, s, color, size) { G.texts.push({ x, y, s: String(s), color: color || '#fff', size: size || 13, t: 1.0 }); }
-
-function endGame(winner, why) {
-  if (G.phase === 'end') return;
-  G.phase = 'end';
-  G.result = { winner, why };
-  setTimeout(showResult, 900);
-  banner(winner === 0 ? 'YOU WIN!' : winner === 1 ? 'LOSER…' : 'DRAW', why);
-}
-
-// ───────────────────────────── AI ─────────────────────────────
-function aiTick(dt) {
-  const A = G.ai, S = G.sides[1], P = G.rival.ai;
-  if (A.planned) {
-    if (G.t >= A.planned.at) {
-      const p = A.planned; A.planned = null;
-      const slot = S.hand.indexOf(p.id);
-      if (slot >= 0) deployCard(1, slot, p.x, p.y);
-    }
-    return;
-  }
-  A.t -= dt;
-  if (A.t > 0) return;
-  A.t = 0.35;
-  aiSkill();
-  const hand = S.hand.map(id => K.BY_ID[id]);
-  const aff = hand.filter(c => effCost(1, c) <= S.hype + 1e-6);
-  const foes = G.units.filter(u => u.side === 0 && u.kind === 'unit' && !u.dead);
-  const threats = foes.filter(u => u.x > MID - 4);
-  const delay = P.reaction * (0.7 + G.aiRng() * 0.6);
-  const plan = (card, x, y, extra) => {
-    if (!card) return false;
-    x = clamp(x, 0.6, W - 0.6); y = clamp(y, 0.6, H - 0.6);
-    if (!validDeploy(1, card, x, y)) {
-      // nudge into our half if needed
-      if (card.type !== 'ingredient') x = Math.max(x, MID + PASS + 0.6);
-      if (!validDeploy(1, card, x, y)) { y += y < H / 2 ? 1.2 : -1.2; if (!validDeploy(1, card, x, y)) return false; }
-    }
-    A.planned = { id: card.id, x, y, at: G.t + delay + (extra || 0) };
-    return true;
-  };
-  if (G.aiRng() < P.mistake * 0.35) { A.t = 1.0; return; } // hesitates
-
-  if (threats.length) {
-    const hpByLane = [0, 0];
-    threats.forEach(u => { hpByLane[laneOf(u.y)] += u.hp; });
-    const lane = hpByLane[0] >= hpByLane[1] ? 0 : 1;
-    let group = threats.filter(u => laneOf(u.y) === lane);
-    if (!group.length) group = threats;
-    const ans = pickAnswer(aff, group);
-    if (ans) { plan(ans.card, ans.x, ans.y); return; }
-  }
-  // value spell
-  const sp = bestSpell(aff, foes);
-  if (sp && sp.value >= P.spellValue) { plan(sp.card, sp.x, sp.y); return; }
-  // support own fight
-  const mine = G.units.filter(u => u.side === 1 && u.kind === 'unit' && u.deployT <= 0);
-  const supp = aff.find(c => c.type === 'ingredient' && c.spell.season && !c.spell.dmg);
-  if (supp && mine.length) {
-    const c = clusterAt(mine, supp.spell.r);
-    const fighting = c && foes.some(f => Math.hypot(f.x - c.x, f.y - c.y) < 3);
-    if (c && c.n >= 2 && fighting) { plan(supp, c.x, c.y); return; }
-  }
-  // push
-  const threshold = Math.min(P.push, 9.5);
-  if (S.hype >= threshold || S.hype >= 9.8) {
-    const ps = G.sides[0].stations;
-    let lane;
-    if (ps[0].dead !== ps[1].dead) lane = ps[0].dead ? 0 : 1;
-    else lane = ps[0].hp <= ps[1].hp ? 0 : 1;
-    const by = BRIDGES[lane];
-    const dishes = aff.filter(c => c.type !== 'ingredient' && !(c.unit.building));
-    // follow up behind own units already in that lane
-    const inLane = mine.filter(u => laneOf(u.y) === lane && u.x < W - 4);
-    let card = null, x = 0, y = by;
-    if (inLane.length && dishes.length) {
-      const lead = inLane.reduce((a, b) => (a.x < b.x ? a : b));
-      card = dishes.find(c => c.unit.range >= 3) || dishes.find(c => c.unit.targets !== 'buildings') || dishes[0];
-      x = lead.x + 1.6; y = lead.y;
-    } else {
-      card = dishes.find(c => c.roles.includes('siege') || c.roles.includes('tank')) || dishes.sort((a, b) => b.cost - a.cost)[0];
-      if (card) {
-        if (card.unit.hop || card.unit.speed >= 1.4) x = MID + PASS + 0.8;
-        else if (card.unit.speed <= 0.8) x = W - 5;
-        else x = MID + 3;
-      }
-    }
-    if (card && G.rival.showtime && S.hype >= 9) {
-      G.tele.push({ kind: 'spot', lane, t: 2, max: 2 });
-      banner('SHOWTIME!', G.rival.name + ' is going big');
-      plan(card, x, y, 2);
-      return;
-    }
-    if (card) { plan(card, x, y); return; }
-    // overflowing with only ingredients/buildings: cycle the cheapest dish-less card at the back
-    if (S.hype >= 9.8 && aff.length) {
-      const c = aff.slice().sort((a, b) => a.cost - b.cost)[0];
-      if (c.type === 'ingredient') { if (foes.length) { const cl = clusterAt(foes, c.spell.r); if (cl) plan(c, cl.x, cl.y); } }
-      else plan(c, W - 4, H / 2 + (G.aiRng() < 0.5 ? -2 : 2));
-    }
-  }
-}
-
-function clusterAt(list, r) {
-  let best = null;
-  for (const e of list) {
-    const near = list.filter(o => Math.hypot(o.x - e.x, o.y - e.y) <= r);
-    const cx = near.reduce((s, o) => s + o.x, 0) / near.length, cy = near.reduce((s, o) => s + o.y, 0) / near.length;
-    if (!best || near.length > best.n) best = { x: cx, y: cy, n: near.length, list: near };
-  }
-  return best;
-}
-
-function bestSpell(aff, foes) {
-  let best = null;
-  for (const c of aff) {
-    if (c.type !== 'ingredient' || !(c.spell.dmg || c.spell.freeze)) continue;
-    const cl = clusterAt(foes, c.spell.r);
-    if (!cl) continue;
-    const lead = 0.5; // units walk toward us (+x)
-    const x = cl.x + lead, y = cl.y;
-    let value = 0;
-    for (const e of foes) if (Math.hypot(e.x - x, e.y - y) <= c.spell.r + e.r * 0.5) value += Math.min(e.hp, c.spell.dmg || 0) + (c.spell.freeze ? 120 : 0);
-    const towers = G.units.filter(t => t.side === 0 && t.kind === 'tower' && Math.hypot(t.x - x, t.y - y) <= c.spell.r + t.r);
-    value += towers.length * (c.spell.dmg || 0) * 0.35;
-    value -= c.cost * 30;
-    if (!best || value > best.value) best = { card: c, x, y, value };
-  }
-  return best;
-}
-
-function pickAnswer(aff, group) {
-  const swarm = group.filter(e => e.maxHp <= 250).length;
-  const air = group.filter(e => e.air).length, ground = group.length - air;
-  const big = Math.max(...group.map(e => e.maxHp));
-  const siege = group.some(e => e.targets === 'buildings');
-  const cx = group.reduce((s, e) => s + e.x, 0) / group.length, cy = group.reduce((s, e) => s + e.y, 0) / group.length;
-  let best = null;
-  for (const c of aff) {
-    let s = 0, x = cx, y = cy;
-    if (c.type === 'ingredient') {
-      const sp = c.spell;
-      if (!sp.dmg && !sp.freeze && !sp.fluster && !sp.slow) continue;
-      let value = 0;
-      for (const e of group) if (Math.hypot(e.x - cx, e.y - cy) <= sp.r + e.r) value += Math.min(e.hp, sp.dmg || 0);
-      s = value / 110 - c.cost * 0.6;
-      if (sp.freeze && big >= 1000) s += 2;
-      if (sp.fluster && big >= 1000 && !siege) s += 1.5;
-      if (sp.slow && siege) s += 1;
-      x = cx + 0.6;
-    } else {
-      const u = c.unit;
-      if (u.targets === 'buildings') continue;
-      s = 1.2;
-      if (air > 0 && ground === 0 && u.targets !== 'both') continue;
-      if (swarm >= 3 && (u.splash || u.spin || u.chain)) s += 4;
-      if (swarm >= 3 && (u.count || 1) > 1) s -= 1;
-      if (big >= 1000 && (u.firstHit || (u.count || 1) > 1)) s += 3;
-      if (siege && (u.building || u.taunt || (u.count || 1) > 1)) s += 2.5;
-      if (air > 0 && u.targets === 'both') s += 2.5;
-      if (u.building && !siege) s -= 1;
-      if (c.type === 'signature') s += 1;
-      s -= c.cost * 0.3;
-      if (u.building) { x = MID + 5; y = laneOf(cy) === 0 ? 5.5 : 8.5; }
-      else if (u.range >= 3) { x = Math.max(cx + 4, MID + PASS + 1); }
-      else { x = Math.max(cx + 2.2, MID + PASS + 0.7); }
-      x = Math.min(x, W - 2.5);
-    }
-    if (!best || s > best.s) best = { card: c, x, y, s };
-  }
-  return best && best.s > 0.4 ? best : null;
-}
-
-function aiSkill() {
-  const S = G.sides[1];
-  if (!skillReady(1)) return;
-  const u = S.sigUnit;
-  const near = G.units.filter(e => e.side === 0 && !e.dead && e.kind !== 'tower' && dist(e, u) <= (u.skill.id === 'slurp' ? 6 : 4));
-  const want = u.skill.id === 'slurp' ? near.some(e => e.hp > 400) : near.length >= 2 || (u.skill.id === 'sear' && near.length >= 1);
-  if (want) useSkill(1);
-}
-
-// ───────────────────────────── rendering ─────────────────────────────
-const cv = document.getElementById('arena');
-const ctx = cv.getContext('2d');
-let T = 34;
-const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-
-function resize() {
-  T = Math.max(18, Math.min(Math.floor((innerWidth - 24) / W), Math.floor((innerHeight - 300) / H)));
-  const dpr = devicePixelRatio || 1;
-  cv.width = W * T * dpr; cv.height = H * T * dpr;
-  cv.style.width = W * T + 'px'; cv.style.height = H * T + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  document.documentElement.style.setProperty('--aw', W * T + 'px');
-}
-
-function draw() {
-  ctx.save();
-  if (G.shake > 0) ctx.translate((Math.random() - 0.5) * 8 * G.shake, (Math.random() - 0.5) * 8 * G.shake);
-  // floor
-  ctx.fillStyle = '#f1e0bf'; ctx.fillRect(0, 0, MID * T, H * T);
-  ctx.fillStyle = '#efd3c4'; ctx.fillRect(MID * T, 0, MID * T, H * T);
-  ctx.strokeStyle = '#00000010'; ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x++) { ctx.beginPath(); ctx.moveTo(x * T, 0); ctx.lineTo(x * T, H * T); ctx.stroke(); }
-  for (let y = 0; y <= H; y++) { ctx.beginPath(); ctx.moveTo(0, y * T); ctx.lineTo(W * T, y * T); ctx.stroke(); }
-  // lanes (counters)
-  for (const by of BRIDGES) { ctx.fillStyle = '#d9b98a55'; ctx.fillRect(0, (by - 1.3) * T, W * T, 2.6 * T); }
-  // open-lane deploy hint lines
-  // the Pass
-  ctx.fillStyle = '#4a2f22'; ctx.fillRect((MID - PASS) * T, 0, PASS * 2 * T, H * T);
-  ctx.fillStyle = '#ffffff10'; for (let y = 0; y < H; y += 0.5) ctx.fillRect((MID - PASS) * T, y * T, PASS * 2 * T, 2);
-  for (const by of BRIDGES) {
-    ctx.fillStyle = '#b07a4a'; ctx.fillRect((MID - PASS - 0.2) * T, (by - BR_HALF) * T, (PASS * 2 + 0.4) * T, BR_HALF * 2 * T);
-    ctx.strokeStyle = '#7a4f2c'; ctx.lineWidth = 2; ctx.strokeRect((MID - PASS - 0.2) * T, (by - BR_HALF) * T, (PASS * 2 + 0.4) * T, BR_HALF * 2 * T);
-  }
-  // deploy overlay while dragging / selected
-  const dc = currentCard();
-  if (dc && dc.type !== 'ingredient' && G.phase !== 'end') {
-    for (let x = 0; x < W * 2; x++) for (let y = 0; y < H * 2; y++) {
-      const ok = validDeploy(0, dc, x / 2 + 0.25, y / 2 + 0.25);
-      if (!ok) { ctx.fillStyle = '#d0473d22'; ctx.fillRect(x * T / 2, y * T / 2, T / 2, T / 2); }
-    }
-  }
-  // telegraphs
-  for (const tl of G.tele) {
-    const by = BRIDGES[tl.lane], a = 0.25 + 0.25 * Math.sin(G.t * 20);
-    if (tl.kind === 'flare') { ctx.fillStyle = `rgba(255,90,30,${a})`; ctx.fillRect(0, (by - 2.5) * T, W * T, 5 * T); txt('🔥 GRILL FLARE', MID * 0.5 * T, by * T, 16, '#fff'); }
-    if (tl.kind === 'spot') { ctx.fillStyle = `rgba(255,240,150,${a})`; ctx.fillRect(MID * T, (by - 1.5) * T, MID * T, 3 * T); txt('✨ SHOWTIME', (MID + 8) * T, by * T, 16, '#7a3a00'); }
-  }
-  // zones
-  for (const z of G.zones) {
-    ctx.fillStyle = '#b6e39a55'; circle(z.x, z.y, z.r, true);
-    ctx.strokeStyle = '#6aa84f'; ctx.lineWidth = 2; circle(z.x, z.y, z.r, false);
-    emoji(z.icon, z.x, z.y, 0.8, 0.5);
-  }
-  // units: ground then air
-  const list = G.units.slice().sort((a, b) => (a.air - b.air) || (a.y - b.y));
-  for (const u of list) drawUnit(u);
-  // projectiles
-  for (const p of G.projs) { ctx.fillStyle = p.color; circle(p.x, p.y, 0.14, true); }
-  // fx
-  for (const f of G.fx) {
-    const k = f.t / f.max;
-    if (f.kind === 'ring') { ctx.strokeStyle = f.color; ctx.globalAlpha = k; ctx.lineWidth = 3; circle(f.x, f.y, f.r * (1.1 - k * 0.3), false); ctx.globalAlpha = 1; }
-    if (f.kind === 'boom') { ctx.fillStyle = f.color; ctx.globalAlpha = k * 0.45; circle(f.x, f.y, f.r * (1.15 - k * 0.25), true); ctx.globalAlpha = 1; if (f.icon) emoji(f.icon, f.x, f.y, 1.2, k); }
-    if (f.kind === 'line') { ctx.strokeStyle = f.color; ctx.globalAlpha = k; ctx.lineWidth = (f.w || 0.12) * T; ctx.beginPath(); ctx.moveTo(f.x * T, f.y * T); ctx.lineTo(f.x2 * T, f.y2 * T); ctx.stroke(); ctx.globalAlpha = 1; }
-    if (f.kind === 'slash') { ctx.strokeStyle = '#fff'; ctx.globalAlpha = k; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo((f.x - 0.3) * T, (f.y - 0.3) * T); ctx.lineTo((f.x + 0.3) * T, (f.y + 0.3) * T); ctx.stroke(); ctx.globalAlpha = 1; }
-    if (f.kind === 'band') { ctx.fillStyle = `rgba(255,120,30,${k * 0.6})`; ctx.fillRect(0, (f.y - 2.5) * T, W * T, 5 * T); }
-  }
-  // pending spells (in flight)
-  for (const p of G.pending) {
-    const k = 1 - p.t / CFG.spellDelay;
-    const x = p.fx + (p.x - p.fx) * k, y = p.fy + (p.y - p.fy) * k - Math.sin(k * Math.PI) * 2;
-    emoji(p.card.icon, x, y, 0.9, 1);
-    ctx.strokeStyle = '#ffffff88'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; circle(p.x, p.y, p.card.spell.r, false); ctx.setLineDash([]);
-  }
-  // texts
-  for (const t of G.texts) { ctx.globalAlpha = Math.min(1, t.t * 2); txt(t.s, t.x * T, t.y * T, t.size, t.color, true); ctx.globalAlpha = 1; }
-  // drag preview
-  if (G.hover && dc) {
-    const { x, y } = G.hover, ok = validDeploy(0, dc, x, y) && G.sides[0].hype >= effCost(0, dc);
-    if (dc.type === 'ingredient') {
-      ctx.fillStyle = ok ? '#ffffff30' : '#d0473d30'; circle(x, y, dc.spell.r, true);
-      ctx.strokeStyle = ok ? '#fff' : '#d0473d'; ctx.lineWidth = 2; circle(x, y, dc.spell.r, false);
-    } else {
-      ctx.globalAlpha = 0.55;
-      const n = dc.unit.count || 1;
-      (FORMATION[n] || FORMATION[1]).forEach(([ox, oy]) => { ctx.fillStyle = ok ? '#2f8f9d' : '#d0473d'; circle(x + ox, y + oy, dc.unit.radius, true); emoji(dc.icon, x + ox, y + oy, dc.unit.radius * 1.5, 1); });
-      ctx.globalAlpha = 1;
-      if (dc.unit.range >= 1.5) { ctx.strokeStyle = '#ffffff70'; ctx.setLineDash([5, 5]); circle(x, y, dc.unit.range + dc.unit.radius, false); ctx.setLineDash([]); }
-    }
-  }
-  ctx.restore();
-}
-
-function drawUnit(u) {
-  const col = u.side === 0 ? '#2f8f9d' : (G.rival.color || '#d0473d');
-  const lift = u.air ? 0.55 : (u.def.hop && Math.abs(u.x - MID) < PASS + 0.8 ? 0.6 : 0);
-  const x = u.x, y = u.y - lift;
-  if (u.kind === 'tower') {
-    const s = u.r;
-    ctx.fillStyle = '#00000030'; roundRect(x - s + 0.08, u.y - s + 0.12, s * 2, s * 2, 0.3, true);
-    ctx.fillStyle = u.flash > 0 ? '#fff' : col; roundRect(x - s, y - s, s * 2, s * 2, 0.3, true);
-    ctx.fillStyle = '#fbf3e2'; roundRect(x - s + 0.15, y - s + 0.15, s * 2 - 0.3, s * 2 - 0.3, 0.25, true);
-    emoji(u.side === 1 && u.towerType === 'chef' ? G.rival.icon : u.icon, x, y, s * 1.2, 1);
-    if (u.towerType === 'chef' && !u.awake) txt('z z', (x + s * 0.6) * T, (y - s * 0.9) * T, 12, '#555');
-    hpBar(u, x, y - s - 0.35, s * 2.2, true);
-    if (G.showRanges) { ctx.strokeStyle = col + '55'; circle(u.x, u.y, u.def.range + u.r, false); }
-    return;
-  }
-  // shadow
-  ctx.fillStyle = '#00000028'; ctx.beginPath(); ctx.ellipse(u.x * T, (u.y + u.r * 0.55) * T, u.r * T, u.r * 0.45 * T, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = u.deployT > 0 ? 0.55 : 1;
-  ctx.fillStyle = u.flash > 0 ? '#fff' : col; circle(x, y, u.r, true);
-  ctx.fillStyle = u.sig ? '#fff2c2' : '#fbf3e2'; circle(x, y, u.r * 0.8, true);
-  if (u.sig) { ctx.strokeStyle = '#f2b134'; ctx.lineWidth = 2; circle(x, y, u.r + 0.06, false); }
-  emoji(u.icon, x, y, u.r * 1.35, 1);
-  ctx.globalAlpha = 1;
-  if (u.deployT > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x * T, y * T, (u.r + 0.12) * T, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - u.deployT / CFG.deployTime)); ctx.stroke(); }
-  if (u.st.stunT > 0) { ctx.fillStyle = u.st.frozen ? '#9be7ff88' : '#ffff0055'; circle(x, y, u.r + 0.05, true); }
-  if (u.shield > 0) { ctx.strokeStyle = '#ffe48a'; ctx.lineWidth = 3; circle(x, y, u.r + 0.12, false); }
-  // status icons
-  const icons = [];
-  if (u.st.burnT > 0) icons.push('🔥');
-  if (u.st.slowT > 0) icons.push('🐌');
-  if (u.st.flT > 0) icons.push('😵');
-  if (u.st.rushT > 0) icons.push('💨');
-  if (u.st.spicyT > 0) icons.push('🌶️');
-  if (u.st.tauntT > 0) icons.push('❗');
-  icons.forEach((ic, i) => emoji(ic, x - u.r + i * 0.32, y + u.r + 0.1, 0.3, 1));
-  if (u.hp < u.maxHp || u.shield > 0 || u.layers > 0 || u.kind === 'building') hpBar(u, x, y - u.r - 0.2, Math.max(0.8, u.r * 2), false);
-  if (u.layers > 0) for (let i = 0; i < u.layers; i++) { ctx.fillStyle = '#fff2c2'; ctx.fillRect((x - 0.35 + i * 0.26) * T, (y - u.r - 0.5) * T, 0.2 * T, 0.12 * T); }
-  if (G.showRanges && u.def.range) { ctx.strokeStyle = col + '55'; ctx.lineWidth = 1; circle(u.x, u.y, u.def.range + u.r, false); }
-}
-
-function hpBar(u, x, y, w, big) {
-  const h = big ? 0.22 : 0.12;
-  ctx.fillStyle = '#000000aa'; ctx.fillRect((x - w / 2) * T, y * T, w * T, h * T);
-  ctx.fillStyle = u.side === 0 ? '#53d36b' : '#ff5a4a'; ctx.fillRect((x - w / 2) * T, y * T, w * T * Math.max(0, u.hp / u.maxHp), h * T);
-  if (u.shield > 0) { ctx.fillStyle = '#ffe48a'; ctx.fillRect((x - w / 2) * T, (y - 0.06) * T, w * T * Math.min(1, u.shield / u.maxHp), 0.06 * T); }
-  if (big) txt(Math.ceil(u.hp), x * T, (y + h / 2) * T + 1, 11, '#fff');
-}
-
-function circle(x, y, r, fill) { ctx.beginPath(); ctx.arc(x * T, y * T, Math.max(0.5, r * T), 0, Math.PI * 2); fill ? ctx.fill() : ctx.stroke(); }
-function roundRect(x, y, w, h, r, fill) { ctx.beginPath(); ctx.roundRect(x * T, y * T, w * T, h * T, r * T); fill ? ctx.fill() : ctx.stroke(); }
-function emoji(s, x, y, size, alpha) { const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; ctx.font = `${Math.round(size * T)}px ${EMOJI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x * T, y * T + 1); ctx.globalAlpha = a; }
-function txt(s, x, y, size, color, outline) {
-  ctx.font = `800 ${size}px "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (outline !== false) { ctx.lineWidth = 3; ctx.strokeStyle = '#2b1d14'; ctx.strokeText(s, x, y); }
-  ctx.fillStyle = color; ctx.fillText(s, x, y);
-}
-
-// ───────────────────────────── HUD ─────────────────────────────
+const K = window.KC, E = window.KCEngine;
 const $ = id => document.getElementById(id);
-function buildHud() {
-  const R = G.rival;
-  $('rivalName').textContent = R.name + ' — ' + R.title;
-  $('rivalIcon').textContent = R.icon;
-  $('rivalPortrait').style.background = R.color;
-  $('gimmick').textContent = R.gimmick;
-  buildChips();
-  for (const id of ['myHype', 'rivalHype']) { const el = $(id); el.innerHTML = ''; for (let i = 0; i < 10; i++) { const s = document.createElement('div'); s.className = 'seg'; s.innerHTML = '<i></i>'; el.appendChild(s); } }
-  updateStars();
+const W = 1280, H = 720;
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+// ───────── setup from URL / storage ─────────
+function hashParams() { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k) o[k] = decodeURIComponent(v || ''); }); return o; }
+const hp = hashParams();
+const query = new URLSearchParams(location.search);
+let deck = (hp.deck ? hp.deck.split(',') : JSON.parse(localStorage.getItem('kc_deck') || 'null')) || K.STARTER_DECK.slice();
+if (K.validateDeck(deck).length) deck = K.STARTER_DECK.slice();
+let rivalId = K.RIVALS[hp.rival] ? hp.rival : (localStorage.getItem('kc_rival') || 'tony');
+if (!K.RIVALS[rivalId]) rivalId = 'tony';
+let stations = +(hp.stations || K.RULES.stations);
+let speed = query.has('sim') ? 4 : 1;
+let auto = query.has('sim');
+
+let G, fx, sel, drag, hover, shake, seed = (Date.now() % 100000) + 1, logLines;
+
+function start() {
+  G = E.createDuel({ seed: seed++, rival: rivalId, deck, stations, playerAi: auto });
+  fx = { beams: [], texts: [], flashes: [], banners: [], cutin: null, puffs: [], warns: [] };
+  sel = -1; drag = null; hover = null; shake = [0, 0]; logLines = [];
   $('result').style.display = 'none';
-  const sel = $('rivalSel');
-  sel.innerHTML = Object.values(K.RIVALS).map(r => `<option value="${r.id}" ${r.id === rivalId ? 'selected' : ''}>${r.name}</option>`).join('');
-  const sig = playerDeck.map(id => K.BY_ID[id]).find(c => c.type === 'signature');
-  $('skillName').textContent = sig ? sig.skill.name : 'No Signature';
-  $('skillCost').textContent = sig ? sig.skill.cost + ' Hype · ' + sig.skill.cd + 's' : '';
-  $('skill').title = sig ? sig.skillText : '';
-  renderHand(true);
-}
-function buildChips() {
-  const R = G.rival, weak = G.phase2 && R.weakness2 ? R.weakness2 : R.weakness;
-  $('rivalChips').innerHTML = `<span class="chip home">HOME ${K.CUISINES[R.specialty]}</span><span class="chip weak">${G.studied ? 'STUDIED' : 'WEAK'} ${K.CUISINES[weak]}</span>`;
-}
-function updateStars() {
-  const s = n => [0, 1, 2].map(i => `<span class="${i < n ? '' : 'off'}">⭐</span>`).join('');
-  $('myStars').innerHTML = s(G.sides[0].stars);
-  $('rivalStars').innerHTML = s(G.sides[1].stars);
+  $('keyHint').textContent = stations === 3 ? 'Q / W / E' : 'Q / E';
+  banner('DUEL START! vs ' + G.rival.name, '#ffcf8a', 1.6);
 }
 
-let handSig = '';
-function cardHtml(c, i, S) {
-  const cost = effCost(S.idx, c);
-  return `<div class="card ${c.type}" data-slot="${i}" title="${c.name} — ${c.ability}${c.skillText ? '\n' + c.skillText : ''}">
-    <div class="cost">${cost}</div><div class="key">${i >= 0 ? i + 1 : ''}</div>
-    <div class="ico">${c.icon}</div><div class="nm">${c.name}</div><div class="tp">${c.type === 'ingredient' ? 'ingredient' : c.type}</div>
-    <div class="veil"></div></div>`;
+// ───────── layout ─────────
+const ROW_Y = [470, 205];                 // station centers: side 0 (you), side 1 (rival)
+const ST_W = 236, ST_H = 192;
+function stX(i) { const gap = G.N === 3 ? 290 : 360; return 640 + (i - (G.N - 1) / 2) * gap; }
+function stRect(side, i) { return { x: stX(i) - ST_W / 2, y: ROW_Y[side] - ST_H / 2, w: ST_W, h: ST_H }; }
+const PORTRAIT = [{ x: 74, y: 648 }, { x: 640, y: 50 }];
+const HAND = { x: 410, y: 594, w: 128, h: 118, gap: 12 };
+function cardRect(i) { return { x: HAND.x + i * (HAND.w + HAND.gap), y: HAND.y - (sel === i ? 14 : 0), w: HAND.w, h: HAND.h }; }
+const NEXT_R = { x: HAND.x + 4 * (HAND.w + HAND.gap) + 6, y: HAND.y + 30, w: 80, h: 84 };
+const inR = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+
+// ───────── drawing helpers ─────────
+function emoji(ch, x, y, size, alpha) {
+  const a = ctx.globalAlpha;
+  if (alpha != null) ctx.globalAlpha = a * alpha;
+  ctx.font = `${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, x, y + size * 0.05);
+  ctx.globalAlpha = a;
 }
-function renderHand(force) {
+function text(s, x, y, size, color, align, weight) {
+  ctx.font = `${weight || 700} ${size}px "Segoe UI",system-ui,sans-serif`;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color || '#fff'; ctx.fillText(s, x, y);
+}
+function outlined(s, x, y, size, color, align) {
+  ctx.font = `900 ${size}px "Segoe UI",system-ui,sans-serif`;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = '#2b1d14'; ctx.lineJoin = 'round';
+  ctx.strokeText(s, x, y); ctx.fillStyle = color || '#fff'; ctx.fillText(s, x, y);
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function bar(x, y, w, h, frac, color, bg) {
+  rr(x, y, w, h, h / 2); ctx.fillStyle = bg || '#0007'; ctx.fill();
+  if (frac > 0) { rr(x, y, Math.max(h, w * Math.min(1, frac)), h, h / 2); ctx.fillStyle = color; ctx.fill(); }
+}
+function sideColor(s) { return s === 0 ? '#3f8fd6' : G.rival.color; }
+
+// ───────── FX ─────────
+function stPos(side, st) { return { x: stX(st), y: ROW_Y[side] }; }
+function banner(t, color, life) { fx.banners.push({ t, color: color || '#fff', life: life || 1.8, max: life || 1.8 }); }
+function floatText(x, y, s, color, size) { fx.texts.push({ x, y, s, color, size: size || 22, life: 1, max: 1 }); }
+function log(s) { logLines.unshift({ s, t: G.t }); logLines.length = Math.min(logLines.length, 9); }
+const NAME = id => (K.BY_ID[id] || K.RECIPES[id] || { name: id }).name;
+const WHO = s => s === 0 ? 'Apis' : G.rival.name;
+
+function handleEvents() {
+  for (const e of G.events) {
+    switch (e.type) {
+      case 'play': {
+        const c = K.BY_ID[e.card];
+        log(`${WHO(e.side)}: ${c.icon} ${c.name}` + (c.type === 'ingredient' ? ` → ${e.tSide === e.side ? 'own' : 'rival'} Station ${e.st + 1}` : ` on Station ${e.st + 1}`));
+        if (c.type === 'ingredient') { const p = stPos(e.tSide, e.st); fx.flashes.push({ ...p, color: '#fff', life: 0.35, max: 0.35, icon: c.icon }); }
+        break;
+      }
+      case 'cooking': fx.puffs.push({ ...stPos(e.side, e.st), life: 0.6, max: 0.6 }); break;
+      case 'plated': {
+        const p = stPos(e.side, e.st);
+        floatText(p.x, p.y - 70, 'DING! Plated', '#ffe27a', 20);
+        if (e.signature) { const c = K.BY_ID[e.card]; fx.cutin = { c, side: e.side, life: 1.2, max: 1.2 }; }
+        break;
+      }
+      case 'skill': { const p = stPos(e.side, e.st); floatText(p.x, p.y - 96, '★ ' + e.name, '#ffcf8a', 22); log(`${WHO(e.side)}: ★ ${e.name}`); break; }
+      case 'recipe': { const p = stPos(e.side, e.st); const c = K.RECIPES[e.card]; floatText(p.x, p.y - 96, 'RECIPE! ' + c.icon + ' ' + c.name, '#ffd23f', 24); log(`${WHO(e.side)}: RECIPE → ${c.name}`); fx.flashes.push({ ...p, color: '#ffd23f', life: 0.6, max: 0.6 }); break; }
+      case 'hitDish': {
+        const p = stPos(e.side, e.st);
+        if (e.from) addBeam(stPos(e.from.side, e.from.st), p, e.from.flavor);
+        if (e.src === 'burn') break;
+        const big = e.edge > 1, weak = e.edge < 1;
+        floatText(p.x + (Math.random() - 0.5) * 50, p.y - 20, '-' + e.n + (big ? '!' : ''), big ? '#ffd23f' : weak ? '#9fb4c8' : '#fff', big ? 30 : 22);
+        if (e.src) floatText(p.x, p.y + 30, e.src, '#ffb070', 15);
+        break;
+      }
+      case 'hitConf': {
+        const to = PORTRAIT[e.side];
+        if (e.from) addBeam(stPos(e.from.side, e.from.st), to, e.from.flavor, true);
+        floatText(to.x + (e.side === 1 ? 70 : 60), to.y + (e.side === 1 ? 20 : -40), '-' + e.n, '#ff6a5a', 28);
+        if (e.src) floatText(to.x + (e.side === 1 ? 70 : 60), to.y + (e.side === 1 ? 46 : -66), e.src, '#ffb070', 15);
+        if (e.side === 0) shake = [6, 0.25]; else shake = [3, 0.15];
+        break;
+      }
+      case 'blocked': case 'immune': { const p = stPos(e.side, e.st); floatText(p.x, p.y - 50, '🛡 ' + e.what, '#bfe3ff', 18); break; }
+      case 'status': {
+        const lbl = { frozen: '🧊 Frozen', salted: '🧂 Salted', spiced: '🌶 Spiced', rushed: '⚡ Rushed', garlic: '🧄 Garlic!' }[e.what];
+        if (e.st < 0) { for (let s = 0; s < G.N; s++) floatText(stX(s), ROW_Y[e.side] - 40, lbl, '#e6f0c0', 18); }
+        else { const p = stPos(e.side, e.st); floatText(p.x, p.y - 50, lbl, '#e6f0c0', 18); }
+        break;
+      }
+      case 'flambe': { const p = stPos(e.side, e.st); fx.flashes.push({ ...p, color: '#ff7a2a', life: 0.7, max: 0.7, icon: '🔥' }); break; }
+      case 'cleared': { const p = stPos(e.side, e.st); fx.puffs.push({ ...p, life: 0.8, max: 0.8, clear: true }); floatText(p.x, p.y, 'cleared', '#c9b8a6', 16); break; }
+      case 'warn': fx.warns.push({ side: e.side, st: e.st, text: e.text, life: 2, max: 2 }); banner('🔥 ' + G.rival.name + ': GRILL FLARE incoming!', '#ff9a5a', 1.6); break;
+      case 'banner': banner(e.text, '#ffcf8a', 2.2); break;
+      case 'over': showResult(); break;
+    }
+  }
+  G.events.length = 0;
+}
+
+function addBeam(a, b, flavor, conf) {
+  fx.beams.push({ a: { ...a }, b: { ...b }, color: (K.FLAVORS[flavor] || {}).color || '#fff', life: 0.35, max: 0.35, conf, seed: Math.random() * 10 });
+}
+
+// ───────── render ─────────
+function draw(dtReal) {
+  const sx = shake[1] > 0 ? (Math.random() - 0.5) * shake[0] : 0, sy = shake[1] > 0 ? (Math.random() - 0.5) * shake[0] : 0;
+  shake[1] -= dtReal;
+  ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
+  ctx.clearRect(-20, -20, W + 40, H + 40);
+
+  // kitchen background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#3b2618'); bg.addColorStop(0.5, '#2a1a10'); bg.addColorStop(1, '#3b2618');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // tiles on the back wall
+  ctx.strokeStyle = '#ffffff08'; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+
+  // two counters
+  for (const side of [1, 0]) {
+    const y = ROW_Y[side];
+    const g = ctx.createLinearGradient(0, y - 110, 0, y + 110);
+    g.addColorStop(0, '#b98552'); g.addColorStop(1, '#8a5a32');
+    rr(150, y - 108, 980, 216, 18); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = sideColor(side); ctx.lineWidth = 3; ctx.stroke();
+    ctx.globalAlpha = 0.12; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(150, y - 90 + k * 36); ctx.bezierCurveTo(450, y - 80 + k * 36, 800, y - 100 + k * 36, 1130, y - 88 + k * 36); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  // the pass between tables
+  rr(150, 318, 980, 30, 8); ctx.fillStyle = '#d9d2c6'; ctx.fill();
+  text('THE PASS', 640, 333, 12, '#6b5a4a');
+  // facing guides
+  for (let s = 0; s < G.N; s++) { ctx.setLineDash([6, 8]); ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(stX(s), ROW_Y[1] + 88); ctx.lineTo(stX(s), ROW_Y[0] - 88); ctx.stroke(); ctx.setLineDash([]); }
+
+  const selCard = activeCard();
+  for (const side of [1, 0]) for (let s = 0; s < G.N; s++) drawStation(side, s, selCard);
+
+  drawBeams();
+  drawRivalHeader();
+  drawPlayerHud();
+  drawHand();
+  drawSidePanels(selCard);
+  drawFx(dtReal);
+  if (G.rush && G.phase !== 'over') { ctx.strokeStyle = `rgba(214,63,160,${0.35 + 0.25 * Math.sin(G.t * 8)})`; ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10); }
+}
+
+function activeCard() {
+  const i = drag ? drag.idx : sel;
+  if (i < 0 || i == null) return null;
+  const id = G.sides[0].hand[i];
+  return id ? { idx: i, card: K.BY_ID[id] } : null;
+}
+
+function drawStation(side, s, selCard) {
+  const r = stRect(side, s), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const d = G.sides[side].stations[s];
+  // stove plate
+  rr(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = '#2e2b2b'; ctx.fill();
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 64, 0, Math.PI * 2); ctx.strokeStyle = d && d.state === 'cooking' ? '#ff7a2a' : '#4a4545'; ctx.lineWidth = 5; ctx.stroke();
+  text('STATION ' + (s + 1), r.x + 10, r.y + 12, 10, '#ffffff55', 'left');
+
+  // target highlight while choosing a card
+  if (selCard && G.phase !== 'over') {
+    const ok = G.canTarget(G.sides[0], selCard.card, side, s);
+    if (ok) {
+      const recipe = G.isRecipe(selCard.card, d);
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 160);
+      rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 18);
+      ctx.strokeStyle = recipe ? `rgba(255,210,63,${pulse})` : `rgba(120,255,150,${pulse})`; ctx.lineWidth = 5; ctx.stroke();
+      if (recipe) outlined('RECIPE!', cx, r.y - 14, 18, '#ffd23f');
+      else if (!d) text(K.isDish(selCard.card) ? 'cook here' : selCard.card.id === 'flambe' ? '100 to Confidence' : 'drop here', cx, cy + 4, 15, '#bfffcc');
+    }
+    if (hover && hover.side === side && hover.st === s && ok) { rr(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = '#ffffff14'; ctx.fill(); }
+  }
+
+  if (!d) { if (!selCard) text('empty', cx, cy, 14, '#ffffff30'); return; }
+  const c = d.card, F = K.FLAVORS[d.flavor];
+  const bob = d.state === 'plated' ? Math.sin(G.t * 3 + s) * 2 : 0;
+  if (d.state === 'cooking') {
+    // pan + food under a cloche
+    ctx.beginPath(); ctx.arc(cx, cy + 6, 56, 0, Math.PI * 2); ctx.fillStyle = '#1b1b1d'; ctx.fill();
+    emoji(c.icon, cx, cy + 10, 44, 0.55);
+    const g = ctx.createLinearGradient(cx - 60, cy - 50, cx + 60, cy + 10);
+    g.addColorStop(0, '#f4f4f6'); g.addColorStop(1, '#9aa0a8');
+    ctx.beginPath(); ctx.arc(cx, cy + 16, 56, Math.PI, 0); ctx.closePath(); ctx.fillStyle = g; ctx.globalAlpha = 0.82; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(cx, cy - 42, 6, 0, Math.PI * 2); ctx.fillStyle = '#c9ccd2'; ctx.fill();
+    // ring timer
+    const p = 1 - Math.max(0, d.cookLeft) / d.cookTotal;
+    ctx.beginPath(); ctx.arc(cx, cy, 72, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.strokeStyle = d.frozen > 0 ? '#8fd3ff' : '#ffe27a'; ctx.lineWidth = 7; ctx.stroke();
+    outlined(Math.max(0, d.cookLeft).toFixed(1) + 's', cx, cy + 46, 16, '#ffe27a');
+    if (Math.random() < 0.08 && d.frozen <= 0) fx.puffs.push({ x: cx + (Math.random() - 0.5) * 60, y: cy - 40, life: 0.9, max: 0.9, steam: true });
+  } else {
+    ctx.beginPath(); ctx.arc(cx, cy + 4 + bob, 60, 0, Math.PI * 2); ctx.fillStyle = '#f7f3ea'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy + 4 + bob, 46, 0, Math.PI * 2); ctx.strokeStyle = '#d8d0c0'; ctx.lineWidth = 2; ctx.stroke();
+    emoji(c.icon, cx, cy + bob, 62);
+    // attack wind-up glow
+    const wind = 1 - Math.max(0, d.atkT) / c.hit;
+    ctx.beginPath(); ctx.arc(cx, cy + 4 + bob, 64, -Math.PI / 2, -Math.PI / 2 + wind * Math.PI * 2); ctx.strokeStyle = F.color; ctx.lineWidth = 4; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  // signature ring
+  if (c.type === 'signature') { ctx.beginPath(); ctx.arc(cx, cy + 4, 70, 0, Math.PI * 2); ctx.strokeStyle = '#f2b134'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]); }
+  // badges: flavor (left), style (right)
+  ctx.beginPath(); ctx.arc(r.x + 22, r.y + 34, 15, 0, Math.PI * 2); ctx.fillStyle = F.color; ctx.fill(); emoji(F.icon, r.x + 22, r.y + 34, 17);
+  ctx.beginPath(); ctx.arc(r.x + r.w - 22, r.y + 34, 15, 0, Math.PI * 2); ctx.fillStyle = '#0009'; ctx.fill(); emoji(K.STYLES[c.style].icon, r.x + r.w - 22, r.y + 34, 16);
+  // name + freshness
+  text(c.name, cx, r.y + r.h - 30, 12, '#fff');
+  bar(r.x + 18, r.y + r.h - 18, r.w - 36, 9, d.fresh / d.freshMax, d.fresh / d.freshMax < 0.3 ? '#e2463a' : '#7fd38a');
+  text(Math.ceil(d.fresh) + '', r.x + r.w - 14, r.y + r.h - 14, 10, '#fff', 'right');
+  // statuses
+  const st = [];
+  if (d.frozen > 0) st.push('🧊'); if (d.salted > 0 || d.saltedPerm) st.push('🧂'); if (d.spiced > 0) st.push('🌶');
+  if (d.burn > 0) st.push('🔥'); if (d.rushed > 0) st.push('⚡'); if (G.sides[side].garlicUntil > G.t) st.push('🧄');
+  if (d.pride) st.push('🛡'); if (d.shell) st.push('🍯'); if (d.smoky) st.push('💨');
+  st.forEach((ic, k) => emoji(ic, r.x + 18 + k * 22, r.y + 62, 16));
+  if (d.frozen > 0) { rr(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = '#8fd3ff33'; ctx.fill(); }
+  // weakness hint on rival plates
+  if (side === 0 && c.cuisine === G.weaknessOf(G.sides[1])) text('WEAKNESS ×1.25', cx, r.y + 12, 10, '#ffb070');
+}
+
+function drawBeams() {
+  for (const b of fx.beams) {
+    const k = b.life / b.max;
+    ctx.globalAlpha = k; ctx.strokeStyle = b.color; ctx.lineWidth = 3 + 5 * k;
+    ctx.beginPath();
+    const n = 18;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = b.a.x + (b.b.x - b.a.x) * t, y = b.a.y + (b.b.y - b.a.y) * t;
+      const w = Math.sin(t * Math.PI * 3 + b.seed + G.t * 20) * 10 * Math.sin(t * Math.PI);
+      if (i === 0) ctx.moveTo(x + w, y); else ctx.lineTo(x + w, y);
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+
+function confBar(side, x, y, w) {
+  const S = G.sides[side];
+  const f = S.conf / S.confMax;
+  bar(x, y, w, 18, f, f < 0.3 ? '#e2463a' : side === 0 ? '#4fb0ff' : '#ff7a6a');
+  text('CONFIDENCE ' + Math.ceil(S.conf) + ' / ' + S.confMax, x + w / 2, y + 9, 11, '#fff');
+}
+
+function portrait(side, x, y, r, icon) {
+  const S = G.sides[side];
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = sideColor(side); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  emoji(icon, x, y, r * 1.15);
+  const f = S.conf / S.confMax, o = G.sides[1 - side].conf / G.sides[1 - side].confMax;
+  const mood = f < 0.3 ? '😰' : f > o + 0.15 ? '😏' : '';
+  if (mood) emoji(mood, x + r * 0.75, y - r * 0.7, 20);
+}
+
+function drawRivalHeader() {
+  const R = G.rival;
+  portrait(1, 640, 50, 36, R.icon);
+  text(R.name + ' — ' + R.title, 410, 22, 14, '#fff');
+  confBar(1, 230, 34, 360);
+  const wk = G.weaknessOf(G.sides[1]);
+  text('HOME ' + K.CUISINES[R.specialty] + '   ·   WEAK ' + (wk ? K.CUISINES[wk] : '(studied)'), 410, 66, 11, '#ffcf8a');
+  // timer
+  const left = G.overtime ? K.RULES.overtime - (G.t - G.overtimeT) : K.RULES.duration - G.t;
+  const m = Math.floor(Math.max(0, left) / 60), s = Math.floor(Math.max(0, left) % 60);
+  rr(830, 18, 170, 50, 12); ctx.fillStyle = '#0008'; ctx.fill();
+  outlined(`${m}:${String(s).padStart(2, '0')}`, 915, 40, 28, left < 10 ? '#ff6a5a' : '#fff');
+  text(G.overtime ? 'SUDDEN TASTE ×3' : G.rush ? 'RUSH HOUR ×2 HYPE' : 'Rush Hour at 1:00', 915, 60, 10, G.rush || G.overtime ? '#ff8ad0' : '#ffffff88');
+  // rival hype (visible: read the table)
+  const rh = G.sides[1].hype;
+  text('Rival Hype', 1060, 22, 10, '#ffffff88');
+  bar(1020, 32, 160, 10, rh / 10, '#d63fa0');
+  text(rh.toFixed(1), 1192, 37, 11, '#ff8ad0', 'left');
+  if (G.sides[1].discount) text('next Ingredient −1', 1100, 54, 10, '#ffcf8a');
+}
+
+function drawPlayerHud() {
+  portrait(0, PORTRAIT[0].x, PORTRAIT[0].y, 40, '🍽️');
+  text('APIS', 74, 600, 13, '#fff');
+  confBar(0, 130, 604, 260);
+  // hype segments
   const S = G.sides[0];
-  const sigk = S.hand.join(',') + '|' + S.queue[0] + '|' + G.selected;
-  if (force || sigk !== handSig) {
-    handSig = sigk;
-    $('hand').innerHTML = S.hand.map((id, i) => cardHtml(K.BY_ID[id], i, S)).join('');
-    $('nextCard').innerHTML = cardHtml(K.BY_ID[S.queue[0]], -1, S);
-    $('hand').querySelectorAll('.card').forEach(el => el.addEventListener('pointerdown', onCardDown));
-    if (G.selected >= 0) { const el = $('hand').children[G.selected]; if (el) el.classList.add('sel'); }
+  for (let i = 0; i < 10; i++) {
+    const x = 130 + i * 24, f = Math.max(0, Math.min(1, S.hype - i));
+    rr(x, 640, 21, 26, 5); ctx.fillStyle = '#0008'; ctx.fill();
+    if (f > 0) { rr(x, 640 + 26 * (1 - f), 21, 26 * f, 5); ctx.fillStyle = f >= 1 ? '#d63fa0' : '#8a3a6a'; ctx.fill(); }
   }
-  // veils (Hype progress toward each cost)
-  $('hand').querySelectorAll('.card').forEach((el, i) => {
-    const c = K.BY_ID[S.hand[i]], cost = effCost(0, c);
-    const k = cost <= 0 ? 0 : clamp(1 - S.hype / cost, 0, 1);
-    el.querySelector('.veil').style.transform = `scaleY(${k})`;
-  });
-}
-function renderBars() {
-  const rush = G.overtime || G.timeLeft <= CFG.rushAt;
-  for (const [id, s] of [['myHype', 0], ['rivalHype', 1]]) {
-    const el = $(id), h = G.sides[s].hype;
-    [...el.children].forEach((seg, i) => { seg.firstChild.style.transform = `scaleX(${clamp(h - i, 0, 1)})`; });
-    el.classList.toggle('full', h >= 9.999);
-    el.classList.toggle('rush', rush);
-  }
-  $('hypeNum').textContent = Math.floor(G.sides[0].hype);
-  const tl = Math.max(0, Math.ceil(G.timeLeft));
-  $('timer').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
-  $('timer').classList.toggle('rush', rush);
-  $('phase').textContent = G.phase === 'end' ? 'FINISHED' : G.overtime ? 'OVERTIME · ×2' : rush ? 'RUSH HOUR · ×2' : (G.paused ? 'PAUSED' : 'DUEL');
-  // skill button
-  const S = G.sides[0], btn = $('skill');
-  btn.disabled = !skillReady(0);
-  const cdk = S.sigUnit ? clamp(S.sigCd / S.sigUnit.skill.cd, 0, 1) : 1;
-  $('skillCd').style.transform = `scaleY(${S.sigUnit ? cdk : 1})`;
-  // mood
-  const S1 = G.sides[1];
-  const threats = G.units.some(u => u.side === 0 && u.kind === 'unit' && u.x > MID - 2);
-  let mood = '🙂';
-  if (G.ai.shockT > 0) mood = '😱';
-  else if (G.t - S1.lastStationLost < 5) mood = '😠';
-  else if (threats) mood = '😰';
-  else if (S1.hype >= 8) mood = '😏';
-  $('mood').textContent = mood;
-  if (G.showRivalHand) $('gimmick').textContent = 'Hand: ' + S1.hand.map(id => K.BY_ID[id].icon).join(' ') + '  next ' + K.BY_ID[S1.queue[0]].icon;
+  outlined(Math.floor(S.hype) + '', 374, 653, 22, '#ff8ad0', 'left');
+  text('HYPE', 130, 680, 11, '#ff8ad0', 'left');
+  text(G.rush ? '+1 every 1.4 s' : '+1 every 2.8 s', 390, 680, 10, '#ffffff66', 'right');
 }
 
-let bannerTimer = 0;
-function banner(main, sub) {
-  const b = $('banner');
-  b.innerHTML = main + (sub ? `<small>${sub}</small>` : '');
-  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
-  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 1300);
+function drawCard(c, x, y, w, h, o) {
+  o = o || {};
+  const border = c.type === 'signature' ? '#f2b134' : c.type === 'ingredient' ? '#4caf6a' : '#3f8fd6';
+  rr(x, y, w, h, 10); ctx.fillStyle = c.type === 'signature' ? '#fbe7ae' : '#fbf3e2'; ctx.fill();
+  ctx.strokeStyle = o.sel ? '#fff' : border; ctx.lineWidth = o.sel ? 5 : 3; ctx.stroke();
+  const small = w < 100;
+  emoji(c.icon, x + w / 2, y + h * 0.38, small ? 30 : 44);
+  text(c.name, x + w / 2, y + h * 0.7, small ? 9 : 12, '#2b1d14', 'center', 800);
+  const sub = K.isDish(c) ? `${K.FLAVORS[c.flavor].icon} ${K.STYLES[c.style].icon} ${K.STYLES[c.style].label}` : '✨ ' + ({ own: 'your dish', rival: 'rival dish', rivalStation: 'rival Station', rivalTable: 'rival table' })[c.target];
+  if (!small) text(sub, x + w / 2, y + h * 0.86, 10, '#5a4636', 'center', 600);
+  ctx.beginPath(); ctx.arc(x + 14, y + 14, small ? 11 : 14, 0, Math.PI * 2); ctx.fillStyle = '#d63fa0'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  text(String(o.cost != null ? o.cost : c.cost), x + 14, y + 15, small ? 12 : 15, '#fff', 'center', 900);
+  if (o.dim) { rr(x, y, w, h, 10); ctx.fillStyle = '#0007'; ctx.fill(); if (o.need != null) text('+' + o.need.toFixed(1) + ' s', x + w / 2, y + h * 0.4, 14, '#fff'); }
 }
 
+function drawHand() {
+  const S = G.sides[0];
+  for (let i = 0; i < 4; i++) {
+    const id = S.hand[i]; if (!id) continue;
+    if (drag && drag.idx === i && drag.moved) continue;
+    const c = K.BY_ID[id], r = cardRect(i), cost = G.cardCost(S, c);
+    const short = cost - S.hype;
+    drawCard(c, r.x, r.y, r.w, r.h, { sel: sel === i, dim: short > 0, need: short > 0 ? short * K.RULES.hypeEvery / (G.rush ? 2 : 1) : null, cost });
+    text(String(i + 1), r.x + r.w - 12, r.y + 12, 11, '#5a4636');
+  }
+  const nx = K.BY_ID[G.next(S)];
+  text('NEXT', NEXT_R.x + NEXT_R.w / 2, NEXT_R.y - 10, 10, '#ffffff88');
+  if (nx) drawCard(nx, NEXT_R.x, NEXT_R.y, NEXT_R.w, NEXT_R.h, {});
+  if (drag && drag.moved) { const c = K.BY_ID[S.hand[drag.idx]]; ctx.globalAlpha = 0.85; drawCard(c, drag.x - 50, drag.y - 55, 100, 100, { sel: true }); ctx.globalAlpha = 1; }
+}
+
+function drawSidePanels(selCard) {
+  // right: inspect panel
+  let info = null;
+  if (hover && hover.card) info = { c: hover.card };
+  else if (hover && hover.dish) info = { c: hover.dish.card, d: hover.dish };
+  else if (selCard) info = { c: selCard.card };
+  const x = 1140, y = 110, w = 132;
+  rr(x, y, w, 420, 10); ctx.fillStyle = '#0006'; ctx.fill();
+  if (info) {
+    const c = info.c;
+    emoji(c.icon, x + w / 2, y + 30, 36);
+    wrap(c.name, x + w / 2, y + 64, w - 12, 13, '#fff', 800);
+    let yy = y + 90;
+    const line = (s, col) => { yy = wrap(s, x + 8, yy, w - 16, 11, col || '#e9dccb', 500, 'left') + 4; };
+    if (K.isDish(c)) {
+      line(`${K.FLAVORS[c.flavor].icon} ${K.FLAVORS[c.flavor].label} · ${K.STYLES[c.style].label}`, '#ffcf8a');
+      line(`Fresh ${c.fresh} · ${c.dmg} every ${c.hit}s · cook ${c.cook}s`);
+      if (info.d) line(`Now: ${Math.ceil(info.d.fresh)} / ${Math.round(info.d.freshMax)}`, '#bfffcc');
+      line(K.STYLES[c.style].tip, '#c9b8a6');
+    } else line('Target: ' + K.TARGETS[c.target], '#ffcf8a');
+    if (c.ability) line(c.ability);
+    if (c.skillText) line(c.skillText, '#ffe27a');
+  } else {
+    wrap('Hover a card or plate to inspect it.', x + w / 2, y + 30, w - 12, 11, '#ffffff77', 500);
+    let yy = y + 80;
+    text('FLAVOR TRIANGLE', x + w / 2, yy, 10, '#ffcf8a'); yy += 18;
+    ['🌶 Spicy › 🧈 Rich', '🧈 Rich › 🌿 Fresh', '🌿 Fresh › 🌶 Spicy'].forEach(s => { text(s, x + w / 2, yy, 11, '#fff', 'center', 600); yy += 18; });
+    text('×1.5 / ×0.75 vs plates', x + w / 2, yy, 10, '#c9b8a6'); yy += 26;
+    text('STYLES', x + w / 2, yy, 10, '#ffcf8a'); yy += 16;
+    Object.values(K.STYLES).forEach(s => { yy = wrap(s.icon + ' ' + s.label + ': ' + s.tip, x + 8, yy, w - 16, 10, '#e9dccb', 500, 'left') + 5; });
+  }
+  // left: log
+  rr(8, 110, 136, 420, 10); ctx.fillStyle = '#0006'; ctx.fill();
+  text('TABLE LOG', 76, 124, 10, '#ffcf8a');
+  let ly = 142;
+  for (const l of logLines) { ly = wrap(l.s, 14, ly, 124, 10, G.t - l.t < 2 ? '#fff' : '#ffffff88', 500, 'left') + 6; if (ly > 520) break; }
+}
+
+function wrap(s, x, y, maxW, size, color, weight, align) {
+  ctx.font = `${weight || 500} ${size}px "Segoe UI",system-ui,sans-serif`;
+  const words = String(s).split(' '); let lineS = '';
+  const lh = size * 1.3;
+  const out = [];
+  for (const w of words) { const t = lineS ? lineS + ' ' + w : w; if (ctx.measureText(t).width > maxW && lineS) { out.push(lineS); lineS = w; } else lineS = t; }
+  if (lineS) out.push(lineS);
+  out.forEach((l, i) => text(l, x, y + i * lh, size, color, align || 'center', weight));
+  return y + out.length * lh;
+}
+
+function drawFx(dt) {
+  for (const p of fx.puffs) {
+    const k = p.life / p.max;
+    if (p.steam) { ctx.globalAlpha = k * 0.5; ctx.beginPath(); ctx.arc(p.x + Math.sin(p.life * 6) * 6, p.y - (1 - k) * 40, 8 + (1 - k) * 10, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
+    else { ctx.globalAlpha = k * 0.6; ctx.beginPath(); ctx.arc(p.x, p.y, 40 + (1 - k) * 50, 0, Math.PI * 2); ctx.fillStyle = p.clear ? '#c9b8a6' : '#fff'; ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  for (const f of fx.flashes) {
+    const k = f.life / f.max;
+    ctx.globalAlpha = k * 0.6; ctx.beginPath(); ctx.arc(f.x, f.y, 90 * (1.2 - k * 0.4), 0, Math.PI * 2); ctx.fillStyle = f.color; ctx.fill(); ctx.globalAlpha = 1;
+    if (f.icon) emoji(f.icon, f.x, f.y - (1 - k) * 30, 54, k);
+  }
+  for (const w of fx.warns) { const r = stRect(w.side, w.st); ctx.globalAlpha = 0.4 + 0.4 * Math.sin(performance.now() / 80); rr(r.x, r.y, r.w, r.h, 16); ctx.strokeStyle = '#ff5a2a'; ctx.lineWidth = 6; ctx.stroke(); ctx.globalAlpha = 1; outlined(w.text, r.x + r.w / 2, r.y + r.h + 12, 14, '#ff9a5a'); }
+  for (const t of fx.texts) { const k = t.life / t.max; ctx.globalAlpha = Math.min(1, k * 2); outlined(t.s, t.x, t.y - (1 - k) * 34, t.size, t.color); ctx.globalAlpha = 1; }
+  if (fx.banners.length) {
+    const b = fx.banners[0], k = b.life / b.max;
+    ctx.globalAlpha = Math.min(1, k * 4, (1 - k) * 8 + 0.2);
+    rr(340, 314, 600, 40, 12); ctx.fillStyle = '#000b'; ctx.fill();
+    outlined(b.t, 640, 334, 20, b.color); ctx.globalAlpha = 1;
+
+  }
+  if (fx.cutin) {
+    const ci = fx.cutin, k = ci.life / ci.max, slide = Math.min(1, (1 - k) * 6);
+    ctx.save(); ctx.translate(640, 334); ctx.rotate(-0.06);
+    ctx.globalAlpha = Math.min(1, k * 5);
+    const g = ctx.createLinearGradient(-700, 0, 700, 0); g.addColorStop(0, sideColor(ci.side)); g.addColorStop(1, '#f2b134');
+    ctx.fillStyle = g; ctx.fillRect(-700, -62, 1400, 124);
+    emoji(ci.c.icon, -380 + (1 - slide) * -300, 0, 96);
+    outlined('SIGNATURE DISH!', 40 + (1 - slide) * 400, -24, 22, '#fff');
+    outlined(ci.c.name.toUpperCase(), 40 + (1 - slide) * 500, 16, 40, '#ffe27a');
+    ctx.restore(); ctx.globalAlpha = 1;
+
+  }
+}
+function ageFx(dt) {
+  const tick = arr => { for (let i = arr.length - 1; i >= 0; i--) { arr[i].life -= dt; if (arr[i].life <= 0) arr.splice(i, 1); } };
+  tick(fx.puffs); tick(fx.flashes); tick(fx.texts); tick(fx.beams); tick(fx.warns);
+  if (fx.banners.length) { fx.banners[0].life -= dt; if (fx.banners[0].life <= 0) fx.banners.shift(); }
+  if (fx.cutin) { fx.cutin.life -= dt; if (fx.cutin.life <= 0) fx.cutin = null; }
+}
+
+// ───────── input ─────────
+let scale = 1;
+function resize() {
+  const wr = $('wrap').getBoundingClientRect();
+  scale = Math.min(wr.width / W, wr.height / H);
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+  cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+  scale *= dpr;
+}
+window.addEventListener('resize', resize);
+function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+function pickStation(p) { for (const side of [0, 1]) for (let s = 0; s < G.N; s++) if (inR(p, stRect(side, s))) return { side, st: s }; return null; }
+function pickCard(p) { for (let i = 0; i < 4; i++) if (inR(p, cardRect(i))) return i; return -1; }
+
+function tryPlay(idx, side, st) {
+  const S = G.sides[0], id = S.hand[idx]; if (!id) return false;
+  const c = K.BY_ID[id];
+  if (S.hype + 1e-9 < G.cardCost(S, c)) { floatText(stX(st), ROW_Y[side], 'Not enough Hype', '#ff8ad0', 18); return false; }
+  if (!G.canTarget(S, c, side, st)) { floatText(stX(st), ROW_Y[side], K.isDish(c) ? 'Needs one of your empty Stations' : 'Target: ' + K.TARGETS[c.target], '#ffb0a8', 16); return false; }
+  const ok = G.play(0, idx, side, st);
+  if (ok) sel = -1;
+  return ok;
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (G.phase === 'over' || auto) return;
+  const p = toLogical(e);
+  const ci = pickCard(p);
+  if (ci >= 0) { drag = { idx: ci, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; cv.setPointerCapture(e.pointerId); return; }
+  const ps = pickStation(p);
+  if (ps && sel >= 0) { tryPlay(sel, ps.side, ps.st); return; }
+  sel = -1;
+});
+cv.addEventListener('pointermove', e => {
+  const p = toLogical(e);
+  if (drag) { drag.x = p.x; drag.y = p.y; if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 12) drag.moved = true; }
+  const ps = pickStation(p);
+  const ci = pickCard(p);
+  hover = ps ? { ...ps, dish: G.sides[ps.side].stations[ps.st] } : ci >= 0 ? { card: K.BY_ID[G.sides[0].hand[ci]] } : inR(p, NEXT_R) ? { card: K.BY_ID[G.next(G.sides[0])] } : null;
+});
+cv.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const p = toLogical(e), d = drag; drag = null;
+  if (!d.moved) { sel = sel === d.idx ? -1 : d.idx; return; }
+  const ps = pickStation(p);
+  if (ps) tryPlay(d.idx, ps.side, ps.st);
+});
+window.addEventListener('keydown', e => {
+  if (G.phase === 'over' || auto) return;
+  if (e.key >= '1' && e.key <= '4') { const i = +e.key - 1; sel = sel === i ? -1 : i; return; }
+  if (e.key === 'Escape') { sel = -1; return; }
+  const keys = G.N === 3 ? ['q', 'w', 'e'] : ['q', 'e'];
+  const st = keys.indexOf(e.key.toLowerCase());
+  if (st >= 0 && sel >= 0) { const c = K.BY_ID[G.sides[0].hand[sel]]; tryPlay(sel, G.targetSideOf(G.sides[0], c), st); }
+});
+
+// ───────── result ─────────
 function showResult() {
-  const r = G.result;
-  const title = r.winner === 0 ? '🏆 YOU WIN!' : r.winner === 1 ? '💔 LOSER…' : '🤝 DRAW';
-  const rows = s => Object.entries(G.stats[s]).sort((a, b) => b[1].dmg - a[1].dmg).map(([id, v]) => `<tr><td>${K.BY_ID[id].icon} ${K.BY_ID[id].name}</td><td>${v.plays}</td><td>${Math.round(v.dmg)}</td></tr>`).join('');
-  const towers = s => [...G.sides[s].stations, G.sides[s].chef].map(t => `${t.icon} ${Math.max(0, Math.ceil(t.hp))}/${t.maxHp}`).join(' · ');
-  $('resultBox').innerHTML = `<h1>${title}</h1><div style="text-align:center">${r.why} · ⭐ ${G.sides[0].stars} – ${G.sides[1].stars} · ${Math.floor(G.t)} s</div>
-    <div style="font-size:12px;margin-top:6px">You: ${towers(0)}<br>${G.rival.name}: ${towers(1)}</div>
-    <div style="display:flex;gap:14px"><div style="flex:1"><table><tr><th>Your cards</th><th>Plays</th><th>Damage</th></tr>${rows(0)}</table></div>
-    <div style="flex:1"><table><tr><th>${G.rival.name}'s cards</th><th>Plays</th><th>Damage</th></tr>${rows(1)}</table></div></div>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="b" id="rRe">Rematch</button><button class="b" id="rDeck">Edit deck</button></div>`;
-  $('result').style.display = 'grid';
-  $('rRe').onclick = () => newGame();
-  $('rDeck').onclick = gotoDeck;
+  const win = G.winner === 0, draw = G.winner < 0;
+  $('resTitle').textContent = draw ? 'DRAW' : win ? 'VICTORY!' : 'DEFEAT';
+  $('resTitle').style.color = draw ? '#7a5a3a' : win ? '#3fa55a' : '#c0392b';
+  $('resReason').textContent = G.reason + ' · ' + Math.floor(G.t / 60) + ':' + String(Math.floor(G.t % 60)).padStart(2, '0');
+  const a = G.sides[0].stats, b = G.sides[1].stats;
+  const rows = [['', 'Apis', G.rival.name], ['Confidence left', Math.ceil(G.sides[0].conf), Math.ceil(G.sides[1].conf)],
+    ['Cards played', a.cards, b.cards], ['Hype spent', Math.round(a.hypeSpent), Math.round(b.hypeSpent)],
+    ['Damage to Confidence', a.dmgConf, b.dmgConf], ['Damage to plates', a.dmgPlates, b.dmgPlates],
+    ['Plates cleared', a.cleared, b.cleared], ['Sabotage Ingredients', a.sabotage, b.sabotage], ['Recipes cooked', a.recipes, b.recipes]];
+  $('resTable').innerHTML = rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${c}</td>` : `<td><b>${c}</b></td>`).join('')}</tr>`).join('');
+  setTimeout(() => { $('result').style.display = 'grid'; }, 700);
 }
+$('btnRematch').onclick = start;
+$('btnBuilder').onclick = () => { location.href = 'deckbuilder.html#rival=' + rivalId; };
 
-// ───────────────────────────── input ─────────────────────────────
-function currentCard() {
-  const S = G.sides[0];
-  if (G.drag) return K.BY_ID[S.hand[G.drag.slot]];
-  if (G.selected >= 0) return K.BY_ID[S.hand[G.selected]];
-  return null;
-}
-function toTile(ev) {
-  const r = cv.getBoundingClientRect();
-  if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return null;
-  return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H };
-}
-function onCardDown(ev) {
-  if (G.phase === 'end') return;
-  ev.preventDefault();
-  const slot = +ev.currentTarget.dataset.slot;
-  G.drag = { slot, sx: ev.clientX, sy: ev.clientY, moved: false };
-  const g = $('ghost'); g.textContent = K.BY_ID[G.sides[0].hand[slot]].icon; g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
-}
-addEventListener('pointermove', ev => {
-  if (G.drag) {
-    if (Math.hypot(ev.clientX - G.drag.sx, ev.clientY - G.drag.sy) > 6) G.drag.moved = true;
-    const g = $('ghost');
-    const t = toTile(ev);
-    g.style.display = G.drag.moved && !t ? 'block' : 'none';
-    g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
-    G.hover = t;
-  } else if (G.selected >= 0) {
-    G.hover = toTile(ev);
-  }
-});
-addEventListener('pointerup', ev => {
-  if (!G.drag) return;
-  const d = G.drag; G.drag = null; $('ghost').style.display = 'none';
-  const t = toTile(ev);
-  if (!d.moved) { G.selected = G.selected === d.slot ? -1 : d.slot; G.hover = null; renderHand(true); return; }
-  if (t && G.phase === 'play') { if (deployCard(0, d.slot, t.x, t.y)) G.selected = -1; else nope(t); }
-  G.hover = null;
-  renderHand(true);
-});
-cv.addEventListener('pointerdown', ev => {
-  if (G.selected < 0 || G.phase !== 'play') return;
-  const t = toTile(ev);
-  if (t) { if (deployCard(0, G.selected, t.x, t.y)) { G.selected = -1; G.hover = null; renderHand(true); } else nope(t); }
-});
-function nope(t) {
-  const c = currentCard() || null;
-  floatText(t.x, t.y, c && G.sides[0].hype < effCost(0, c) ? 'Not enough Hype' : "Can't place there", '#ffb0a8', 12);
-}
-addEventListener('keydown', ev => {
-  if (ev.key >= '1' && ev.key <= '4') { const s = +ev.key - 1; G.selected = G.selected === s ? -1 : s; renderHand(true); }
-  else if (ev.key === 'Escape') { G.selected = -1; G.hover = null; renderHand(true); }
-  else if (ev.key === 'q' || ev.key === 'Q') useSkill(0);
-  else if (ev.key === 'p' || ev.key === 'P') togglePause();
-  else if (ev.key === 'r' || ev.key === 'R') newGame();
-});
-$('skill').onclick = () => useSkill(0);
-$('btnRestart').onclick = () => newGame();
-$('btnPause').onclick = togglePause;
-function togglePause() { G.paused = !G.paused; }
-document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { G.speed = +b.dataset.speed; });
-$('chkRanges').onchange = e => { G.showRanges = e.target.checked; };
-$('chkAi').onchange = e => { G.aiOn = e.target.checked; };
-$('chkRivalHand').onchange = e => { G.showRivalHand = e.target.checked; if (!e.target.checked) $('gimmick').textContent = G.rival.gimmick; };
-$('btnHype').onclick = () => { G.sides[0].hype = Math.min(10, G.sides[0].hype + 5); };
-$('rivalSel').onchange = e => { rivalId = e.target.value; localStorage.setItem('kc_rival', rivalId); history.replaceState(null, '', '#deck=' + playerDeck.join(',') + '&rival=' + rivalId); newGame(); };
-function gotoDeck() { location.href = 'deckbuilder.html#rival=' + rivalId; }
-$('lnkDeck').onclick = e => { e.preventDefault(); gotoDeck(); };
+// ───────── toolbar ─────────
+$('selRival').innerHTML = Object.values(K.RIVALS).map(r => `<option value="${r.id}">${r.icon} ${r.name}</option>`).join('');
+$('selRival').value = rivalId;
+$('selStations').value = String(stations);
+$('selSpeed').value = String(speed);
+$('chkAuto').checked = auto;
+$('selRival').onchange = e => { rivalId = e.target.value; localStorage.setItem('kc_rival', rivalId); start(); };
+$('selStations').onchange = e => { stations = +e.target.value; start(); };
+$('selSpeed').onchange = e => { speed = +e.target.value; };
+$('chkAuto').onchange = e => { auto = e.target.checked; G.sides[0].ai = auto ? { profile: 'patient', reaction: 0.7, push: 7, mistake: 0.08 } : null; sel = -1; };
+$('btnRestart').onclick = start;
 
-// ───────────────────────────── loop ─────────────────────────────
-let last = performance.now(), acc = 0;
+// ───────── loop ─────────
+const STEP = 1 / 60;
+let acc = 0, last = performance.now();
 function frame(now) {
-  let real = Math.min(0.1, (now - last) / 1000); last = now;
-  if (!G.paused) {
-    let scale = G.speed;
-    if (G.slowT > 0) { G.slowT -= real; scale *= 0.3; }
-    acc += real * scale;
-    let n = 0;
-    while (acc >= STEP && n < 12) { step(STEP); acc -= STEP; n++; }
-    if (n >= 12) acc = 0;
-  }
-  draw();
-  renderHand(false);
-  renderBars();
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  acc += dt * speed;
+  let n = 0;
+  while (acc >= STEP && n++ < 40) { G.step(STEP); acc -= STEP; handleEvents(); ageFx(STEP); }
+  if (G.phase === 'over') ageFx(dt);
+  draw(dt * Math.max(1, speed) || dt);
   requestAnimationFrame(frame);
 }
 
-addEventListener('resize', resize);
+window.__kc = {
+  get G() { return G; },
+  play: (idx, side, st) => { const ok = G.play(0, idx, side, st); handleEvents(); return ok; },
+  step: sec => { for (let i = 0; i < sec * 60 && G.phase !== 'over'; i++) { G.step(STEP); handleEvents(); ageFx(STEP); } },
+  restart: start,
+};
+
 resize();
-newGame();
+start();
 requestAnimationFrame(frame);
-// expose for debugging / automated checks
-window.__kc = { get G() { return G; }, deployCard, useSkill, step, validDeploy };
 </script>
 </body>
 </html>

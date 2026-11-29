@@ -1,311 +1,240 @@
-# Grand Design v2 — Realtime Kitchen Duel ("Kitchen Clash")
+# Grand Design v2 — Realtime Table Showdown
 
 > Written 29 Nov 2026 after several playtests of the turn-based Station Stack duel. This document **replaces the duel
 > mechanics** in [GDD.md §4](GDD.md) and [GRAND_DESIGN.md §1–5](GRAND_DESIGN.md). Theme, premise, characters, the
 > Course Path ([LEVEL_DESIGN.md](LEVEL_DESIGN.md)) and the visual direction ([ART_DIRECTION.md](ART_DIRECTION.md)) stay.
 > Status marks: ✅ in the code · 🧪 in the HTML prototype · ⏳ not done yet · ✂️ cut.
 >
+> **v2.1 (29 Nov):** the first v2 draft was a Clash-Royale-style arena (dishes walking down lanes, towers). Playtest
+> verdict: walking food icons look odd and it stopped feeling like FINALE. v2.1 keeps only Clash's *logic* (regenerating
+> Hype, endless 8-card cycle, live counter-play, positive trades) and puts it back on **FINALE's cooking table**:
+> two chefs, facing Stations, plates that stay put and **out-taste** each other. The arena draft lives in git history
+> (commit `20c7dd9`).
+>
 > HTML prototypes (core gameplay only, open in a browser, no build step): `prototype/realtime/duel.html`
-> (the realtime duel) and `prototype/realtime/deckbuilder.html` (building the 8-card deck). Card data is shared in
-> `prototype/realtime/cards.js` and is the source of truth until the Godot port.
+> (the duel) and `prototype/realtime/deckbuilder.html` (building the 8-card deck). Card data is shared in
+> `prototype/realtime/cards.js` and is the source of truth for numbers until the Godot port.
+> Run `node prototype/realtime/serve.mjs` (or the `realtime-proto` launch config) and open http://localhost:5190/.
 
-## 0. Decisions (29 Nov)
+## 0. Decisions
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Genre of the duel | **Realtime card battler** (lane pushing, à la the Clash Royale *genre*), not turn-based. The adrenaline comes from reading and answering the rival live. |
+| 1 | Genre | **Realtime card duel on a cooking table.** Nothing walks: dishes are cooked on Stations and stay plated. No towers, no cannons. |
 | 2 | Core loop | **Build a deck → realtime duel → beat the rival with the deck you built.** |
-| 3 | Deck | **8 cards**, fixed for the duel. The hand is **4 cards + a "Next" preview**. Playing a card sends it to the back of the queue: an **endless cycle** until someone falls. |
-| 4 | Card types | **Signature Dish** (legendary), **Dish** (units that fight), **Cooking Ingredient** (spells). |
-| 5 | Resource | **Hype** works like a regenerating mana bar: 0–10, starts at 5, +1 every 2.8 s, ×2 in Rush Hour. Every card has its own Hype cost. |
-| 6 | Counters | Every card has an **Ability** (passive trait) and/or a **Skill** (triggered effect). Roles counter each other (swarm vs splash, air vs ground-only, tank vs high-DPS, siege vs buildings/taunt). |
-| 7 | Ingredients | **Seasoning**: an ingredient hits rivals in its area *and* can season your own dishes in the same area (e.g. Chili Flakes damages rivals, your dishes get burning attacks). |
-| 8 | AI | **Simple heuristic AI now**, polished once the core feels right (§11). |
-| 9 | What goes | Station Stack, recipes, Recipe Books, Order Ticket, Heat, Composure, turns, the Turn Director. |
-| 10 | Prototype first | Test in HTML, then port to Godot. Core gameplay only (no run, no 3D, no audio). |
+| 3 | Concept | **Table Showdown** (dishes stay and out-taste the plate across). *Kitchen Rush* (cook → one Serve → gone) is the fallback if this does not click. |
+| 4 | Stations | **2 per chef**, facing each other (simple first). The count is one tunable (`RULES.stations`); 3 is a URL switch in the prototype. |
+| 5 | Deck & hand | **8 cards**, hand of **4 + Next**. A played card goes to the back of the queue: an **endless cycle** until someone falls. |
+| 6 | Card types | **Signature Dish** (legendary), **Dish** (the plates that fight), **Cooking Ingredient** (instant: sabotage, buff, disrupt). |
+| 7 | Resource | **Hype** regenerates like elixir: 0–10, starts at 5, +1 every 2.8 s. Every card has its own Hype cost. |
+| 8 | Flavor triangle | **Spicy › Rich › Fresh › Spicy.** ×1.5 damage to the flavor you beat, ×0.75 to the one that beats you. |
+| 9 | Recipes | **Kept, small:** some Dishes upgrade into a better recipe when the right Ingredient is added *while they cook*. Cut if it confuses. |
+| 10 | Win | **Confidence KO**, or **timer**: 3:00, last 60 s is Rush Hour (Hype ×2); at 0:00 the higher Confidence % wins; a tie goes to Sudden Taste overtime. |
+| 11 | AI | Simple heuristic now, polished once the core feels right (§9). |
 
 ---
 
-## 1. Pillars (updated)
+## 1. Pillars
 
-1. **Your deck is your kitchen.** The 8 cards you bring are the whole plan. Good decks have a win condition, answers to swarm and air, and something cheap to cycle.
-2. **Read, answer, punish.** Every dish has a clear answer. Spending 3 Hype to cleanly kill a 5-Hype push is the core "outplay" feeling, and the Hype you saved is your counter-push.
-3. **Over the top, anime style (unchanged).** Signature Dishes are the money shots: cut-in banner, slow-mo, crowd roar.
-4. **Fair rival (unchanged).** The rival has its own 8-card deck, the same Hype rules, the same cycle. It does not see your hand.
-5. **Small but finished (unchanged).**
+1. **Read the table, answer the plate.** Everything the rival does is visible: what is cooking, on which Station, what
+   flavor. You answer with the right plate across from it, or an Ingredient at the right moment.
+2. **Cooking is the vulnerable moment.** A dish under the cloche cannot fight back yet. That is when Ice, Over-Salt and
+   Flambé hit hardest, and when you rush a Sugar Rush or a recipe Ingredient into your own pan.
+3. **Trade up.** Answering a 5-Hype dish with a 2-Hype Ingredient is how you win, exactly like elixir trades.
+4. **It still looks like FINALE.** Stations, pans, plates, steam, aroma, chef reactions, the anime cut-in. No units, no map.
 
 ## 2. What stays, changes, goes
 
-| System | Fate |
-|---|---|
-| Premise, Saporé City, Apis, Tony / Rosa / Marco / Élodie / Bruno, tone | **Stays** |
-| Course Path, Tips, rewards, Practice Kitchen, Elite/Boss ladder | **Stays** (rewards now give cards for the collection, §10) |
-| Cuisines + rival Specialty / Weakness | **Stays, simplified**: dishes of the rival's Weakness deal +25% to their buildings, of their Specialty −20% (§9.2) |
-| Hype | **Changes**: now the regenerating card resource (was the audience meter) |
-| Signature Dish | **Changes**: a card type (legendary unit with a tap skill), max 1 per deck |
-| Confidence | **Changes**: the HP of your **Chef** (the main building, §3) |
-| Statuses Spicy / Flustered / Rattled | **Change** into realtime statuses (§8) |
-| Almanac | **Stays**: tabs become Signatures / Dishes / Ingredients / Rivals / Keywords |
-| Kitchen Tools | **Stay**, re-worded for realtime (e.g. *Lucky Apron*: start with 7 Hype) — after the core |
-| Chef's Flow modifiers | **On hold.** A pick-3 pause in the middle of a realtime fight kills the tempo. Possible return as a between-duel reward. |
-| Station Stack, recipes, Recipe Books, Order Ticket, Heat, Composure, turns, Turn Director, Mise en Place | **Go** |
+| Stays | Changes | Goes ✂️ |
+|---|---|---|
+| Apis and the 5 rivals, their cuisines, Specialty/Weakness | Confidence is the only "tower": one bar per chef | Turns, Turn Director, Composure, Heat |
+| Stations (now facing, realtime) | Dishes get **Freshness** (HP) that cools over time | Station Stack ordering, Order Ticket |
+| Confidence, Spicy / Burnt / Flustered style statuses | Recipes shrink to one Ingredient that upgrades a cooking Dish | Recipe Books (may return as card unlocks) |
+| Course Path, Almanac, Chef's Flow (adjusted later) | Rival gimmicks become realtime rules | Lanes, walking units, towers (from the v2.0 draft) |
 
----
-
-## 3. Arena
-
-The existing diorama (two cooking tables facing each other, Apis left, rival right) becomes a **horizontal two-lane arena**.
-The old 2 Stations per side become the 2 **lane buildings**.
+## 3. The table
 
 ```
- x=0                                    the Pass (x 15.5–16.5)                                x=32
- ┌───────────────────────────────────────────╥──────╥───────────────────────────────────────────┐ y=0
- │                                           ║      ║                                           │
- │            [PREP STATION 1]  ─ lane 1 ─ ══ bridge ══ ─ lane 1 ─  [PREP STATION 1]            │ y=3.5
- │                                           ║      ║                                           │
- │  [CHEF                                    ║ the  ║                                   CHEF]   │ y=7
- │   APIS]                                   ║ Pass ║                                  RIVAL]   │
- │                                           ║      ║                                           │
- │            [PREP STATION 2]  ─ lane 2 ─ ══ bridge ══ ─ lane 2 ─  [PREP STATION 2]            │ y=10.5
- │                                           ║      ║                                           │
- └───────────────────────────────────────────╨──────╨───────────────────────────────────────────┘ y=14
-   ◄───────── your half: deploy dishes here ─────────►◄──────────── rival half ──────────────►
+   RIVAL  Confidence ▮▮▮▮▮▮▮▮▮▯          Rival portrait          ⏱ 2:41
+          ┌──────────────┐   ┌──────────────┐
+          │  Station 1   │   │  Station 2   │     ← rival plates
+          └──────┬───────┘   └──────┬───────┘
+                 │ aroma            │ aroma           (each Station faces the one across)
+          ┌──────┴───────┐   ┌──────┴───────┐
+          │  Station 1   │   │  Station 2   │     ← your plates
+          └──────────────┘   └──────────────┘
+   APIS   Confidence ▮▮▮▮▮▮▮▮▮▮      Hype ▮▮▮▮▮▯▯▯▯▯   Hand [ ][ ][ ][ ]  Next [ ]
 ```
 
-| Building | HP | Attack | Range | Notes |
+- **Confidence**: 2000 for both chefs (Bruno 2800). 0 = KO.
+- **Station**: holds one plate. A Dish card can only go on one of **your empty** Stations.
+- **Facing**: Station *n* faces the rival's Station *n*. With 2 Stations the "adjacent" Station is simply the other one.
+
+## 4. A dish's life
+
+| Phase | What happens |
+|---|---|
+| **Cooking** (cook time, 1.5–7 s) | Pan with a cloche, a ring timer and steam. The dish does not attack. The cloche halves aroma damage (×0.5), but **Ingredients hit it in full**. Recipe Ingredients can be added now. |
+| **Plated** | The dish's **Plated skill** fires once (Signatures: anime cut-in). Then it attacks every `hit` seconds for its `flavor` damage, by its **style** (§5). |
+| **Cooling** | A plated dish loses Freshness every second (1.5% of max/s; Platters 3%, Hearty 0.75%), so no plate lasts forever and the cycle keeps moving. |
+| **Cleared** | Freshness 0: the plate is cleared, the Station is free. Some dishes have a *Last Bite* effect. If the plate was **eaten** by the rival (damage, not cooling), its chef is **Out-tasted**: −15% of the plate's max Freshness in Confidence. Winning plate trades wins duels. |
+
+Freshness also drops from aroma attacks and Ingredients. **Warm Broth** refills it.
+
+## 5. Counter system
+
+### 5.1 Styles (how a dish attacks)
+
+| Style | Icon | Attack | Beats | Loses to |
 |---|---|---|---|---|
-| **Prep Station** ×2 per side | 1400 | 55 dmg / 0.8 s | 7 tiles | Hits ground + air. Destroying one = **+1 Star** and unlocks deploying in that lane up to 4 tiles past the Pass. |
-| **Chef** (= Confidence) | 2400 | 75 dmg / 1.0 s | 7 tiles | **Asleep** until it is hit or one of its Stations falls. Knocking it out = **3 Stars = instant win (KO)**. |
+| **Front** | 🎯 | Hits the plate across. Empty Station across → hits Confidence. | the plate across (with flavor edge) | a better flavor across |
+| **Spread** | 💥 | Full damage to its target (plate across, else Confidence) + 50% to every other rival plate. | Platters, many cheap plates | one big tank across |
+| **Bold** | 🔥 | Ignores plates and hits **Confidence** directly. Low Freshness. | an opponent who only defends plates | **Comfort** (Guard), Ingredients |
+| **Comfort** | 🛡 | Front attack, low damage, huge Freshness. **Guard:** while plated, takes every Bold hit aimed at its chef. | Bold dishes | Spread, tank killers, Salt |
+| **Platter** | 🥟 | One card fills **every empty Station you have** with small plates. Cooks fast, cools fast. | single big hitters (spreads the damage) | Spread |
 
-- **The Pass** is the serving gap in the middle. Ground dishes cross only at the two **bridges** (one per lane). Airborne dishes and *Hop* dishes ignore it.
-- Ingredients take **35%** damage against buildings (no "spell the tower to death").
-- Arena is 32 × 14 tiles. Speeds: slow 0.75 · medium 1.0 · fast 1.4 · very fast 1.8 tiles/s.
+### 5.2 Flavor triangle
 
-## 4. Duel rules
+**🌶 Spicy › 🧈 Rich › 🌿 Fresh › 🌶 Spicy.** Dish vs dish only (not vs Confidence): ×1.5 to the flavor you beat,
+×0.75 to the one that beats you. Chili Flakes can turn your own dish Spicy to flip a bad matchup.
 
-| Rule | Value |
+### 5.3 Damage modifiers (multiply)
+
+| Modifier | Value |
 |---|---|
-| Duel length | **3:00**. The last **1:00 is Rush Hour**: Hype regen ×2, crowd goes wild, music speeds up. |
-| Win | Most **Stars** when time runs out, or KO the Chef (3 Stars) any time. |
-| Tie at 3:00 | **Overtime 1:00** (Hype ×2): the first Star wins. Still tied → the side whose weakest building has the lowest HP% loses. |
-| Hype | 0–10, start **5**, +1 / 2.8 s (Rush Hour +1 / 1.4 s). Shown as a 10-segment bar; a full bar blinks ("Hype is overflowing!") so wasted Hype is felt. |
-| Hand | 4 cards + **Next** preview. Starting order is shuffled once per duel (seeded); after that it is a pure queue (played card → back). Skilled players can count the cycle. |
-| Deploy | Drag a card onto the arena. **Dishes**: your half only (plus the open lane after a Station falls). **Ingredients**: anywhere. Dishes have a **1.0 s plating time** (they appear but cannot act). |
-| Cancel | Drag the card back onto the hand to cancel. No cost. |
+| Flavor edge / disadvantage | ×1.5 / ×0.75 (vs dishes) |
+| Target is still cooking (cloche) | ×0.5 (aroma only, not Ingredients) |
+| Your dish is the rival's **Weakness** cuisine | ×1.25 (vs that rival's plates and Confidence) |
+| Salted | ×0.65 output |
+| Spiced (Chili Flakes) | ×1.2 output |
 
-### 4.1 Rival visibility
-| Information | Visible? |
-|---|---|
-| Rival dishes on the field, ingredient casts, HP, statuses | ✅ |
-| Rival Hype bar | ✅ (single-player readability; may hide it on Boss later) |
-| Rival hand / next card | ❌ (you learn their 8 cards as they play them; the Almanac remembers) |
-| Rival mood emote (Confident when it saves to big Hype, Wary when defending) | ✅ |
+### 5.4 Signature Dish rules
 
----
+- Max 1 per deck. Long cook (5–7 s), strong stats, a unique Ability and Plated skill, an anime cut-in when plated.
+- **Chef's Pride:** the first sabotage Ingredient that targets it is shrugged off (🛡 shown on the cloche). Harder to
+  counter, but still answerable with a second Ingredient or a good flavor across.
 
-## 5. Card anatomy
+## 6. Card list v1 (prototype numbers; tune in HTML)
 
-Every card: **name · type · Hype cost · cuisine · roles** + its fight data.
+Format: Hype · flavor · style · Freshness · damage / hit s · cook s.
 
-| Field | Meaning |
-|---|---|
-| **Ability** | Always-on trait. *Splash*, *Swarm ×4*, *Airborne*, *Siege* (targets buildings only), *Taunt*, *Hop*, *Spicy Attacks*, ... |
-| **Skill** | A triggered effect: on deploy, on death, every Nth attack, at low HP, or (Signature only) a **tap skill** that costs Hype and has a cooldown. |
-| **Hit** (ingredients) | Effect on **rival** things in the area. |
-| **Season** (ingredients) | Effect on **your own dishes** in the area. Some ingredients only hit, some only season, some do both. |
+### 6.1 Signature Dishes (6)
 
-### 5.1 Signature Dish (legendary)
-- **Max 1 per deck.** One per character: Apis has one, and each rival's Signature can be won from them in a run (§10).
-- Stronger stats than a Dish of the same cost **plus** a unique Ability **plus** a **tap Skill** (button appears in the HUD while it is on the field; costs 1–3 Hype; cooldown 10–15 s).
-- Deploying it = the anime moment: 0.6 s slow-mo, name banner (*"FAMILY OMURICE!"*), crowd roar, rival Shocked emote.
-- Harder to counter because the skill can answer the usual counter (e.g. Omurice's taunt shield eats burst; Tony's Slurp pulls a ranged counter into melee).
-
-### 5.2 Dish (units)
-The army: swarms, tanks, ranged, flyers, siege, buildings (a Dish that stays put: spawners and turrets, with a lifetime).
-
-### 5.3 Cooking Ingredient (spells)
-Instant area effects thrown from the hand: burst damage, stun/freeze, slows, heals, speed buffs, shields. Cheap cycle cards live here.
-
----
-
-## 6. Counter system
-
-Roles a card can have (shown as icons on the card and in the deck builder):
-
-| Role | Icon | Beats | Loses to |
+| Card | Owner | Stats | Ability · Plated skill |
 |---|---|---|---|
-| **Swarm** (many small bodies) | 🐝 | Single-target heavy hitters, tanks (DPS adds up) | **Splash**, cheap area ingredients |
-| **Splash** | 💥 | Swarm | Tanks, flyers (if ground-only), focused single-target |
-| **Tank** | 🛡 | Buildings, chip damage | Swarm, high single-target DPS (*Sushi Samurai*) |
-| **Ranged / anti-air** | 🎯 | Flyers, things stuck behind a tank | Swarm, burst ingredients, Hop dashes |
-| **Airborne** | 🪽 | Every ground-only dish | Ranged / anti-air, Prep Stations |
-| **Siege** (buildings only) | 🏰 | Your Stations, if ignored | Anything, because it never fights back; **buildings & Taunt** pull it |
-| **Building** (spawner / turret) | 🏠 | Siege (distracts it), slow pushes | Burst ingredients, siege + support |
-| **Support ingredient** | ✨ | Turns a fight it is cast on | Splitting / poor timing |
+| 🍳 Family Omurice | Apis | 6 · Rich · Comfort · 1500 · 55/1.5 · 6 | *Home Cooking:* your other plates cool 50% slower. *Golden Blanket:* all your plates +250 Freshness and are cleansed. |
+| 🍜 Dragon Ramen | Tony | 6 · Spicy · Spread · 1000 · 70/1.6 · 6 | Spread hits the others for 100% (not 50%). *Dragon Breath:* 150 to every rival plate. |
+| 🌯 Volcano Burrito | Rosa | 5 · Spicy · Front · 950 · 110/1.8 · 5 | *Last Bite:* erupts for 250 to the plate across (Confidence if empty). *Salsa:* Burns the plate across. |
+| 🍕 Showtime Pizza | Marco | 6 · Rich · Front · 1100 · 85/1.6 · 6 | *Encore:* +25% damage while you have another plate. *Slice Party:* fills your empty Stations with Pizza Slices. |
+| 🍰 Mille-Feuille Knight | Élodie | 6 · Fresh · Comfort · 1300 · 60/1.4 · 6 | *Layers:* takes at most 90 per hit. *Chill Glaze:* freezes rival cooking dishes for 2 s. |
+| 🥩 Iron Tomahawk | Bruno | 7 · Rich · Bold · 1400 · 140/2.2 · 7 | *Iron Will:* cannot be frozen or salted. *Searing Slam:* 200 to the plate across. |
 
-Hard rules that make counters readable:
-1. Ground-only dishes **cannot hit Airborne** dishes.
-2. Siege dishes **ignore units**, even Taunt (Taunt pulls everything else).
-3. Splash hits every enemy in its radius.
-4. Freeze / stun reset an attack wind-up.
-5. Spells do 35% to buildings.
+### 6.2 Dishes (13)
 
----
+| Card | Stats | Ability · Plated skill · Recipe |
+|---|---|---|
+| 🥟 Dim Sum Basket | 2 · Fresh · Platter · 220 each · 30/1.0 · 1.5 | Fills every empty Station of yours. |
+| 🍚 Plain Rice | 2 · Rich · Front · 450 · 40/1.5 · 2.5 | **Recipe +🥚 Egg → 🍛 Fried Rice** (Spread · 700 · 55/1.4). |
+| 🥙 Tortilla Wrap | 2 · Fresh · Front · 400 · 45/1.4 · 2 | **Recipe +🌶 Chili Flakes → 🌮 Spicy Taco** (Bold · Spicy · 450 · 70/1.6). |
+| 🧆 Jalapeño Popper | 2 · Spicy · Front · 300 · 50/1.2 · 1.5 | *Pop!* 80 to the plate across when plated. |
+| 🥗 Garden Salad | 2 · Fresh · Comfort · 650 · 25/1.5 · 1.5 | Cheap Guard. *Crisp:* immune to Burn. |
+| 🍝 Fresh Noodles | 3 · Fresh · Front · 600 · 55/1.5 · 3 | **Recipe +🥣 Warm Broth → 🍲 Noodle Soup** (Comfort · Rich · 1200 · 45/1.6). |
+| 🍗 Hot Wings | 3 · Spicy · Bold · 380 · 60/1.5 · 2.5 | Fast pressure; cools fast (2.5%/s). |
+| 🍮 Crème Brûlée | 3 · Rich · Front · 500 · 55/1.5 · 2.5 | *Caramel Shell:* the first hit it takes is blocked. |
+| 🍣 Sushi Platter | 4 · Fresh · Front · 600 · 130/2.0 · 3 | *Clean Cut:* ×2 damage to plates above 800 Freshness (tank killer). |
+| 🎃 Pumpkin Soup | 4 · Rich · Comfort · 1250 · 35/1.6 · 3.5 | Guard. *Hearty:* cools at half speed. |
+| 🥘 Baked Ziti | 4 · Rich · Spread · 700 · 50/1.6 · 4 | *Crispy Edges:* +30% damage to plates that are still cooking. |
+| 🍲 Hot Pot | 5 · Spicy · Spread · 850 · 60/1.8 · 4.5 | *Simmer:* its spread also Burns. |
+| 🍖 BBQ Ribs | 5 · Rich · Bold · 800 · 95/2.0 · 5 | *Smoky:* the first Ice on it is ignored. |
 
-## 7. Card list v1 (prototype numbers, tune in HTML)
+Recipe results (🍛 Fried Rice, 🌮 Spicy Taco, 🍲 Noodle Soup) are not deck cards; they only exist through upgrades.
+The upgrade keeps the cooking progress and adds +0.5 s.
 
-Numbers are first guesses for the prototype. `cards.js` holds the live values.
+### 6.3 Cooking Ingredients (8)
 
-### 7.1 Signature Dishes (6) — max 1 per deck
+| Card | Hype | Target | Effect |
+|---|---|---|---|
+| 🥚 Egg | 1 | your dish | +120 Freshness. **Recipe:** Plain Rice → Fried Rice. |
+| 🧂 Over-Salt | 1 | rival dish | Salted (×0.65 output) for 10 s; for the plate's whole life if it is still cooking. |
+| 🧊 Ice Cubes | 2 | rival dish | Frozen 3 s: no attack, no cooking progress, no cooling. |
+| 🌶 Chili Flakes | 2 | your dish | Turns it Spicy, Spiced (×1.2) for 12 s. **Recipe:** Tortilla → Spicy Taco. |
+| 🍬 Sugar Rush | 2 | your dish | Cooking: −2.5 s. Plated: attacks 50% faster for 6 s. |
+| 🥣 Warm Broth | 2 | your dish | +300 Freshness, +100 to your other plates. **Recipe:** Fresh Noodles → Noodle Soup. |
+| 🧄 Garlic Cloud | 3 | rival table | All rival dishes attack and cook 40% slower for 6 s. |
+| 🔥 Flambé | 4 | rival Station | 320 to that plate. Empty Station: 100 to Confidence (chip damage). |
 
-| Card | Owner | Cost | Body | Ability | Tap Skill (Hype, cooldown) |
-|---|---|---|---|---|---|
-| 🍳 **Family Omurice** | Apis | 5 | 1700 HP, 170 dmg/1.3 s, melee, medium, ground | *Home Cooking*: your dishes within 3 tiles regen 20 HP/s | **Golden Blanket** (2, 12 s): 600 shield for 4 s and Taunts enemies within 4 tiles for 3 s |
-| 🍜 **Dragon Ramen** | Tony | 4 | 900 HP, 100 dmg/1.1 s, range 4.5, medium, hits air + ground | *Noodle Whip*: each attack chains to 2 more enemies within 2 tiles (60%) | **Slurp** (1, 10 s): pulls the highest-HP enemy dish within 6 tiles next to it and stuns it 1 s |
-| 🌯 **Volcano Burrito** | Rosa | 4 | 1300 HP, 130 dmg/1.3 s, melee, fast, ground | *Hot Filling*: on death erupts for 300 dmg in 2.5 tiles + Spicy | **Salsa Splash** (2, 10 s): lobs salsa at the biggest enemy cluster within 5 tiles: 150 dmg, slow 40% 3 s |
-| 🍕 **Showtime Pizza** | Marco | 5 | 1200 HP, 90 dmg/1.0 s, range 5, splash 1, medium, air + ground | *Encore*: every 3rd attack throws an extra slice (×2 dmg) | **Pizza Toss** (3, 14 s): spins for 260 dmg in 3 tiles + knockback |
-| 🍰 **Mille-Feuille Knight** | Élodie | 5 | 1000 HP + **3 Layers** (250 shield each), 160 dmg/1.1 s, melee, medium, ground | *Layers*: each broken layer gives +15% attack speed | **Glaze** (2, 12 s): freezes enemies within 3 tiles for 1.5 s and restores 1 Layer |
-| 🥩 **Iron Tomahawk** | Bruno | 7 | 3400 HP, 260 dmg/1.6 s, melee, slow, ground | *Iron Will*: below 50% HP, +30% speed and damage | **Sear Charge** (2, 15 s): dashes 4 tiles forward, 300 dmg to everything in the path |
+### 6.4 Starter deck (Apis)
 
-### 7.2 Dishes (12)
+Dim Sum Basket, Plain Rice, Egg, Hot Wings, Pumpkin Soup, Sushi Platter, Over-Salt, Family Omurice (avg 3.0).
+Run start also owns Jalapeño Popper and Warm Broth.
 
-| Card | Cuisine | Cost | Roles | Body | Ability / Skill |
-|---|---|---|---|---|---|
-| 🥟 **Dumpling Squad** | ASIAN | 2 | 🐝 | ×4: 90 HP, 45 dmg/1.0 s, melee, fast | *Swarm* |
-| 🥚 **Egg Guard** | HOME | 2 | 🛡 | 650 HP, 40 dmg/1.2 s, melee, medium | *Taunt*: non-siege enemies within 3 tiles must target it |
-| 🫑 **Jalapeño Popper** | MEXICAN | 3 | 🎯 | 340 HP, 85 dmg/1.1 s, range 5.5, medium, air + ground | *Spicy Attacks*: burn 15/s for 3 s |
-| 🍣 **Sushi Samurai** | ASIAN | 3 | ⚔ | 700 HP, 150 dmg/1.3 s, melee, medium | *Clean Cut*: the first hit on each new target deals ×2.5 (tank killer) |
-| 🫓 **Dough Spinner** | ITALIAN | 4 | 💥🛡 | 1100 HP, 120 dmg/1.4 s, splash 1.5 around itself, medium | *Spin*: hits everything around it |
-| 🍭 **Cotton Candy Wisps** | AMERICAN | 3 | 🪽🐝 | ×3: 120 HP, 50 dmg/1.0 s, range 2, fast, air + ground | *Airborne*, *Swarm* |
-| ☁️ **Soufflé Cloud** | FRENCH | 4 | 🪽💥 | 800 HP, 110 dmg/1.6 s, range 3, splash 1.2, medium, air + ground | *Airborne*, *Splash* |
-| 🍗 **Roast Turkey** | AMERICAN | 5 | 🏰🛡 | 2600 HP, 140 dmg/1.5 s, melee, slow | *Siege* |
-| 🥖 **Baguette Charger** | FRENCH | 4 | 🏰 | 1000 HP, 200 dmg/1.6 s, melee, very fast | *Siege*, *Hop* (jumps the Pass anywhere) |
-| 🍝 **Meatball Golem** | ITALIAN | 6 | 🏰🛡 | 2000 HP, 120 dmg/1.5 s, melee, slow | *Siege*. Skill on death: splits into 4 Meatballs (220 HP, 60 dmg, siege, medium) |
-| 🍢 **Skewer Grill** | ASIAN | 4 | 🏠 | Building, 900 HP, lifetime 35 s | Spawns 1 Skewer Soldier now and every 4 s (160 HP, 70 dmg, melee, fast) |
-| ♨️ **Pressure Cooker** | HOME | 4 | 🏠🎯 | Building turret, 1000 HP, lifetime 30 s, 110 dmg/1.0 s, range 6, ground only | Skill *Overpressure*: bursts for 200 dmg in 2 tiles when it expires or breaks |
+## 7. Statuses
 
-### 7.3 Cooking Ingredients (8)
+| Status | Effect | Source |
+|---|---|---|
+| 🧊 Frozen | No attack, no cooking, no cooling | Ice Cubes, Chill Glaze |
+| 🧂 Salted | Output ×0.65 | Over-Salt |
+| 🌶 Spiced | Output ×1.2, flavor becomes Spicy | Chili Flakes |
+| 🔥 Burn | 30 Freshness/s for 3 s | Salsa, Hot Pot |
+| ⚡ Rushed | Attacks 50% faster | Sugar Rush |
+| 🧄 Garlic | Attacks and cooking 40% slower | Garlic Cloud |
+| 🛡 Pride / Shell | Blocks the next sabotage / hit | Signatures / Crème Brûlée |
 
-| Card | Cost | Radius | Hit (rivals) | Season (your dishes) |
+## 8. Rivals
+
+| Rival | Cuisine · Weak | Deck idea | AI profile | Gimmick |
 |---|---|---|---|---|
-| 🧂 **Pinch of Salt** | 1 | 1.5 | 70 dmg, slow 35% 2 s | — |
-| 🌶 **Chili Flakes** | 2 | 2.5 | 110 dmg, stun 0.5 s | *Spicy Attacks* for 6 s (burn 15/s) |
-| 🫒 **Olive Oil** | 2 | 2.5 | Slip: slow 50% 3 s | 200 shield for 5 s |
-| 🧄 **Garlic Cloud** | 2 | 3 (lingers 5 s) | Flustered: −40% attack speed while inside | — |
-| 🍬 **Sugar Rush** | 2 | 3 | — | +35% move & attack speed for 6 s |
-| 🧊 **Ice Cubes** | 3 | 2.5 | 60 dmg, freeze 2.5 s | — |
-| 🥣 **Warm Broth** | 3 | 3 | — | Heal 360 over 2 s |
-| 🔥 **Flambé** | 4 | 2.5 | 420 dmg, knockback 1 tile | — |
+| 🍜 Tony | Asian · French | cheap Fresh plates, Dim Sum, Dragon Ramen | greedy, slow | Tutorial: Hype regen ×0.85, slow reactions. |
+| 🌯 Rosa | Mexican · Asian | Spicy pressure, Hot Wings, Ingredients | trickster | Every 20 s her next Ingredient costs 1 less. |
+| 🍕 Marco | Italian · American | Rich plates, Sugar Rush, Showtime Pizza | showman | Showtime: saves to 9 Hype, then plays two dishes back to back (spotlight warns 2 s ahead). |
+| 🍰 Élodie (Elite) | French · Mexican | Comfort walls, Ice, Mille-Feuille | patient | Her plates +15% Freshness. After 2 Weakness-cuisine hits, the Weakness is Studied (off). |
+| 🥩 Bruno (Boss) | American · Italian → French | Bold Rich hitters, Flambé, Tomahawk | boss | 2800 Confidence. Phase 2 at ≤50%: Hype ×1.4, Weakness → French. Grill Flare: 150 to a random plate of yours every 30 s. |
 
-### 7.4 Starter deck (Apis)
-🥟 Dumpling Squad · 🥚 Egg Guard · 🫑 Jalapeño Popper · 🍣 Sushi Samurai · 🥖 Baguette Charger · 🌶 Chili Flakes · 🥣 Warm Broth · 🍳 Family Omurice — average cost **3.0**.
-Covers: win condition (Baguette), anti-air (Popper), anti-swarm (Chili), tank killer (Samurai), cheap tank (Egg), Signature.
+Cuisine stays as a run-level layer: your dishes of the rival's **Weakness** deal ×1.25. Apis cards are mostly HOME
+(neutral), so rewards and shop picks of other cuisines are what let you exploit a Weakness.
 
-## 8. Statuses (realtime)
+## 9. AI (simple now, polish later)
 
-| Status | Effect | Sources |
-|---|---|---|
-| **Spicy** | Burn X HP/s for 3 s (refreshes, does not stack) | Popper, Chili season, Burrito |
-| **Slowed** | Move and attack speed −X% | Salt, Olive Oil, Salsa |
-| **Frozen / Stunned** | Cannot move or attack; resets wind-up | Ice Cubes, Chili, Glaze, Slurp |
-| **Flustered** | Attack speed −40% | Garlic Cloud |
-| **Rushed** | +35% move and attack speed | Sugar Rush |
-| **Shielded** | Extra HP layer that decays at the end | Olive Oil season, Golden Blanket, Layers |
-| **Taunted** | Must attack the taunter | Egg Guard, Golden Blanket |
+Ticks every `reaction` seconds (Tony 1.2 s … Bruno 0.5 s), with a `mistake` chance to skip a tick. Priorities:
+1. **Sabotage** a cooking or plated player dish that costs ≥ the Ingredient + 2 (Flambé, Ice, Salt): the positive trade.
+2. **Answer** a player plate whose Station across is empty: place the dish with the best flavor edge it can afford.
+3. **Recipe / buff** its own cooking dish if it holds the matching Ingredient.
+4. **Push** when Hype ≥ `push`: place its strongest dish (Bold first when the player has no Guard).
+5. Otherwise hold Hype (never sit at 10).
 
-## 9. Rivals
+## 10. Feel (juice) checklist
 
-### 9.1 Decks, AI and gimmicks
+- Cloche ring timer, sizzling steam while cooking; "DING" pop when plated.
+- Aroma beams (wavy, colored by flavor) from plate to target, floating damage numbers, bigger numbers on a flavor edge.
+- Confidence bars shake when hit; chef portrait reacts (smug when ahead, sweating under 30%).
+- Signature cut-in banner (0.8 s, the game does not pause).
+- Rush Hour: border pulses, ticket bell; last 10 s countdown.
 
-| Rival | Deck (8) | AI profile | Gimmick (realtime) |
-|---|---|---|---|
-| **Tony** (tutorial) | Dumplings, Egg Guard, Samurai, Skewer Grill, Salt, Chili, Roast Turkey, **Dragon Ramen** | `greedy`: plays as soon as it can pay, reacts slowly (1.2 s) | Hype regen ×0.85 |
-| **Rosa** | Popper, Cotton Candy, Dumplings, Chili, Garlic, Olive Oil, Baguette, **Volcano Burrito** | `trickster`: loves ingredients on your fights | Ingredients cost −1 for her once every 20 s |
-| **Marco** | Dough Spinner, Meatball Golem, Popper, Sugar Rush, Flambé, Egg Guard, Cotton Candy, **Showtime Pizza** | `showman`: saves to 9–10 Hype, then one big push | **Showtime**: a spotlight telegraphs the lane 2 s before the big push (teaches reading telegraphs) |
-| **Élodie** (Elite) | Soufflé, Baguette, Pressure Cooker, Samurai, Ice Cubes, Warm Broth, Salt, **Mille-Feuille Knight** | `patient`: defends on her side, then counter-pushes with what survived | Stations +15% HP; after you hit her Weakness twice it is *Studied* (off) |
-| **"Iron" Bruno** (Boss) | Roast Turkey, Dough Spinner, Popper, Dumplings, Flambé, Olive Oil, Pressure Cooker, **Iron Tomahawk** | `boss`: pushes both lanes | Chef 3400 HP. **Phase 2** (Chef ≤ 50%): Hype regen ×1.4, his Weakness switches ITALIAN → FRENCH. Every 30 s a telegraphed **Grill Flare** hits one lane |
+## 11. Prototype → Godot
 
-### 9.2 Cuisine reactions (kept, simplified)
-- Your dishes whose cuisine is the rival's **Weakness** deal **+25%** damage to the rival's buildings (`WEAK!` popup the first time).
-- Dishes of the rival's **Specialty** deal **−20%** to their buildings (`HOME` popup).
-- Ingredients and `HOME` dishes are neutral. Reputation (GDD §4.11) carries over unchanged: Elite/Boss treat your most-played cuisine as an extra Specialty.
+### 11.1 HTML prototype 🧪 (`prototype/realtime/`)
 
-## 10. Deck building & run integration
+- `cards.js`: `KC.RULES`, `KC.FLAVORS`, `KC.STYLES`, `KC.CARDS`, `KC.RECIPES`, `KC.RIVALS`, `validateDeck`.
+- `engine.js`: the pure duel logic + AI (`KCEngine.createDuel`), no DOM; this is what the Godot `table_duel.gd` ports.
+- `sim.mjs`: headless AI-vs-AI smoke test, `node prototype/realtime/sim.mjs [runs] [stations]`.
+- `duel.html`: the table duel. Drag a card onto a Station (or click card → click Station). Keys: 1–4 pick a card,
+  Q/E (Q/W/E with 3 Stations) play it on that Station. URL: `#deck=a,b,…&rival=tony&stations=2`. `?sim` runs AI vs AI.
+- `deckbuilder.html`: pick 8 cards (max 1 Signature), coverage checks, curve, card details, Play → duel.
 
-- **Collection**: the cards you own this run. Start: 10 cards (the 8 of the starter deck + Pinch of Salt + Skewer Grill).
-- **Deck**: exactly **8** from the collection, **max 1 Signature**, no duplicates. Edited before every duel (Course Path → "Edit Deck") and from the Practice Kitchen.
-- **Deck builder screen** shows: average Hype cost, the cycle cost (cheapest 4), role coverage (win condition / anti-air / splash / spell / tank killer) with warnings, and each card's *Strong vs / Weak vs*.
-- **Rewards** (replaces "Learn their kitchen" for cards): after a duel pick 1 of 3 cards; one slot is always from the beaten rival's deck. Beating a rival **for the first time in a run** offers their **Signature Dish** as one of the 3.
-- **Upgrades** (Practice Kitchen *Upgrade*, Shop): a card gets **+1 level = +10% HP and damage** (max level 3). Shown as stars on the card.
-- **Confidence between duels**: the Chef's HP carries over (keeps the healing budget of LEVEL_DESIGN §5). Prep Stations reset every duel. *(Open question §14: test in the prototype run later.)*
+### 11.2 Godot port ⏳ (after the prototype feels right)
 
-## 11. AI (simple now, polish later)
+- `scripts/core/table_duel.gd` (pure logic, fixed 60 Hz step, signals: `dish_cooking`, `dish_plated`, `aroma_hit`,
+  `plate_cleared`, `confidence_changed`, `hype_changed`, `hand_changed`, `duel_over`), `dish_state.gd`, `card_db.gd`
+  (ported from `cards.js`).
+- Scene nodes: `TableDuel` system node in `main.tscn`; Station nodes (already in the 3D kitchen) get a plate anchor,
+  cloche and ring timer; HUD pieces (`%Hand`, `%HypeBar`, `%DuelTimer`, `%ConfidenceBars`) in `duel_ui.tscn`.
+- Reuse: Confidence UI, chef reaction rigs, rival data, cuisines, Almanac (rewritten for the new cards).
 
-The prototype AI is a ±150-line heuristic, ticking every 0.4 s with a human-like **reaction delay** (profile value):
+## 12. Risks / cut list
 
-1. **Defend**: if your dishes are on its half, pick the threatened lane and play the best answer it can pay for, using roles:
-   swarm → splash dish or area ingredient · air → anti-air · tank/siege → tank killer, building or swarm · else any fighter.
-   Placed between the threat and its Station.
-2. **Spell value**: if an ingredient can hit ≥ 3 of your dishes, or ≥ its cost × 120 HP of value, cast it on the cluster.
-3. **Push**: when Hype ≥ the profile's push threshold, start a push in the lane where your Station is weaker:
-   tank/siege at the back, support behind it.
-4. **Signature skill**: tap when ≥ 2 enemies are in range (or the profile's own rule).
-
-Profile knobs (`@export` later): `reaction_delay`, `push_threshold`, `spell_value_min`, `defend_bias`, `mistake_chance`.
-Polish later: a counter-memory of your 8 cards, lane splitting, saving answers for your win condition, baiting.
-
-## 12. Intensity (juice) checklist
-
-- Hype bar ticks with a soft click; full bar blinks; Rush Hour flips the bar to gold with a "RUSH HOUR!" announcer.
-- Hit-stop (40 ms) on big hits, screen shake on Station destroyed, Star burst + crowd roar.
-- Damage numbers for big hits only (≥ 100), not every tick (readability).
-- Signature deploy: slow-mo + banner + rival Shocked emote.
-- Last 10 s: big countdown numbers, heartbeat SFX.
-- Mood emotes from the AI's state (Confident when saving, Wary when defending, Angry at a lost Station).
-
-## 13. Prototype → Godot
-
-### 13.1 HTML prototype (🧪, `prototype/realtime/`)
-| File | Content |
+| Risk | Plan |
 |---|---|
-| `cards.js` | All cards, rival decks, starter deck, role metadata. Shared by both pages. |
-| `deckbuilder.html` | Collection grid + filters, 8 slots, average cost, role coverage, card details, presets, save (localStorage), *Play vs ...* button. |
-| `duel.html` | Canvas arena, fixed-step simulation (60 Hz), drag-to-deploy, Hype, cycle, 3:00 + Rush Hour + Overtime, Stars, simple AI, Signature tap skill, debug (pause, speed, show ranges). Deck from the URL hash or localStorage. |
-
-| `serve.mjs` | Optional zero-dependency static server (`node prototype/realtime/serve.mjs` → `http://localhost:5190/`), only for tools that need http. |
-
-Open `deckbuilder.html` directly in a browser, build a deck, press **Play**. The deck travels in the URL (`duel.html#deck=a,b,c...&rival=tony`).
-Controls: drag a card onto the arena, or press 1–4 / click a card and then click the arena. `Q` = Signature skill, `P` = pause, `R` = restart, `Esc` = deselect.
-The debug row has rival select, speed (½–4×), range circles, AI on/off, "show rival hand" and +5 Hype. The result screen lists plays and damage per card for tuning.
-
-**Prototype status (29 Nov):** 🧪 everything in §3–§9 except Reputation and card levels. A smoke run of 20 headless duels (all 5 rivals, a random-ish bot as the player) finished with no errors and no stuck units; rivals play ±20–38 cards per 3:00 duel. No balance pass yet: tune by playtesting.
-
-### 13.2 Godot port (after the prototype feels right)
-- `scripts/core/arena.gd` (pure, no nodes): fixed-tick sim (`step(dt)`), units as data, deterministic from a seed → headless tests like `tests/sim.gd` (AI vs AI hundreds of duels for balance).
-- `CardDef` reworked: `type` (signature/dish/ingredient), `cost`, `roles`, `unit: UnitDef`, `spell: SpellDef`, `skill_id`. One `.tres` per card in `data/cards/`.
-- Visuals listen to arena signals (`unit_spawned`, `unit_hit`, `unit_died`, `spell_cast`, `building_destroyed`, `star`). 3D units = small food figures on the two tables of the existing stage; the arena maps onto the tables.
-- HUD in `duel_ui.tscn`: hand of 4 + Next, Hype bar, timer, Stars, Signature skill button.
-- System node `Arena` in `main.tscn` with the tunables (`@export`: duel length, Hype rate, building HP, spell-vs-building multiplier).
-
-## 14. Schedule, cut list, risks
-
-Jam upload target 14 Dec, deadline 18 Dec → **±15 working days**.
-
-| Phase | Content | Estimate |
-|---|---|---|
-| P0 | HTML prototype duel + deck builder, playtest, tune numbers | 2 days |
-| P1 | Godot `arena.gd` + headless tests, cards as data | 3 days |
-| P2 | Godot visuals (2D-on-table or simple 3D figures), HUD, drag deploy | 3 days |
-| P3 | Deck builder screen + Course Path rewards hooked up | 2 days |
-| P4 | AI profiles + rival gimmicks + balance sim | 2 days |
-| P5 | Juice, audio, Signature cut-ins, polish | 2–3 days |
-
-**Cut order if late:** Bruno's Grill Flare → card upgrades → Rosa/Élodie gimmicks → Overtime (draw = tiebreak at once) → two of the six Signatures (keep Apis, Tony, Bruno) → Skewer Grill / Meatball Golem.
-
-**Risks & open questions**
-- [ ] **Scope.** This is a new core in the last 3 weeks. The HTML prototype must prove the fun in ≤ 2 days, or we fall back to the turn-based duel (still in `main`).
-- [ ] **Readability in the pixel diorama.** Many small units at 640×360. Prototype shows units as big icons; the Godot version may need a near top-down camera for the duel.
-- [ ] **Jam track** is *Strategy (deck-builder)*: deck building before each duel keeps it a deck-builder; say so in the jam page.
-- [ ] **Confidence carry-over** (§10): fun or too punishing in realtime? Test once a run exists.
-- [ ] **Input**: mouse drag first; keyboard 1–4 + click as a stretch for speed.
-- [ ] **AI feels unfair or dumb.** The reaction delay is the main knob; tune per rival in the prototype.
+| Two Stations feel too thin | `RULES.stations = 3` is one switch; test it in the prototype first. |
+| Recipe upgrades confuse | Highlight valid pans while an Ingredient is selected; cut if playtests still miss it. |
+| Stalemates (both sides only defend) | Cooling + Bold + Flambé chip damage + Rush Hour; tune cooling first. |
+| Table Showdown not fun | Switch to Kitchen Rush: same cards, a plate Serves once instead of staying. |

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FINALE — Kitchen Clash · Deck Builder (prototype)</title>
+<title>FINALE — Table Showdown · Deck Builder (prototype)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --ink: #2b1d14; --cream: #fbf3e2; --wood: #b07a4a; --wood-d: #7a4f2c; --hype: #d63fa0; --sig: #f2b134; --dish: #3f8fd6; --ing: #4caf6a; --ok: #3fa55a; --warn: #e0761f; }
@@ -64,13 +64,13 @@
 </head>
 <body>
 <header>
-  <h1>🍳 KITCHEN CLASH · Deck Builder</h1>
-  <span class="small">Prototype · pick 8 cards · max 1 Signature Dish</span>
+  <h1>🍳 TABLE SHOWDOWN · Deck Builder</h1>
+  <span class="small">Prototype · pick 8 cards · max 1 Signature Dish · 🌶 › 🧈 › 🌿 › 🌶</span>
   <div class="sp"></div>
   <label class="small">Collection
     <select id="collection">
       <option value="all">Sandbox: every card</option>
-      <option value="run">Run start: starter + Salt + Skewer Grill</option>
+      <option value="run">Run start: starter + Jalapeño Popper + Warm Broth</option>
     </select>
   </label>
   <button class="b" id="btnStarter">Starter deck</button>
@@ -120,7 +120,7 @@
 'use strict';
 const K = window.KC;
 const $ = id => document.getElementById(id);
-const RUN_START = [...K.STARTER_DECK, 'pinch_salt', 'skewer_grill'];
+const RUN_START = K.RUN_START;
 
 function hashParams() { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k) o[k] = decodeURIComponent(v || ''); }); return o; }
 const hp = hashParams();
@@ -134,7 +134,7 @@ if (!K.RIVALS[rival]) rival = 'tony';
 function owned() { return collectionMode === 'all' ? K.CARDS : K.CARDS.filter(c => RUN_START.includes(c.id)); }
 
 function cardHtml(c, extra) {
-  const roles = c.roles.map(r => K.ROLES[r] ? K.ROLES[r].icon : '').join('');
+  const roles = K.isDish(c) ? K.FLAVORS[c.flavor].icon + ' ' + K.STYLES[c.style].icon : (c.sabotage ? '😈' : '💚');
   return `<div class="card ${c.type} ${extra || ''}" data-id="${c.id}">
     <div class="cost">${c.cost}</div>${c.owner ? `<div class="own">${c.owner}</div>` : ''}
     <div class="ico">${c.icon}</div><div class="nm">${c.name}</div><div class="rl">${roles}</div>
@@ -179,14 +179,17 @@ function typeOrder(c) { return c.type === 'signature' ? 0 : c.type === 'dish' ? 
 
 function coverage(cards) {
   const has = f => cards.some(f);
+  const dishes = cards.filter(K.isDish);
+  const flavors = new Set(dishes.map(c => c.flavor));
+  const recipe = cards.some(c => c.recipe && cards.some(i => i.id === c.recipe.with));
   const checks = [
-    ['Win condition', has(c => c.roles.includes('siege')), 'a Siege dish to take Stations'],
-    ['Anti-air', has(c => c.type !== 'ingredient' && c.unit.targets === 'both'), 'a dish that hits Airborne'],
-    ['Splash', has(c => c.roles.includes('splash')), 'answers swarms'],
-    ['Tank killer', has(c => c.roles.includes('killer') || (c.unit && (c.unit.count || 1) > 1)), 'Samurai or a swarm'],
-    ['Ingredient', has(c => c.type === 'ingredient'), 'at least 1 spell'],
+    ['Pressure', has(c => c.style === 'bold' || c.style === 'spread'), 'a Bold or Spread dish hits Confidence'],
+    ['Guard', has(c => c.style === 'comfort'), 'a Comfort dish stops Bold'],
+    ['Spread', has(c => c.style === 'spread'), 'answers Platters'],
+    ['Flavors', flavors.size >= 2, flavors.size + ' of 3 flavors (answer the triangle)'],
+    ['Sabotage', has(c => c.sabotage), 'an Ingredient for cooking dishes'],
     ['Cheap cycle', cards.filter(c => c.cost <= 2).length >= 2, '2+ cards costing ≤ 2'],
-    ['Building / Taunt', has(c => c.roles.includes('building') || (c.unit && c.unit.taunt)), 'pulls Siege (optional)'],
+    ['Recipe pair', recipe, 'a Dish + its recipe Ingredient (optional)'],
     ['Signature Dish', has(c => c.type === 'signature'), 'your anime moment (optional)'],
   ];
   $('coverage').innerHTML = '<div class="small" style="margin-bottom:4px">ROLE COVERAGE</div>' + checks.map(([n, ok, why]) =>
@@ -210,26 +213,26 @@ function flash(msg) { $('errors').textContent = msg; }
 
 function showDetail(c) {
   if (!c) return;
-  const u = c.unit, sp = c.spell;
   const rows = [];
-  if (u) {
-    const speedName = Object.entries(K.SPEED).find(([, v]) => v === u.speed);
-    rows.push(['HP', u.hp + (u.count > 1 ? ' ×' + u.count : '') + (u.layers ? ` + ${u.layers.n}×${u.layers.hp} layers` : '')]);
-    if (u.dmg) rows.push(['Damage', `${u.dmg} every ${u.hit}s (${Math.round(u.dmg / u.hit)} DPS)`]);
-    if (u.dmg) rows.push(['Range', u.range >= 1.5 ? u.range + ' tiles' : 'melee']);
-    rows.push(['Targets', { ground: 'ground', both: 'air + ground', buildings: 'buildings only', none: '—' }[u.targets]]);
-    if (u.speed) rows.push(['Speed', speedName ? speedName[0] : u.speed]);
-    if (u.building) rows.push(['Lifetime', u.building.lifetime + ' s']);
+  if (K.isDish(c)) {
+    rows.push(['Flavor', K.FLAVORS[c.flavor].icon + ' ' + K.FLAVORS[c.flavor].label + ' (beats ' + K.FLAVORS[K.FLAVORS[c.flavor].beats].label + ')']);
+    rows.push(['Style', K.STYLES[c.style].icon + ' ' + K.STYLES[c.style].label]);
+    rows.push(['Freshness', c.fresh + (c.platter ? ' per plate' : '')]);
+    rows.push(['Aroma', c.dmg + ' every ' + c.hit + ' s (' + K.dps(c).toFixed(0) + '/s)']);
+    rows.push(['Cook time', c.cook + ' s']);
+    rows.push(['Cooling', ((c.cool != null ? c.cool : K.RULES.cool) * 100).toFixed(1) + '% / s']);
+    if (c.recipe) { const r = K.RECIPES[c.recipe.into], w = K.BY_ID[c.recipe.with]; rows.push(['Recipe', w.icon + ' ' + w.name + ' → ' + r.icon + ' ' + r.name + ' (' + K.STYLES[r.style].label + ', ' + r.fresh + ', ' + r.dmg + '/' + r.hit + 's)']); }
+  } else {
+    rows.push(['Target', K.TARGETS[c.target]]);
+    rows.push(['Kind', c.sabotage ? 'Sabotage' : 'Buff']);
   }
-  if (sp) {
-    rows.push(['Radius', sp.r + ' tiles']);
-    if (sp.dmg) rows.push(['Damage', sp.dmg + ' (35% vs buildings)']);
-  }
+  const typeLbl = c.type === 'signature' ? '⭐ Signature Dish · ' + c.owner : c.type === 'dish' ? 'Dish' : 'Cooking Ingredient';
   $('detail').innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:44px">${c.icon}</span>
-    <div><h3>${c.name}</h3><div class="small">${c.type === 'signature' ? '⭐ Signature Dish · ' + c.owner : c.type === 'dish' ? 'Dish' : 'Cooking Ingredient'} · ${K.CUISINES[c.cuisine]} · <b style="color:#ff8ad0">${c.cost} Hype</b></div></div></div>
-    <div style="margin-top:6px">${c.roles.map(r => `<span class="tag" title="${K.ROLES[r].tip}">${K.ROLES[r].icon} ${K.ROLES[r].label}</span>`).join('')}</div>
+    <div><h3>${c.name}</h3><div class="small">${typeLbl} · ${K.CUISINES[c.cuisine]} · <b style="color:#ff8ad0">${c.cost} Hype</b></div></div></div>
+    ${K.isDish(c) ? `<div style="margin-top:6px"><span class="tag" title="${K.STYLES[c.style].tip}">${K.STYLES[c.style].icon} ${K.STYLES[c.style].label}</span><span class="tag">${K.FLAVORS[c.flavor].icon} ${K.FLAVORS[c.flavor].label}</span></div>` : ''}
     <div class="row"><span class="k">Ability:</span> ${c.ability}</div>
     ${c.skillText ? `<div class="row"><span class="k">Skill:</span> ${c.skillText}</div>` : ''}
+    ${K.isDish(c) ? `<div class="row k">${K.STYLES[c.style].tip}</div>` : ''}
     <div class="row"><span class="k">Strong vs:</span> ${c.strong}</div>
     <div class="row"><span class="k">Weak vs:</span> ${c.weak}</div>
     <table>${rows.map(([k, v]) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>`;
@@ -251,8 +254,10 @@ $('btnRandom').onclick = () => {
   const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   const pick = [];
   if (sigs.length) pick.push(shuffle(sigs)[0].id);
-  const siege = shuffle(rest.filter(c => c.roles.includes('siege')))[0];
-  if (siege) pick.push(siege.id);
+  const bold = shuffle(rest.filter(c => c.style === 'bold' || c.style === 'spread'))[0];
+  if (bold) pick.push(bold.id);
+  const guard = shuffle(rest.filter(c => c.style === 'comfort'))[0];
+  if (guard && !pick.includes(guard.id)) pick.push(guard.id);
   for (const c of shuffle(rest)) { if (pick.length >= 8) break; if (!pick.includes(c.id)) pick.push(c.id); }
   deck = pick; render();
 };
