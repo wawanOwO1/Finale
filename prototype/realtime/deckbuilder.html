@@ -100,7 +100,7 @@
       <div class="rival">
         <span class="ri" id="rivalIcon">🍜</span>
         <div style="flex:1"><div class="small">Next rival</div><select id="rival"></select></div>
-        <div style="display:flex;flex-direction:column;gap:4px"><button class="b play" id="btnPlayRush" title="Dishes cook, then serve once down their lane">Kitchen Rush ▶</button><button class="b play" id="btnPlay" style="font-size:12px;padding:5px 10px;background:#8a3a6a" title="Dishes stay plated and out-taste the plate across">Table Showdown ▶</button></div>
+        <div style="display:flex;flex-direction:column;gap:4px"><button class="b play" id="btnPlay" title="Dishes stay plated and fight the plate across">Play ▶</button><button class="b play" id="btnPlayRush" style="font-size:11px;padding:4px 10px;background:#6b4a5e" title="Old comparison prototype: dishes cook, then serve once">Kitchen Rush (old test)</button></div>
       </div>
       <div class="small" id="rivalInfo" style="margin-top:6px"></div>
     </div>
@@ -184,7 +184,6 @@ function coverage(cards) {
   const has = f => cards.some(f);
   const dishes = cards.filter(K.isDish);
   const flavors = new Set(dishes.map(c => c.flavor));
-  const recipe = cards.some(c => c.recipe && cards.some(i => i.id === c.recipe.with));
   const checks = [
     ['Pressure', has(c => c.style === 'bold' || c.style === 'spread'), 'a Bold or Spread dish hits Confidence'],
     ['Guard', has(c => c.style === 'comfort'), 'a Comfort dish stops Bold'],
@@ -192,7 +191,7 @@ function coverage(cards) {
     ['Flavors', flavors.size >= 2, flavors.size + ' of 3 flavors (answer the triangle)'],
     ['Sabotage', has(c => c.sabotage), 'an Ingredient for cooking dishes'],
     ['Cheap cycle', cards.filter(c => c.cost <= 2).length >= 2, '2+ cards costing ≤ 2'],
-    ['Recipe pair', recipe, 'a Dish + its recipe Ingredient (optional)'],
+    ['Table fill', dishes.length >= 4, dishes.length + ' Dishes (4+ keeps 3 Stations busy)'],
     ['Signature Dish', has(c => c.type === 'signature'), 'your anime moment (optional)'],
   ];
   $('coverage').innerHTML = '<div class="small" style="margin-bottom:4px">ROLE COVERAGE</div>' + checks.map(([n, ok, why]) =>

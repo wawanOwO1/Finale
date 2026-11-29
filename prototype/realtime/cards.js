@@ -6,16 +6,17 @@
 
 window.KC = (function () {
   const RULES = {
-    stations: 2,          // Stations per chef (URL #stations=3 to try three)
-    confidence: 2000,     // both chefs (Bruno overrides)
+    stations: 3,          // Stations per chef (URL #stations=2 for the small table)
+    confidence: 3000,     // both chefs (Bruno overrides)
     hypeMax: 10, hypeStart: 5, hypeEvery: 2.8,
     duration: 180, rushAt: 120, rushMult: 2, overtime: 60, overtimeMult: 3,
     cool: 0.015,          // default cooling (1.5% of max Freshness per second)
     cloche: 0.5,          // aroma damage to a dish that is still cooking
     edge: 1.5, disadvantage: 0.75, weakness: 1.25,
     salted: 0.65, spiced: 1.2, spreadSplash: 0.5,
+    recipes: false,       // recipe upgrades: cut after the 30 Nov playtest (confusing)
     recipeExtraCook: 0.5,
-    outTasted: 0.15,      // a plate eaten by the rival (not cooled) costs its chef this share of its max Freshness in Confidence
+    outTasted: 0,         // was 0.15 (plate eaten = Confidence loss); cut after the 30 Nov playtest (nobody noticed it)
   };
 
   // Spicy › Rich › Fresh › Spicy
@@ -99,12 +100,12 @@ window.KC = (function () {
       ability: 'Fills every empty Station of yours with a Dumpling plate.',
       strong: 'Single big hitters, holding the table', weak: 'Spread dishes' },
     { id: 'plain_rice', name: 'Plain Rice', type: 'dish', cost: 2, icon: '🍚', cuisine: 'HOME',
-      flavor: 'rich', style: 'front', fresh: 450, dmg: 40, hit: 1.5, cook: 2.5, recipe: { with: 'egg', into: 'fried_rice' },
-      ability: 'Recipe: add 🥚 Egg while it cooks → Golden Fried Rice (Spread).',
+      flavor: 'rich', style: 'front', fresh: 450, dmg: 40, hit: 1.5, cook: 2.5,
+      ability: 'Cheap, steady plate. Good opener.',
       strong: 'Fresh plates', weak: 'Spicy plates' },
     { id: 'tortilla', name: 'Tortilla Wrap', type: 'dish', cost: 2, icon: '🥙', cuisine: 'MEXICAN',
-      flavor: 'fresh', style: 'front', fresh: 400, dmg: 45, hit: 1.4, cook: 2, recipe: { with: 'chili_flakes', into: 'spicy_taco' },
-      ability: 'Recipe: add 🌶 Chili Flakes while it cooks → Spicy Taco (Bold).',
+      flavor: 'fresh', style: 'front', fresh: 400, dmg: 45, hit: 1.4, cook: 2,
+      ability: 'Cheap Fresh answer to Spicy plates.',
       strong: 'Spicy plates', weak: 'Rich plates' },
     { id: 'jalapeno_popper', name: 'Jalapeño Popper', type: 'dish', cost: 2, icon: '🧆', cuisine: 'MEXICAN',
       flavor: 'spicy', style: 'front', fresh: 300, dmg: 50, hit: 1.2, cook: 1.5, plated: 'pop',
@@ -115,8 +116,8 @@ window.KC = (function () {
       ability: 'Cheap Guard. Crisp: immune to Burn.',
       strong: 'Bold dishes, Spicy plates', weak: 'Rich plates, Spread' },
     { id: 'fresh_noodles', name: 'Fresh Noodles', type: 'dish', cost: 3, icon: '🍝', cuisine: 'ASIAN',
-      flavor: 'fresh', style: 'front', fresh: 600, dmg: 55, hit: 1.5, cook: 3, recipe: { with: 'warm_broth', into: 'noodle_soup' },
-      ability: 'Recipe: add 🥣 Warm Broth while it cooks → Noodle Soup (Comfort).',
+      flavor: 'fresh', style: 'front', fresh: 600, dmg: 55, hit: 1.5, cook: 3,
+      ability: 'Solid Fresh plate. Beats Spicy.',
       strong: 'Spicy plates', weak: 'Rich plates' },
     { id: 'hot_wings', name: 'Hot Wings', type: 'dish', cost: 3, icon: '🍗', cuisine: 'AMERICAN',
       flavor: 'spicy', style: 'bold', fresh: 380, dmg: 60, hit: 1.5, cook: 2.5, cool: 0.025,
@@ -149,17 +150,17 @@ window.KC = (function () {
 
     // ───────────── Cooking Ingredients ─────────────
     { id: 'egg', name: 'Egg', type: 'ingredient', cost: 1, icon: '🥚', cuisine: 'HOME', target: 'own',
-      ability: '+120 Freshness. Recipe: Plain Rice → Golden Fried Rice.', strong: 'Patching a plate, recipes', weak: '—' },
+      ability: '+200 Freshness to one of your dishes.', strong: 'Saving a plate cheaply', weak: '—' },
     { id: 'over_salt', name: 'Over-Salt', type: 'ingredient', cost: 1, icon: '🧂', cuisine: 'HOME', target: 'rival', sabotage: true,
       ability: 'Salted: output ×0.65 for 10 s. On a dish still cooking: for its whole life.', strong: 'Big hitters while they cook', weak: "Iron Will, Chef's Pride" },
     { id: 'ice_cubes', name: 'Ice Cubes', type: 'ingredient', cost: 2, icon: '🧊', cuisine: 'HOME', target: 'rival', sabotage: true,
       ability: 'Frozen 3 s: no attack, no cooking, no cooling.', strong: 'Delaying a Signature, stopping a Bold hit', weak: 'Smoky, Iron Will' },
     { id: 'chili_flakes', name: 'Chili Flakes', type: 'ingredient', cost: 2, icon: '🌶', cuisine: 'HOME', target: 'own',
-      ability: 'Your dish turns Spicy and is Spiced (×1.2) for 12 s. Recipe: Tortilla → Spicy Taco.', strong: 'Flipping a flavor matchup', weak: 'Fresh plates afterwards' },
+      ability: 'Your dish turns Spicy and is Spiced (×1.2) for 12 s.', strong: 'Flipping a flavor matchup', weak: 'Fresh plates afterwards' },
     { id: 'sugar_rush', name: 'Sugar Rush', type: 'ingredient', cost: 2, icon: '🍬', cuisine: 'HOME', target: 'own',
       ability: 'Cooking: −2.5 s. Plated: attacks 50% faster for 6 s.', strong: 'Rushing a Signature out of danger', weak: '—' },
     { id: 'warm_broth', name: 'Warm Broth', type: 'ingredient', cost: 2, icon: '🥣', cuisine: 'HOME', target: 'own',
-      ability: '+300 Freshness, +100 to your other plates. Recipe: Fresh Noodles → Noodle Soup.', strong: 'Saving a plate, recipes', weak: '—' },
+      ability: '+300 Freshness, +100 to your other plates.', strong: 'Saving a plate', weak: '—' },
     { id: 'garlic', name: 'Garlic Cloud', type: 'ingredient', cost: 3, icon: '🧄', cuisine: 'HOME', target: 'rivalTable', sabotage: true,
       ability: 'All rival dishes attack and cook 40% slower for 6 s.', strong: 'A full rival table', weak: 'An empty table' },
     { id: 'flambe', name: 'Flambé', type: 'ingredient', cost: 4, icon: '🔥', cuisine: 'HOME', target: 'rivalStation', sabotage: true,
@@ -206,8 +207,8 @@ window.KC = (function () {
       id: 'bruno', name: '"Iron" Bruno', title: 'butcher-turned-grill master (Boss)', icon: '🥩', color: '#8a2b22',
       deck: ['hot_wings', 'bbq_ribs', 'pumpkin_soup', 'dim_sum', 'flambe', 'sugar_rush', 'over_salt', 'iron_tomahawk'],
       ai: { profile: 'boss', reaction: 0.5, push: 7, mistake: 0.05 },
-      specialty: 'AMERICAN', weakness: 'ITALIAN', weakness2: 'FRENCH', hypeRate: 1.0, confidence: 2800, phase2Rate: 1.4, grillFlare: 30,
-      gimmick: '2800 Confidence. Phase 2 (≤ 50%): Hype ×1.4, Weakness → French. Grill Flare: 150 to a random plate of yours every 30 s.',
+      specialty: 'AMERICAN', weakness: 'ITALIAN', weakness2: 'FRENCH', hypeRate: 1.0, confidence: 4000, phase2Rate: 1.4, grillFlare: 30,
+      gimmick: '4000 Confidence. Phase 2 (≤ 50%): Hype ×1.4, Weakness → French. Grill Flare: 150 to a random plate of yours every 30 s.',
     },
   };
 

@@ -74,7 +74,7 @@
       if (K.isDish(card) || card.target === 'own') return side.i;
       return 1 - side.i;
     }
-    function isRecipe(card, d) { return d && d.state === 'cooking' && d.card.recipe && d.card.recipe.with === card.id; }
+    function isRecipe(card, d) { return !!R.recipes && d && d.state === 'cooking' && d.card.recipe && d.card.recipe.with === card.id; }
 
     // Play hand[idx] on (tSide, st). Returns true when it happened.
     function play(sIdx, idx, tSide, st) {
@@ -218,7 +218,7 @@
       if (side.stations[d.st] !== d) return;
       side.stations[d.st] = null;
       emit('cleared', { side: d.side, st: d.st, card: d.card.id });
-      if (eaten) { other(side).stats.cleared++; hitConf(null, side, d.freshMax * R.outTasted, { src: 'Out-tasted' }); }
+      if (eaten) { other(side).stats.cleared++; if (R.outTasted) hitConf(null, side, d.freshMax * R.outTasted, { src: 'Out-tasted' }); }
       if (d.card.lastBite) {
         const opp = other(side), across = opp.stations[d.st];
         if (across) damageDish(across, d.card.lastBite, { srcSide: side.i, src: 'Last Bite' }); else hitConf(d, opp, d.card.lastBite, { skill: true, src: 'Last Bite' });
@@ -236,7 +236,7 @@
       if (card.sabotage) side.stats.sabotage++;
       if (isRecipe(card, d)) return upgrade(d, K.RECIPES[d.card.recipe.into], side);
       switch (card.id) {
-        case 'egg': heal(d, 120); break;
+        case 'egg': heal(d, 200); break;
         case 'warm_broth': heal(d, 300); side.stations.forEach(x => { if (x && x !== d) heal(x, 100); }); break;
         case 'chili_flakes': d.flavor = 'spicy'; d.spiced = 12; emit('status', { side: d.side, st, what: 'spiced' }); break;
         case 'sugar_rush':
@@ -439,7 +439,110 @@
       }
     }
 
-    Object.assign(G, { play, step, canTarget, targetSideOf, cardCost, isRecipe, next, weaknessOf });
+    // ───────── readability: forecasts for the HUD and placement previews (pure reads) ─────────
+    const hitsAcross = d => d && d.card.style !== 'bold';
+    function speedMult(d) { return (G.sides[d.side].garlicUntil > G.t ? 0.6 : 1) * (d.rushed > 0 ? 1.5 : 1); }
+    function dpsVs(a, b) { // aroma damage per second plate a deals to plate b
+      let n = a.card.dmg * outMult(a) * K.flavorMult(a.flavor, b.flavor);
+      if (a.card.cuisine && a.card.cuisine === weaknessOf(G.sides[b.side])) n *= R.weakness;
+      if (b.state === 'cooking') n *= R.cloche;
+      if (a.card.cleanCut && b.fresh > a.card.cleanCut) n *= 2;
+      if (a.card.crispyEdges && b.state === 'cooking') n *= a.card.crispyEdges;
+      if (b.card.layersCap) n = Math.min(n, b.card.layersCap);
+      return n / a.card.hit * speedMult(a);
+    }
+    function dpsConf(a, side) {
+      let n = a.card.dmg * outMult(a);
+      if (a.card.cuisine && a.card.cuisine === weaknessOf(side)) n *= R.weakness;
+      return n / a.card.hit * speedMult(a);
+    }
+    function coolPerSec(d) {
+      let c = d.card.cool != null ? d.card.cool : R.cool;
+      if (G.sides[d.side].stations.some(x => x && x !== d && x.state === 'plated' && x.card.homeCooking)) c *= 0.5;
+      return d.freshMax * c;
+    }
+    function readyIn(d) { // seconds until it is plated (0 when already plated)
+      if (d.state !== 'cooking') return Math.max(0, d.frozen);
+      return Math.max(0, d.frozen) + Math.max(0, d.cookLeft) / (G.sides[d.side].garlicUntil > G.t ? 0.6 : 1);
+    }
+    function timeToClear(a, b) { // seconds until plate a empties plate b (cooling of b included)
+      const wait = readyIn(a), bReady = readyIn(b);
+      let hp = b.fresh + (b.shell ? a.card.dmg : 0);
+      const coolB = coolPerSec(b);
+      hp -= Math.max(0, wait - bReady) * coolB;           // b cools while a still cooks
+      if (hp <= 0) return wait;
+      const bAs = Object.assign({}, b, { state: bReady > wait ? 'cooking' : 'plated' });
+      const rate = dpsVs(a, bAs) + (bAs.state === 'plated' ? coolB : 0);
+      return rate > 0 ? wait + hp / rate : Infinity;
+    }
+    function guardOf(side) { return side.stations.filter(x => x && x.state === 'plated' && x.card.style === 'comfort').sort((x, y) => y.fresh - x.fresh)[0] || null; }
+
+    // What is going on in lane st, seen from side 0. kind: duel | openMine | openTheirs | empty
+    function laneReport(st) {
+      const me = G.sides[0], op = G.sides[1], a = me.stations[st], b = op.stations[st];
+      const r = { st, a, b, bold: [] };
+      for (const [d, mine] of [[a, true], [b, false]]) {
+        if (!d || d.card.style !== 'bold') continue;
+        const target = mine ? op : me, g = guardOf(target);
+        r.bold.push({ mine, d, guard: g, dps: g ? dpsVs(d, g) : dpsConf(d, target), soon: d.state === 'cooking', inT: readyIn(d) });
+      }
+      if (a && b) {
+        const tA = hitsAcross(a) ? timeToClear(a, b) : Infinity, tB = hitsAcross(b) ? timeToClear(b, a) : Infinity;
+        r.kind = 'duel'; r.tA = tA; r.tB = tB; r.edge = K.flavorMult(a.flavor, b.flavor);
+        r.win = tA < tB - 0.3 ? 1 : tB < tA - 0.3 ? -1 : 0;
+      } else if (a && hitsAcross(a)) { r.kind = 'openMine'; r.dps = dpsConf(a, op); r.soon = a.state === 'cooking'; r.inT = readyIn(a); }
+      else if (b && hitsAcross(b)) { r.kind = 'openTheirs'; r.dps = dpsConf(b, me); r.soon = b.state === 'cooking'; r.inT = readyIn(b); }
+      else r.kind = a || b ? 'boldOnly' : 'empty';
+      return r;
+    }
+
+    // Damage per second on a chef's Confidence: from plates now, and from dishes still cooking.
+    function confPressure(sIdx) {
+      const me = G.sides[sIdx], op = G.sides[1 - sIdx], g = guardOf(me);
+      let now = 0, soon = 0;
+      op.stations.forEach(d => {
+        if (!d) return;
+        let v = 0;
+        if (d.card.style === 'bold') v = g ? 0 : dpsConf(d, me);
+        else if (!me.stations[d.st]) v = dpsConf(d, me);
+        if (d.state === 'plated') now += v; else soon += v;
+      });
+      return { now, soon };
+    }
+
+    function fakeDish(side, card, st) {
+      const fm = side.i === 1 && rival.freshMult ? rival.freshMult : 1;
+      return { side: side.i, st, card, state: card.cook > 0 ? 'cooking' : 'plated', cookLeft: card.cook, cookTotal: card.cook,
+        fresh: card.fresh * fm, freshMax: card.fresh * fm, flavor: card.flavor, frozen: 0, salted: 0, saltedPerm: false,
+        spiced: 0, rushed: 0, burn: 0, pride: card.type === 'signature', shell: !!card.shell, smoky: !!card.smoky };
+    }
+    // What happens if side sIdx cooks this card on its Station st.
+    function previewPlace(sIdx, card, st) {
+      const side = G.sides[sIdx], op = other(side);
+      if (!K.isDish(card) || side.stations[st]) return null;
+      const c = card.platter ? K.RECIPES[card.platter] : card;
+      const f = fakeDish(side, c, st), b = op.stations[st];
+      const out = { card: c, cook: c.cook, flavor: c.flavor, style: c.style };
+      if (card.platter) out.plates = side.stations.filter((x, i) => !x || i === st).length;
+      if (b && hitsAcross(b)) {
+        const hitDuringCook = Math.max(0, c.cook - readyIn(b));
+        out.cookDamage = Math.round(dpsVs(b, f) * hitDuringCook);
+        out.diesCooking = out.cookDamage >= f.fresh && !f.pride;
+      }
+      if (c.style === 'bold') {
+        const g = guardOf(op); out.kind = 'bold'; out.guard = g;
+        out.dps = g ? dpsVs(f, g) : dpsConf(f, op);
+      } else if (!b) { out.kind = 'open'; out.dps = dpsConf(f, op); }
+      else {
+        const tA = timeToClear(f, b), tB = hitsAcross(b) ? timeToClear(b, f) : Infinity;
+        out.kind = 'duel'; out.vs = b; out.tA = tA; out.tB = tB; out.edge = K.flavorMult(c.flavor, b.flavor);
+        out.win = tA < tB - 0.3 ? 1 : tB < tA - 0.3 ? -1 : 0;
+      }
+      if (c.style === 'comfort') out.blocks = op.stations.filter(x => x && x.card.style === 'bold').map(x => x.card.name);
+      return out;
+    }
+
+    Object.assign(G, { play, step, canTarget, targetSideOf, cardCost, isRecipe, next, weaknessOf, laneReport, confPressure, previewPlace, readyIn, dpsVs, dpsConf });
     return G;
   }
 

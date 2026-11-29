@@ -22,13 +22,13 @@
 |---|---|---|
 | 1 | Genre | **Realtime card duel on a cooking table.** Nothing walks: dishes are cooked on Stations and stay plated. No towers, no cannons. |
 | 2 | Core loop | **Build a deck → realtime duel → beat the rival with the deck you built.** |
-| 3 | Concept | **Table Showdown** (dishes stay and out-taste the plate across). *Kitchen Rush* (cook → one Serve → gone) is the fallback if this does not click. |
-| 4 | Stations | **2 per chef**, facing each other (simple first). The count is one tunable (`RULES.stations`); 3 is a URL switch in the prototype. |
+| 3 | Concept | **Table Showdown** (dishes stay and fight the plate across). *Kitchen Rush* was prototyped for comparison (§13) and **rejected** on 30 Nov. |
+| 4 | Stations | **3 per chef** (30 Nov playtest: 3 felt better than 2), facing each other. `RULES.stations`; 2 is a toolbar switch. |
 | 5 | Deck & hand | **8 cards**, hand of **4 + Next**. A played card goes to the back of the queue: an **endless cycle** until someone falls. |
 | 6 | Card types | **Signature Dish** (legendary), **Dish** (the plates that fight), **Cooking Ingredient** (instant: sabotage, buff, disrupt). |
 | 7 | Resource | **Hype** regenerates like elixir: 0–10, starts at 5, +1 every 2.8 s. Every card has its own Hype cost. |
 | 8 | Flavor triangle | **Spicy › Rich › Fresh › Spicy.** ×1.5 damage to the flavor you beat, ×0.75 to the one that beats you. |
-| 9 | Recipes | **Kept, small:** some Dishes upgrade into a better recipe when the right Ingredient is added *while they cook*. Cut if it confuses. |
+| 9 | Recipes | ✂️ **Cut** (30 Nov playtest: confusing). Code stays behind `RULES.recipes = false`. Out-tasted is cut too (nobody noticed it). |
 | 10 | Win | **Confidence KO**, or **timer**: 3:00, last 60 s is Rush Hour (Hype ×2); at 0:00 the higher Confidence % wins; a tie goes to Sudden Taste overtime. |
 | 11 | AI | Simple heuristic now, polished once the core feels right (§9). |
 
@@ -66,7 +66,7 @@
    APIS   Confidence ▮▮▮▮▮▮▮▮▮▮      Hype ▮▮▮▮▮▯▯▯▯▯   Hand [ ][ ][ ][ ]  Next [ ]
 ```
 
-- **Confidence**: 2000 for both chefs (Bruno 2800). 0 = KO.
+- **Confidence**: 3000 for both chefs (Bruno 4000). 0 = KO. (Raised with 3 Stations so a duel lasts ~1.5–2.5 min.)
 - **Station**: holds one plate. A Dish card can only go on one of **your empty** Stations.
 - **Facing**: Station *n* faces the rival's Station *n*. With 2 Stations the "adjacent" Station is simply the other one.
 
@@ -77,7 +77,7 @@
 | **Cooking** (cook time, 1.5–7 s) | Pan with a cloche, a ring timer and steam. The dish does not attack. The cloche halves aroma damage (×0.5), but **Ingredients hit it in full**. Recipe Ingredients can be added now. |
 | **Plated** | The dish's **Plated skill** fires once (Signatures: anime cut-in). Then it attacks every `hit` seconds for its `flavor` damage, by its **style** (§5). |
 | **Cooling** | A plated dish loses Freshness every second (1.5% of max/s; Platters 3%, Hearty 0.75%), so no plate lasts forever and the cycle keeps moving. |
-| **Cleared** | Freshness 0: the plate is cleared, the Station is free. Some dishes have a *Last Bite* effect. If the plate was **eaten** by the rival (damage, not cooling), its chef is **Out-tasted**: −15% of the plate's max Freshness in Confidence. Winning plate trades wins duels. |
+| **Cleared** | Freshness 0: the plate is cleared, the Station is free. Some dishes have a *Last Bite* effect. (Out-tasted ✂️ cut on 30 Nov.) |
 
 Freshness also drops from aroma attacks and Ingredients. **Warm Broth** refills it.
 
@@ -240,7 +240,10 @@ Ticks every `reaction` seconds (Tony 1.2 s … Bruno 0.5 s), with a `mistake` ch
 | Stalemates (both sides only defend) | Cooling + Bold + Flambé chip damage + Rush Hour; tune cooling first. |
 | Table Showdown not fun | Switch to Kitchen Rush: same cards, a plate Serves once instead of staying. |
 
-## 13. Kitchen Rush variant (comparison prototype, 30 Nov) 🧪
+## 13. Kitchen Rush variant (comparison prototype, 30 Nov) ✂️ rejected
+
+> Verdict after playtest: Table Showdown stays; Kitchen Rush "does not feel right". Its readability ideas moved into
+> Showdown (§14). `rush.html` stays reachable from the deck builder as an old test.
 
 **Playtest of Table Showdown (30 Nov):** the idea of keeping Stations filled was clear, but **readability was too low**.
 The player could not see what the rival was cooking, its flavor, or what it would do, so placing cards became a blind
@@ -278,3 +281,31 @@ Kitchen Rush is built to compare, with **readability as the first rule**. Files:
 Kept in `rush.js` (`KR.NUM`), on top of the shared identities in `cards.js`. Quick 1.5–2.5 s / Taste 90–120;
 Heavy 3–6 s / 200–420; Bold 3–7 s / 170–520; Guard 450–1600 HP for 15–25 s; Spread 85–150 per lane. Spoil ×2.
 Cooking Freshness is low (120–480) so quick serves can actually spoil big dishes.
+
+## 14. Showdown readability polish (v2.2, 30 Nov) 🧪
+
+Goal: **no blind picks.** Every decision should be readable from the screen before you make it.
+
+**Rules made simpler:** 3 Stations; one core rule: *a plate attacks the plate across; an empty lane lets it hit
+Confidence*. Recipes and Out-tasted cut. Egg is now a plain +200 Freshness.
+
+**What the screen now tells you:**
+- **Plate tiles:** flavor band with the word (🌶 SPICY …), attack-style tag (FRONT / SPREAD / BOLD / COMFORT / PLATTER,
+  color coded), name, big attack number + "every X s", ♥ Freshness with bar, "READY IN 2.1s" while cooking,
+  status pills in words (🧊 Frozen 2.8s, 🧂 Salted, 🛡 Pride …), WEAKNESS ×1.25 tag on your dishes that exploit it.
+- **The Pass = lane scoreboard** (one verdict per lane, live): `✔ YOU WIN · theirs gone in 4.2 s ×1.5 🌿›🌶`,
+  `✖ YOU LOSE · yours gone in 3 s`, `OPEN → you hit Marco 37/s`, `⚠ OPEN → Marco hits YOU 37/s` (pulsing).
+  Bold dishes get their own line: `🔥 Their Hot Wings → YOU: 40/s` or `→ stopped by Pumpkin Soup (Guard)`.
+- **Placement preview:** pick a card and every valid Station says what would happen there: ready time, the matchup
+  verdict with the flavor edge, open-lane damage, "🛡 blocks Hot Wings", "⚠ takes ~90 while cooking / DIES while cooking".
+  Ingredients show their exact result on that target ("attack 60 → 39 for 10 s", "320 → DESTROYS it",
+  "blocked by Chef's Pride").
+- **Confidence bars** show live pressure: "under fire −40/s (+25/s cooking)".
+- **Hand cards:** flavor · style band and ⚔ attack/hit, ♥ Freshness, ⏱ cook time. Right panel: flavor triangle + style
+  legend, or the hovered card/plate in full. Left panel: plain-language log ("Rosa: cooks Hot Wings (Station 2)").
+- **How to play** card before the first duel (6 short rules), Space pauses, speed ×0.5 for learning.
+
+Engine side (`engine.js`): `laneReport(st)`, `previewPlace(side, card, st)`, `confPressure(side)`, `readyIn(dish)`:
+pure reads used by the HUD. They port as-is to `table_duel.gd` so the Godot HUD can show the same forecasts.
+
+Still open: real food art (emoji are placeholders; Godot gets proper dish illustrations / 3D plates), AI polish, balance.
