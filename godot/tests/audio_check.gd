@@ -16,13 +16,24 @@ func _initialize() -> void:
 	for k in ["menu", "deck", "battle"]:
 		_check("music %s loops" % k, audio.MUSIC[k].loop)
 	for k in audio.SFX:
-		_check("sfx %s loaded" % k, audio.SFX[k] is AudioStreamMP3 and audio.SFX[k].get_length() > 0.0)
+		_check("sfx %s loaded" % k, audio.SFX[k] is AudioStream and audio.SFX[k].get_length() > 0.0)
+
+	# Any button clicks, once, even when it leaves and re-enters the tree.
+	var btn := Button.new()
+	root.add_child(btn)
+	root.remove_child(btn)
+	root.add_child(btn)
+	btn.pressed.emit()
+	_check("button -> ui click", _playing(audio, "ui_click"))
+	_check("button hooked once", btn.pressed.get_connections().size() == 1)
+	btn.queue_free()
 
 	# Normal rival -> Battle_Theme + Round start.
 	var duel := Duel.new(GameDB.deck("dev"), GameDB.enemy("tony"), GameDB.book_recipes(GameDB.ALL_BOOKS), {seed = 7})
 	audio.bind(duel)
 	_check("normal duel plays battle theme", audio._music_key == "battle")
 	_check("round start sfx", _playing(audio, "round_start"))
+	_check("opening hand -> card draw", _playing(audio, "card_draw"))
 	var ing := -1
 	for c in duel.hand:
 		if c.def.is_ingredient():
@@ -37,6 +48,9 @@ func _initialize() -> void:
 		_check("serve -> bell", _playing(audio, "bell"))
 	duel.end_turn(); duel.run_enemy_turn()
 	_check("new turn -> turn change", _playing(audio, "turn"))
+	_check("new turn -> card draw", _playing(audio, "card_draw"))
+	duel.confidence_lost.emit("enemy", 5, "pressure")
+	_check("confidence lost -> hit", _playing(audio, "hit"))
 	duel.duel_ended.emit("player")
 	_check("win -> victory music", audio._music_key == "victory")
 	_check("win -> round won sfx", _playing(audio, "round_won"))

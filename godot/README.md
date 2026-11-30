@@ -257,6 +257,13 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Serve | `sfx/Ingredient added to a pot` then `sfx/Cooking bell ding` |
 | Burnt / Spicy status | `sfx/Burn status applied` / `sfx/Poison status applied` |
 | Other statuses | `sfx/Debuff applied` / `sfx/Buff applied` |
+| Player draws cards (turn start, draw effects) | `sfx/Card draw`, one per card (max 5), 0.08 s apart |
+| Any Confidence loss (either side) | `sfx/Hit impact` |
+| Any button pressed | `sfx/UI click` (every `BaseButton`, hooked via `node_added`) |
+
+`Card draw`, `Hit impact` and `UI click` were rendered with [Lumina SFX](https://github.com/LuminaBench/lumina-sfx)
+(offline generator, CC0 source recordings, no credit required). Recipes: `loadout-card-fan-deck` +
+`tracing-paper-swipe-right` + `paper-title-card-seat`, `clay-brick-corner-glancing-projectile-hit`, `mechanical-ui-click`.
 
 Not used yet because the features do not exist: `Main_Menu` (no main menu yet), `Stun or freeze`
 (no stun status yet), `Timer running out warning` (no timer yet). The keys are already registered,

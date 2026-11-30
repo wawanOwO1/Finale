@@ -39,6 +39,8 @@ signal modifier_gained(side: String, modifier: ModifierDef, stacks: int)
 signal cuisine_reacted(side: String, recipe: RecipeDef, kind: String)
 ## The rival's weakness changed mid-duel. reason: "studied" (Élodie, now none) | "phase2" (Bruno).
 signal weakness_shifted(reason: String, cuisine: String)
+## `count` cards just moved from the draw pile to `side`'s hand (turn start, draw effects).
+signal cards_drawn(side: String, count: int)
 signal changed
 
 ## Apis's starting Confidence (GDD §4.1). Tuned in phase G with tests/balance.gd.
@@ -876,14 +878,18 @@ func _add_hype(amount: int, side: String) -> void:
 
 func _draw(n: int, side: String) -> void:
 	var k := kitchen(side)
+	var drawn := 0
 	for _i in n:
 		if k.draw_pile.is_empty():
 			if k.discard.is_empty():
-				return
+				break
 			k.draw_pile = k.discard
 			k.discard = []
 			_shuffle(k)
 		k.hand.append(k.draw_pile.pop_back())
+		drawn += 1
+	if drawn > 0:
+		cards_drawn.emit(side, drawn)
 
 
 ## Fisher–Yates, then reshuffle a Technique clump on top (the draw end) a few times before

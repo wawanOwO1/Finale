@@ -28,6 +28,10 @@ const SFX := {
 	signature = preload("res://audio/sfx/Signature Dish activation.mp3"),
 	timer = preload("res://audio/sfx/Timer running out warning.mp3"),
 	turn = preload("res://audio/sfx/Turn change.mp3"),
+	## Rendered with Lumina SFX (offline generator; CC0 source recordings, no credit required).
+	ui_click = preload("res://audio/sfx/UI click.ogg"),
+	card_draw = preload("res://audio/sfx/Card draw.ogg"),
+	hit = preload("res://audio/sfx/Hit impact.ogg"),
 }
 
 ## Status id -> SFX key. Anything else uses buff / debuff.
@@ -40,6 +44,9 @@ const STATUS_SFX := {
 const LOOPING: PackedStringArray = ["menu", "deck", "battle"]
 const VOICES := 8
 const FADE := 0.6
+## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
+const DRAW_MAX := 5
+const DRAW_GAP := 0.08
 
 ## Two players so tracks crossfade.
 var _music: Array[AudioStreamPlayer] = []
@@ -63,6 +70,17 @@ func _ready() -> void:
 		v.bus = &"SFX"
 		add_child(v)
 		_voices.append(v)
+	# Every button in the game clicks, including ones built later (book pages, Flow offers).
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(n: Node) -> void:
+	if n is BaseButton and not n.pressed.is_connected(_on_button_pressed):
+		n.pressed.connect(_on_button_pressed)
+
+
+func _on_button_pressed() -> void:
+	sfx("ui_click")
 
 
 ## Crossfade to a MUSIC key ("" = fade out). Same key again keeps playing.
@@ -114,7 +132,10 @@ func bind(d: Duel) -> void:
 	d.card_played.connect(_on_card_played)
 	d.dish_revealed.connect(_on_dish)
 	d.status_applied.connect(_on_status)
+	d.cards_drawn.connect(_on_cards_drawn)
+	d.confidence_lost.connect(_on_confidence_lost)
 	d.duel_ended.connect(_on_duel_ended)
+	_on_cards_drawn("player", d.hand.size())  # Opening hand was dealt before we bound.
 	if d.enemy_def.boss:
 		sfx("boss")
 		play_music("")  # Boss theme not made yet: no Battle_Theme for the grand final.
@@ -131,6 +152,23 @@ func _on_card_played(_side: String, card: CardInstance) -> void:
 		sfx("chop")
 	else:
 		sfx("sizzle")
+
+
+## Only the player's own draws are heard; the rival's hand is not on screen.
+func _on_cards_drawn(side: String, count: int) -> void:
+	if side != "player":
+		return
+	for i in mini(count, DRAW_MAX):
+		var pitch := randf_range(0.94, 1.08)
+		if i == 0:
+			sfx("card_draw", -2.0, pitch)
+		else:
+			get_tree().create_timer(DRAW_GAP * i).timeout.connect(sfx.bind("card_draw", -2.0, pitch))
+
+
+## Confidence is the health bar: any real loss lands as a hit (fully blocked pressure is silent).
+func _on_confidence_lost(_target: String, _amount: int, _source: String) -> void:
+	sfx("hit", -3.0)
 
 
 func _on_status(_target: String, status: String, _amount: int) -> void:
