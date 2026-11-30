@@ -47,7 +47,7 @@ const VOICES := 12
 const FADE := 0.6
 ## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
 const DRAW_MAX := 5
-const DRAW_GAP := 0.07  # Same stagger as the hand's deal-in (duel_ui.gd).
+const DRAW_GAP := 0.07  # Same stagger as the hand's deal-in (duel_ui.gd); each flick is 0.15 s so they stay distinct.
 
 ## Two players so tracks crossfade.
 var _music: Array[AudioStreamPlayer] = []
