@@ -64,6 +64,26 @@ func _initialize() -> void:
 	_check("win -> victory music", audio._music_key == "victory")
 	_check("win -> round won sfx", _playing(audio, "round_won"))
 
+	# Chef's Flow offer and a Serve that hits the rival's weakness have their own sounds.
+	var choices: Array[ModifierDef] = []
+	duel.flow_offer.emit("player", choices)
+	_check("flow offer -> chime", _playing(audio, "flow_offer"))
+	duel.cuisine_reacted.emit("player", null, "weak")
+	_check("weak spot -> hit", _playing(audio, "weak_hit"))
+	duel.cuisine_reacted.emit("enemy", null, "weak")
+	_check("rival's weak spot is silent", _count(audio, "weak_hit") == 1)
+
+	# FX cues name their sound: every key must exist (fx_check.gd plays them for real).
+	for f in DirAccess.get_files_at("res://data/fx"):
+		if f.ends_with(".tres"):
+			var cue: FxCue = load("res://data/fx/" + f)
+			_check("fx %s: sfx '%s' is registered" % [f, cue.sfx], cue.sfx == "" or audio.SFX.has(cue.sfx))
+
+	# Balance: no key may be left much louder than the rest (see GAIN_DB).
+	_check("every GAIN_DB key is a real SFX", audio.GAIN_DB.keys().all(func(k: String) -> bool: return audio.SFX.has(k)))
+	audio.sfx("card_draw")
+	_check("gain is applied on top of the volume", _volume(audio, "card_draw") == audio.GAIN_DB["card_draw"])
+
 	# Boss rival -> no Battle_Theme, boss sting.
 	var boss_def: EnemyDef = GameDB.enemy("tony").duplicate()
 	boss_def.boss = true
@@ -78,6 +98,21 @@ func _playing(audio: Node, key: String) -> bool:
 		if v.playing and v.stream == audio.SFX[key]:
 			return true
 	return false
+
+
+func _count(audio: Node, key: String) -> int:
+	var n := 0
+	for v: AudioStreamPlayer in audio._voices:
+		if v.playing and v.stream == audio.SFX[key]:
+			n += 1
+	return n
+
+
+func _volume(audio: Node, key: String) -> float:
+	for v: AudioStreamPlayer in audio._voices:
+		if v.playing and v.stream == audio.SFX[key]:
+			return v.volume_db
+	return NAN
 
 
 func _check(what: String, ok: bool) -> void:

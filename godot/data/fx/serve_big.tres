@@ -19,3 +19,4 @@ crowd = 0.8
 lines = "radial"
 lines_time = 0.3
 lines_alpha = 0.55
+sfx = "perfect_serve"

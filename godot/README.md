@@ -265,10 +265,22 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Any Confidence loss (either side) | `sfx/Hit impact` |
 | Pointer moves onto a hand card (it lifts) | `sfx/Card draw`, softer (-4 dB) and throttled to one per 60 ms; `DuelUI.card_hovered` -> `Audio.card_hover()` wired in `main.gd` |
 | Any button pressed | `sfx/UI click` (every `BaseButton`, hooked via `node_added`) |
+| Perfect Serve / big Serve (FxCue serve_big) | `sfx/Perfect serve` |
+| Burnt Serve (FxCue serve_burnt) | `sfx/Burnt serve` |
+| Big Confidence hit (FxCue big_hit) | `sfx/Big hit` |
+| Signature Dish impact (FxCue signature; waits for the cutscene impact) | `sfx/Signature boom` |
+| KO win / lose (FxCue win / lose) | `sfx/KO finish` / `sfx/Lose sting` |
+| VS screen slam | `sfx/VS slam` |
+| Chef's Flow offer (player) | `sfx/Flow offer` |
+| Serve into the rival's weakness (player) | `sfx/Weak spot hit` |
 
-`Card draw`, `Hit impact` and `UI click` were rendered with [Lumina SFX](https://github.com/LuminaBench/lumina-sfx)
+`Card draw`, `Hit impact`, `UI click` and the big-moment sounds were rendered with [Lumina SFX](https://github.com/LuminaBench/lumina-sfx)
 (offline generator, CC0 source recordings, no credit required). Recipes: `loadout-card-fan-deck` +
-`tracing-paper-swipe-right` + `paper-title-card-seat`, `clay-brick-corner-glancing-projectile-hit`, `mechanical-ui-click`.
+`tracing-paper-swipe-right` + `paper-title-card-seat`, `clay-brick-corner-glancing-projectile-hit`, `mechanical-ui-click`; the big moments are layers such as `rune-puzzle-solved` + `steel-parry-and-release`, `glass-wall-collapse` + `close-concussion-wave`, `cinematic-chapter-card-thump` + `stone-archway-concussion`.
+
+**Sound on an FX cue:** every `FxCue` (data/fx/*.tres) has a "Sound" group (`sfx` key + `sfx_db`). The sound plays with the cue, at the end of the frame (once per key), and waits for the impact when a cutscene holds the cue.
+
+**Volume balance:** `Audio.GAIN_DB` holds a per-key dB offset on top of the caller's volume. Targets (RMS of the audible part): small frequent sounds ~-29 dB, status / turn ~-27, big moments ~-21. Retune one number there, no need to touch the file.
 
 Not used yet because the features do not exist: `Main_Menu` (no main menu yet), `Stun or freeze`
 (no stun status yet), `Timer running out warning` (no timer yet). The keys are already registered,

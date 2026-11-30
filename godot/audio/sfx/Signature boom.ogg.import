@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://mg40ly04qs2m"
+path="res://.godot/imported/Signature boom.ogg-2fd09eb650100473e59df6995bea7e1b.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/sfx/Signature boom.ogg"
+dest_files=["res://.godot/imported/Signature boom.ogg-2fd09eb650100473e59df6995bea7e1b.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

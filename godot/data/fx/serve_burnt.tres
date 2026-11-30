@@ -12,3 +12,4 @@ desat_hold = 0.2
 burst = "smoke"
 word = "FSSHH..."
 word_color = Color(0.788, 0.722, 0.639, 1)
+sfx = "burnt_serve"
