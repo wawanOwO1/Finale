@@ -10,6 +10,8 @@ extends CanvasLayer
 
 signal restart_requested
 signal pixel_toggled
+## The pointer just moved onto a different card of the hand (the card lifts).
+signal card_hovered
 
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
 const MODIFIER_BADGE := preload("res://scenes/ui/modifier_badge.tscn")
@@ -1192,6 +1194,7 @@ func _update_hover() -> void:
 	_hover = target
 	if _hover:
 		_hover.set_hovered(true)
+		card_hovered.emit()
 
 
 # ================================================================ input + drag

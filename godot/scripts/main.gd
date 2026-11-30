@@ -64,6 +64,7 @@ var round_number := 1
 func _ready() -> void:
 	ui.restart_requested.connect(_on_result_button)
 	ui.pixel_toggled.connect(func() -> void: _set_pixel(not pixelated))
+	ui.card_hovered.connect(Audio.card_hover)
 	view.resized.connect(func() -> void: _set_pixel(pixelated))
 	_set_pixel(pixel_on_start)
 	director.ui = ui

@@ -263,6 +263,7 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Other statuses | `sfx/Debuff applied` / `sfx/Buff applied` |
 | Player draws cards (turn start, draw effects) | `sfx/Card draw`, one per card (max 5), 0.07 s apart (matches the hand deal-in) |
 | Any Confidence loss (either side) | `sfx/Hit impact` |
+| Pointer moves onto a hand card (it lifts) | `sfx/Card draw`, softer (-4 dB) and throttled to one per 60 ms; `DuelUI.card_hovered` -> `Audio.card_hover()` wired in `main.gd` |
 | Any button pressed | `sfx/UI click` (every `BaseButton`, hooked via `node_added`) |
 
 `Card draw`, `Hit impact` and `UI click` were rendered with [Lumina SFX](https://github.com/LuminaBench/lumina-sfx)

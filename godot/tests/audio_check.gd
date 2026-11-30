@@ -28,6 +28,15 @@ func _initialize() -> void:
 	_check("button hooked once", btn.pressed.get_connections().size() == 1)
 	btn.queue_free()
 
+	# Hovering a hand card flicks once; a sweep across cards inside the throttle does not repeat.
+	audio.card_hover()
+	audio.card_hover()
+	var flicks := 0
+	for v: AudioStreamPlayer in audio._voices:
+		if v.playing and v.stream == audio.SFX["card_draw"]:
+			flicks += 1
+	_check("card hover -> one flick (throttled)", flicks == 1)
+
 	# Normal rival -> Battle_Theme + Round start.
 	var duel := Duel.new(GameDB.deck("dev"), GameDB.enemy("tony"), GameDB.book_recipes(GameDB.ALL_BOOKS), {seed = 7})
 	audio.bind(duel)

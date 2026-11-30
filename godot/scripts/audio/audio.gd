@@ -47,7 +47,10 @@ const VOICES := 12
 const FADE := 0.6
 ## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
 const DRAW_MAX := 5
-const DRAW_GAP := 0.07  # Same stagger as the hand's deal-in (duel_ui.gd); each flick is 0.15 s so they stay distinct.
+## Hovering a hand card (card_hover): softer than a draw, and at most one per HOVER_GAP_MS.
+const HOVER_DB := -4.0
+const HOVER_GAP_MS := 60
+const DRAW_GAP := 0.07 # Same stagger as the hand's deal-in (duel_ui.gd); each flick is 0.15 s so they stay distinct.
 
 ## Two players so tracks crossfade.
 var _music: Array[AudioStreamPlayer] = []
@@ -55,6 +58,7 @@ var _active := 0
 var _music_key := ""
 var _voices: Array[AudioStreamPlayer] = []
 var _fade_tw: Tween
+var _last_hover_ms := -1000
 
 
 func _ready() -> void:
@@ -153,6 +157,16 @@ func _on_card_played(_side: String, card: CardInstance) -> void:
 		sfx("chop")
 	else:
 		sfx("sizzle")
+
+
+## A hand card lifts under the pointer: the same paper flick, softer. Throttled so sweeping
+## across overlapping cards does not machine-gun.
+func card_hover() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_hover_ms < HOVER_GAP_MS:
+		return
+	_last_hover_ms = now
+	sfx("card_draw", HOVER_DB, randf_range(1.0, 1.12))
 
 
 ## Only the player's own draws are heard; the rival's hand is not on screen.
