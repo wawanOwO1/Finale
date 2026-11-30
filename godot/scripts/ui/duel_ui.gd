@@ -12,6 +12,8 @@ signal restart_requested
 signal pixel_toggled
 
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
+const MODIFIER_BADGE := preload("res://scenes/ui/modifier_badge.tscn")
+const FLOW_PICK_CARD := preload("res://scenes/ui/flow_pick_card.tscn")
 const DRAG_THRESHOLD := 6.0
 ## Techniques play when released above this fraction of the screen height.
 const PLAY_ZONE_FRAC := 0.66
@@ -53,6 +55,11 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export var hand_sink_em := 0.8
 ## Moves the hand right of center (em) so it clears the player panel and draw pile.
 @export var hand_offset_em := 1.0
+@export_group("Intro")
+## The opening hand waits face down through 3 · 2 · 1 and flips after FIGHT!: seconds per card,
+## and the delay between neighbouring cards.
+@export var intro_flip_time := 0.32
+@export var intro_flip_stagger := 0.07
 @export_group("Stations")
 ## Both Stations panels (Apis left, rival right) share this layout, in UI pixels (1920x1080 base).
 ## Size of the cards and stacks inside the panels (1 = as laid out in code).
@@ -76,8 +83,12 @@ var _placed_uid := -1
 var _hover: CardView
 var _drag := {}
 var _busy := false
+## The hand shows card backs (intro countdown); new CardViews start face down too.
+var _hand_face_down := false
 ## Round shown by the announcer ("ROUND 2"). Set by main.gd before bind().
 var round_number := 1
+## Part of a run (Course Path): the result button says Continue / New run instead of Duel again.
+var run_mode := false
 ## Set by main.gd: the result announcer waits for its finish cutscene.
 var fx: FxDirector
 ## One frame per station (PanelContainer); meta "holder" = the stack Control.
@@ -105,7 +116,11 @@ var _mouse := Vector2(-1000, -1000)
 
 func _ready() -> void:
 	%EndTurn.pressed.connect(_end_turn)
-	%RestartButton.pressed.connect(func() -> void: restart_requested.emit())
+	%RestartButton.pressed.connect(func() -> void:
+		# The result box closes; in a run the Course Path comes next (LEVEL_DESIGN.md §2).
+		_result_done = false
+		%Overlay.hide()
+		restart_requested.emit())
 	%PixelButton.pressed.connect(func() -> void: pixel_toggled.emit())
 	%AlmanacButton.pressed.connect(toggle_almanac)
 	%BookAlmanac.pressed.connect(toggle_almanac)
@@ -158,8 +173,12 @@ func bind(d: Duel) -> void:
 	d.mise_en_place.connect(func(side: String, _drawn: CardInstance, _given: CardInstance) -> void: show_mise(side))
 	d.cuisine_reacted.connect(_on_cuisine_reacted)
 	d.weakness_shifted.connect(func(reason: String, cuisine: String) -> void:
-		_toast("%s studied your trick!" % d.enemy_def.name if reason == "studied"
-				else "%s changes tactics: now weak to %s!" % [d.enemy_def.name, RecipeDef.cuisine_name(cuisine)]))
+		# Phase 2 has its own callout (_on_gimmick) that names the new weakness.
+		if reason == "studied":
+			_toast("%s studied your trick!" % d.enemy_def.name)
+		elif not d.has_phase2():
+			_toast("%s changes tactics: now weak to %s!" % [d.enemy_def.name, RecipeDef.cuisine_name(cuisine)]))
+	d.gimmick.connect(_on_gimmick)
 	d.flow_offer.connect(_on_flow_offer)
 	d.modifier_gained.connect(_on_modifier_gained)
 	%FlowPick.hide()
@@ -185,9 +204,17 @@ func bind(d: Duel) -> void:
 func _intro() -> void:
 	_busy = true
 	_hide_tip()
+	# The opening hand sits face down until FIGHT!, then flips over.
+	_hand_face_down = true
+	for v in _views:
+		v.set_face_down(true)
+	var d := duel
 	# VS screen first (FX_MASTERPLAN.md §6.4), then 3 · 2 · 1.
 	await vs_intro().play(duel.enemy_def)
 	await _announcer.intro(round_number)
+	if d != duel:
+		return
+	await _flip_hand_up()
 	await director.first_turn()
 	_busy = false
 	_emote_on_intent()
@@ -225,6 +252,11 @@ func fx_debug() -> FxDebug:
 
 
 ## VS screen before the countdown.
+## The Course Path screen (LEVEL_DESIGN.md §2).
+func course_path() -> CoursePathView:
+	return %CoursePath
+
+
 func vs_intro() -> VsIntro:
 	return %VsIntro
 
@@ -517,6 +549,11 @@ func _refresh() -> void:
 		%ResultTitle.add_theme_color_override("font_color", Pal.RED if won else Pal.INK_SOFT)
 		%ResultText.text = ("%s gives up in %d turns. Confidence left: %d." % [d.enemy_def.name, d.turn, d.player.confidence]) \
 				if won else ("%s out-cooked you this time." % d.enemy_def.name)
+		if run_mode and won and d.enemy_def.tips > 0:
+			%ResultText.text += " +%d Tips." % d.enemy_def.tips
+		if run_mode and won and d.win_heal() > 0:
+			%ResultText.text += " Second Wind: +%d Confidence." % d.win_heal()
+		%RestartButton.text = ("Continue" if won else "New run") if run_mode else "Duel again"
 		_pop_in(%EndBox)
 
 
@@ -597,10 +634,12 @@ func _refresh_rival_kitchen() -> void:
 	_rival_tops.clear()
 	for i in Duel.STATIONS:
 		var n := k.stack(i).size()
+		# Marco's Showtime (LEVEL_DESIGN.md §3.1): a held stack glows gold before it lands.
+		var glow := duel.showtime_ready(i)
 		var col := Ui.vbox(0.35)
 		col.alignment = BoxContainer.ALIGNMENT_BEGIN
 		col.custom_minimum_size.x = Pal.em(CARD_W_EM)
-		col.add_child(Ui.label("Station %d" % (i + 1), 0.85, Pal.HUD_MUTED))
+		col.add_child(Ui.label("SHOWTIME!" if glow else "Station %d" % (i + 1), 0.85, Pal.GOLD if glow else Pal.HUD_MUTED))
 		var holder := Control.new()
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.custom_minimum_size = Vector2(Pal.em(CARD_W_EM), Pal.em(RIVAL_BACK_H_EM) + Pal.em(RIVAL_BACK_STEP_EM) * maxi(n - 1, 0))
@@ -611,7 +650,7 @@ func _refresh_rival_kitchen() -> void:
 			holder.add_child(ph)
 		var x := (Pal.em(CARD_W_EM) - Pal.em(RIVAL_BACK_W_EM)) / 2.0
 		for j in n:
-			var back := _rival_back(Pal.RED_DARK, Pal.INK, j)
+			var back := _rival_back(Pal.RED_DARK, Pal.GOLD if glow else Pal.INK, j)
 			back.position.x = x
 			if j == n - 1:
 				var q := Ui.label("?", 2.6, Pal.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
@@ -626,10 +665,16 @@ func _refresh_rival_kitchen() -> void:
 			holder.add_child(badge)
 		col.add_child(holder)
 		_tip(col, "%s's station %d" % [duel.enemy_def.name, i + 1],
-				"%d card%s, face down. You see the dish only when it is served." % [n, "" if n == 1 else "s"], "serve")
+				"%d card%s, face down. You see the dish only when it is served.%s" % [n, "" if n == 1 else "s",
+				"\nSHOWTIME: held since last turn, Serving it hits +%d." % duel.enemy_def.showtime_bonus if glow else ""], "serve")
 		%RivalStations.add_child(col)
 	%RivalHand.text = "Hand %d" % k.hand.size()
-	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat]
+	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat + (duel.enemy_def.phase2_heat if duel.in_phase2() else 0)]
+	# Bruno: the Grill flare countdown in phase 1, SERIOUS in phase 2 (LEVEL_DESIGN.md §3.3).
+	var flare := duel.flare_in()
+	%RivalGimmick.visible = flare > 0 or (duel.in_phase2() and duel.has_phase2())
+	%RivalGimmick.text = ("Flare in %d" % flare) if flare > 0 else "SERIOUS"
+	%RivalGimmick.add_theme_color_override("font_color", Pal.GOLD if flare > 1 else Pal.RED)
 	%RivalDrawCount.text = str(k.draw_pile.size())
 	%RivalKitchen.reset_size()
 
@@ -1061,6 +1106,7 @@ func _rebuild_hand(live: bool) -> void:
 		%Hand.add_child(v)
 		v.base_scale = hand_card_scale
 		v.setup(c, live and duel.can_play(c.uid).ok, k > 0.5)
+		v.set_face_down(_hand_face_down)
 		_views.append(v)
 	_layout_hand()
 	for v in _views:
@@ -1072,6 +1118,18 @@ func _rebuild_hand(live: bool) -> void:
 	_prev_hand = {}
 	for c in duel.hand:
 		_prev_hand[c.uid] = true
+
+
+## After FIGHT!: turn the face-down opening hand over, left to right.
+func _flip_hand_up() -> void:
+	_hand_face_down = false
+	var i := 0
+	for v in _views:
+		if v.face_down:
+			v.flip_up(i * intro_flip_stagger, intro_flip_time)
+			i += 1
+	if i > 0:
+		await get_tree().create_timer((i - 1) * intro_flip_stagger + intro_flip_time).timeout
 
 
 func _layout_hand() -> void:
@@ -1112,7 +1170,7 @@ func _process(_delta: float) -> void:
 ## Hover is polled (not mouse_entered) so a lifted card does not flicker at its bottom edge.
 func _update_hover() -> void:
 	var target: CardView = null
-	if _drag.is_empty() and _sdrag.is_empty() and not _busy and not %Cookbook.visible and not %Overlay.visible and not _announcer.visible and not %FlowPick.visible and not %Almanac.visible:
+	if _drag.is_empty() and _sdrag.is_empty() and not _busy and not %Cookbook.visible and not %Overlay.visible and not _announcer.visible and not %FlowPick.visible and not %Almanac.visible and not %CoursePath.visible:
 		var m: Vector2 = _mouse
 		var lift := Pal.em(CardView.HOVER_LIFT_EM)
 		if _hover and is_instance_valid(_hover):
@@ -1418,6 +1476,29 @@ func _anchor(target: String) -> Vector2:
 	return anchors.rival if target == "enemy" else anchors.player
 
 
+## Rival gimmicks (LEVEL_DESIGN.md §3): a callout, an emote, and a float over who it hits.
+func _on_gimmick(kind: String, amount: int) -> void:
+	var who := duel.enemy_def.name
+	match kind:
+		"showtime":
+			_toast("SHOWTIME! %s's held dish hits +%d!" % [who, amount])
+			_emote.pop("confident")
+		"crowded":
+			_toast("%s frowns at your crowded Station: Rattled!" % who)
+			_emote.pop("smug")
+		"flare":
+			_toast("Grill flare! Your next Serve is Burnt.")
+			_emote.pop("angry")
+		"phase2":
+			var w := duel.rival_weakness()
+			_toast("%s GETS SERIOUS!%s" % [who.to_upper(),
+					"  Now weak to %s." % RecipeDef.cuisine_name(w) if w != "" else ""])
+			_emote.pop("angry")
+			if fx:
+				fx.shake.add(0.6)
+	_refresh()
+
+
 func _toast(text: String) -> void:
 	%ToastLabel.text = text
 	var t: Control = %Toast
@@ -1683,8 +1764,8 @@ func _book_step(req: String) -> Control:
 
 ## Seconds after a Serve before the pick overlay opens (the dish reveal plays first).
 const FLOW_PICK_DELAY := 1.2
-const FLOW_CARD_W_EM := 12.5
-const FLOW_CARD_H_EM := 15.0
+## Pixel chip size in the HUD modifier row.
+const FLOW_BADGE_EM := 2.2
 
 
 ## "FLOW ●●○" toward the next modifier, then one chip per modifier owned (tooltip = what it does).
@@ -1707,14 +1788,21 @@ func _fill_flow(box: HBoxContainer, side: String) -> void:
 	for id: String in k.modifiers:
 		var m := GameDB.modifier(id)
 		var n: int = k.modifiers[id]
-		var row := Ui.hbox(0.1)
-		row.add_child(Ui.icon(m.icon, Pal.GOLD if m.is_rare() else Pal.ORANGE, 1.1))
-		if n > 1:
-			row.add_child(Ui.label(str(n), 0.8))
-		var chip := Ui.panel(Ui.pad(Ui.box(Pal.CREAM, Pal.INK, 0.13, 0.45, 0.0), 0.3, 0.1), row)
+		var chip := _modifier_badge(m, n, FLOW_BADGE_EM)
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		_tip(chip, m.name + (" x%d" % n if n > 1 else ""), m.describe(n), m.icon)
 		box.add_child(chip)
+
+
+## A modifier's pixel chip + emblem (scenes/ui/modifier_badge.tscn), `size_em` square.
+func _modifier_badge(m: ModifierDef, stacks: int, size_em: float) -> ModifierBadge:
+	var b: ModifierBadge = MODIFIER_BADGE.instantiate()
+	b.custom_minimum_size = Vector2.ONE * Pal.em(size_em)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.setup(m, stacks)
+	return b
 
 
 func _on_flow_offer(side: String, choices: Array[ModifierDef]) -> void:
@@ -1741,7 +1829,6 @@ func show_flow_pick(choices: Array[ModifierDef]) -> void:
 	_pop_in(%FlowBox)
 	var i := 0
 	for card: Control in %FlowChoices.get_children():
-		card.pivot_offset = Vector2(Pal.em(FLOW_CARD_W_EM), Pal.em(FLOW_CARD_H_EM)) / 2.0
 		card.scale = Vector2.ONE * 0.7
 		card.modulate.a = 0.0
 		var tw := create_tween().set_parallel()
@@ -1750,39 +1837,12 @@ func show_flow_pick(choices: Array[ModifierDef]) -> void:
 		i += 1
 
 
-func _flow_card(m: ModifierDef, owned: int) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(Pal.em(FLOW_CARD_W_EM), Pal.em(FLOW_CARD_H_EM))
-	Ui.style_button(b, Pal.CREAM, Pal.INK, 1.0, 0.8, 0.8)
-	if m.is_rare():
-		for st in ["normal", "hover", "pressed", "hover_pressed"]:
-			var sb := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat
-			sb.border_color = Pal.GOLD
-			b.add_theme_stylebox_override(st, sb)
-	b.name = "Pick_" + m.id
-	var col := Ui.vbox(0.45)
-	Ui.fill(col)
-	col.offset_left = Pal.em(0.8)
-	col.offset_right = -Pal.em(0.8)
-	col.offset_top = Pal.em(0.8)
-	col.offset_bottom = -Pal.em(0.8)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(Ui.label("RARE" if m.is_rare() else "COMMON", 0.7, Pal.GOLD.darkened(0.25) if m.is_rare() else Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER))
-	var ic := Ui.icon(m.icon, Pal.GOLD if m.is_rare() else Pal.ORANGE, 3.2)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(ic)
-	col.add_child(Ui.label(m.name, 1.25, Pal.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	var text := Ui.label(m.describe(owned + 1), 0.85, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(text)
-	if owned > 0:
-		col.add_child(Ui.label("Stack %d → %d" % [owned, owned + 1], 0.8, Pal.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
-	for n in col.find_children("*", "Control", true, false):
-		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	b.pressed.connect(_pick_flow.bind(m.id))
-	return b
+## One pick card (scenes/ui/flow_pick_card.tscn, drawn on pick_card.png).
+func _flow_card(m: ModifierDef, owned: int) -> FlowPickCard:
+	var card: FlowPickCard = FLOW_PICK_CARD.instantiate()
+	card.setup(m, owned)
+	card.pressed.connect(_pick_flow.bind(m.id))
+	return card
 
 
 func _pick_flow(id: String) -> void:

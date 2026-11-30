@@ -42,7 +42,8 @@ const STATUS_SFX := {
 
 ## Tracks that repeat (set here too, so a stale import cache cannot break it).
 const LOOPING: PackedStringArray = ["menu", "deck", "battle"]
-const VOICES := 8
+## Enough for a rival turn (chops, pot, hits) plus a five-card draw without stealing voices.
+const VOICES := 12
 const FADE := 0.6
 ## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
 const DRAW_MAX := 5

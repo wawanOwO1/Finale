@@ -17,6 +17,8 @@ var _recording := false
 
 func _initialize() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	main.dev_deck = true
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = OS.get_user_data_dir().path_join("almanac_fx_drive.save")

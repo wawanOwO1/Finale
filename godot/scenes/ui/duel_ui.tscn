@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud/diamond_badge.gd" id="diamond"]
 [ext_resource type="Texture2D" path="res://assets/icons/book.svg" id="8"]
 [ext_resource type="Script" path="res://scripts/ui/almanac_view.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/ui/course_path_view.gd" id="course_path_script"]
 [ext_resource type="Shader" path="res://assets/shaders/fx_screen.gdshader" id="fx_screen_shader"]
 [ext_resource type="Script" path="res://scripts/fx/fx_hud.gd" id="fx_hud_script"]
 [ext_resource type="Shader" path="res://assets/shaders/fx_lines.gdshader" id="fx_lines_shader"]
@@ -582,6 +583,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.439, 0.165, 1)
 theme_override_font_sizes/font_size = 18
 text = "Heat 2/2"
+
+[node name="RivalGimmick" type="Label" parent="Root/Rival/VBox/RivalInfo"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
+theme_override_font_sizes/font_size = 18
+text = "Flare in 2"
 
 [node name="RivalKitchen" type="PanelContainer" parent="Root"]
 visible = false
@@ -1407,6 +1416,87 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 24
 alignment = 1
+
+[node name="CoursePath" type="Control" parent="Root"]
+z_index = 145
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("course_path_script")
+
+[node name="Dim" type="ColorRect" parent="Root/CoursePath"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.165, 0.102, 0.047, 0.88)
+
+[node name="Center" type="CenterContainer" parent="Root/CoursePath"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CourseBox" type="VBoxContainer" parent="Root/CoursePath/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="CourseKicker" type="Label" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
+theme_override_font_sizes/font_size = 22
+text = "MARKET STREET"
+horizontal_alignment = 1
+
+[node name="CourseTitle" type="Label" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 40
+text = "Choose your next stop"
+horizontal_alignment = 1
+
+[node name="CourseStrip" type="HBoxContainer" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="CourseCards" type="HBoxContainer" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="CourseSkip" type="Button" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Skip"
+
+[node name="CourseInfo" type="Label" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 0.8)
+theme_override_font_sizes/font_size = 16
+text = "Confidence 100/100 · Tips 0 · Deck 10"
+horizontal_alignment = 1
 
 [node name="Almanac" type="Control" parent="Root"]
 process_mode = 3

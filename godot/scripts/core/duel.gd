@@ -41,6 +41,9 @@ signal cuisine_reacted(side: String, recipe: RecipeDef, kind: String)
 signal weakness_shifted(reason: String, cuisine: String)
 ## `count` cards just moved from the draw pile to `side`'s hand (turn start, draw effects).
 signal cards_drawn(side: String, count: int)
+## A rival gimmick fired (LEVEL_DESIGN.md §3): "showtime" (Marco's held stack, amount = bonus),
+## "crowded" (Élodie Rattles you), "flare" (Bruno Burns you), "phase2" (Bruno gets serious).
+signal gimmick(kind: String, amount: int)
 signal changed
 
 ## Apis's starting Confidence (GDD §4.1). Tuned in phase G with tests/balance.gd.
@@ -145,8 +148,13 @@ var weakness_bonus := WEAKNESS_BONUS
 var specialty_penalty := SPECIALTY_PENALTY
 var weakness_hype := WEAKNESS_HYPE
 var stumped_heat := STUMPED_HEAT
+## Run balance (LEVEL_DESIGN.md §5): the rival's Pressure × this (1 = as built). A run is 5 fights on one
+## Confidence bar, so rivals hit softer than a one-off duel would need.
+var rival_pressure := 1.0
 ## The player's run Reputation (a cuisine, "" = none yet). Only rivals that know_reputation use it.
 var reputation := ""
+## Apis's Kitchen Tool ids (from the run, GDD §6.4). Rivals hold none.
+var tools: PackedStringArray = []
 ## Times the player hit the rival's weakness this duel (Élodie studies it).
 var weakness_hits := 0
 ## The player's Cooked/Perfect recipe Serves this duel, cuisine -> count (HOME not counted).
@@ -154,6 +162,9 @@ var weakness_hits := 0
 var cuisine_serves := {}
 var _studied := false
 var _phase2 := false
+## Rival gimmicks: turn starts each rival Station's stack has survived (Showtime), rival turns so far (flare).
+var held_turns: Array[int] = [0, 0]
+var rival_turns := 0
 
 var _intent_index := 0
 ## Rival turn: actions still to play this turn, and whether its start / end already ran.
@@ -168,7 +179,7 @@ var _next_uid := 0
 
 ## opts: { confidence, max_confidence, hype, seed, player_flow: PackedInt32Array,
 ##         enemy_deck: Array[CardDef], enemy_recipes: Array[RecipeDef], reputation: String,
-##         weakness_bonus, specialty_penalty, weakness_hype, stumped_heat } — all optional. A drafting rival (EnemyDef with a
+##         tools: PackedStringArray (Apis's Kitchen Tools), weakness_bonus, specialty_penalty, weakness_hype, stumped_heat } — all optional. A drafting rival (EnemyDef with a
 ## deck and an AI profile) brings its own deck, books, Heat and hand size; enemy_deck /
 ## enemy_recipes override them (tests).
 func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef], opts := {}) -> void:
@@ -182,7 +193,9 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	specialty_penalty = opts.get("specialty_penalty", SPECIALTY_PENALTY)
 	weakness_hype = opts.get("weakness_hype", WEAKNESS_HYPE)
 	stumped_heat = opts.get("stumped_heat", STUMPED_HEAT)
+	rival_pressure = opts.get("rival_pressure", 1.0)
 	reputation = opts.get("reputation", "")
+	tools = PackedStringArray(opts.get("tools", PackedStringArray()))
 	kitchens.player =Kitchen.new("player", player, SeededRng.new(rng_seed))
 	kitchens.enemy = Kitchen.new("enemy", enemy, SeededRng.new(rng_seed ^ ENEMY_RNG_SALT))
 	kitchens.player.ai_rng = SeededRng.stream(rng_seed, "ai_player")
@@ -285,7 +298,16 @@ func pressure_from(attacker: String, base: int) -> int:
 		v *= 0.75
 	if d.stacks("rattled") > 0:
 		v *= 1.5
+	if attacker == "enemy":
+		v *= rival_scale()
 	return maxi(0, floori(v))
+
+
+## How hard the rival hits: the duel option rival_pressure × the rival's own pressure_scale.
+## Scales their Pressure, the Spicy they put on Apis and their own Composure (LEVEL_DESIGN.md §5):
+## a softer rival hits and blocks less, so duels stay short.
+func rival_scale() -> float:
+	return rival_pressure * enemy_def.pressure_scale
 
 
 func over() -> bool:
@@ -444,6 +466,8 @@ func clear_station(station: int, side := "player") -> Dictionary:
 	k.discard.append_array(k.stack(station))
 	k.stack(station).clear()
 	_use_move(k)
+	if side == "enemy":
+		held_turns[station] = 0
 	_say("Station %d cleared." % (station + 1))
 	changed.emit()
 	return _ok()
@@ -616,6 +640,9 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 	var target := fighter(_other(side))
 	var served: Array[CardInstance] = k.stack(station).duplicate()
 	var perfect := recipe != null and RecipeMatch.in_order(recipe, served)
+	var showtime := showtime_ready(station, side)
+	if side == "enemy":
+		held_turns[station] = 0
 
 	k.fighter.heat -= SERVE_COST
 	k.served_this_turn = true
@@ -654,7 +681,8 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 		_say("SERVE! %s (+%d Quality)%s%s" % [recipe.name, quality,
 				" Perfect Order!" if perfect else "", " ×2" if signature else ""])
 		# Recipe effect = base value + total Plate Quality (GDD §4.4), on the headline effect.
-		var used := _apply_effects(recipe.effects, quality, mult, side, cuisine_pressure(reaction))
+		var used := _apply_effects(recipe.effects, quality, mult, side, cuisine_pressure(reaction),
+				recipe_heal_bonus(side))
 		# A dish with no Pressure (Fresh Salad, Risotto) still lands the weakness bonus on its own.
 		if reaction == "weak" and not used and not over():
 			_deal_pressure(_other(side), weakness_bonus)
@@ -673,6 +701,11 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 	# Modifiers (GRAND_DESIGN §5.3): Hot Pan hits harder, Crowd Favorite builds Hype.
 	if serve_bonus(side) > 0 and not over():
 		_deal_pressure(_other(side), pressure_from(side, serve_bonus(side)))
+	# Marco's Showtime: a stack he held for turns lands extra Pressure.
+	if showtime and not over():
+		_say("SHOWTIME! %s's held dish hits +%d." % [enemy_def.name, enemy_def.showtime_bonus])
+		gimmick.emit("showtime", enemy_def.showtime_bonus)
+		_deal_pressure(_other(side), pressure_from(side, enemy_def.showtime_bonus))
 	if mods(side, "crowd_favorite") > 0:
 		_add_hype(int(GameDB.modifier("crowd_favorite").amount) * mods(side, "crowd_favorite"), side)
 	if perfect and mods(side, "extra_burner") > 0:
@@ -704,9 +737,52 @@ func _hit_weakness(side: String) -> void:
 		weakness_shifted.emit("studied", "")
 
 
+## Does this rival have a second phase (Bruno)?
+func has_phase2() -> bool:
+	return enemy_def.weakness_phase2 != RecipeDef.HOME or enemy_def.phase2_heat > 0 or enemy_def.phase2_focus > 0
+
+
+func in_phase2() -> bool:
+	return _phase2
+
+
+## Marco's Showtime (LEVEL_DESIGN.md §3.1): this rival Station's stack has been held long
+## enough that Serving it lands the bonus. Public: the HUD makes the stack glow.
+func showtime_ready(station: int, side := "enemy") -> bool:
+	return side == "enemy" and enemy_def.showtime_held > 0 and station >= 0 and station < STATIONS \
+			and not kitchen("enemy").stack(station).is_empty() and held_turns[station] >= enemy_def.showtime_held
+
+
+## Rival turns until Bruno's next Grill flare (1 = his next turn), or 0 when there is none to come.
+func flare_in() -> int:
+	if enemy_def.flare_every <= 0 or _phase2:
+		return 0
+	return enemy_def.flare_every - rival_turns % enemy_def.flare_every
+
+
+## Start of every rival turn (after Spicy and Heat): the rival's own gimmicks.
+func _rival_turn_gimmicks() -> void:
+	rival_turns += 1
+	var k := kitchen("enemy")
+	for s in STATIONS:
+		held_turns[s] = held_turns[s] + 1 if not k.stack(s).is_empty() else 0
+	var n := enemy_def.crowded_station
+	if n > 0 and kitchen("player").stations.any(func(st: Array) -> bool: return st.size() >= n):
+		_say("%s frowns at your crowded Station. Rattled!" % enemy_def.name)
+		_add_status("player", "rattled", enemy_def.crowded_rattled)
+		gimmick.emit("crowded", enemy_def.crowded_rattled)
+	if enemy_def.flare_every > 0 and not _phase2 and rival_turns % enemy_def.flare_every == 0 \
+			and player.stacks("burnt") == 0:
+		_say("Grill flare! %s scorches your next dish." % enemy_def.name)
+		_add_status("player", "burnt", 1)
+		gimmick.emit("flare", 1)
+	if _phase2 and enemy_def.phase2_focus > 0:
+		_add_status("enemy", "focus", enemy_def.phase2_focus)
+
+
 ## Bruno (GDD §4.11): below phase2_at of their Confidence the weakness switches.
 func _check_phase2() -> void:
-	if _phase2 or enemy_def.weakness_phase2 == RecipeDef.HOME:
+	if _phase2 or not has_phase2():
 		return
 	if enemy.confidence > enemy.max_confidence * enemy_def.phase2_at or enemy.confidence <= 0:
 		return
@@ -715,6 +791,7 @@ func _check_phase2() -> void:
 	if w != "":
 		_say("%s changes tactics! Now weak to %s." % [enemy_def.name, RecipeDef.cuisine_name(w)])
 	weakness_shifted.emit("phase2", w)
+	gimmick.emit("phase2", enemy_def.phase2_heat)
 
 
 # ---------------------------------------------------------------- turn flow (rules)
@@ -731,7 +808,11 @@ func _start_turn(side: String) -> void:
 	_tick_spicy(side)
 	if over():
 		return
-	k.fighter.heat = k.max_heat
+	k.fighter.heat = k.max_heat + (enemy_def.phase2_heat if side == "enemy" and _phase2 else 0)
+	if side == "enemy":
+		_rival_turn_gimmicks()
+		if over():
+			return
 	var stumped := k.fighter.stacks("stumped")
 	if stumped > 0:
 		k.fighter.heat = maxi(0, k.fighter.heat - stumped)
@@ -778,7 +859,9 @@ func _tick_spicy(side: String) -> void:
 ## Effects of a card or dish played by `side`. `bonus` is added to the first effect's amount
 ## (recipe Quality); `mult` scales it all. `pressure_delta` (cuisine, GDD §4.11) is added flat to
 ## the first Pressure effect after statuses and multipliers. Returns true when it was used.
-func _apply_effects(effects: Array[EffectDef], bonus: int, mult: float, side: String, pressure_delta := 0) -> bool:
+## `heal_bonus` (Family Recipe) is added flat to every Restore effect, after the multipliers.
+func _apply_effects(effects: Array[EffectDef], bonus: int, mult: float, side: String, pressure_delta := 0,
+		heal_bonus := 0) -> bool:
 	var used := false
 	for i in effects.size():
 		if over():
@@ -795,7 +878,9 @@ func _apply_effects(effects: Array[EffectDef], bonus: int, mult: float, side: St
 			EffectDef.Kind.COMPOSURE:
 				_gain_composure(side, scaled)
 			EffectDef.Kind.HEAL:
-				_heal(scaled, side)
+				if heal_bonus > 0:
+					_say("Family Recipe: +%d Confidence." % heal_bonus)
+				_heal(scaled + heal_bonus, side)
 			EffectDef.Kind.DRAW:
 				_draw(e.amount, side)
 			EffectDef.Kind.HYPE:
@@ -831,6 +916,8 @@ func _lose_confidence(target: String, amount: int, source: String) -> void:
 
 
 func _add_status(side: String, id: String, delta: int) -> void:
+	if id == "spicy" and side == "player" and delta > 0:
+		delta = maxi(1, roundi(delta * rival_scale()))
 	var s := fighter(side).statuses
 	var v: int = s.get(id, 0) + delta
 	if v > 0:
@@ -856,6 +943,8 @@ func _cleanse(count: int, side: String) -> void:
 
 
 func _gain_composure(target: String, amount: int) -> void:
+	if target == "enemy" and amount > 0:
+		amount = maxi(1, roundi(amount * rival_scale() * enemy_def.composure_scale))
 	fighter(target).composure += amount
 	composure_gained.emit(target, amount)
 
@@ -1064,6 +1153,25 @@ func serve_bonus(side: String) -> int:
 	return int(GameDB.modifier("hot_pan").amount) * mods(side, "hot_pan")
 
 
+## True when `side` holds this Kitchen Tool (only Apis ever does).
+func has_tool(id: String, side := "player") -> bool:
+	return side == "player" and tools.has(id)
+
+
+## Family Recipe (LEVEL_DESIGN.md §5): extra Confidence each Restore effect of a recipe gives.
+func recipe_heal_bonus(side := "player") -> int:
+	if not has_tool("family_recipe", side):
+		return 0
+	var t := GameDB.tool("family_recipe")
+	return int(t.amount) if t else 0
+
+
+## Second Wind (LEVEL_DESIGN.md §5): Confidence restored after this duel is won. RunState adds it.
+func win_heal(side := "player") -> int:
+	var m := GameDB.modifier("second_wind")
+	return int(m.amount) * mods(side, "second_wind") if m else 0
+
+
 ## The player picks one of the offered modifiers (the pick-1-of-3 overlay).
 func pick_modifier(id: String, side := "player") -> Dictionary:
 	var k := kitchen(side)
@@ -1112,6 +1220,8 @@ func _make_offer(side: String) -> Array[ModifierDef]:
 	var rares: Array[ModifierDef] = []
 	for m in GameDB.modifiers():
 		if not m.stackable and k.mod(m.id) > 0:
+			continue
+		if m.run_only and side == "enemy":
 			continue
 		# Never offer a modifier made for a tag this deck does not use.
 		if m.tag != "" and not build.has(m.tag):

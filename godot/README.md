@@ -69,8 +69,11 @@ godot/
     ui/                   duel_ui.tscn, card_view.tscn        ← set the HUD layout in the 2D editor
   tests/sim.gd            Headless logic test (port of scripts/sim.ts)
   tests/ui_drive.gd       UI test with simulated mouse input + screenshots
+  tests/course_drive.gd   Course Path run drive (pick, win, continue, Rest, lose, new run)
+  tests/gimmick_drive.gd  Rival gimmick HUD (Marco Showtime glow, Bruno flare countdown + phase 2)
   tests/hit_probe.gd      Checks every button's click area at several window sizes
   tests/balance.gd        Balancing: hundreds of bot vs rival duels, win rate + duel length (-- sweep)
+  tests/run_balance.gd    Whole Market Street runs with both bots (-- grid, levers hp= conf= rest= win_heal= dmg=, per rival tony=0.6/44)
   tests/glb_check.gd      Headless: character models (apis/tony.glb) contain 5 clips + loop flags
   tests/chef_drive.gd     Window: chef clips follow duel events in the real game + screenshots
 ```
@@ -177,6 +180,7 @@ UI tests (need a window, not headless):
 
 ```powershell
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1920x1080 --script res://tests/ui_drive.gd -- "$env:TEMP"
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/course_drive.gd -- "$env:TEMP"
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1366x768 --script res://tests/hit_probe.gd
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/fx_drive.gd
 ```
@@ -268,3 +272,13 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 Not used yet because the features do not exist: `Main_Menu` (no main menu yet), `Stun or freeze`
 (no stun status yet), `Timer running out warning` (no timer yet). The keys are already registered,
 just call `Audio.play_music("menu")` / `Audio.sfx("stun")` / `Audio.sfx("timer")`.
+
+## Gameplay video
+
+`tests/gameplay_demo.gd` plays one full duel through the real UI (bot moves, drawn cursor). Record it with
+Movie Maker, then add the "PROTOTYPE 1 / WORK IN PROGRESS" title and badge with ffmpeg (`../tools/video_overlay.sh`):
+
+```powershell
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --fixed-fps 60 --write-movie "$env:TEMP\raw.avi" --script res://tests/gameplay_demo.gd
+sh tools/video_overlay.sh "$env:TEMP\raw.avi" media/finale_prototype1_gameplay.mp4
+```

@@ -1,0 +1,57 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/modifier_badge.gd" id="1_badge"]
+[ext_resource type="Texture2D" path="res://assets/pixel/modifiers/chip_common.png" id="2_common"]
+[ext_resource type="Texture2D" path="res://assets/pixel/modifiers/chip_rare.png" id="3_rare"]
+
+[node name="ModifierBadge" type="Control"]
+custom_minimum_size = Vector2(45, 45)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 45.0
+offset_bottom = 45.0
+mouse_filter = 1
+script = ExtResource("1_badge")
+chip_common = ExtResource("2_common")
+chip_rare = ExtResource("3_rare")
+
+[node name="Art" type="Control" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 0
+offset_right = 45.0
+offset_bottom = 45.0
+mouse_filter = 2
+
+[node name="Chip" type="TextureRect" parent="Art"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 45.0
+offset_bottom = 45.0
+mouse_filter = 2
+texture = ExtResource("2_common")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Emblem" type="TextureRect" parent="Art"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 7.0
+offset_top = 6.5
+offset_right = 37.0
+offset_bottom = 36.5
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Stack" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 12.0
+offset_bottom = 12.0
+mouse_filter = 2
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
