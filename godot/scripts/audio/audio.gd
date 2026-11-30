@@ -47,7 +47,7 @@ const VOICES := 12
 const FADE := 0.6
 ## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
 const DRAW_MAX := 5
-const DRAW_GAP := 0.08
+const DRAW_GAP := 0.07  # Same stagger as the hand's deal-in (duel_ui.gd).
 
 ## Two players so tracks crossfade.
 var _music: Array[AudioStreamPlayer] = []
@@ -162,9 +162,9 @@ func _on_cards_drawn(side: String, count: int) -> void:
 	for i in mini(count, DRAW_MAX):
 		var pitch := randf_range(0.94, 1.08)
 		if i == 0:
-			sfx("card_draw", -2.0, pitch)
+			sfx("card_draw", 0.0, pitch)
 		else:
-			get_tree().create_timer(DRAW_GAP * i).timeout.connect(sfx.bind("card_draw", -2.0, pitch))
+			get_tree().create_timer(DRAW_GAP * i).timeout.connect(sfx.bind("card_draw", 0.0, pitch))
 
 
 ## Confidence is the health bar: any real loss lands as a hit (fully blocked pressure is silent).

@@ -261,7 +261,7 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Serve | `sfx/Ingredient added to a pot` then `sfx/Cooking bell ding` |
 | Burnt / Spicy status | `sfx/Burn status applied` / `sfx/Poison status applied` |
 | Other statuses | `sfx/Debuff applied` / `sfx/Buff applied` |
-| Player draws cards (turn start, draw effects) | `sfx/Card draw`, one per card (max 5), 0.08 s apart |
+| Player draws cards (turn start, draw effects) | `sfx/Card draw`, one per card (max 5), 0.07 s apart (matches the hand deal-in) |
 | Any Confidence loss (either side) | `sfx/Hit impact` |
 | Any button pressed | `sfx/UI click` (every `BaseButton`, hooked via `node_added`) |
 
