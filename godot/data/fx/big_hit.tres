@@ -14,6 +14,7 @@ zoom_punch = 0.02
 burst = "shards"
 pixel_fx = "crit_hit"
 pixel_fx_size = 1.5
+pixel_fx_offset = Vector2(0, 150)
 word = "CRACK!"
 word_color = Color(0.847, 0.204, 0.173, 1)
 crack = true
