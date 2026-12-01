@@ -18,6 +18,10 @@
 [ext_resource type="Script" path="res://scripts/fx/fx_debug.gd" id="fx_debug_script"]
 [ext_resource type="Texture2D" path="res://assets/portraits/apis.png" id="portrait_apis"]
 [ext_resource type="Texture2D" path="res://assets/portraits/tony.png" id="portrait_tony"]
+[ext_resource type="Script" path="res://scripts/fx/pixel_fx_sprite.gd" id="pfx_script"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/hit-spark.png" id="pfx_hit_spark"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/crit-hit.png" id="pfx_crit_hit"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/collect-burst.png" id="pfx_collect_burst"]
 
 [sub_resource type="StyleBoxFlat" id="hud_panel"]
 content_margin_left = 18.0
@@ -1867,6 +1871,48 @@ angular_velocity_max = 720.0
 scale_amount_min = 10.0
 scale_amount_max = 18.0
 color_ramp = SubResource("fx_ramp_shards")
+
+[node name="PfxHitSpark1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_hit_spark")
+frame_size = Vector2i(136, 80)
+frame_count = 16
+pivot = Vector2(44, 64)
+
+[node name="PfxHitSpark2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_hit_spark")
+frame_size = Vector2i(136, 80)
+frame_count = 16
+pivot = Vector2(44, 64)
+
+[node name="PfxCritHit1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_crit_hit")
+frame_size = Vector2i(216, 136)
+frame_count = 28
+pivot = Vector2(84, 106)
+
+[node name="PfxCritHit2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_crit_hit")
+frame_size = Vector2i(216, 136)
+frame_count = 28
+pivot = Vector2(84, 106)
+
+[node name="PfxCollectBurst1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_collect_burst")
+frame_size = Vector2i(112, 108)
+frame_count = 42
+pivot = Vector2(56, 94)
+
+[node name="PfxCollectBurst2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_collect_burst")
+frame_size = Vector2i(112, 108)
+frame_count = 42
+pivot = Vector2(56, 94)
 
 [node name="Word1" type="Label" parent="FxLayer/FxHud"]
 visible = false
