@@ -29,6 +29,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/chip_count_teal.png" id="p_chip_count_teal"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/end_disabled.png" id="p_end_disabled"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/end_normal.png" id="p_end_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/icons/draw.png" id="px_draw"]
+[ext_resource type="Texture2D" path="res://assets/pixel/icons/heat.png" id="px_heat"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/btn_almanac.png" id="p_btn_almanac"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/end_pressed.png" id="p_end_pressed"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/heat_flame.png" id="p_heat_flame"]
@@ -1180,12 +1182,32 @@ mouse_filter = 2
 theme_override_constants/separation = 5
 alignment = 1
 
+[node name="RivalHandIcon" type="TextureRect" parent="Root/Rival/VBox/RivalInfo"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("px_draw")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="RivalHand" type="Label" parent="Root/Rival/VBox/RivalInfo"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
 theme_override_font_sizes/font_size = 18
 text = "Hand 4"
+
+[node name="RivalHeatIcon" type="TextureRect" parent="Root/Rival/VBox/RivalInfo"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("px_heat")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="RivalHeat" type="Label" parent="Root/Rival/VBox/RivalInfo"]
 unique_name_in_owner = true

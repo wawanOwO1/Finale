@@ -118,7 +118,7 @@ func _initialize() -> void:
 	_check("Omelette ticket vs Tony shows the WEAK! chip", chips.size() == 1)
 	var badge := ui.get_node("%RivalCuisine").find_children("*", "Label", true, false) \
 			.map(func(l: Label) -> String: return l.text)
-	_check("rival badge: HOME ASIAN, WEAK ??? before discovery (%s)" % str(badge), badge == ["HOME ASIAN", "WEAK ???"])
+	_check("rival badge: HOME + WEAK emblems before discovery (%s)" % str(badge), badge == ["HOME", "WEAK"])
 	duel.stations[1].clear()
 	duel.changed.emit()
 	await _wait(0.1)

@@ -454,6 +454,8 @@ func _build_static() -> void:
 	# The rival's name and title live in the portrait tooltip (fewer words on screen).
 	%RivalName.hide()
 	%RivalTitle.hide()
+	_tip(%RivalHand, "Rival hand", "Cards in the rival's hand (face down).", "draw")
+	_tip(%RivalHeat, "Rival Heat", "Heat the rival has left this turn.", "heat")
 	# Buttons: END and the Almanac use their sprites (styleboxes in duel_ui.tscn).
 	%EndTurn.text = ""
 	_tip(%EndTurn, "End Turn", "Discard your hand and hand the kitchen to the rival. Shortcut: E.", "discard")
@@ -674,8 +676,8 @@ func _refresh_rival_kitchen() -> void:
 		_tip(slot, "%s's station %d" % [duel.enemy_def.name, i + 1],
 				"%d card%s, face down. You see the dish only when it is served.%s" % [n, "" if n == 1 else "s",
 				"\nSHOWTIME: held since last turn, Serving it hits +%d." % duel.enemy_def.showtime_bonus if glow else ""], "serve")
-	%RivalHand.text = "Hand %d" % k.hand.size()
-	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat + (duel.enemy_def.phase2_heat if duel.in_phase2() else 0)]
+	%RivalHand.text = str(k.hand.size())
+	%RivalHeat.text = "%d/%d" % [duel.enemy.heat, k.max_heat + (duel.enemy_def.phase2_heat if duel.in_phase2() else 0)]
 	# Bruno: the Grill flare countdown in phase 1, SERIOUS in phase 2 (LEVEL_DESIGN.md §3.3).
 	var flare := duel.flare_in()
 	%RivalGimmick.visible = flare > 0 or (duel.in_phase2() and duel.has_phase2())
@@ -874,25 +876,35 @@ func _fill_rival_cuisine() -> void:
 	if not box.visible:
 		return
 	if e.specialty != RecipeDef.HOME:
-		var home := HudKit.tag("HOME %s" % RecipeDef.cuisine_name(e.specialty).to_upper(), Pal.HUD_EMPTY, Pal.CREAM, 0.75)
+		var home := _emblem_chip("HOME", e.specialty, Pal.HUD_EMPTY)
 		_tip(home, "Home: %s" % RecipeDef.cuisine_name(e.specialty), _cuisine_line("home"), "book")
 		box.add_child(home)
 	var w := duel.rival_weakness()
 	if duel.weakness_studied():
-		var st := HudKit.tag("STUDIED", Pal.INK, Pal.HUD_MUTED, 0.75)
+		var st := _emblem_chip("STUDIED", "unknown", Pal.INK)
 		_tip(st, "Studied", "%s has learned your trick: no weakness left this duel." % e.name, "book")
 		box.add_child(st)
 	elif w != "":
 		var known := almanac_keeper != null and almanac_keeper.almanac.knows_weakness(e.id, w)
-		var weak := HudKit.tag("WEAK %s" % (RecipeDef.cuisine_name(w).to_upper() if known else "???"), Pal.GREEN if known else Pal.INK, Pal.CREAM, 0.75)
+		var weak := _emblem_chip("WEAK", w if known else "unknown", Pal.GREEN if known else Pal.INK)
 		_tip(weak, "Weakness", _cuisine_line("weak") if known else
 				("\"%s\"\nServe the right cuisine to find out." % e.weakness_hint if e.weakness_hint != "" else "Serve the right cuisine to find out."), "book")
 		box.add_child(weak)
 	var rep := duel.known_cuisine()
 	if rep != "":
-		var kn := HudKit.tag("KNOWS %s" % RecipeDef.cuisine_name(rep).to_upper(), Pal.PURPLE, Pal.CREAM, 0.75)
+		var kn := _emblem_chip("KNOWS", rep, Pal.PURPLE)
 		_tip(kn, "Your Reputation", "You are known for %s food. %s" % [RecipeDef.cuisine_name(rep), _cuisine_line("known")], "book")
 		box.add_child(kn)
+
+
+## Cuisine badge: the cuisine emblem (pixel art) and one short word; details in the tooltip.
+func _emblem_chip(word: String, cuisine: String, bg: Color) -> PanelContainer:
+	var row := Ui.hbox(0.25)
+	row.add_child(Ui.icon("cuisine:" + cuisine, Color.WHITE, 1.5))
+	row.add_child(Ui.label(word, 0.6, Pal.CREAM))
+	var p := Ui.panel(Ui.pad(Ui.box(bg, Pal.INK, 0.12, 0.3, 0.0), 0.2, 0.05), row)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	return p
 
 
 ## A cuisine reaction lands: popup over the rival, a matching emote.
@@ -931,7 +943,9 @@ func _step_chip(req: String, state: String, icon_em := 0.95) -> Control:
 	var bg := Pal.tag_color(tag) if done else Pal.CREAM
 	var border := Pal.ORANGE if state == "next" else Pal.INK
 	var fg := (Pal.CREAM if tag in DARK_TAGS else Pal.INK) if done else Pal.tag_color(tag)
-	var chip := Ui.panel(Ui.pad(Ui.box(bg, border, 0.16 if state == "next" else 0.1, 0.25, 0.0), 0.12, 0.08), Ui.icon(tag, fg, icon_em))
+	# Pixel art keeps its own colors (fg only tints the flat SVG fallback).
+	var pic := Ui.icon(req if req.begins_with("card:") else tag, fg if not Ui.is_pixel_icon(tag) else Color.WHITE, icon_em)
+	var chip := Ui.panel(Ui.pad(Ui.box(bg, border, 0.16 if state == "next" else 0.1, 0.25, 0.0), 0.12, 0.08), pic)
 	if state == "todo":
 		chip.modulate.a = 0.4
 	elif state == "next":
@@ -956,14 +970,18 @@ func _stack_card(c: CardInstance, top: bool) -> PanelContainer:
 	s.content_margin_bottom = Pal.em(0.3)
 	var vb := Ui.vbox(0.15)
 	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	# Pictures, not words (the name is in the tooltip): ingredient art left, tag icon right.
 	var band := Ui.hbox(0.2)
-	var nm := Ui.label(c.def.name, 0.8, fg)
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	band.add_child(nm)
-	band.add_child(Ui.icon(tag, fg, 0.9))
+	var pic := Ui.ingredient_icon(c.def.id, Color.WHITE, 1.25)
+	band.add_child(pic)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(gap)
+	band.add_child(Ui.icon(tag, Color.WHITE if Ui.is_pixel_icon(tag) else fg, 0.9))
 	vb.add_child(band)
 	if top:
-		vb.add_child(Ui.icon(tag, Color(fg, 0.85), 2.6))
+		vb.add_child(Ui.ingredient_icon(c.def.id, Color.WHITE, 3.2))
 		var dots := Ui.hbox(0.15)
 		for q in c.def.quality:
 			var dot := Panel.new()
@@ -1753,7 +1771,7 @@ func _fill_flow(box: HBoxContainer, side: String) -> void:
 		c.queue_free()
 	var k := duel.kitchen(side)
 	var meter := Ui.hbox(0.2)
-	meter.add_child(Ui.label("FLOW", 0.7, Pal.INK_SOFT))
+	meter.add_child(Ui.icon("quality", Pal.GOLD, 0.95))
 	for i in k.flow_threshold():
 		var pip := Panel.new()
 		pip.custom_minimum_size = Vector2.ONE * Pal.em(0.7)

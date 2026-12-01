@@ -246,7 +246,7 @@ func _tile(key: String) -> Button:
 	match parts[0]:
 		"card":
 			var c := GameDB.card(parts[1])
-			icon_name = c.first_tag() if c.is_ingredient() else "technique"
+			icon_name = ("card:" + c.id) if c.is_ingredient() else "technique"
 			color = Pal.tag_color(c.first_tag() if c.is_ingredient() else "technique")
 			title = c.name
 		"rival":
@@ -663,7 +663,7 @@ func _detail_locked(box: VBoxContainer, kind: String, id: String) -> void:
 func _detail_card(box: VBoxContainer, c: CardDef) -> void:
 	var ing := c.is_ingredient()
 	var tag := c.first_tag() if ing else "technique"
-	box.add_child(_head(tag, Pal.tag_color(tag), c.name, "Ingredient" if ing else "Technique"))
+	box.add_child(_head(("card:" + c.id) if ing else tag, Pal.tag_color(tag), c.name, "Ingredient" if ing else "Technique"))
 	var facts := HFlowContainer.new()
 	facts.add_theme_constant_override("h_separation", roundi(Pal.em(0.3)))
 	facts.add_theme_constant_override("v_separation", roundi(Pal.em(0.3)))

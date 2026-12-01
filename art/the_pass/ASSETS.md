@@ -43,6 +43,20 @@ Run the tools with the Godot binary, for example:
 | Piles | `pile_draw`, `pile_discard`, `chip_count_teal` |
 | Buttons | `end_normal`, `end_pressed`, `end_disabled`, `btn_pause`, `btn_almanac` |
 
+## 3. Icons (pixel art, used everywhere through `Ui.icon`)
+
+`Ui.icon(name)` now prefers the pixel PNG over the flat SVG:
+
+| Name | File | Used for |
+|---|---|---|
+| tag / status / UI names (`PROTEIN`, `heat`, `draw`, ...) | `godot/assets/pixel/icons/<name>.png` | Tooltips, chips, rival info row, Flow star |
+| `card:<id>` | `godot/assets/pixel/card_art/<id>.png` (falls back to the tag icon) | Ticket steps, station stacks, Almanac |
+| `cuisine:<asian/mexican/italian/french/american/unknown>` | `godot/assets/pixel/cuisine/<name>.png` | HOME / WEAK / KNOWS badges |
+
+New in this pass (Nano Banana 2, one icon per request, style reference = the existing card_art icons,
+keyed and box-filtered to 36 px / 32 px): `card_art/cheese, chili, garlic, noodles, soySauce, tomatoSauce,
+tortilla` and all six cuisine emblems. Raw generations: `raw/icons/`.
+
 Not baked (drawn by Godot with the pixel font so values can change): HP numbers, Heat number, pile/station counts,
 the portrait letter or face, emote faces.
 
