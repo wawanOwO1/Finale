@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/data/effect_def.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/card_def.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cards/full/deepBreath.png" id="cs"]
 
 [sub_resource type="Resource" id="sub_1"]
 script = ExtResource("1")
@@ -14,5 +15,6 @@ id = "deepBreath"
 name = "Deep Breath"
 type = 1
 cost = 1
+card_sprite = ExtResource("cs")
 effects = Array[ExtResource("1")]([SubResource("sub_1")])
 text = "5 Composure"

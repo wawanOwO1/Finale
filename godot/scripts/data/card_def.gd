@@ -15,6 +15,10 @@ const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "S
 ## Optional pixel-art picture for the card's art window (64x64, transparent background).
 ## Without one the card shows its tag icon (or the technique/signature symbol).
 @export var art: Texture2D
+## Optional full card sprite (62x86 pixel frame with the illustration baked in, made by
+## tools/compose_card.gd). When set, CardView draws it instead of the flat panels and puts
+## cost, name, type, text and Quality on top of it.
+@export var card_sprite: Texture2D
 
 @export_group("Ingredient")
 ## One or more of CardDef.TAGS.

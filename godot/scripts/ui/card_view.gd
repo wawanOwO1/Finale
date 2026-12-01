@@ -28,6 +28,8 @@ var base_y := 0.0
 var hovered := false
 ## Showing the card back (see set_face_down()).
 var face_down := false
+## The card has a full sprite (CardDef.card_sprite) and draws it instead of the flat panels.
+var _sprite_mode := false
 
 var _tween: Tween
 var _glow: Tween
@@ -65,6 +67,17 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 		%ArtIcon.custom_minimum_size = Vector2.ONE * ART_ICON_PX
 	%QualityBar.visible = d.is_ingredient()
 	%QualityBar.value = d.quality
+
+	# Full card sprite (frame + illustration): the same texts go on top of it instead.
+	_sprite_mode = d.card_sprite != null
+	%Sprite.texture = d.card_sprite
+	%SpriteCost.text = %CostLabel.text
+	%SpriteName.text = d.name
+	%SpriteType.text = %Type.text
+	%SpriteText.text = %Text.text
+	%SpriteQuality.visible = d.is_ingredient()
+	%SpriteQuality.value = d.quality
+	_show_face()
 
 	# Keyword tips beside the card (left side for cards right of center).
 	for child in %Tips.get_children():
@@ -149,12 +162,21 @@ func deal_in(delay: float) -> void:
 ## through the 3 · 2 · 1 countdown.
 func set_face_down(on: bool) -> void:
 	face_down = on
-	%Back.visible = on
-	%Body.visible = not on
-	$Inner.visible = not on
-	$Content.visible = not on
+	_show_face()
 	# A back never hints whether the card is playable.
 	modulate = Color.WHITE if on or playable else Color(0.86, 0.83, 0.8)
+
+
+## Back, sprite face or the flat-panel face, depending on face_down and CardDef.card_sprite.
+func _show_face() -> void:
+	var panels := not face_down and not _sprite_mode
+	var sprite := not face_down and _sprite_mode
+	%Back.visible = face_down
+	%Body.visible = panels
+	$Inner.visible = panels
+	$Content.visible = panels
+	%Sprite.visible = sprite
+	%SpriteFace.visible = sprite
 
 
 ## Turn over to the face: squash to an edge, swap sides, pop back with a small lift.
