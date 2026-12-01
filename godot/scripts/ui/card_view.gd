@@ -14,6 +14,10 @@ const HOVER_LIFT_EM := 4.4
 ## Hover grows the card by this much on top of base_scale.
 const HOVER_SCALE := 1.1
 
+## Pixel card back (62x86, tools/make_back_template.gd + compose_card.gd). Empty = the flat
+## teal panel back.
+@export var back_sprite: Texture2D
+
 var card: CardInstance
 var playable := true
 ## Size of the card in hand (DuelUI.hand_card_scale). The scene is drawn at 1x; keyword tips
@@ -33,6 +37,15 @@ var _sprite_mode := false
 
 var _tween: Tween
 var _glow: Tween
+
+
+func _ready() -> void:
+	if back_sprite:
+		%Back.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		$Back/BackInner.visible = false
+		$Back/BackIcon.visible = false
+		%BackSprite.texture = back_sprite
+		%BackSprite.visible = true
 
 
 func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
@@ -208,6 +221,12 @@ func _kill() -> void:
 
 
 func _start_glow(body: StyleBoxFlat) -> void:
+	if _sprite_mode:
+		# The panel shadow is hidden under a sprite: pulse the sprite's own warmth instead.
+		_glow = create_tween().set_loops()
+		_glow.tween_property(%Sprite, "self_modulate", Color(1.18, 1.05, 0.85), 0.8)
+		_glow.tween_property(%Sprite, "self_modulate", Color.WHITE, 0.8)
+		return
 	body.shadow_size = 8
 	_glow = create_tween().set_loops()
 	_glow.tween_property(body, "shadow_color", Color("#ff7a1a"), 0.8)
