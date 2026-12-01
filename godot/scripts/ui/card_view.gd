@@ -25,7 +25,6 @@ var base_y := 0.0
 var hovered := false
 
 var _tween: Tween
-var _glow: Tween
 
 
 func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
@@ -64,8 +63,6 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	set_base_scale(base_scale)
 
 	modulate = Color.WHITE if playable else Color(0.86, 0.83, 0.8)
-	if sig:
-		_start_glow(body)
 
 
 func _tip(k: Dictionary) -> Control:
@@ -145,10 +142,3 @@ func shake() -> void:
 func _kill() -> void:
 	if _tween and _tween.is_valid():
 		_tween.kill()
-
-
-func _start_glow(body: StyleBoxFlat) -> void:
-	body.shadow_size = 8
-	_glow = create_tween().set_loops()
-	_glow.tween_property(body, "shadow_color", Color("#ff7a1a"), 0.8)
-	_glow.tween_property(body, "shadow_color", Color("#ffb43a"), 0.8)

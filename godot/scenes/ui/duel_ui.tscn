@@ -307,7 +307,7 @@ theme_override_constants/separation = 0
 
 [node name="VenueName" type="Label" parent="Root/Venue"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 20
 text = "Market Street"
 
 [node name="VenueSub" type="Label" parent="Root/Venue"]
@@ -506,7 +506,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
 theme_override_font_sizes/font_size = 20
-text = "PREPPING"
+text = "Prepping"
 
 [node name="IntentParts" type="HBoxContainer" parent="Root/Rival/VBox/Intent/IntentInfo"]
 unique_name_in_owner = true
@@ -880,8 +880,8 @@ anchor_right = 1.0
 anchor_bottom = 0.72
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
-theme_override_font_sizes/font_size = 17
-text = "RELEASE TO PLAY"
+theme_override_font_sizes/font_size = 18
+text = "Release to play"
 horizontal_alignment = 1
 
 [node name="Hand" type="Control" parent="Root"]
@@ -1086,7 +1086,7 @@ theme_override_colors/font_shadow_color = Color(0.847, 0.204, 0.173, 1)
 theme_override_constants/shadow_offset_x = 5
 theme_override_constants/shadow_offset_y = 5
 theme_override_font_sizes/font_size = 84
-text = "SIGNATURE DISH!!"
+text = "SIGNATURE DISH"
 horizontal_alignment = 1
 
 [node name="CutInDish" type="Label" parent="FxLayer/CutIn/CutInBar/VBox"]
@@ -1230,7 +1230,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
 theme_override_font_sizes/font_size = 18
-text = "COOKING ORDER"
+text = "Cooking order"
 
 [node name="BookSteps" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
 unique_name_in_owner = true
@@ -1254,7 +1254,7 @@ scroll_active = false
 [node name="PerfectNote" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Exact order = PERFECT x1.5 · any order still cooks"
 horizontal_alignment = 1
 
@@ -1278,13 +1278,13 @@ theme_override_constants/separation = 24
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
-text = "ALMANAC (TAB)"
+text = "Almanac (Tab)"
 
 [node name="StartButton" type="Button" parent="Root/Cookbook/Center/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 92)
 layout_mode = 2
-text = "CLOSE THE BOOK AND DUEL"
+text = "Back to the duel"
 
 [node name="Overlay" type="Control" parent="Root"]
 z_index = 150
@@ -1382,8 +1382,8 @@ theme_override_constants/separation = 12
 [node name="FlowKicker" type="Label" parent="Root/FlowPick/Center/FlowBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_font_sizes/font_size = 22
-text = "CHEF'S FLOW!"
+theme_override_font_sizes/font_size = 20
+text = "Chef's flow"
 horizontal_alignment = 1
 
 [node name="FlowTitle" type="Label" parent="Root/FlowPick/Center/FlowBox"]
@@ -1397,7 +1397,7 @@ horizontal_alignment = 1
 [node name="FlowSub" type="Label" parent="Root/FlowPick/Center/FlowBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 0.8)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "It lasts the rest of this duel. Picking one you have adds a stack."
 horizontal_alignment = 1
 
@@ -1568,7 +1568,7 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Find a recipe: pick up to 3 tags or ingredients."
 
 [node name="FinderChips" type="HFlowContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox/AlmanacFinder"]
