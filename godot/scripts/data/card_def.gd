@@ -12,6 +12,9 @@ const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "S
 @export var name := ""
 @export var type: Type = Type.INGREDIENT
 @export_range(0, 5) var cost := 0
+## Optional pixel-art picture for the card's art window (64x64, transparent background).
+## Without one the card shows its tag icon (or the technique/signature symbol).
+@export var art: Texture2D
 
 @export_group("Ingredient")
 ## One or more of CardDef.TAGS.

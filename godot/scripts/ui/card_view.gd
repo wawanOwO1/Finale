@@ -7,6 +7,9 @@ extends Control
 ## name banner, art window tinted per type, Quality bar on ingredients.
 const TECH_ART := Color("#2f6f7a")
 const SIG_ART := Color("#4a2a3a")
+## Art window contents: flat tag icon vs. a card's own pixel-art picture (CardDef.art).
+const ART_ICON_PX := 46.0
+const ART_PICTURE_PX := 58.0
 const HOVER_LIFT_EM := 4.4
 ## Hover grows the card by this much on top of base_scale.
 const HOVER_SCALE := 1.1
@@ -51,8 +54,15 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	var art: StyleBoxFlat = %Art.get_theme_stylebox("panel").duplicate()
 	art.bg_color = SIG_ART if sig else (Pal.tag_color(tag).darkened(0.55) if d.is_ingredient() else TECH_ART)
 	%Art.add_theme_stylebox_override("panel", art)
-	%ArtIcon.texture = Ui.icon_tex("crown" if sig else tag)
-	%ArtIcon.self_modulate = Pal.GOLD if sig else (Pal.tag_color(tag).lightened(0.15) if d.is_ingredient() else Pal.CREAM)
+	if d.art:
+		# Full-color pixel art: no tint, and a bit bigger than the flat tag icons.
+		%ArtIcon.texture = d.art
+		%ArtIcon.self_modulate = Color.WHITE
+		%ArtIcon.custom_minimum_size = Vector2.ONE * ART_PICTURE_PX
+	else:
+		%ArtIcon.texture = Ui.icon_tex("crown" if sig else tag)
+		%ArtIcon.self_modulate = Pal.GOLD if sig else (Pal.tag_color(tag).lightened(0.15) if d.is_ingredient() else Pal.CREAM)
+		%ArtIcon.custom_minimum_size = Vector2.ONE * ART_ICON_PX
 	%QualityBar.visible = d.is_ingredient()
 	%QualityBar.value = d.quality
 
