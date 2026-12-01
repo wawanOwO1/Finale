@@ -108,6 +108,15 @@ backdrop a different hue family from the chef's main colors.
 
 ## 4. HUD layout (wireframe, to be iterated on the canvas)
 
+> **Current layout: "The Pass" (1 Dec 2026).** Rival on top, Hype as the centre line, the two Stations as
+> cutting boards right above the hand, so a drag is short and straight up. The whole cutting board is
+> the drop target, Serve is a brass bell on the board, the Order Ticket shows only step icons (name and
+> order in its tooltip). Pixel sprites and BG layers in `art/the_pass/` (breakdown: `art/the_pass/ASSETS.md`),
+> positions in `art/the_pass/layout.json`, edited on the canvas
+> [The Pass Layout](https://claude.ai/artifact/Pi5WcL1E8md1TiqtszmPr6). In Godot: `PassLayout` in
+> `duel_ui.tscn` (HUD + front BG layers) and `PassBackdrop` in `main.tscn` (sky, crowd, back counter
+> behind the 3D chefs; `Stage.backdrop_mode` hides the graybox set). The text below is the older v1 layout.
+
 > Editable canvas: [Finale HUD Layout](https://claude.ai/artifact/2LPfQEPSEpKToxQ2iBWAqF). It contains the Duel HUD, HUD Kit, Station Stack, Emotes and 4 announcer screens. That canvas is the main reference, the text wireframe below is only a summary.
 
 Art grid 640×360. Numbers = approximate position in art px.

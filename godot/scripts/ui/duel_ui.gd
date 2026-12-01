@@ -62,18 +62,21 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 ## and the delay between neighbouring cards.
 @export var intro_flip_time := 0.32
 @export var intro_flip_stagger := 0.07
-@export_group("Stations")
-## Both Stations panels (Apis left, rival right) share this layout, in UI pixels (1920x1080 base).
-## Size of the cards and stacks inside the panels (1 = as laid out in code).
-@export_range(0.5, 2.5, 0.05) var board_scale := 1.4
-## Gap between each panel and its screen edge.
-@export var stations_margin_px := 29.0
-## Top of both panels (their tab sits above this).
-@export var stations_top_px := 278.0
-## Smallest panel size; a tall stack can still grow it downward.
-@export var stations_size_px := Vector2(432, 560)
-## Space kept above each Stations panel for its tab when the panel above it grows.
-@export var stations_tab_room_px := 52.0
+@export_group("The Pass skin")
+## Sprites swapped at run time (the placed ones live in duel_ui.tscn, see art/the_pass/layout.json).
+@export var bell_idle: Texture2D = preload("res://assets/ui/pass/ui/bell_idle.png")
+@export var bell_ready: Texture2D = preload("res://assets/ui/pass/ui/bell_ready.png")
+@export var heat_pip_on: Texture2D = preload("res://assets/ui/pass/ui/heat_pip_on.png")
+@export var heat_pip_off: Texture2D = preload("res://assets/ui/pass/ui/heat_pip_off.png")
+@export var hype_star_off: Texture2D = preload("res://assets/ui/pass/ui/hype_star_off.png")
+@export var hype_star_on: Texture2D = preload("res://assets/ui/pass/ui/hype_star_on.png")
+@export var stamp_perfect: Texture2D = preload("res://assets/ui/pass/ui/stamp_perfect.png")
+@export var stamp_cooked: Texture2D = preload("res://assets/ui/pass/ui/stamp_cooked.png")
+## Rival face-down cards fanned across a tray: card size and step (px).
+@export var rival_back_size := Vector2(62, 86)
+@export var rival_back_step := 30.0
+## Recipe step icons on the Order Ticket paper (em).
+@export var ticket_icon_em := 1.5
 @export_group("FX")
 ## Pressure loss that slams a big number instead of the usual float (FX_MASTERPLAN.md §5.6).
 @export var slam_number_at := 15
@@ -127,6 +130,8 @@ func _ready() -> void:
 	%AlmanacButton.pressed.connect(toggle_almanac)
 	%BookAlmanac.pressed.connect(toggle_almanac)
 	%Almanac.closed.connect(_refresh_almanac_dot)
+	%Bell1.pressed.connect(_serve.bind(0))
+	%Bell2.pressed.connect(_serve.bind(1))
 	_build_static()
 	for n in [%Cookbook, %Overlay, %Toast, %DishBanner, %CutIn, %PlayZone, %Tooltip, %FlowPick]:
 		n.hide()
@@ -293,6 +298,11 @@ func hp_bar(target: String) -> HpBar:
 	return %RivalHp if target == "enemy" else %PlayerHp
 
 
+## The Serve bell of a station (0 or 1).
+func serve_button(station: int) -> BaseButton:
+	return %Bell1 if station == 0 else %Bell2
+
+
 ## Where a side's last Serve happened: Apis's served station, or the rival's face-down stations.
 func serve_rect(side: String) -> Rect2:
 	if side == "enemy":
@@ -426,33 +436,27 @@ func set_pixel_on(on: bool) -> void:
 
 func _build_static() -> void:
 	# Top bar
-	_tip(%Hype, "Hype", Keywords.BASE.Hype.text, "hype")
+	_tip(%HypeBar, "Hype", Keywords.BASE.Hype.text, "hype")
 	_tip(%PixelButton, "Pixel filter", "Toggle the low-res pixel look. Shortcut: P.", "pixel")
-	Ui.style_button(%AlmanacButton, Pal.HUD_PANEL, Pal.CREAM, 1.0, 0.3, 0.3)
-	_square_button(%AlmanacButton, Pal.HUD_PANEL)
-	%AlmanacButton.get_node("AlmanacIcon").self_modulate = Pal.CREAM
 	_tip(%AlmanacButton, "Almanac", "Everything you have discovered: ingredients, techniques, recipes and rivals. Pauses the duel. Shortcut: Tab.", "book")
 	Ui.style_button(%BookAlmanac, Pal.PAPER, Pal.INK, 1.4, 1.2, 0.5)
 	_square_button(%BookAlmanac, Pal.PAPER)
 	set_pixel_on(false)
 	_tip(%PlayerHp, "Confidence", Keywords.BASE.Confidence.text + "\nBlue cap: Composure.", "confidence")
 	_tip(%RivalHp, "Confidence", Keywords.BASE.Confidence.text + "\nBlue cap: Composure.", "confidence")
-	_tip(%HeatRow, "Heat", Keywords.BASE.Heat.text, "heat")
+	_tip(%HeatFlame, "Heat", Keywords.BASE.Heat.text, "heat")
+	_tip(%IconShield, "Composure", Keywords.BASE.Composure.text, "composure")
+	_tip(%PlayerPortraitFrame, "Apis", "You. Confidence at 0 = you give up.", "confidence")
 	_tip(%DrawPile, "Draw pile", "Cards you will draw. Shuffled from the discard pile when empty.", "draw")
 	_tip(%DiscardPile, "Discard pile", "Played and discarded cards. Shuffled back when the draw pile runs out.", "discard")
-	# Piles: blue chip for draw, dark chip for discard (HUD v2).
-	%DrawPile.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Pal.BLUE, Pal.HUD_INK, 0.2, 0.3), 0.5, 0.25))
-	%DrawPile.get_node("HBox/Icon").self_modulate = Pal.CREAM
-	%DrawCount.add_theme_color_override("font_color", Pal.CREAM)
 	%RivalDrawPile.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Pal.RED_DARK, Pal.HUD_INK, 0.2, 0.3), 0.5, 0.25))
 	_tip(%RivalDrawPile, "Rival draw pile", "Cards the rival has left to draw.", "draw")
-	%DiscardPile.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Pal.HUD_PANEL, Pal.HUD_INK, 0.2, 0.3), 0.5, 0.2))
-	%DiscardPile.get_node("HBox/Icon").self_modulate = Pal.HUD_MUTED
-	%DiscardCount.add_theme_color_override("font_color", Pal.CREAM)
-	# Buttons
-	Ui.style_button(%EndTurn, Pal.RED, Pal.CREAM, 2.2, 1.0, 0.4)
-	HudKit.style_red_button(%EndTurn)
-	%EndTurn.text = "END TURN"
+	# The rival's name and title live in the portrait tooltip (fewer words on screen).
+	%RivalName.hide()
+	%RivalTitle.hide()
+	# Buttons: END and the Almanac use their sprites (styleboxes in duel_ui.tscn).
+	%EndTurn.text = ""
+	_tip(%EndTurn, "End Turn", "Discard your hand and hand the kitchen to the rival. Shortcut: E.", "discard")
 	Ui.style_button(%StartButton, Pal.RED, Pal.CREAM, 1.75, 1.6, 0.5)
 	HudKit.style_red_button(%StartButton)
 	for b: Button in [%PrevPage, %NextPage]:
@@ -499,11 +503,13 @@ func _refresh() -> void:
 		_fill_intent(d.intent())
 	%RivalKitchen.visible = d.drafting()
 	%RivalInfo.visible = d.drafting()
-	%RivalDrawPile.visible = d.drafting()
+	%RivalDrawPile.visible = false
 	if d.drafting():
 		_refresh_rival_kitchen()
 	%RivalName.text = d.enemy_def.name
 	%RivalTitle.text = d.enemy_def.title
+	%RivalLetter.text = d.enemy_def.name.left(1).to_upper()
+	_tip(%RivalPortrait, d.enemy_def.name, d.enemy_def.title, "confidence")
 	_fill_rival_cuisine()
 	%RivalHp.ratio = float(d.enemy.confidence) / d.enemy.max_confidence
 	%RivalHp.shield = d.enemy.composure
@@ -519,8 +525,11 @@ func _refresh() -> void:
 	%PlayerHp.text = "%d/%d" % [d.player.confidence, d.player.max_confidence]
 	var pips := %HeatRow.get_children().filter(func(n: Node) -> bool: return n is TextureRect)
 	for i in pips.size():
-		pips[i].self_modulate = Pal.ORANGE if i < d.player.heat else Pal.HUD_EMPTY
-	%HeatText.text = "HEAT %d/%d" % [d.player.heat, Duel.MAX_HEAT]
+		pips[i].texture = heat_pip_on if i < d.player.heat else heat_pip_off
+	%HeatText.text = str(d.player.heat)
+	%IconShield.modulate.a = 1.0 if d.player.composure > 0 else 0.35
+	%ShieldValue.text = str(d.player.composure)
+	%ShieldValue.visible = d.player.composure > 0
 	_fill_statuses(%PlayerStatuses, d.player)
 	_fill_flow(%PlayerFlow, "player")
 	%DrawCount.text = str(d.draw_pile.size())
@@ -531,6 +540,7 @@ func _refresh() -> void:
 	%HypeBar.max_value = Duel.MAX_HYPE
 	%HypeBar.value = d.hype
 	%HypeBar.full = full
+	%HypeStar.texture = hype_star_on if full else hype_star_off
 	_hype_pulse = _pulse(%HypeBar, full, _hype_pulse)
 
 	# Hand
@@ -630,46 +640,40 @@ const BOOK_COLORS := {basics = Color("#3f7fae"), grill = Color("#d9a42a"), spice
 ## its hand, and its Heat. Never which cards: the dish shows only when it is served.
 func _refresh_rival_kitchen() -> void:
 	var k := duel.kitchen("enemy")
-	for c in %RivalStations.get_children():
-		%RivalStations.remove_child(c)
-		c.queue_free()
 	_rival_tops.clear()
 	for i in Duel.STATIONS:
+		var slot: Control = %RivalSlot1 if i == 0 else %RivalSlot2
+		for c in slot.get_children():
+			slot.remove_child(c)
+			c.queue_free()
 		var n := k.stack(i).size()
 		# Marco's Showtime (LEVEL_DESIGN.md §3.1): a held stack glows gold before it lands.
 		var glow := duel.showtime_ready(i)
-		var col := Ui.vbox(0.35)
-		col.alignment = BoxContainer.ALIGNMENT_BEGIN
-		col.custom_minimum_size.x = Pal.em(CARD_W_EM)
-		col.add_child(Ui.label("SHOWTIME!" if glow else "Station %d" % (i + 1), 0.85, Pal.GOLD if glow else Pal.HUD_MUTED))
-		var holder := Control.new()
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.custom_minimum_size = Vector2(Pal.em(CARD_W_EM), Pal.em(RIVAL_BACK_H_EM) + Pal.em(RIVAL_BACK_STEP_EM) * maxi(n - 1, 0))
-		if n == 0:
-			var ph := HudKit.Dashed.new()
-			ph.add_child(Ui.label("Empty", 0.8, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER))
-			ph.size = Vector2(Pal.em(CARD_W_EM), Pal.em(RIVAL_BACK_H_EM))
-			holder.add_child(ph)
-		var x := (Pal.em(CARD_W_EM) - Pal.em(RIVAL_BACK_W_EM)) / 2.0
+		# Face-down cards fanned left to right across the tray (only the count is public).
+		var step := minf(rival_back_step, (slot.size.x - rival_back_size.x) / maxf(1.0, n - 1))
+		var x0 := (slot.size.x - rival_back_size.x - step * maxi(n - 1, 0)) / 2.0
 		for j in n:
 			var back := _rival_back(Pal.RED_DARK, Pal.GOLD if glow else Pal.INK, j)
-			back.position.x = x
+			back.size = rival_back_size
+			back.position = Vector2(x0 + step * j, (slot.size.y - rival_back_size.y) / 2.0)
+			back.rotation_degrees = (j - (n - 1) / 2.0) * 3.0
 			if j == n - 1:
-				var q := Ui.label("?", 2.6, Pal.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+				var q := Ui.label("?", 1.8, Pal.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 				q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				q.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				back.add_child(q)
 				_rival_tops[i] = back
-			holder.add_child(back)
-		if n > 0:
-			var badge := HudKit.tag("x%d" % n, Pal.GOLD, Pal.HUD_INK, 0.85)
-			badge.position = Vector2(x + Pal.em(RIVAL_BACK_W_EM) - Pal.em(1.2), Pal.em(RIVAL_BACK_STEP_EM) * (n - 1) + Pal.em(RIVAL_BACK_H_EM) - Pal.em(1.0))
-			holder.add_child(badge)
-		col.add_child(holder)
-		_tip(col, "%s's station %d" % [duel.enemy_def.name, i + 1],
+			slot.add_child(back)
+		if glow:
+			var sh := Ui.label("SHOWTIME!", 0.85, Pal.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+			sh.position = Vector2(0, -Pal.em(1.2))
+			slot.add_child(sh)
+		var chip: Control = %RivalChip1 if i == 0 else %RivalChip2
+		chip.visible = n > 0
+		(%RivalChipCount1 if i == 0 else %RivalChipCount2).text = str(n)
+		_tip(slot, "%s's station %d" % [duel.enemy_def.name, i + 1],
 				"%d card%s, face down. You see the dish only when it is served.%s" % [n, "" if n == 1 else "s",
 				"\nSHOWTIME: held since last turn, Serving it hits +%d." % duel.enemy_def.showtime_bonus if glow else ""], "serve")
-		%RivalStations.add_child(col)
 	%RivalHand.text = "Hand %d" % k.hand.size()
 	%RivalHeat.text = "Heat %d/%d" % [duel.enemy.heat, k.max_heat + (duel.enemy_def.phase2_heat if duel.in_phase2() else 0)]
 	# Bruno: the Grill flare countdown in phase 1, SERIOUS in phase 2 (LEVEL_DESIGN.md §3.3).
@@ -678,7 +682,6 @@ func _refresh_rival_kitchen() -> void:
 	%RivalGimmick.text = ("Flare in %d" % flare) if flare > 0 else "SERIOUS"
 	%RivalGimmick.add_theme_color_override("font_color", Pal.GOLD if flare > 1 else Pal.RED)
 	%RivalDrawCount.text = str(k.draw_pile.size())
-	%RivalKitchen.reset_size()
 
 
 func _rival_back(bg: Color, border: Color, index: int) -> Panel:
@@ -691,29 +694,46 @@ func _rival_back(bg: Color, border: Color, index: int) -> Panel:
 
 
 func _refresh_stations() -> void:
-	for c in %StationsRow.get_children():
-		%StationsRow.remove_child(c)
-		c.queue_free()
 	_cols.clear()
 	for i in Duel.STATIONS:
+		var slot := _station_slot(i)
+		for c in slot.get_children():
+			slot.remove_child(c)
+			c.queue_free()
 		var frame := _station_column(i)
-		%StationsRow.add_child(frame)
+		slot.add_child(frame)
+		frame.position = Vector2.ZERO
+		frame.size = slot.size
 		_cols.append(frame)
+		_fill_ticket(i, duel.ticket(i))
+		_refresh_bell(i)
 	_highlight_stations(-1)
 
 
+func _station_slot(i: int) -> Control:
+	return %StationSlot1 if i == 0 else %StationSlot2
+
+
+func _station_board(i: int) -> TextureRect:
+	return %StationBoard1 if i == 0 else %StationBoard2
+
+
+## The stack on the cutting board (solitaire). The Order Ticket is the paper sprite beside it and
+## Serve is the bell; this column only holds the cuisine chip, the cards and Clear.
 func _station_column(i: int) -> PanelContainer:
 	var d := duel
 	var st := d.stack(i)
 	var tk := d.ticket(i)
-	var col := Ui.vbox(0.35)
+	var col := Ui.vbox(0.25)
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN
 	col.custom_minimum_size.x = Pal.em(CARD_W_EM)
-	col.add_child(Ui.label("Station %d" % (i + 1), 0.85, Pal.HUD_MUTED))
-	# An empty station is just its drop slot; the Order Ticket shows once cooking starts.
-	var ticket := _ticket_view(i, tk)
-	ticket.visible = not st.is_empty()
-	col.add_child(ticket)
+	# Cuisine (GDD §4.11): the chip shows before you Serve, so the choice is always informed.
+	var recipe: RecipeDef = tk.recipe
+	var reaction := duel.cuisine_reaction(recipe) if recipe else ""
+	if reaction != "":
+		var chip_row := Ui.hbox(0.2)
+		chip_row.add_child(_cuisine_chip(reaction, 0.6))
+		col.add_child(chip_row)
 
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -721,9 +741,7 @@ func _station_column(i: int) -> PanelContainer:
 	holder.custom_minimum_size = Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM) + Pal.em(BAND_EM) * maxi(n - 1, 0))
 	if n == 0:
 		var ph := HudKit.Dashed.new()
-		var hint := Ui.label("+
-Drop an
-ingredient", 0.8, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
+		var hint := Ui.label("+", 2.0, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ph.add_child(hint)
 		ph.position = Vector2.ZERO
@@ -741,28 +759,15 @@ ingredient", 0.8, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
 	col.add_child(holder)
 
 	if n > 0 and d.phase == "player":
-		var row := Ui.hbox(0.3)
-		var serve := Button.new()
-		var armed := d.signature_armed
-		serve.text = "SERVE x2" if armed else "SERVE"
-		Ui.style_button(serve, Pal.GOLD if armed else Pal.RED, Pal.INK if armed else Pal.CREAM, 0.9, 0.6, 0.3)
-		if armed:
-			_square_button(serve, Pal.GOLD)
-		else:
-			HudKit.style_red_button(serve)
-		serve.disabled = not d.can_serve(i).ok
-		serve.pressed.connect(func() -> void: _serve(i))
-		_tip(serve, "Serve", Keywords.BASE.Serve.text, "serve")
-		row.add_child(serve)
 		var clear := Button.new()
 		clear.text = "Clear"
-		Ui.style_button(clear, Pal.HUD_EMPTY, Pal.HUD_MUTED, 0.75, 0.4, 0.3)
+		Ui.style_button(clear, Pal.HUD_EMPTY, Pal.HUD_MUTED, 0.65, 0.4, 0.2)
 		_square_button(clear, Pal.HUD_EMPTY)
+		clear.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		clear.disabled = d.moved_this_turn
 		clear.pressed.connect(func() -> void: if not _locked(): _report(duel.clear_station(i)))
 		_tip(clear, "Clear station", "Throw this whole stack into the discard pile. Free, but uses your one move this turn.", "discard")
-		row.add_child(clear)
-		col.add_child(row)
+		col.add_child(clear)
 
 	var frame := Ui.panel(Ui.pad(StyleBoxEmpty.new(), 0.25, 0.25), col)
 	frame.set_meta("holder", holder)
@@ -770,50 +775,34 @@ ingredient", 0.8, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
 	return frame
 
 
-## Order Ticket (ref 7): dish name, its steps as tag chips (done / next / todo), state line.
-func _ticket_view(i: int, tk: Dictionary) -> Control:
+## Order Ticket (ref 7) on the pinned paper sprite: one tag chip per recipe step (done / next /
+## todo), a stamp when the dish is complete. Name, order and state live in the tooltip.
+func _fill_ticket(i: int, tk: Dictionary) -> void:
 	var state: String = tk.state
 	var recipe: RecipeDef = tk.recipe
-	var vb := Ui.vbox(0.2)
-	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var head := Ui.hbox(0.3)
-	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var title := "Empty"
-	if recipe:
-		title = recipe.name
-	elif state == "improvised":
-		title = "???"
-	var name_l := Ui.label(title.to_upper(), 0.85, Pal.INK if state != "empty" else Pal.INK_SOFT)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.clip_text = true
-	head.add_child(name_l)
-	if state == "perfect" or state == "cooked":
-		var stamp_bg := Pal.GOLD if state == "perfect" else Pal.PAPER
-		var stamp := Ui.panel(Ui.pad(Ui.box(stamp_bg, Pal.ORANGE if state == "perfect" else Pal.INK, 0.14, 0.2, 0.0), 0.25, 0.0),
-				Ui.label("PERFECT!" if state == "perfect" else "COOKED", 0.6, Pal.RED_DARK if state == "perfect" else Pal.INK))
-		stamp.rotation_degrees = 8.0
-		head.add_child(stamp)
-	vb.add_child(head)
-	# Cuisine (GDD §4.11): the chip shows before you Serve, so the choice is always informed.
-	var reaction := duel.cuisine_reaction(recipe) if recipe else ""
-	if reaction != "":
-		var chip_row := Ui.hbox(0.2)
-		chip_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-		chip_row.add_child(_cuisine_chip(reaction, 0.6))
-		vb.add_child(chip_row)
-
-	var steps := Ui.hbox(0.15)
-	steps.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var paper: TextureRect = %Ticket1 if i == 0 else %Ticket2
+	var box: VBoxContainer = %TicketSteps1 if i == 0 else %TicketSteps2
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
 	for s: Dictionary in tk.steps:
-		steps.add_child(_step_chip(s.req, s.state))
+		var row := Ui.hbox(0.0)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(_step_chip(s.req, s.state, ticket_icon_em))
+		box.add_child(row)
 	if tk.steps.is_empty():
-		steps.custom_minimum_size.y = Pal.em(1.3)
-	vb.add_child(steps)
+		var q := Ui.label("?" if state == "improvised" else "", 2.0, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		box.add_child(q)
+	var stamp: TextureRect = %Stamp1 if i == 0 else %Stamp2
+	stamp.visible = state == "perfect" or state == "cooked"
+	stamp.texture = stamp_perfect if state == "perfect" else stamp_cooked
+	paper.modulate.a = 0.6 if state == "empty" else 1.0
 
+	var title := "Order Ticket"
 	var line := ""
 	match state:
 		"empty":
-			line = "Drop an ingredient"
+			line = "Drop an ingredient on the board."
 		"building":
 			line = "Next: %s" % _req_name(tk.steps[mini(duel.stack(i).size(), tk.steps.size() - 1)].req)
 		"perfect":
@@ -821,27 +810,31 @@ func _ticket_view(i: int, tk: Dictionary) -> Control:
 		"cooked":
 			line = "Out of order x1"
 		"improvised":
+			title = "???"
 			line = "No recipe: %d Pressure" % (2 * duel.stack(i).size())
 	if tk.garnish > 0:
 		line += " · +%d Garnish" % tk.garnish
-	vb.add_child(Ui.label(line, 0.6, Pal.INK_SOFT))
-
-	var p := HudKit.Ticket.new()
-	p.paper = Pal.PAPER if state == "improvised" else Pal.CREAM
-	p.glow = Pal.GOLD if state == "perfect" else Color.TRANSPARENT
-	p.add_child(vb)
-	p.custom_minimum_size.x = Pal.em(CARD_W_EM)
 	if recipe:
+		title = recipe.name
 		var seq: PackedStringArray = []
 		for r in recipe.requires:
 			seq.append(_req_name(r))
-		var tip := "%s.\nOrder: %s.\nCuisine: %s." % [recipe.text, " > ".join(seq), RecipeDef.cuisine_name(recipe.cuisine)]
+		line = "%s\n%s.\nOrder: %s.\nCuisine: %s." % [line, recipe.text, " > ".join(seq), RecipeDef.cuisine_name(recipe.cuisine)]
+		var reaction := duel.cuisine_reaction(recipe)
 		if reaction != "":
-			tip += "\n" + _cuisine_line(reaction)
-		_tip(p, recipe.name, tip, "book")
-	if state == "empty":
-		p.modulate.a = 0.75
-	return p
+			line += "\n" + _cuisine_line(reaction)
+	_tip(paper, title, line, "book")
+
+
+## Serve bell: gold and ringing when this station can be served, dull otherwise.
+func _refresh_bell(i: int) -> void:
+	var bell: TextureButton = serve_button(i)
+	var ok: bool = duel.phase == "player" and not duel.stack(i).is_empty() and duel.can_serve(i).ok
+	bell.disabled = not ok
+	bell.texture_normal = bell_ready if ok else bell_idle
+	bell.texture_hover = bell_ready if ok else bell_idle
+	bell.modulate = Color(1.25, 1.1, 0.7) if ok and duel.signature_armed else (Color.WHITE if ok else Color(1, 1, 1, 0.75))
+	_tip(bell, "Serve x2" if duel.signature_armed else "Serve", Keywords.BASE.Serve.text, "serve")
 
 
 ## WEAK! / HOME / KNOWN chip for a cuisine reaction (GDD §4.11).
@@ -932,13 +925,13 @@ func _req_tag(req: String) -> String:
 	return req
 
 
-func _step_chip(req: String, state: String) -> Control:
+func _step_chip(req: String, state: String, icon_em := 0.95) -> Control:
 	var tag := _req_tag(req)
 	var done := state == "done"
 	var bg := Pal.tag_color(tag) if done else Pal.CREAM
 	var border := Pal.ORANGE if state == "next" else Pal.INK
 	var fg := (Pal.CREAM if tag in DARK_TAGS else Pal.INK) if done else Pal.tag_color(tag)
-	var chip := Ui.panel(Ui.pad(Ui.box(bg, border, 0.16 if state == "next" else 0.1, 0.25, 0.0), 0.12, 0.08), Ui.icon(tag, fg, 0.95))
+	var chip := Ui.panel(Ui.pad(Ui.box(bg, border, 0.16 if state == "next" else 0.1, 0.25, 0.0), 0.12, 0.08), Ui.icon(tag, fg, icon_em))
 	if state == "todo":
 		chip.modulate.a = 0.4
 	elif state == "next":
@@ -986,30 +979,13 @@ func _stack_card(c: CardInstance, top: bool) -> PanelContainer:
 	return p
 
 
-## Station under the cursor, or -1.
+## Station under the cursor, or -1. The whole cutting board (ticket and bell included) is the
+## drop target, so the hand only has to reach the board, not the stack itself.
 func _station_at(m: Vector2) -> int:
 	for i in _cols.size():
-		if is_instance_valid(_cols[i]) and _cols[i].get_global_rect().grow(Pal.em(0.6)).has_point(m):
+		if is_instance_valid(_cols[i]) and _station_board(i).get_global_rect().grow(Pal.em(0.6)).has_point(m):
 			return i
 	return -1
-
-
-## Rival Stations panel: right edge, mirror of Apis's.
-func _place_rival_kitchen() -> void:
-	_place_stations_panel(%RivalKitchen, %Root.size.x - stations_margin_px - stations_size_px.x)
-
-
-## Apis's Stations panel: left edge, under the PLAYER panel.
-func _place_board() -> void:
-	_place_stations_panel(%Board, stations_margin_px)
-
-
-func _place_stations_panel(p: Control, x: float) -> void:
-	p.scale = Vector2.ONE * board_scale
-	p.custom_minimum_size = stations_size_px / board_scale
-	# Below the PLAYER / rival panels even when those grow (statuses), leaving room for the tab.
-	var top := maxf(stations_top_px, maxf(%PlayerHud.get_rect().end.y, %Rival.get_rect().end.y) + stations_tab_room_px)
-	p.position = Vector2(x, top)
 
 
 ## Where the next card of a station lands (global rect).
@@ -1039,8 +1015,10 @@ func _highlight_stations(over: int, card: CardInstance = null) -> void:
 		var frame := _cols[i]
 		if not is_instance_valid(frame):
 			continue
+		var board := _station_board(i)
 		if card == null:
 			frame.add_theme_stylebox_override("panel", Ui.pad(StyleBoxEmpty.new(), 0.25, 0.25))
+			board.self_modulate = Color.WHITE
 			continue
 		var st := duel.stack(i)
 		var color := Pal.GOLD
@@ -1049,6 +1027,7 @@ func _highlight_stations(over: int, card: CardInstance = null) -> void:
 		elif not st.is_empty() and not RecipeMatch.accepts_next(duel.recipes, st, card):
 			color = Pal.ORANGE
 		var on := i == over
+		board.self_modulate = Color.WHITE.lerp(Color(color, 1.0) * 1.4, 0.35 if on else 0.12)
 		var s := Ui.box(Color(color, 0.28 if on else 0.1), Color(color, 1.0 if on else 0.6), 0.2 if on else 0.12, 0.7, 0.0)
 		frame.add_theme_stylebox_override("panel", Ui.pad(s, 0.25, 0.25))
 
@@ -1157,11 +1136,8 @@ func _layout_hand() -> void:
 
 
 func _process(_delta: float) -> void:
-	# HUD v2 panels are fixed in the scene; only the emote bubble follows the rival's head.
-	# The Stations panel grows downward with its stacks (solitaire).
-	_place_rival_kitchen()
-	%Board.reset_size()
-	_place_board()
+	# The Pass HUD is fixed in the scene (art/the_pass/layout.json); only the emote bubble follows
+	# the rival's head.
 	%Rival.reset_size()
 	_emote_holder.position = anchors.rival + Vector2(Pal.em(2.6), Pal.em(0.9))
 	_update_hover()
@@ -1368,7 +1344,7 @@ func _station_drag_input(event: InputEvent) -> bool:
 			var ghost := _stack_card(duel.stack(_sdrag.from).back(), true)
 			%DragLayer.add_child(ghost)
 			ghost.size = Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM))
-			ghost.scale = Vector2.ONE * board_scale
+			ghost.scale = Vector2.ONE
 			ghost.position = r.position
 			ghost.rotation_degrees = 3.0
 			_sdrag.off = m - r.position
@@ -1425,7 +1401,7 @@ func _report(result: Dictionary) -> void:
 func _reject(reason: String) -> void:
 	_toast(reason)
 	if reason.contains("Heat"):
-		var orb: Control = %HeatRow
+		var orb: Control = %HeatFlame
 		orb.pivot_offset = orb.size / 2.0
 		var tw := create_tween()
 		tw.tween_property(orb, "scale", Vector2.ONE * 1.2, 0.13)

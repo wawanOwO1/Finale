@@ -283,11 +283,8 @@ func _inst(duel: Duel, ids: Array) -> Array[CardInstance]:
 	return out
 
 
-func _serve_button(ui: Node, station: int) -> Button:
-	for b in ui._cols[station].find_children("*", "Button", true, false):
-		if (b as Button).text.to_lower().begins_with("serve"):
-			return b
-	return null
+func _serve_button(ui: Node, station: int) -> BaseButton:
+	return ui.serve_button(station)
 
 
 func _card_point(v: CardView) -> Vector2:
