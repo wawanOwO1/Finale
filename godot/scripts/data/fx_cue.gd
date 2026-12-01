@@ -35,6 +35,10 @@ extends Resource
 @export_enum("none", "crumbs", "steam", "sparks", "smoke", "shards") var burst := "none"
 ## Second burst at the same spot (e.g. steam + sparks on a Perfect).
 @export_enum("none", "crumbs", "steam", "sparks", "smoke", "shards") var burst_2 := "none"
+## pixelfx sprite effect (assets/fx/pixelfx/) played at the same spot, on top of the particles.
+@export_enum("none", "hit_spark", "crit_hit", "collect_burst") var pixel_fx := "none"
+## Extra size on the sprite's own pixel scale.
+@export_range(0.25, 3.0, 0.05) var pixel_fx_size := 1.0
 @export_group("Text")
 ## Manga sound word slammed near the hit ("BAM!"). Empty = none.
 @export var word := ""
