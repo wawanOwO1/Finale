@@ -207,6 +207,7 @@ func play_now(cue: FxCue, at := Vector2.INF, tint := Color.WHITE, target := "") 
 	if hud and at != Vector2.INF:
 		hud.burst(cue.burst, at, tint)
 		hud.burst(cue.burst_2, at, Color.WHITE)
+		hud.pixel(cue.pixel_fx, at, cue.pixel_fx_size)
 		hud.word(cue.word, at - Vector2(0, Pal.em(3.0)), cue.word_color, cue.tier)
 	if cue.crack and ui and target != "":
 		_crack(ui.hp_bar(target))
@@ -227,7 +228,30 @@ func play_now(cue: FxCue, at := Vector2.INF, tint := Color.WHITE, target := "") 
 		_chroma_len = int(cue.chroma_time * 1000.0)
 	_start_impact(cue)
 	_start_lines(cue, at)
+	_queue_sfx(cue)
 	_update_screen()
+
+
+## Sounds of the cues fired this frame, key -> dB. Flushed at the end of the frame so a Perfect
+## Serve that fires serve_big twice (reveal + served) is heard once.
+var _sfx_frame := {}
+
+
+func _queue_sfx(cue: FxCue) -> void:
+	if cue.sfx == "":
+		return
+	if _sfx_frame.is_empty():
+		_flush_sfx.call_deferred()
+	_sfx_frame[cue.sfx] = maxf(cue.sfx_db, _sfx_frame.get(cue.sfx, -INF))
+
+
+## Through the Audio autoload, looked up at run time (scripts run with --script load before it).
+func _flush_sfx() -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		for key in _sfx_frame:
+			audio.sfx(key, _sfx_frame[key])
+	_sfx_frame.clear()
 
 
 ## Draw the overlay for a couple of frames with tiny values (below 1/255, invisible), so the

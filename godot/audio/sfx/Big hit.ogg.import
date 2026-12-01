@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bg5xmd767lpr3"
+path="res://.godot/imported/Big hit.ogg-e43ff02e3c3a8d8276cee6a616d76914.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/sfx/Big hit.ogg"
+dest_files=["res://.godot/imported/Big hit.ogg-e43ff02e3c3a8d8276cee6a616d76914.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

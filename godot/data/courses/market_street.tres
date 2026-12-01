@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="CourseDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/course_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/course_step_def.gd" id="2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+title = "Your first duel"
+options = PackedStringArray("duel:tony")
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2")
+title = "Choose your next rival"
+options = PackedStringArray("duel:rosa", "duel:marco")
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2")
+title = "Catch your breath"
+options = PackedStringArray("shop", "event", "practice")
+draw = 2
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2")
+title = "The other one is waiting"
+options = PackedStringArray("duel:leftover")
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2")
+title = "Catch your breath"
+options = PackedStringArray("shop", "event", "practice")
+draw = 2
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2")
+title = "An Elite stands in your way"
+options = PackedStringArray("elite:elodie")
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2")
+title = "Last stop before the grill"
+options = PackedStringArray("shop", "event")
+draw = 2
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2")
+title = "Get ready"
+options = PackedStringArray("practice")
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("2")
+title = "The final round"
+options = PackedStringArray("boss:bruno")
+
+[resource]
+script = ExtResource("1")
+id = "market_street"
+name = "Market Street"
+steps = Array[ExtResource("2")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9")])

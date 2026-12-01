@@ -1,0 +1,48 @@
+bg/bg_sky_street.png
+bg/bg_crowd.png
+bg/bg_back_counter.png
+bg/bg_stall_frame.png
+bg/bg_string_lights.png
+bg/bg_table.png
+ui/btn_pause.png 1790 44 64
+ui/btn_almanac.png 1866 44 64
+ui/hp_bar_frame.png 1003 72 190
+ui/hp_bar_fill.png 990 72 150
+ui/portrait_frame_rival.png 878 68 92
+ui/emote_bubble.png 1150 165 110
+ui/rival_tray.png 691 398 298
+ui/rival_tray.png 1296 398 298
+ui/chip_count_red.png 812 336 48
+ui/chip_count_red.png 1415 336 48
+ui/hype_frame.png 950 501 1056
+ui/hype_segment_on.png 476 501 92
+ui/hype_segment_on.png 580 501 92
+ui/hype_segment_on.png 684 501 92
+ui/hype_star_off.png 1500 501 56
+ui/station_board.png 638 668 614
+ui/station_board.png 1320 668 614
+ui/order_ticket.png 470 650 180
+ui/order_ticket.png 1152 650 180
+ui/ticket_icon_bread.png 440 620 46
+ui/ticket_icon_egg.png 500 620 34
+ui/ticket_icon_cheese.png 450 676 46
+ui/ticket_icon_beef.png 1122 620 46
+ui/ticket_icon_bread.png 1182 620 46
+ui/ticket_icon_lettuce.png 1132 676 42
+ui/stamp_perfect.png 478 700 170
+ui/bell_ready.png 840 772 120
+ui/bell_idle.png 1522 772 112
+ui/portrait_frame_player.png 113 958 180
+ui/icon_shield.png 255 952 50
+ui/hp_bar_frame.png 300 1016 190
+ui/hp_bar_fill.png 287 1016 120
+ui/icon_heart.png 196 1016 58
+ui/heat_flame.png 430 940 104
+ui/heat_pip_on.png 398 1030 30
+ui/heat_pip_on.png 430 1030 30
+ui/heat_pip_off.png 462 1030 30
+ui/pile_draw.png 1498 968 100
+ui/pile_discard.png 1632 968 100
+ui/chip_count_teal.png 1536 1018 46
+ui/chip_count_teal.png 1670 1018 46
+ui/end_normal.png 1810 956 180

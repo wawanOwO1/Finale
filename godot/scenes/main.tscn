@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/duel_ui.tscn" id="3"]
 [ext_resource type="Script" uid="uid://lopx8vfapden" path="res://scripts/ui/turn_director.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/almanac_keeper.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/run_director.gd" id="run_director"]
+[ext_resource type="Resource" path="res://data/courses/market_street.tres" id="course_market"]
 [ext_resource type="Script" path="res://scripts/fx/fx_director.gd" id="fx_director"]
 [ext_resource type="Script" path="res://scripts/fx/hit_stop.gd" id="hit_stop"]
 [ext_resource type="Script" path="res://scripts/fx/shake.gd" id="shake"]
@@ -19,6 +21,9 @@
 [ext_resource type="Resource" path="res://data/fx/signature.tres" id="fx_signature"]
 [ext_resource type="Resource" path="res://data/fx/win.tres" id="fx_win"]
 [ext_resource type="Resource" path="res://data/fx/lose.tres" id="fx_lose"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_sky_street.png" id="pass_sky"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_crowd.png" id="pass_crowd"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_back_counter.png" id="pass_counter"]
 
 [sub_resource type="Animation" id="sig_long"]
 resource_name = "long"
@@ -140,6 +145,39 @@ _data = {
 [node name="Main" type="Node"]
 script = ExtResource("1")
 
+[node name="PassBackdrop" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Sky" type="TextureRect" parent="PassBackdrop"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("pass_sky")
+expand_mode = 1
+
+[node name="Crowd" type="TextureRect" parent="PassBackdrop"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("pass_crowd")
+expand_mode = 1
+
+[node name="BackCounter" type="TextureRect" parent="PassBackdrop"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("pass_counter")
+expand_mode = 1
+
 [node name="StageView" type="SubViewportContainer" parent="."]
 texture_filter = 1
 anchors_preset = 15
@@ -151,12 +189,15 @@ mouse_filter = 2
 stretch = true
 
 [node name="StageViewport" type="SubViewport" parent="StageView"]
+transparent_bg = true
 handle_input_locally = false
 msaa_3d = 2
 size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
 [node name="Stage" parent="StageView/StageViewport" instance=ExtResource("2")]
+backdrop_mode = true
+set_pieces = Array[NodePath]([NodePath("Floor"), NodePath("Platform"), NodePath("Trim"), NodePath("PlayerCounter"), NodePath("RivalCounter"), NodePath("Plate"), NodePath("Banner"), NodePath("PoleLeft"), NodePath("PoleRight"), NodePath("PrepTable"), NodePath("PrepTop")])
 
 [node name="DuelUI" parent="." instance=ExtResource("3")]
 
@@ -203,3 +244,7 @@ callback_mode_method = 1
 libraries = {
 &"": SubResource("fin_lib")
 }
+
+[node name="RunDirector" type="Node" parent="."]
+script = ExtResource("run_director")
+course_def = ExtResource("course_market")

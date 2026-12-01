@@ -9,6 +9,8 @@ const DATA_DIRS := {
 	books = "res://data/books",
 	decks = "res://data/decks",
 	modifiers = "res://data/modifiers",
+	courses = "res://data/courses",
+	tools = "res://data/tools",
 }
 ## Book order used for "all books" (dev deck).
 const ALL_BOOKS: PackedStringArray = ["basics", "grill", "spice", "comfort"]
@@ -88,4 +90,20 @@ static func modifiers() -> Array[ModifierDef]:
 	var out: Array[ModifierDef] = []
 	out.assign(all("modifiers"))
 	out.sort_custom(func(a: ModifierDef, b: ModifierDef) -> bool: return a.id < b.id)
+	return out
+
+
+static func course(id: String) -> CourseDef:
+	return _lookup("courses", id)
+
+
+static func tool(id: String) -> ToolDef:
+	return _lookup("tools", id)
+
+
+## Every Kitchen Tool, sorted by id so offers are reproducible from a seed.
+static func tools() -> Array[ToolDef]:
+	var out: Array[ToolDef] = []
+	out.assign(all("tools"))
+	out.sort_custom(func(a: ToolDef, b: ToolDef) -> bool: return a.id < b.id)
 	return out

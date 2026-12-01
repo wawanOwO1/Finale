@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bkoyf18ppbf6s"
+path="res://.godot/imported/Burnt serve.ogg-ae6dfb1f362a0d950aa3e10d8318368f.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/sfx/Burnt serve.ogg"
+dest_files=["res://.godot/imported/Burnt serve.ogg-ae6dfb1f362a0d950aa3e10d8318368f.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

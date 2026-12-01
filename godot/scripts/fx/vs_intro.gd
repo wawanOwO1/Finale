@@ -67,7 +67,7 @@ func play(rival: EnemyDef) -> void:
 	_tw.parallel().tween_property(_right, "position:x", 0.0, slide_in).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tw.parallel().tween_property(_lines, "modulate:a", 1.0, slide_in)
 	_tw.tween_property(_seam, "modulate:a", 1.0, 0.05)
-	_tw.tween_callback(_sfx.bind("turn"))
+	_tw.tween_callback(_sfx.bind("vs_slam"))
 	_tw.parallel().tween_property(_vs, "modulate:a", 1.0, 0.06)
 	_tw.parallel().tween_property(_vs, "scale", Vector2.ONE * 0.9, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_tw.tween_property(_vs, "scale", Vector2.ONE, 0.08)

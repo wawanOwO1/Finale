@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DeckDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/deck_def.gd" id="deck"]
+[ext_resource type="Resource" path="res://data/cards/pasta.tres" id="c_pasta"]
+[ext_resource type="Resource" path="res://data/cards/tomatoSauce.tres" id="c_tomatoSauce"]
+[ext_resource type="Resource" path="res://data/cards/chili.tres" id="c_chili"]
+[ext_resource type="Resource" path="res://data/cards/beef.tres" id="c_beef"]
+[ext_resource type="Resource" path="res://data/cards/butter.tres" id="c_butter"]
+[ext_resource type="Resource" path="res://data/cards/cheese.tres" id="c_cheese"]
+[ext_resource type="Resource" path="res://data/cards/bread.tres" id="c_bread"]
+[ext_resource type="Resource" path="res://data/cards/quickChop.tres" id="c_quickChop"]
+[ext_resource type="Resource" path="res://data/cards/flambe.tres" id="c_flambe"]
+
+[resource]
+script = ExtResource("deck")
+id = "marco"
+cards = Array[ExtResource("1")]([ExtResource("c_pasta"), ExtResource("c_pasta"), ExtResource("c_tomatoSauce"), ExtResource("c_tomatoSauce"), ExtResource("c_chili"), ExtResource("c_chili"), ExtResource("c_beef"), ExtResource("c_butter"), ExtResource("c_cheese"), ExtResource("c_bread"), ExtResource("c_quickChop"), ExtResource("c_flambe")])

@@ -18,7 +18,7 @@ var max_confidence := Duel.PLAYER_CONFIDENCE
 var tips := 0
 ## Mastered Recipe Book ids, in the order they were gained (book order = recipe order).
 var books: PackedStringArray = []
-## Kitchen Tool ids (ToolDef arrives with the Kitchen Tools task).
+## Kitchen Tool ids (ToolDef, data/tools/), in the order they were gained.
 var tools: PackedStringArray = []
 var duels_won := 0
 ## Reputation (GDD §4.11): the player's Cooked/Perfect recipe Serves per cuisine over the run.
@@ -60,7 +60,8 @@ func duel_deck() -> Array[CardDef]:
 ## Options for Duel.new: the run's Confidence goes in, `extra` (seed, hype, player_flow, …)
 ## is merged on top.
 func duel_opts(extra := {}) -> Dictionary:
-	var opts := {confidence = confidence, max_confidence = max_confidence, reputation = reputation()}
+	var opts := {confidence = confidence, max_confidence = max_confidence, reputation = reputation(),
+			tools = tools.duplicate()}
 	opts.merge(extra, true)
 	return opts
 
@@ -80,8 +81,9 @@ func finish_duel(d: Duel) -> void:
 			cuisine_serves[c] = cuisine_serves.get(c, 0) + int(d.cuisine_serves[c])
 	match d.phase:
 		"won":
-			confidence = clampi(d.player.confidence, 1, max_confidence)
+			confidence = clampi(d.player.confidence + d.win_heal(), 1, max_confidence)
 			duels_won += 1
+			add_tips(d.enemy_def.tips if d.enemy_def else 0)
 		"lost":
 			over = true
 		_:
@@ -115,6 +117,11 @@ func heal(amount: int) -> int:
 	var before := confidence
 	confidence = clampi(confidence + amount, 1, max_confidence)
 	return confidence - before
+
+
+## Practice Kitchen Rest (GDD §5.4): restore `fraction` of the maximum. Returns what was restored.
+func rest(fraction: float) -> int:
+	return heal(roundi(max_confidence * fraction))
 
 
 ## Raise (or, negative, lower) the cap; Confidence follows by the same amount, never over the cap.
@@ -176,9 +183,9 @@ func has_tool(id: String) -> bool:
 	return tools.has(id)
 
 
-## False when you already own it (a Kitchen Tool is never held twice).
+## False when you already own it or it does not exist (a Kitchen Tool is never held twice).
 func add_tool(id: String) -> bool:
-	if id == "" or tools.has(id):
+	if id == "" or tools.has(id) or not GameDB.tools().any(func(t: ToolDef) -> bool: return t.id == id):
 		return false
 	tools.append(id)
 	return true
