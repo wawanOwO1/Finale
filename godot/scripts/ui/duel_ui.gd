@@ -77,6 +77,8 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export var rival_back_step := 30.0
 ## Recipe step icons on the Order Ticket paper (em).
 @export var ticket_icon_em := 1.5
+## Cuisine emblems on the rival's HOME / WEAK / KNOWS badges (px; a multiple of the 32 px art stays crisp).
+@export var cuisine_emblem_px := 64
 @export_group("FX")
 ## Pressure loss that slams a big number instead of the usual float (FX_MASTERPLAN.md §5.6).
 @export var slam_number_at := 15
@@ -900,8 +902,8 @@ func _fill_rival_cuisine() -> void:
 ## Cuisine badge: the cuisine emblem (pixel art) and one short word; details in the tooltip.
 func _emblem_chip(word: String, cuisine: String, bg: Color) -> PanelContainer:
 	var row := Ui.hbox(0.25)
-	row.add_child(Ui.icon("cuisine:" + cuisine, Color.WHITE, 1.5))
-	row.add_child(Ui.label(word, 0.6, Pal.CREAM))
+	row.add_child(Ui.icon("cuisine:" + cuisine, Color.WHITE, cuisine_emblem_px / Pal.EM))
+	row.add_child(Ui.label(word, 0.8, Pal.CREAM))
 	var p := Ui.panel(Ui.pad(Ui.box(bg, Pal.INK, 0.12, 0.3, 0.0), 0.2, 0.05), row)
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
