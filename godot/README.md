@@ -231,12 +231,12 @@ kalau FPS rata-rata < 45 selama 3 s (`auto_quality`, hanya di Web). Penonton dig
 Test `tests/fx_drive.gd` (butuh window): semua cue + cutscene sekali, gagal kalau ada lonjakan frame > 4× median
 (shader yang baru dikompilasi saat dipakai pertama kali).
 
-**pixelfx sprites (pilot):** `FxCue.pixel_fx` (`hit_spark`, `crit_hit`, `collect_burst`) plays a pixel-art effect from
+**pixelfx sprites:** `FxCue.pixel_fx` (`hit_spark`, `crit_hit`, `collect_burst`, `poof`, `smite`, `firework_burst`) plays a pixel-art effect from
 [patch-gg/pixelfx](https://github.com/patch-gg/pixelfx) (MIT) at the cue's spot, on top of the particles. Sheets live in
 `assets/fx/pixelfx/` (see its README for the render command, frame data and credits). Each is a `PixelFxSprite` node
 (`scripts/fx/pixel_fx_sprite.gd`, two per kind under `%FxHud`, named `Pfx<Kind>1/2`) that builds its `SpriteFrames` from the
 sheet grid; `pixel_scale` 3 matches the 640×360 art grid. `FxHud.pixel()` plays them, `pixel_fx_size` on the cue scales them.
-Cues using it: `serve` (hit_spark), `serve_big` (collect_burst, gold palette), `big_hit` (crit_hit). To add one: render a sheet
+Cues using it: `serve` (hit_spark), `serve_big` (collect_burst), `big_hit` (crit_hit), `serve_burnt` (poof), `signature` (smite), `win` (firework_burst). To add one: render a sheet
 with `tools/render.mjs <id> --sheet --no-actor`, add two nodes in `duel_ui.tscn`, add the kind to the `pixel_fx` enum.
 Never use effects that bake in pixelfx's stock dummy (`status/`, `moves/`, acts).
 

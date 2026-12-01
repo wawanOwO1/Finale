@@ -22,6 +22,9 @@
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/hit-spark.png" id="pfx_hit_spark"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/crit-hit.png" id="pfx_crit_hit"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/collect-burst.png" id="pfx_collect_burst"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/poof.png" id="pfx_poof"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/smite.png" id="pfx_smite"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/firework-burst.png" id="pfx_firework_burst"]
 
 [sub_resource type="StyleBoxFlat" id="hud_panel"]
 content_margin_left = 18.0
@@ -1913,6 +1916,54 @@ sheet = ExtResource("pfx_collect_burst")
 frame_size = Vector2i(112, 108)
 frame_count = 42
 pivot = Vector2(56, 94)
+
+[node name="PfxPoof1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_poof")
+frame_size = Vector2i(112, 92)
+frame_count = 49
+fps = 30.0
+pivot = Vector2(56, 80)
+
+[node name="PfxPoof2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_poof")
+frame_size = Vector2i(112, 92)
+frame_count = 49
+fps = 30.0
+pivot = Vector2(56, 80)
+
+[node name="PfxSmite1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_smite")
+frame_size = Vector2i(224, 176)
+frame_count = 43
+fps = 15.0
+pivot = Vector2(112, 148)
+
+[node name="PfxSmite2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_smite")
+frame_size = Vector2i(224, 176)
+frame_count = 43
+fps = 15.0
+pivot = Vector2(112, 148)
+
+[node name="PfxFireworkBurst1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_firework_burst")
+frame_size = Vector2i(240, 248)
+frame_count = 55
+fps = 15.0
+pivot = Vector2(120, 100)
+
+[node name="PfxFireworkBurst2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_firework_burst")
+frame_size = Vector2i(240, 248)
+frame_count = 55
+fps = 15.0
+pivot = Vector2(120, 100)
 
 [node name="Word1" type="Label" parent="FxLayer/FxHud"]
 visible = false
