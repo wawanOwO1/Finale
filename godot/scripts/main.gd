@@ -36,6 +36,9 @@ extends Node
 @export var pixel_height := 270
 ## Start with the pixel filter on (P / the HUD button toggles it). Only the 3D view; the HUD stays sharp.
 @export var pixel_on_start := true
+## Front edge of the back counter (2D, drawn over the 3D view) so the rival stands behind it.
+## Hidden while a cutscene camera is live.
+@export var counter_front: CanvasItem
 
 @onready var view: SubViewportContainer = $StageView
 @onready var stage: Stage = $StageView/StageViewport/Stage
@@ -95,6 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	if counter_front:
+		counter_front.visible = stage.camera.current
 	# HUD blocks that follow the 3D stage (rival HUD, Prep Board, floating numbers).
 	ui.anchors = {
 		rival = _screen(stage.rival_intent_anchor),
