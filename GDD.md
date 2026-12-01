@@ -1,5 +1,7 @@
 # GDD — *FINALE* (working title) · Jam Version
 
+> **29 Nov 2026: duel rework in progress.** The turn-based Station Stack duel in §4 is being replaced by a **realtime card battler** (8-card deck, Hype regen, Signature Dish / Dish / Cooking Ingredient). Grand Design v2: [REALTIME_DUEL.md](REALTIME_DUEL.md). Prototype: `prototype/realtime/`. §4 stays until the Godot port lands.
+
 > OpenGame Game Jam #1 · Track: **05 Strategy** (deck-builder) + sponsors **fal**, **ElevenLabs** · Solo
 > Upload deadline: **18 Dec 2026, 23:59 PT** (≈ 19 Dec 14:59 WIB) · First upload target: **14 Dec**
 > In-game language: **full English** · Tech: **Godot 4.7** (Compatibility renderer, Web export) in `godot/`
@@ -40,7 +42,7 @@ Title → New Run (starter deck + Basics Cookbook)                              
   → Win: ending + run score · Lose: run summary → New Run                       ⏳
 ```
 
-Right now only **a single duel** works (Apis vs Tony or Rosa), set up through the `Main` node's Inspector (`Enemy Id`, `Dev Deck`, `Start Hype`). The run layer on top of it does not exist yet. There is no meta-progression in the jam version (see §11).
+**Status (26 Nov):** the game starts a run on the **Course Path** (graybox, [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)): Tony → Rosa/Marco → … → Bruno, with Tips and card rewards ("Learn their kitchen") from duels, an Elite book drop and Practice Kitchen Rest. Shop, Events and Kitchen Tools are not built yet ("Coming soon"); Marco, Élodie and Bruno have their gimmicks (LEVEL_DESIGN.md §3) but no 3D models yet. Turning off `Use Course` on the `Main` node goes back to a single duel (`Enemy Id`, `Dev Deck`, `Start Hype`). There is no meta-progression in the jam version (see §11).
 
 ## 4. Duel mechanics ✅
 
@@ -104,7 +106,7 @@ Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN*
 ### 4.7 Chef's Flow & Modifiers ✅
 - Every **Perfect Order** Serve = +1 Flow. The player's threshold is **1 → 2 → 3** (then stays at 3); when reached, pick **1 of 3 modifiers**.
 - Per duel: Flow and modifiers reset at the start of the next duel, and they stack. The rival also gets modifiers (higher thresholds for early rivals).
-- 10 starting modifiers (Hot Pan, Steady Hands, Encore, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Free Move, Mise Master, Plating Pro). List and offer rules: [GRAND_DESIGN.md §5](GRAND_DESIGN.md), [MODIFIERS.md](MODIFIERS.md).
+- 11 modifiers (Hot Pan, Steady Hands, Encore, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Second Wind, Free Move, Mise Master, Plating Pro). List and offer rules: [GRAND_DESIGN.md §5](GRAND_DESIGN.md), [MODIFIERS.md](MODIFIERS.md).
 
 | Meter | Rises from | Reward | Nature |
 |---|---|---|---|
@@ -185,20 +187,24 @@ AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 
 ## 5. Run progression ⏳
 
+> **Full run design: [LEVEL_DESIGN.md](LEVEL_DESIGN.md)** (26 Nov): the course spine, the rival ladder, "Learn their kitchen" rewards, the healing budget, the economy and Bruno's phases.
+
 ### 5.1 Course Path
-- Replaces the branching map. After each node, the player picks **1 of 2–3 encounter cards** (type icon + reward hint). Market Street has ±9 choices, then the Boss.
-- **Generator rules:** no Elite in the first 3 nodes; at least 1 Shop and 1 Practice Kitchen; the node before the Boss is always a Practice Kitchen.
+- Replaces the branching map. A **hand-authored spine** of 9 steps; at each step the player picks **1 of 1–3 encounter cards** (type icon + reward hint).
+- Spine: Tony → Rosa **or** Marco → Shop/Event/Practice → the other of Rosa/Marco → Event/Shop/Practice → **Élodie** (Elite, mandatory) → Shop/Event → Practice Kitchen → **Bruno**. 5 fights in total ([LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)).
 - Above it is a small progress strip: nodes passed, current position, and the boss at the end. "ROUND N" in the announcer = the Nth duel.
 
 ### 5.2 Rewards
 | Source | Reward |
 |---|---|
-| Duel | Pick 1 of 3 cards + Tips |
+| Duel | Pick 1 of 3 cards (one slot always from the beaten rival's kitchen pool: "Learn their kitchen") + Tips |
 | Elite | Card + **Kitchen Tool** (relic) + a chance at a Recipe Book |
 | Shop | Cards, Kitchen Tools, **Recipe Books**, card removal |
 | Boss | Win the run |
 
 Reward offers use the `offers` RNG stream (reproducible from a single run seed).
+
+**No automatic heal after a win** (26 Nov). Confidence comes back only from heal recipes (Warm Soup, Ramen), the **Second Wind** modifier (restore X after winning the duel), the **Family Recipe** Kitchen Tool, the Practice Kitchen and events ([LEVEL_DESIGN.md §5](LEVEL_DESIGN.md)).
 
 ### 5.3 Recipe Books
 - Each book holds **2–3 themed recipes**. Buying a book means mastering all of its recipes.
@@ -289,6 +295,8 @@ Pick one: **Rest** (restore 30% Confidence), **Upgrade** one card, or **Master a
 
 ### 6.4 Kitchen Tools (±8) ⏳
 Run rewards (unlike the Flow modifiers, which are per duel). They need to be matched to the Station Stack.
+Built so far: `ToolDef` (`data/tools/*.tres`), `RunState.tools` → `Duel.tools` (Apis only), the Elite pick (1 of 2 or Skip, `RunDirector.elite_tools`).
+- **Family Recipe** ✅: recipes that restore Confidence restore 3 more (LEVEL_DESIGN.md §5).
 - **Grandma's Pan**: the first recipe Served each duel gets +5 Pressure.
 - **Sharp Santoku**: Techniques that deal Pressure get +2.
 - **Bigger Plate**: a Station holds 7 cards (up from 6).
@@ -303,13 +311,13 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 
 | Opponent | Type | Confidence | AI profile | Specialty | Weakness | Gimmick | Status |
 |---|---|---|---|---|---|---|---|
-| **Tony**, street noodle cook | Duel | **51** (raised from 48 for his Omelette weakness) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
-| **Rosa**, taco truck queen | Duel | **50** | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
-| **Marco**, pizza showman | Duel | ±42 *(not tuned yet)* | `showman` | `ITALIAN` | `AMERICAN` | Holds a stack for 2 turns for a big dish; the Confident mood shows a turn earlier. Teaches the importance of Composure. | ⏳ |
-| **Élodie**, rival pâtissière | Elite | ±60 *(old scale)* | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ⏳ |
-| **"Iron" Bruno**, butcher-turned-grill master | Boss | ±110 *(old scale)*, 2 phases | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns. Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ⏳ |
+| **Tony**, street noodle cook | Duel | **46**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
+| **Rosa**, taco truck queen | Duel | **48**, Pressure ×0.6 | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
+| **Marco**, pizza showman | Duel | **50**, Pressure ×0.6 | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
+| **Élodie**, rival pâtissière | Elite | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
+| **"Iron" Bruno**, butcher-turned-grill master | Boss | **120**, 2 phases, Pressure ×0.65 | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
 
-Specialty/Weakness rules are in §4.11. Rival decks should lean on their Specialty cuisine so their dishes match who they are.
+Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty cuisine so their dishes match who they are.
 
 Balancing results (300 duels, starter deck): Tony loses ±80% of the time to a simple player (98% to the smart bot), Rosa 38% / 87%, duels last ±4.7–7.5 turns, the rival takes ±4.2–4.8 actions per turn. Details: [GRAND_DESIGN.md §8.2](GRAND_DESIGN.md). Marco, Élodie and Bruno need re-tuning for the 100-Confidence scale.
 

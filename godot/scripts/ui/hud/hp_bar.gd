@@ -32,8 +32,27 @@ extends Control
 		queue_redraw()
 var crack_seed := 0
 
+@export_group("Sprite skin")
+## The Pass skin (art/the_pass): when set, the frame sprite is drawn over the whole bar and the
+## fill sprite is cropped to `ratio` inside the trough. Colors above are then only for text/cracks.
+@export var frame_texture: Texture2D:
+	set(v):
+		frame_texture = v
+		queue_redraw()
+@export var fill_texture: Texture2D:
+	set(v):
+		fill_texture = v
+		queue_redraw()
+## Trough inside the frame sprite, as fractions of the bar size: left, top, right, bottom.
+@export var trough := Vector4(0.05, 0.175, 0.03, 0.125)
+## Draw the blue Composure cap inside the bar (off when a shield icon beside the bar shows it).
+@export var shield_cap := true
+
 
 func _draw() -> void:
+	if frame_texture:
+		_draw_skinned()
+		return
 	var b := border
 	draw_rect(Rect2(Vector2.ZERO, size), frame_color)
 	var inner := Rect2(Vector2.ONE * b, size - Vector2.ONE * b * 2.0)
@@ -54,6 +73,29 @@ func _draw() -> void:
 		draw_rect(c, shield_color)
 		draw_rect(Rect2(c.position, Vector2(c.size.x, c.size.y * 0.25)), shield_color.lightened(0.3))
 		draw_rect(Rect2(c.position, Vector2(b * 0.75, c.size.y)), frame_color)
+		_text(c, str(shield), roundi(font_size * 0.8))
+	if crack > 0.0:
+		_cracks(inner)
+	_text(Rect2(inner.position, Vector2(inner.size.x - cap_w, inner.size.y)), text, font_size)
+
+
+func _draw_skinned() -> void:
+	var inner := Rect2(size * Vector2(trough.x, trough.y), size * Vector2(1.0 - trough.x - trough.z, 1.0 - trough.y - trough.w))
+	var font := get_theme_default_font()
+	var cap_w := 0.0
+	if shield_cap and shield > 0:
+		cap_w = maxf(inner.size.y * 1.4, font.get_string_size(str(shield), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(font_size * 0.8)).x + 10.0)
+	draw_texture_rect(frame_texture, Rect2(Vector2.ZERO, size), false)
+	var w := (inner.size.x - cap_w) * ratio
+	if w > 0.0 and fill_texture:
+		var ts := fill_texture.get_size()
+		draw_texture_rect_region(fill_texture, Rect2(inner.position, Vector2(w, inner.size.y)), Rect2(Vector2.ZERO, Vector2(ts.x * w / inner.size.x, ts.y)))
+	elif w > 0.0:
+		draw_rect(Rect2(inner.position, Vector2(w, inner.size.y)), fill_color)
+	if cap_w > 0.0:
+		var c := Rect2(Vector2(inner.end.x - cap_w, inner.position.y), Vector2(cap_w, inner.size.y))
+		draw_rect(c, shield_color)
+		draw_rect(Rect2(c.position, Vector2(c.size.x, c.size.y * 0.25)), shield_color.lightened(0.3))
 		_text(c, str(shield), roundi(font_size * 0.8))
 	if crack > 0.0:
 		_cracks(inner)

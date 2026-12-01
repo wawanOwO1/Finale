@@ -14,6 +14,13 @@ const TAG_COLORS := {
 	SAUCE = Color("#8a3b1e"),
 }
 
+@export_group("Backdrop")
+## The Pass (art/the_pass): a 2D backdrop (main.tscn PassBackdrop) replaces the graybox set and
+## crowd, the view is cleared transparent, and only the chefs (plus anything not listed) render.
+@export var backdrop_mode := false
+## Set pieces hidden in backdrop mode.
+@export var set_pieces: Array[NodePath] = []
+
 @export_group("Crowd")
 @export var crowd_rows := 2
 @export var crowd_per_row := 16
@@ -60,8 +67,27 @@ func _ready() -> void:
 	_base[rival] = rival.position
 	_spawn_crowd()
 	_flatten_all(self)
+	if backdrop_mode:
+		_use_backdrop()
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
+
+
+func _use_backdrop() -> void:
+	for p in set_pieces:
+		var n := get_node_or_null(p) as Node3D
+		if n:
+			n.visible = false
+	var crowd := get_node_or_null("Crowd") as Node3D
+	if crowd:
+		crowd.visible = false
+	var env: Environment = $WorldEnvironment.environment
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.fog_enabled = false
+	for q in [pixel_post, cut_pixel_post]:
+		var m := q.material_override as ShaderMaterial
+		if m:
+			m.set_shader_parameter("keep_alpha", true)
 
 
 ## On narrow windows (e.g. 1024x640) widen the FOV so the whole stage stays visible.

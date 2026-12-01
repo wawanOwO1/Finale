@@ -1,0 +1,72 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/flow_pick_card.gd" id="1_card"]
+[ext_resource type="Texture2D" path="res://assets/pixel/modifiers/pick_card.png" id="2_art"]
+[ext_resource type="PackedScene" path="res://scenes/ui/modifier_badge.tscn" id="3_badge"]
+
+[node name="FlowPickCard" type="Button"]
+custom_minimum_size = Vector2(230, 340)
+offset_right = 230.0
+offset_bottom = 340.0
+mouse_default_cursor_shape = 2
+script = ExtResource("1_card")
+
+[node name="Art" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 0
+offset_right = 230.0
+offset_bottom = 340.0
+mouse_filter = 2
+texture = ExtResource("2_art")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Badge" parent="." instance=ExtResource("3_badge")]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+show_chip = false
+
+[node name="Rarity" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
+text = "COMMON"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TextBox" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="ModName" type="Label" parent="TextBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.231, 0.141, 0.078, 1)
+text = "Modifier"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ModText" type="Label" parent="TextBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
+text = "What it does."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StackLine" type="Label" parent="TextBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.302, 0.604, 0.29, 1)
+text = "Stack 1 → 2"
+horizontal_alignment = 1

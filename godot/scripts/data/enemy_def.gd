@@ -11,6 +11,20 @@ extends Resource
 ## Grand final / boss duel: Boss appearance sting, and no Battle_Theme (boss theme comes later).
 @export var boss := false
 
+@export_group("Run (LEVEL_DESIGN.md §3)")
+## Tips the player earns for beating this rival.
+@export_range(0, 200) var tips := 0
+## "Learn their kitchen" (LEVEL_DESIGN.md §4.2): one card slot of the reward after beating
+## this rival always comes from here, ingredients of their home cuisine.
+@export var kitchen_pool: Array[CardDef] = []
+## Run balance (LEVEL_DESIGN.md §5/§7): this rival's Pressure, the Spicy they apply and the
+## Composure they gain × this.
+## A run is 5 fights on one Confidence bar, so rivals hit softer than a one-off duel would.
+@export_range(0.3, 1.5, 0.05) var pressure_scale := 1.0
+## The Composure this rival gains × this, on top of pressure_scale. Lower it for a rival that
+## walls (Élodie): their duels drag because Apis's Pressure keeps hitting Composure.
+@export_range(0.2, 1.5, 0.05) var composure_scale := 1.0
+
 @export_group("Cuisine (GDD §4.11)")
 ## Home cuisine: your dishes of it hit for less ("Seen it before"). Always public.
 @export_enum("HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN") var specialty := "HOME"
@@ -26,6 +40,22 @@ extends Resource
 @export_range(0, 10) var studies_weakness_after := 0
 ## Elites and the Boss come prepared: your run Reputation counts as an extra Specialty.
 @export var knows_reputation := false
+
+@export_group("Gimmicks (LEVEL_DESIGN.md §3)")
+## Marco "Showtime": a Station whose stack survived this many of the rival's turn starts glows,
+## and Serving it deals `showtime_bonus` extra Pressure. 0 = no Showtime.
+@export_range(0, 5) var showtime_held := 0
+@export_range(0, 30) var showtime_bonus := 6
+## Élodie: at the start of her turn, if one of your Stations holds at least this many cards,
+## you get Rattled `crowded_rattled`. 0 = off.
+@export_range(0, 7) var crowded_station := 0
+@export_range(1, 5) var crowded_rattled := 1
+## Bruno "Grill flare": every this many rival turns (phase 1 only) you get Burnt 1. 0 = off.
+@export_range(0, 5) var flare_every := 0
+## Phase 2 (below `phase2_at`, see Cuisine): extra Heat every rival turn, and Focus gained at
+## the start of every rival turn. Either one (or `weakness_phase2`) makes the rival two-phased.
+@export_range(0, 3) var phase2_heat := 0
+@export_range(0, 3) var phase2_focus := 0
 
 @export_group("Drafting AI (GRAND_DESIGN §3)")
 ## The rival's own deck. With a deck and an AI profile the rival drafts by the player's rules;

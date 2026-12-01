@@ -3,6 +3,12 @@ class_name Ui
 ## (the GDScript side of the old style.css). Static layout lives in the .tscn files.
 
 const ICON_DIR := "res://assets/icons/%s.svg"
+## Pixel-art icons (ART_DIRECTION §3): used instead of the flat SVG when one exists for the name.
+const PIXEL_ICON_DIR := "res://assets/pixel/icons/%s.png"
+## Pixel-art picture of one ingredient card: icon name "card:<id>" (falls back to its tag icon).
+const CARD_ART_DIR := "res://assets/pixel/card_art/%s.png"
+## Cuisine emblems: icon name "cuisine:<ASIAN|...|unknown>".
+const CUISINE_DIR := "res://assets/pixel/cuisine/%s.png"
 
 static var _icons := {}
 static var _italic: FontVariation
@@ -34,12 +40,33 @@ static func pad(s: StyleBox, x_em: float, y_em: float) -> StyleBox:
 
 static func icon_tex(name: String) -> Texture2D:
 	if not _icons.has(name):
-		var path := ICON_DIR % name
+		var path := _pixel_path(name)
+		if path == "":
+			path = ICON_DIR % name
 		_icons[name] = load(path) if ResourceLoader.exists(path) else null
 	return _icons[name]
 
 
-## A tinted icon (white SVG × color), square, `size_em` wide.
+## Pixel PNG for an icon name, or "" (then the flat SVG is used).
+static func _pixel_path(name: String) -> String:
+	var path := PIXEL_ICON_DIR % name
+	if name.begins_with("card:"):
+		var id := name.substr(5)
+		path = CARD_ART_DIR % id
+		if not ResourceLoader.exists(path):
+			var def := GameDB.card(id)
+			path = PIXEL_ICON_DIR % (def.first_tag() if def and def.is_ingredient() else "technique")
+	elif name.begins_with("cuisine:"):
+		path = CUISINE_DIR % name.substr(8).to_lower()
+	return path if ResourceLoader.exists(path) else ""
+
+
+static func is_pixel_icon(name: String) -> bool:
+	return _pixel_path(name) != ""
+
+
+## A square icon, `size_em` wide. Pixel icons keep their own colors (only the alpha of `color`
+## is used, and a dark color still darkens them into a silhouette); flat SVG icons are tinted.
 static func icon(name: String, color: Color, size_em := 1.2) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = icon_tex(name)
@@ -47,9 +74,18 @@ static func icon(name: String, color: Color, size_em := 1.2) -> TextureRect:
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2.ONE * Pal.em(size_em)
 	t.self_modulate = color
+	if is_pixel_icon(name):
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if color.get_luminance() > 0.3:
+			t.self_modulate = Color(1, 1, 1, color.a)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return t
+
+
+## Picture of an ingredient card (pixel art by card id), or its tag icon when none exists.
+static func ingredient_icon(card_id: String, color: Color, size_em := 1.2) -> TextureRect:
+	return icon("card:" + card_id, color, size_em)
 
 
 ## Icon with a hard ink drop shadow (CSS drop-shadow(0 Y 0 ink)), for big badges.

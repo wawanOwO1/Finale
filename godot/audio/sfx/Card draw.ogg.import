@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://2bwkvbd35fqn"
+path="res://.godot/imported/Card draw.ogg-39b2790b6041b0feb74048d17aa1674f.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/sfx/Card draw.ogg"
+dest_files=["res://.godot/imported/Card draw.ogg-39b2790b6041b0feb74048d17aa1674f.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

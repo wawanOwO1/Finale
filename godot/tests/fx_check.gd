@@ -14,6 +14,8 @@ var failures := 0
 func _initialize() -> void:
 	_budgets()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = OS.get_user_data_dir().path_join("almanac_fx_check.save")
 	root.add_child(main)
@@ -34,6 +36,7 @@ func _initialize() -> void:
 	# TurnDirector resets fast_forward every frame (nobody holds Space here); the test sets it by hand.
 	main.director.set_process(false)
 	await _hitstop(fx)
+	await _sound(fx)
 	await _mapping(fx, duel)
 	await _shake(fx)
 	await _hud(fx, main)
@@ -82,6 +85,25 @@ func _hitstop(fx: FxDirector) -> void:
 	hs.request(0.1)
 	await _real_wait(0.16)
 	_check("two hitstops in one frame last as one", not hs.active())
+
+
+## A cue's sound (FxCue.sfx) plays at the end of the frame, once per key however many cues fire.
+func _sound(fx: FxDirector) -> void:
+	var audio: Node = root.get_node("Audio")
+	var count := func(key: String) -> int:
+		var n := 0
+		for v: AudioStreamPlayer in audio._voices:
+			if v.playing and v.stream == audio.SFX[key]:
+				n += 1
+		return n
+	var before: int = count.call("perfect_serve")
+	fx.play(fx.serve_big)
+	fx.play(fx.serve_big)
+	_check("cue sound waits for the end of the frame", count.call("perfect_serve") == before)
+	await process_frame
+	_check("two serve_big cues in a frame sound once", count.call("perfect_serve") == before + 1)
+	_check("a silent cue plays nothing", fx.place.sfx == "")
+	await _real_wait(0.4)
 
 
 func _mapping(fx: FxDirector, duel: Duel) -> void:

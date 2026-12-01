@@ -10,6 +10,8 @@ var failures := 0
 
 func _initialize() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	main.dev_deck = true
 	main.get_node("AlmanacKeeper").persist = false
 	root.add_child(main)

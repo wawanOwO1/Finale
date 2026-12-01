@@ -22,3 +22,4 @@ chroma = 8.0
 chroma_time = 0.3
 pixel_fx = "firework_burst"
 pixel_fx_size = 1.5
+sfx = "ko_finish"

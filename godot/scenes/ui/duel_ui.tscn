@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud/diamond_badge.gd" id="diamond"]
 [ext_resource type="Texture2D" path="res://assets/icons/book.svg" id="8"]
 [ext_resource type="Script" path="res://scripts/ui/almanac_view.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/ui/course_path_view.gd" id="course_path_script"]
 [ext_resource type="Shader" path="res://assets/shaders/fx_screen.gdshader" id="fx_screen_shader"]
 [ext_resource type="Script" path="res://scripts/fx/fx_hud.gd" id="fx_hud_script"]
 [ext_resource type="Shader" path="res://assets/shaders/fx_lines.gdshader" id="fx_lines_shader"]
@@ -25,6 +26,62 @@
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/poof.png" id="pfx_poof"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/smite.png" id="pfx_smite"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/firework-burst.png" id="pfx_firework_burst"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/bell_idle.png" id="p_bell_idle"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/bell_ready.png" id="p_bell_ready"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_stall_frame.png" id="p_bg_stall_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_string_lights.png" id="p_bg_string_lights"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_table.png" id="p_bg_table"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/chip_count_red.png" id="p_chip_count_red"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/chip_count_teal.png" id="p_chip_count_teal"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/end_disabled.png" id="p_end_disabled"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/end_normal.png" id="p_end_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/icons/draw.png" id="px_draw"]
+[ext_resource type="Texture2D" path="res://assets/pixel/icons/heat.png" id="px_heat"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/btn_almanac.png" id="p_btn_almanac"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/end_pressed.png" id="p_end_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/heat_flame.png" id="p_heat_flame"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/heat_pip_off.png" id="p_heat_pip_off"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/heat_pip_on.png" id="p_heat_pip_on"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/hp_bar_fill.png" id="p_hp_bar_fill"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/hp_bar_frame.png" id="p_hp_bar_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/hype_frame.png" id="p_hype_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/hype_segment_on.png" id="p_hype_segment_on"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/hype_star_off.png" id="p_hype_star_off"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/hype_star_on.png" id="p_hype_star_on"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/icon_heart.png" id="p_icon_heart"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/icon_shield.png" id="p_icon_shield"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/order_ticket.png" id="p_order_ticket"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/pile_discard.png" id="p_pile_discard"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/pile_draw.png" id="p_pile_draw"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/portrait_frame_player.png" id="p_portrait_frame_player"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/portrait_frame_rival.png" id="p_portrait_frame_rival"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/rival_tray.png" id="p_rival_tray"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/stamp_cooked.png" id="p_stamp_cooked"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/stamp_perfect.png" id="p_stamp_perfect"]
+[ext_resource type="Texture2D" path="res://assets/ui/pass/ui/station_board.png" id="p_station_board"]
+
+[sub_resource type="StyleBoxEmpty" id="pass_empty"]
+
+[sub_resource type="StyleBoxTexture" id="end_normal"]
+texture = ExtResource("p_end_normal")
+
+[sub_resource type="StyleBoxTexture" id="end_hover"]
+texture = ExtResource("p_end_normal")
+modulate_color = Color(1.12, 1.08, 1.05, 1)
+
+[sub_resource type="StyleBoxTexture" id="end_pressed"]
+texture = ExtResource("p_end_pressed")
+
+[sub_resource type="StyleBoxTexture" id="end_disabled"]
+texture = ExtResource("p_end_disabled")
+
+[sub_resource type="StyleBoxTexture" id="almanac_normal"]
+texture = ExtResource("p_btn_almanac")
+
+[sub_resource type="StyleBoxTexture" id="almanac_hover"]
+texture = ExtResource("p_btn_almanac")
+modulate_color = Color(1.15, 1.1, 1.05, 1)
 
 [sub_resource type="StyleBoxFlat" id="hud_panel"]
 content_margin_left = 18.0
@@ -291,6 +348,9 @@ colors = PackedColorArray(1, 0.945, 0.839, 1, 0.847, 0.204, 0.173, 1, 0.878, 0.4
 
 [node name="DuelUI" type="CanvasLayer"]
 script = ExtResource("1")
+hand_card_scale = 1.35
+hand_max_width = 0.42
+hand_offset_em = 0.0
 
 [node name="Root" type="Control" parent="."]
 unique_name_in_owner = true
@@ -324,77 +384,647 @@ theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
 theme_override_font_sizes/font_size = 14
 text = "vs Tony"
 
-[node name="TopBar" type="PanelContainer" parent="Root"]
+[node name="PassLayout" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -320.0
-offset_top = -2.0
-offset_right = 320.0
-offset_bottom = 66.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("hud_panel_top")
-script = ExtResource("hud_panel")
-
-[node name="HBox" type="HBoxContainer" parent="Root/TopBar"]
-layout_mode = 2
+grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 0
 
-[node name="RoundLabel" type="Label" parent="Root/TopBar/HBox"]
+[node name="BgStallFrame" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 24
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("p_bg_stall_frame")
+expand_mode = 1
+
+[node name="BgStringLights" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("p_bg_string_lights")
+expand_mode = 1
+
+[node name="BgTable" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("p_bg_table")
+expand_mode = 1
+
+[node name="RoundLabel" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
 text = "ROUND 1"
+
+[node name="RivalKitchen" type="Control" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 530.0
+offset_top = 300.0
+offset_right = 1460.0
+offset_bottom = 475.0
+mouse_filter = 2
+
+[node name="RivalTray1" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 32.0
+offset_right = 310.0
+offset_bottom = 165.0
+mouse_filter = 2
+texture = ExtResource("p_rival_tray")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="RivalTray2" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 617.0
+offset_top = 32.0
+offset_right = 915.0
+offset_bottom = 165.0
+mouse_filter = 2
+texture = ExtResource("p_rival_tray")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="RivalStations" type="Control" parent="Root/PassLayout/RivalKitchen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RivalSlot1" type="Control" parent="Root/PassLayout/RivalKitchen/RivalStations"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 42.0
+offset_right = 290.0
+offset_bottom = 149.0
+mouse_filter = 2
+
+[node name="RivalSlot2" type="Control" parent="Root/PassLayout/RivalKitchen/RivalStations"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 637.0
+offset_top = 42.0
+offset_right = 895.0
+offset_bottom = 149.0
+mouse_filter = 2
+
+[node name="RivalChip1" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 250.0
+offset_top = 21.0
+offset_right = 303.0
+offset_bottom = 74.0
+mouse_filter = 2
+texture = ExtResource("p_chip_count_red")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RivalChipCount1" type="Label" parent="Root/PassLayout/RivalKitchen/RivalChip1"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Divider" type="ColorRect" parent="Root/TopBar/HBox"]
-custom_minimum_size = Vector2(6, 0)
-layout_mode = 2
-mouse_filter = 2
-color = Color(0.102, 0.071, 0.051, 1)
-
-[node name="Hype" type="HBoxContainer" parent="Root/TopBar/HBox"]
+[node name="RivalChip2" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Gap" type="Control" parent="Root/TopBar/HBox/Hype"]
-custom_minimum_size = Vector2(6, 0)
-layout_mode = 2
+layout_mode = 0
+offset_left = 847.0
+offset_top = 20.0
+offset_right = 899.0
+offset_bottom = 74.0
 mouse_filter = 2
+texture = ExtResource("p_chip_count_red")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="HypeLabel" type="Label" parent="Root/TopBar/HBox/Hype"]
-layout_mode = 2
+[node name="RivalChipCount2" type="Label" parent="Root/PassLayout/RivalKitchen/RivalChip2"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 24
-text = "HYPE"
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = "0"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HypeBar" type="Control" parent="Root/TopBar/HBox/Hype"]
+[node name="RivalPortrait" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 36)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
+layout_mode = 0
+offset_left = 823.0
+offset_top = 21.0
+offset_right = 915.0
+offset_bottom = 116.0
+mouse_filter = 1
+texture = ExtResource("p_portrait_frame_rival")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RivalLetter" type="Label" parent="Root/PassLayout/RivalPortrait"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = "T"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RivalHp" type="Control" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 908.0
+offset_top = 53.0
+offset_right = 1098.0
+offset_bottom = 91.0
+mouse_filter = 1
+script = ExtResource("hp_bar_script")
+text = "30/30"
+font_size = 18
+frame_texture = ExtResource("p_hp_bar_frame")
+fill_texture = ExtResource("p_hp_bar_fill")
+
+[node name="HypeBar" type="Control" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 422.0
+offset_top = 470.0
+offset_right = 1478.0
+offset_bottom = 533.0
+mouse_filter = 1
 script = ExtResource("seg_bar")
+frame_texture = ExtResource("p_hype_frame")
+segment_texture = ExtResource("p_hype_segment_on")
+
+[node name="HypeStar" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1448.0
+offset_top = 444.0
+offset_right = 1537.0
+offset_bottom = 533.0
+mouse_filter = 2
+texture = ExtResource("p_hype_star_off")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Board" type="Control" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 331.0
+offset_top = 523.0
+offset_right = 1627.0
+offset_bottom = 842.0
+mouse_filter = 2
+
+[node name="StationBoard1" type="TextureRect" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 15.0
+offset_right = 614.0
+offset_bottom = 276.0
+mouse_filter = 2
+texture = ExtResource("p_station_board")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="StationBoard2" type="TextureRect" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 682.0
+offset_top = 15.0
+offset_right = 1296.0
+offset_bottom = 276.0
+mouse_filter = 2
+texture = ExtResource("p_station_board")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Ticket1" type="TextureRect" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 49.0
+offset_top = 0.0
+offset_right = 229.0
+offset_bottom = 255.0
+mouse_filter = 1
+texture = ExtResource("p_order_ticket")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TicketSteps1" type="VBoxContainer" parent="Root/PassLayout/Board/Ticket1"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = 40.0
+offset_right = -28.0
+offset_bottom = -30.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Stamp1" type="TextureRect" parent="Root/PassLayout/Board/Ticket1"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 5.0
+offset_top = 174.0
+offset_right = 175.0
+offset_bottom = 256.0
+mouse_filter = 2
+texture = ExtResource("p_stamp_perfect")
+expand_mode = 1
+stretch_mode = 5
+visible = false
+rotation = -0.12
+pivot_offset = Vector2(85, 41)
+
+[node name="Ticket2" type="TextureRect" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 731.0
+offset_top = 0.0
+offset_right = 911.0
+offset_bottom = 255.0
+mouse_filter = 1
+texture = ExtResource("p_order_ticket")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TicketSteps2" type="VBoxContainer" parent="Root/PassLayout/Board/Ticket2"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = 40.0
+offset_right = -28.0
+offset_bottom = -30.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Stamp2" type="TextureRect" parent="Root/PassLayout/Board/Ticket2"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 5.0
+offset_top = 174.0
+offset_right = 175.0
+offset_bottom = 256.0
+mouse_filter = 2
+texture = ExtResource("p_stamp_perfect")
+expand_mode = 1
+stretch_mode = 5
+visible = false
+rotation = -0.12
+pivot_offset = Vector2(85, 41)
+
+[node name="StationsRow" type="Control" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StationSlot1" type="Control" parent="Root/PassLayout/Board/StationsRow"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 240.0
+offset_top = 23.0
+offset_right = 445.0
+offset_bottom = 273.0
+mouse_filter = 2
+
+[node name="StationSlot2" type="Control" parent="Root/PassLayout/Board/StationsRow"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 922.0
+offset_top = 23.0
+offset_right = 1127.0
+offset_bottom = 273.0
+mouse_filter = 2
+
+[node name="Bell1" type="TextureButton" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 451.0
+offset_top = 192.0
+offset_right = 584.0
+offset_bottom = 319.0
+texture_normal = ExtResource("p_bell_idle")
+texture_disabled = ExtResource("p_bell_idle")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Bell2" type="TextureButton" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1137.0
+offset_top = 185.0
+offset_right = 1274.0
+offset_bottom = 313.0
+texture_normal = ExtResource("p_bell_idle")
+texture_disabled = ExtResource("p_bell_idle")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="PlayerPortraitFrame" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 25.0
+offset_top = 871.0
+offset_right = 205.0
+offset_bottom = 1051.0
+mouse_filter = 1
+texture = ExtResource("p_portrait_frame_player")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PortraitLetter" type="Label" parent="Root/PassLayout/PlayerPortraitFrame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.231, 0.141, 0.078, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 64
+text = "A"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IconShield" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 225.0
+offset_top = 929.0
+offset_right = 275.0
+offset_bottom = 987.0
+mouse_filter = 1
+texture = ExtResource("p_icon_shield")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ShieldValue" type="Label" parent="Root/PassLayout/IconShield"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlayerHp" type="Control" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 174.0
+offset_top = 1005.0
+offset_right = 364.0
+offset_bottom = 1043.0
+mouse_filter = 1
+script = ExtResource("hp_bar_script")
+text = "60/60"
+font_size = 18
+frame_texture = ExtResource("p_hp_bar_frame")
+fill_texture = ExtResource("p_hp_bar_fill")
+shield_cap = false
+
+[node name="IconHeart" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 136.0
+offset_top = 998.0
+offset_right = 194.0
+offset_bottom = 1051.0
+mouse_filter = 2
+texture = ExtResource("p_icon_heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeatFlame" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 385.0
+offset_top = 848.0
+offset_right = 489.0
+offset_bottom = 998.0
+mouse_filter = 1
+texture = ExtResource("p_heat_flame")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeatText" type="Label" parent="Root/PassLayout/HeatFlame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 44
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+offset_top = 40.0
+
+[node name="HeatRow" type="Control" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 387.0
+offset_top = 1010.0
+offset_right = 481.0
+offset_bottom = 1039.0
+mouse_filter = 2
+
+[node name="HeatPip1" type="TextureRect" parent="Root/PassLayout/HeatRow"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 30.0
+offset_bottom = 29.0
+mouse_filter = 2
+texture = ExtResource("p_heat_pip_on")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeatPip2" type="TextureRect" parent="Root/PassLayout/HeatRow"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 0.0
+offset_right = 62.0
+offset_bottom = 29.0
+mouse_filter = 2
+texture = ExtResource("p_heat_pip_on")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeatPip3" type="TextureRect" parent="Root/PassLayout/HeatRow"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 0.0
+offset_right = 94.0
+offset_bottom = 29.0
+mouse_filter = 2
+texture = ExtResource("p_heat_pip_on")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DrawPile" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1448.0
+offset_top = 906.0
+offset_right = 1548.0
+offset_bottom = 1031.0
+mouse_filter = 1
+texture = ExtResource("p_pile_draw")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DiscardPile" type="TextureRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1582.0
+offset_top = 908.0
+offset_right = 1682.0
+offset_bottom = 1029.0
+mouse_filter = 1
+texture = ExtResource("p_pile_discard")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DrawChip" type="TextureRect" parent="Root/PassLayout"]
+layout_mode = 0
+offset_left = 1513.0
+offset_top = 995.0
+offset_right = 1559.0
+offset_bottom = 1042.0
+mouse_filter = 2
+texture = ExtResource("p_chip_count_teal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DrawCount" type="Label" parent="Root/PassLayout/DrawChip"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 20
+text = "10"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DiscardChip" type="TextureRect" parent="Root/PassLayout"]
+layout_mode = 0
+offset_left = 1644.0
+offset_top = 994.0
+offset_right = 1690.0
+offset_bottom = 1041.0
+mouse_filter = 2
+texture = ExtResource("p_chip_count_teal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DiscardCount" type="Label" parent="Root/PassLayout/DiscardChip"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.078, 0.063, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 20
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PixelButton" type="Button" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -84.0
-offset_top = 12.0
-offset_right = -24.0
-offset_bottom = 72.0
-grow_horizontal = 0
+layout_mode = 0
+offset_left = 1766.0
+offset_top = 7.0
+offset_right = 1876.0
+offset_bottom = 117.0
 
 [node name="PixelIcon" type="TextureRect" parent="Root/PixelButton"]
 unique_name_in_owner = true
@@ -402,12 +1032,12 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 9.0
-offset_right = -10.0
-offset_bottom = -11.0
 grow_horizontal = 2
 grow_vertical = 2
+offset_left = 22.0
+offset_top = 22.0
+offset_right = -22.0
+offset_bottom = -22.0
 mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
@@ -415,25 +1045,23 @@ stretch_mode = 5
 
 [node name="AlmanacButton" type="Button" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -156.0
-offset_top = 12.0
-offset_right = -96.0
-offset_bottom = 72.0
-grow_horizontal = 0
+layout_mode = 0
+offset_left = 1768.0
+offset_top = 139.0
+offset_right = 1876.0
+offset_bottom = 247.0
+theme_override_styles/normal = SubResource("almanac_normal")
+theme_override_styles/hover = SubResource("almanac_hover")
+theme_override_styles/pressed = SubResource("almanac_normal")
+theme_override_styles/hover_pressed = SubResource("almanac_hover")
+theme_override_styles/focus = SubResource("pass_empty")
 
 [node name="AlmanacIcon" type="TextureRect" parent="Root/AlmanacButton"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 9.0
-offset_top = 8.0
-offset_right = -9.0
-offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -447,29 +1075,23 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -9.0
-offset_top = -4.0
-offset_right = 3.0
-offset_bottom = 8.0
+offset_left = -16.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = 16.0
 grow_horizontal = 0
 mouse_filter = 2
 color = Color(0.847, 0.204, 0.173, 1)
 
 [node name="Rival" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(432, 142)
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -461.0
-offset_top = 74.0
-offset_right = -29.0
-offset_bottom = 216.0
-grow_horizontal = 0
+layout_mode = 0
+offset_left = 660.0
+offset_top = 120.0
+offset_right = 1260.0
+offset_bottom = 200.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("hud_panel")
-script = ExtResource("hud_panel")
+theme_override_styles/panel = SubResource("pass_empty")
 
 [node name="VBox" type="VBoxContainer" parent="Root/Rival"]
 layout_mode = 2
@@ -545,15 +1167,6 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="RivalHp" type="Control" parent="Root/Rival/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-mouse_filter = 1
-script = ExtResource("hp_bar_script")
-text = "30/30"
-font_size = 24
-
 [node name="EnemyStatuses" type="HBoxContainer" parent="Root/Rival/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -576,12 +1189,32 @@ mouse_filter = 2
 theme_override_constants/separation = 5
 alignment = 1
 
+[node name="RivalHandIcon" type="TextureRect" parent="Root/Rival/VBox/RivalInfo"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("px_draw")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="RivalHand" type="Label" parent="Root/Rival/VBox/RivalInfo"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
 theme_override_font_sizes/font_size = 18
 text = "Hand 4"
+
+[node name="RivalHeatIcon" type="TextureRect" parent="Root/Rival/VBox/RivalInfo"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("px_heat")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="RivalHeat" type="Label" parent="Root/Rival/VBox/RivalInfo"]
 unique_name_in_owner = true
@@ -590,191 +1223,13 @@ theme_override_colors/font_color = Color(0.949, 0.439, 0.165, 1)
 theme_override_font_sizes/font_size = 18
 text = "Heat 2/2"
 
-[node name="RivalKitchen" type="PanelContainer" parent="Root"]
+[node name="RivalGimmick" type="Label" parent="Root/Rival/VBox/RivalInfo"]
+unique_name_in_owner = true
 visible = false
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1200.0
-offset_top = 380.0
-offset_right = 1400.0
-offset_bottom = 480.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("hud_panel_tight")
-script = ExtResource("hud_panel")
-tab_text = "STATIONS"
-tab_x = 120.0
-
-[node name="VBox" type="VBoxContainer" parent="Root/RivalKitchen"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="RivalStations" type="HBoxContainer" parent="Root/RivalKitchen/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="Board" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 168.0
-offset_right = 474.0
-offset_bottom = 480.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("hud_panel")
-script = ExtResource("hud_panel")
-tab_text = "STATIONS"
-tab_x = 120.0
-
-[node name="StationsRow" type="HBoxContainer" parent="Root/Board"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 15
-alignment = 1
-
-[node name="PlayerHud" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-offset_left = 29.0
-offset_top = 74.0
-offset_right = 461.0
-offset_bottom = 216.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("hud_panel_tight")
-script = ExtResource("hud_panel")
-tab_text = "PLAYER"
-tab_x = 150.0
-
-[node name="Row" type="HBoxContainer" parent="Root/PlayerHud"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 18
-
-[node name="PlayerPortrait" type="Container" parent="Root/PlayerHud/Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 112)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-script = ExtResource("diamond")
-
-[node name="PortraitLetter" type="Label" parent="Root/PlayerHud/Row/PlayerPortrait"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.231, 0.141, 0.078, 1)
-theme_override_font_sizes/font_size = 54
-text = "A"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Info" type="VBoxContainer" parent="Root/PlayerHud/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="PlayerHp" type="Control" parent="Root/PlayerHud/Row/Info"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-mouse_filter = 1
-script = ExtResource("hp_bar_script")
-text = "60/60"
-
-[node name="HeatRow" type="HBoxContainer" parent="Root/PlayerHud/Row/Info"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="HeatPip1" type="TextureRect" parent="Root/PlayerHud/Row/Info/HeatRow"]
-self_modulate = Color(0.878, 0.482, 0.157, 1)
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("5")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeatPip2" type="TextureRect" parent="Root/PlayerHud/Row/Info/HeatRow"]
-self_modulate = Color(0.878, 0.482, 0.157, 1)
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("5")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeatPip3" type="TextureRect" parent="Root/PlayerHud/Row/Info/HeatRow"]
-self_modulate = Color(0.878, 0.482, 0.157, 1)
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("5")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HeatText" type="Label" parent="Root/PlayerHud/Row/Info/HeatRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 20
-text = "HEAT 3/3"
-vertical_alignment = 1
-
-[node name="PlayerFlow" type="HBoxContainer" parent="Root/PlayerHud/Row/Info"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 5
-
-[node name="PlayerStatuses" type="HBoxContainer" parent="Root/PlayerHud/Row/Info"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="DrawPile" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -426.0
-offset_top = 505.0
-offset_right = -328.0
-offset_bottom = 567.0
-scale = Vector2(1.6, 1.6)
-theme_override_styles/panel = SubResource("pile")
-
-[node name="HBox" type="HBoxContainer" parent="Root/DrawPile"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="Icon" type="TextureRect" parent="Root/DrawPile/HBox"]
-self_modulate = Color(0.231, 0.141, 0.078, 1)
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("6")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="DrawCount" type="Label" parent="Root/DrawPile/HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "10"
+theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
+theme_override_font_sizes/font_size = 18
+text = "Flare in 2"
 
 [node name="RivalDrawPile" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
@@ -812,39 +1267,33 @@ theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
 theme_override_font_sizes/font_size = 24
 text = "10"
 
-[node name="DiscardPile" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 78.0
-offset_top = -160.0
-offset_right = 224.0
-offset_bottom = -122.0
-grow_vertical = 0
-scale = Vector2(2, 2)
-theme_override_styles/panel = SubResource("pile")
 
-[node name="HBox" type="HBoxContainer" parent="Root/DiscardPile"]
+[node name="PlayerHud" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 25.0
+offset_top = 815.0
+offset_right = 520.0
+offset_bottom = 865.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("pass_empty")
+
+[node name="Info" type="HBoxContainer" parent="Root/PlayerHud"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="PlayerFlow" type="HBoxContainer" parent="Root/PlayerHud/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="PlayerStatuses" type="HBoxContainer" parent="Root/PlayerHud/Info"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
-
-[node name="Icon" type="TextureRect" parent="Root/DiscardPile/HBox"]
-self_modulate = Color(0.231, 0.141, 0.078, 1)
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("7")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="DiscardCount" type="Label" parent="Root/DiscardPile/HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "0"
 
 [node name="PlayZone" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -903,19 +1352,17 @@ mouse_filter = 2
 
 [node name="EndTurn" type="Button" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -344.0
-offset_top = -168.0
-offset_right = -28.0
-offset_bottom = -50.0
-grow_horizontal = 0
-grow_vertical = 0
-text = "End Turn"
+layout_mode = 0
+offset_left = 1720.0
+offset_top = 862.0
+offset_right = 1900.0
+offset_bottom = 1051.0
+theme_override_styles/normal = SubResource("end_normal")
+theme_override_styles/hover = SubResource("end_hover")
+theme_override_styles/pressed = SubResource("end_pressed")
+theme_override_styles/hover_pressed = SubResource("end_pressed")
+theme_override_styles/disabled = SubResource("end_disabled")
+theme_override_styles/focus = SubResource("pass_empty")
 
 [node name="SpeedHint" type="Label" parent="Root"]
 visible = false
@@ -1414,6 +1861,87 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 24
 alignment = 1
+
+[node name="CoursePath" type="Control" parent="Root"]
+z_index = 145
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("course_path_script")
+
+[node name="Dim" type="ColorRect" parent="Root/CoursePath"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.165, 0.102, 0.047, 0.88)
+
+[node name="Center" type="CenterContainer" parent="Root/CoursePath"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CourseBox" type="VBoxContainer" parent="Root/CoursePath/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="CourseKicker" type="Label" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
+theme_override_font_sizes/font_size = 22
+text = "MARKET STREET"
+horizontal_alignment = 1
+
+[node name="CourseTitle" type="Label" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 40
+text = "Choose your next stop"
+horizontal_alignment = 1
+
+[node name="CourseStrip" type="HBoxContainer" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="CourseCards" type="HBoxContainer" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="CourseSkip" type="Button" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Skip"
+
+[node name="CourseInfo" type="Label" parent="Root/CoursePath/Center/CourseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 0.8)
+theme_override_font_sizes/font_size = 16
+text = "Confidence 100/100 · Tips 0 · Deck 10"
+horizontal_alignment = 1
 
 [node name="Almanac" type="Control" parent="Root"]
 process_mode = 3

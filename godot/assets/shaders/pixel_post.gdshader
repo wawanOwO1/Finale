@@ -23,6 +23,8 @@ uniform float dither : hint_range(0.0, 1.0) = 0.2;
 uniform float saturation : hint_range(0.0, 2.0) = 1.1;
 // Debug: show linear depth (fract of depth / 10) instead of the image.
 uniform bool debug_depth = false;
+// The Pass backdrop: the 3D view is drawn over a 2D backdrop, so keep the clear areas see-through.
+uniform bool keep_alpha = false;
 
 void vertex() {
 	// Cover the whole screen whatever the camera does.
@@ -50,7 +52,8 @@ float bayer4(vec2 p) {
 
 void fragment() {
 	vec2 texel = 1.0 / VIEWPORT_SIZE;
-	vec3 col = texture(screen_tex, SCREEN_UV).rgb;
+	vec4 src = texture(screen_tex, SCREEN_UV);
+	vec3 col = src.rgb;
 
 	if (outlines) {
 		float d = linear_depth(SCREEN_UV, INV_PROJECTION_MATRIX);
@@ -69,6 +72,7 @@ void fragment() {
 	float steps = color_levels - 1.0;
 	col = floor(col * steps + 0.5 + bayer4(FRAGCOORD.xy) * dither) / steps;
 	ALBEDO = clamp(col, 0.0, 1.0);
+	ALPHA = keep_alpha ? src.a : 1.0;
 	if (debug_depth) {
 		ALBEDO = vec3(fract(linear_depth(SCREEN_UV, INV_PROJECTION_MATRIX) / 10.0));
 	}

@@ -14,3 +14,4 @@ pixel_fx = "poof"
 pixel_fx_size = 1.5
 word = "FSSHH..."
 word_color = Color(0.788, 0.722, 0.639, 1)
+sfx = "burnt_serve"

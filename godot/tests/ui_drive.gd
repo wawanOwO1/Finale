@@ -12,6 +12,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	main.dev_deck = true
 	# Fresh Almanac each run, never the player's own save.
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
@@ -44,10 +46,14 @@ func _initialize() -> void:
 	await _wait(1.0)
 	_check("duel started after clicking the book button", main.duel != null)
 	_shot("2_intro_countdown")
+	_check("opening hand waits face down during the countdown",
+			not ui._views.is_empty() and ui._views.all(func(v: CardView) -> bool: return v.face_down))
+	_check("countdown dims the screen", ui._announcer._dim.modulate.a > 0.9)
 	await _wait(1.3)
 	_shot("2_intro_fight")
-	await _wait(3.4)
+	await _wait(4.0)
 	_check("intro announcer finished", not ui._announcer.visible)
+	_check("hand flipped face up after FIGHT!", ui._views.all(func(v: CardView) -> bool: return not v.face_down))
 	if main.duel == null:
 		return _end()
 	var duel: Duel = main.duel
@@ -112,7 +118,7 @@ func _initialize() -> void:
 	_check("Omelette ticket vs Tony shows the WEAK! chip", chips.size() == 1)
 	var badge := ui.get_node("%RivalCuisine").find_children("*", "Label", true, false) \
 			.map(func(l: Label) -> String: return l.text)
-	_check("rival badge: HOME ASIAN, WEAK ??? before discovery (%s)" % str(badge), badge == ["HOME ASIAN", "WEAK ???"])
+	_check("rival badge: HOME + WEAK emblems before discovery (%s)" % str(badge), badge == ["HOME", "WEAK"])
 	duel.stations[1].clear()
 	duel.changed.emit()
 	await _wait(0.1)
@@ -277,11 +283,8 @@ func _inst(duel: Duel, ids: Array) -> Array[CardInstance]:
 	return out
 
 
-func _serve_button(ui: Node, station: int) -> Button:
-	for b in ui._cols[station].find_children("*", "Button", true, false):
-		if (b as Button).text.to_lower().begins_with("serve"):
-			return b
-	return null
+func _serve_button(ui: Node, station: int) -> BaseButton:
+	return ui.serve_button(station)
 
 
 func _card_point(v: CardView) -> Vector2:
