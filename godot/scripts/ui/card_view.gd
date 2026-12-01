@@ -36,7 +36,6 @@ var face_down := false
 var _sprite_mode := false
 
 var _tween: Tween
-var _glow: Tween
 
 
 func _ready() -> void:
@@ -102,8 +101,6 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	set_base_scale(base_scale)
 
 	modulate = Color.WHITE if playable else Color(0.86, 0.83, 0.8)
-	if sig:
-		_start_glow(body)
 
 
 func _tip(k: Dictionary) -> Control:
@@ -218,16 +215,3 @@ func shake() -> void:
 func _kill() -> void:
 	if _tween and _tween.is_valid():
 		_tween.kill()
-
-
-func _start_glow(body: StyleBoxFlat) -> void:
-	if _sprite_mode:
-		# The panel shadow is hidden under a sprite: pulse the sprite's own warmth instead.
-		_glow = create_tween().set_loops()
-		_glow.tween_property(%Sprite, "self_modulate", Color(1.18, 1.05, 0.85), 0.8)
-		_glow.tween_property(%Sprite, "self_modulate", Color.WHITE, 0.8)
-		return
-	body.shadow_size = 8
-	_glow = create_tween().set_loops()
-	_glow.tween_property(body, "shadow_color", Color("#ff7a1a"), 0.8)
-	_glow.tween_property(body, "shadow_color", Color("#ffb43a"), 0.8)

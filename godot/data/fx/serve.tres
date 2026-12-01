@@ -8,5 +8,7 @@ tier = 1
 hitstop = 0.05
 trauma = 0.3
 burst = "steam"
+pixel_fx = "hit_spark"
+pixel_fx_size = 1.5
 word = "CLANG!"
 crowd = 0.3

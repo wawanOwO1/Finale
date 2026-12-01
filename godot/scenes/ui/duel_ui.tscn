@@ -19,6 +19,13 @@
 [ext_resource type="Script" path="res://scripts/fx/fx_debug.gd" id="fx_debug_script"]
 [ext_resource type="Texture2D" path="res://assets/portraits/apis.png" id="portrait_apis"]
 [ext_resource type="Texture2D" path="res://assets/portraits/tony.png" id="portrait_tony"]
+[ext_resource type="Script" path="res://scripts/fx/pixel_fx_sprite.gd" id="pfx_script"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/hit-spark.png" id="pfx_hit_spark"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/crit-hit.png" id="pfx_crit_hit"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/collect-burst.png" id="pfx_collect_burst"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/poof.png" id="pfx_poof"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/smite.png" id="pfx_smite"]
+[ext_resource type="Texture2D" path="res://assets/fx/pixelfx/firework-burst.png" id="pfx_firework_burst"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/bell_idle.png" id="p_bell_idle"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/bell_ready.png" id="p_bell_ready"]
@@ -367,7 +374,7 @@ theme_override_constants/separation = 0
 
 [node name="VenueName" type="Label" parent="Root/Venue"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 20
 text = "Market Street"
 
 [node name="VenueSub" type="Label" parent="Root/Venue"]
@@ -1128,7 +1135,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
 theme_override_font_sizes/font_size = 20
-text = "PREPPING"
+text = "Prepping"
 
 [node name="IntentParts" type="HBoxContainer" parent="Root/Rival/VBox/Intent/IntentInfo"]
 unique_name_in_owner = true
@@ -1329,8 +1336,8 @@ anchor_right = 1.0
 anchor_bottom = 0.72
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
-theme_override_font_sizes/font_size = 17
-text = "RELEASE TO PLAY"
+theme_override_font_sizes/font_size = 18
+text = "Release to play"
 horizontal_alignment = 1
 
 [node name="Hand" type="Control" parent="Root"]
@@ -1533,7 +1540,7 @@ theme_override_colors/font_shadow_color = Color(0.847, 0.204, 0.173, 1)
 theme_override_constants/shadow_offset_x = 5
 theme_override_constants/shadow_offset_y = 5
 theme_override_font_sizes/font_size = 84
-text = "SIGNATURE DISH!!"
+text = "SIGNATURE DISH"
 horizontal_alignment = 1
 
 [node name="CutInDish" type="Label" parent="FxLayer/CutIn/CutInBar/VBox"]
@@ -1677,7 +1684,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
 theme_override_font_sizes/font_size = 18
-text = "COOKING ORDER"
+text = "Cooking order"
 
 [node name="BookSteps" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
 unique_name_in_owner = true
@@ -1701,7 +1708,7 @@ scroll_active = false
 [node name="PerfectNote" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Exact order = PERFECT x1.5 · any order still cooks"
 horizontal_alignment = 1
 
@@ -1725,13 +1732,13 @@ theme_override_constants/separation = 24
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
-text = "ALMANAC (TAB)"
+text = "Almanac (Tab)"
 
 [node name="StartButton" type="Button" parent="Root/Cookbook/Center/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 92)
 layout_mode = 2
-text = "CLOSE THE BOOK AND DUEL"
+text = "Back to the duel"
 
 [node name="Overlay" type="Control" parent="Root"]
 z_index = 150
@@ -1829,8 +1836,8 @@ theme_override_constants/separation = 12
 [node name="FlowKicker" type="Label" parent="Root/FlowPick/Center/FlowBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_font_sizes/font_size = 22
-text = "CHEF'S FLOW!"
+theme_override_font_sizes/font_size = 20
+text = "Chef's flow"
 horizontal_alignment = 1
 
 [node name="FlowTitle" type="Label" parent="Root/FlowPick/Center/FlowBox"]
@@ -1844,7 +1851,7 @@ horizontal_alignment = 1
 [node name="FlowSub" type="Label" parent="Root/FlowPick/Center/FlowBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 0.8)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "It lasts the rest of this duel. Picking one you have adds a stack."
 horizontal_alignment = 1
 
@@ -2096,7 +2103,7 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Find a recipe: pick up to 3 tags or ingredients."
 
 [node name="FinderChips" type="HFlowContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox/AlmanacFinder"]
@@ -2395,6 +2402,96 @@ angular_velocity_max = 720.0
 scale_amount_min = 10.0
 scale_amount_max = 18.0
 color_ramp = SubResource("fx_ramp_shards")
+
+[node name="PfxHitSpark1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_hit_spark")
+frame_size = Vector2i(136, 80)
+frame_count = 16
+pivot = Vector2(44, 64)
+
+[node name="PfxHitSpark2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_hit_spark")
+frame_size = Vector2i(136, 80)
+frame_count = 16
+pivot = Vector2(44, 64)
+
+[node name="PfxCritHit1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_crit_hit")
+frame_size = Vector2i(216, 136)
+frame_count = 28
+pivot = Vector2(84, 106)
+
+[node name="PfxCritHit2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_crit_hit")
+frame_size = Vector2i(216, 136)
+frame_count = 28
+pivot = Vector2(84, 106)
+
+[node name="PfxCollectBurst1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_collect_burst")
+frame_size = Vector2i(112, 108)
+frame_count = 42
+pivot = Vector2(56, 94)
+
+[node name="PfxCollectBurst2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_collect_burst")
+frame_size = Vector2i(112, 108)
+frame_count = 42
+pivot = Vector2(56, 94)
+
+[node name="PfxPoof1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_poof")
+frame_size = Vector2i(112, 92)
+frame_count = 49
+fps = 30.0
+pivot = Vector2(56, 80)
+
+[node name="PfxPoof2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_poof")
+frame_size = Vector2i(112, 92)
+frame_count = 49
+fps = 30.0
+pivot = Vector2(56, 80)
+
+[node name="PfxSmite1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_smite")
+frame_size = Vector2i(224, 176)
+frame_count = 43
+fps = 15.0
+pivot = Vector2(112, 148)
+
+[node name="PfxSmite2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_smite")
+frame_size = Vector2i(224, 176)
+frame_count = 43
+fps = 15.0
+pivot = Vector2(112, 148)
+
+[node name="PfxFireworkBurst1" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_firework_burst")
+frame_size = Vector2i(240, 248)
+frame_count = 55
+fps = 15.0
+pivot = Vector2(120, 100)
+
+[node name="PfxFireworkBurst2" type="AnimatedSprite2D" parent="FxLayer/FxHud"]
+script = ExtResource("pfx_script")
+sheet = ExtResource("pfx_firework_burst")
+frame_size = Vector2i(240, 248)
+frame_count = 55
+fps = 15.0
+pivot = Vector2(120, 100)
 
 [node name="Word1" type="Label" parent="FxLayer/FxHud"]
 visible = false

@@ -207,6 +207,7 @@ func play_now(cue: FxCue, at := Vector2.INF, tint := Color.WHITE, target := "") 
 	if hud and at != Vector2.INF:
 		hud.burst(cue.burst, at, tint)
 		hud.burst(cue.burst_2, at, Color.WHITE)
+		hud.pixel(cue.pixel_fx, at + cue.pixel_fx_offset, cue.pixel_fx_size)
 		hud.word(cue.word, at - Vector2(0, Pal.em(3.0)), cue.word_color, cue.tier)
 	if cue.crack and ui and target != "":
 		_crack(ui.hp_bar(target))
