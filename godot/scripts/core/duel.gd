@@ -179,7 +179,8 @@ var _next_uid := 0
 
 ## opts: { confidence, max_confidence, hype, seed, player_flow: PackedInt32Array,
 ##         enemy_deck: Array[CardDef], enemy_recipes: Array[RecipeDef], reputation: String,
-##         tools: PackedStringArray (Apis's Kitchen Tools), weakness_bonus, specialty_penalty, weakness_hype, stumped_heat } — all optional. A drafting rival (EnemyDef with a
+##         tools: PackedStringArray (Apis's Kitchen Tools), weakness_bonus, specialty_penalty, weakness_hype, stumped_heat,
+##         player_hand_size, player_max_heat, player_modifiers / enemy_modifiers: {id: stacks} } — all optional. A drafting rival (EnemyDef with a
 ## deck and an AI profile) brings its own deck, books, Heat and hand size; enemy_deck /
 ## enemy_recipes override them (tests).
 func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef], opts := {}) -> void:
@@ -203,6 +204,13 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	kitchens.player.offer_rng = SeededRng.stream(rng_seed, "offers")
 	kitchens.enemy.offer_rng = SeededRng.stream(rng_seed, "offers_enemy")
 	kitchens.player.flow_thresholds = opts.get("player_flow", PLAYER_FLOW)
+	# Run stats (GDD §5.5): level milestones and the run modifiers picked on level-up, active from turn 1.
+	kitchens.player.hand_size = opts.get("player_hand_size", HAND_SIZE)
+	kitchens.player.max_heat = opts.get("player_max_heat", MAX_HEAT)
+	for side: String in ["player", "enemy"]:
+		var start_mods: Dictionary = opts.get(side + "_modifiers", {})
+		for id: String in start_mods:
+			kitchens[side].modifiers[id] = int(start_mods[id])
 	if not enemy_def.flow_thresholds.is_empty():
 		kitchens.enemy.flow_thresholds = enemy_def.flow_thresholds
 	kitchens.player.recipes = recipes_

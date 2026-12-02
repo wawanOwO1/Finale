@@ -27,6 +27,10 @@ var cuisine_serves := {}
 var reputation_threshold := REPUTATION_THRESHOLD
 ## True once a duel was lost: the run is over and this state is not used for another duel.
 var over := false
+## The Course Path pays the rival's `tips` on a win and ends the run on any loss. The calendar run
+## (Season, GDD §5) pays from its own table and decides itself which losses end the run.
+var pay_rival_tips := true
+var loss_ends_run := true
 
 ## The last duel settled by finish_duel, so settling it twice cannot count it twice.
 var _settled: Duel = null
@@ -83,9 +87,10 @@ func finish_duel(d: Duel) -> void:
 		"won":
 			confidence = clampi(d.player.confidence + d.win_heal(), 1, max_confidence)
 			duels_won += 1
-			add_tips(d.enemy_def.tips if d.enemy_def else 0)
+			if pay_rival_tips:
+				add_tips(d.enemy_def.tips if d.enemy_def else 0)
 		"lost":
-			over = true
+			over = loss_ends_run
 		_:
 			return
 	_settled = d
@@ -189,3 +194,31 @@ func add_tool(id: String) -> bool:
 		return false
 	tools.append(id)
 	return true
+
+
+# ================================================================ save (GDD §5.9)
+
+func to_dict() -> Dictionary:
+	var ids := PackedStringArray()
+	for c in deck:
+		ids.append(c.id)
+	return {deck = ids, confidence = confidence, max_confidence = max_confidence, tips = tips,
+			books = books, tools = tools, duels_won = duels_won, cuisine_serves = cuisine_serves.duplicate(),
+			reputation_threshold = reputation_threshold}
+
+
+static func from_dict(data: Dictionary) -> RunState:
+	var r := RunState.new()
+	for id: String in data.get("deck", PackedStringArray()):
+		var c := GameDB.card(id)
+		if c:
+			r.deck.append(c)
+	r.max_confidence = int(data.get("max_confidence", Duel.PLAYER_CONFIDENCE))
+	r.confidence = int(data.get("confidence", r.max_confidence))
+	r.tips = int(data.get("tips", 0))
+	r.books = PackedStringArray(data.get("books", START_BOOKS))
+	r.tools = PackedStringArray(data.get("tools", PackedStringArray()))
+	r.duels_won = int(data.get("duels_won", 0))
+	r.cuisine_serves = Dictionary(data.get("cuisine_serves", {})).duplicate()
+	r.reputation_threshold = int(data.get("reputation_threshold", REPUTATION_THRESHOLD))
+	return r

@@ -9,6 +9,7 @@ id = "tomatoSauce"
 name = "Tomato Sauce"
 type = 0
 cost = 1
+rarity = 1
 card_sprite = ExtResource("cs")
 tags = Array[String](["SAUCE"])
 quality = 2

@@ -20,6 +20,7 @@ id = "flambe"
 name = "Flambé"
 type = 1
 cost = 2
+rarity = 2
 card_sprite = ExtResource("cs")
 effects = Array[ExtResource("1")]([SubResource("sub_1"), SubResource("sub_2")])
 text = "12 Pressure, Hype +10"

@@ -15,6 +15,7 @@ id = "crowdPleaser"
 name = "Crowd Pleaser"
 type = 1
 cost = 1
+rarity = 1
 card_sprite = ExtResource("cs")
 effects = Array[ExtResource("1")]([SubResource("sub_1")])
 text = "Hype +20"

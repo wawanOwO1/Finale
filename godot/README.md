@@ -70,6 +70,8 @@ godot/
   tests/sim.gd            Headless logic test (port of scripts/sim.ts)
   tests/ui_drive.gd       UI test with simulated mouse input + screenshots
   tests/course_drive.gd   Course Path run drive (pick, win, continue, Rest, lose, new run)
+  tests/season_check.gd   Headless calendar run checks (GDD §5: days, Arena, levels, Championship, shops, save)
+  tests/season_drive.gd   Calendar run drive (Day 1, hub, Market, Arena loss, Continue, Championship day)
   tests/gimmick_drive.gd  Rival gimmick HUD (Marco Showtime glow, Bruno flare countdown + phase 2)
   tests/hit_probe.gd      Checks every button's click area at several window sizes
   tests/balance.gd        Balancing: hundreds of bot vs rival duels, win rate + duel length (-- sweep)
@@ -181,6 +183,8 @@ UI tests (need a window, not headless):
 ```powershell
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1920x1080 --script res://tests/ui_drive.gd -- "$env:TEMP"
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/course_drive.gd -- "$env:TEMP"
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --script res://tests/season_check.gd
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/season_drive.gd -- "$env:TEMP"
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1366x768 --script res://tests/hit_probe.gd
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/fx_drive.gd
 ```

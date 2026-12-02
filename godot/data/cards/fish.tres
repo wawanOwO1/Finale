@@ -15,6 +15,7 @@ id = "fish"
 name = "Fish"
 type = 0
 cost = 1
+rarity = 1
 card_sprite = ExtResource("cs")
 tags = Array[String](["PROTEIN"])
 quality = 2

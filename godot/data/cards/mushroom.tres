@@ -9,6 +9,7 @@ id = "mushroom"
 name = "Mushroom"
 type = 0
 cost = 1
+rarity = 1
 card_sprite = ExtResource("cs")
 tags = Array[String](["VEGGIE"])
 quality = 2

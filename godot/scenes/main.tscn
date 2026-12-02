@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/almanac_keeper.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/run_director.gd" id="run_director"]
 [ext_resource type="Resource" path="res://data/courses/market_street.tres" id="course_market"]
+[ext_resource type="Script" path="res://scripts/season_director.gd" id="season_director"]
 [ext_resource type="Script" path="res://scripts/fx/fx_director.gd" id="fx_director"]
 [ext_resource type="Script" path="res://scripts/fx/hit_stop.gd" id="hit_stop"]
 [ext_resource type="Script" path="res://scripts/fx/shake.gd" id="shake"]
@@ -271,6 +272,9 @@ callback_mode_method = 1
 libraries = {
 &"": SubResource("fin_lib")
 }
+
+[node name="SeasonDirector" type="Node" parent="."]
+script = ExtResource("season_director")
 
 [node name="RunDirector" type="Node" parent="."]
 script = ExtResource("run_director")

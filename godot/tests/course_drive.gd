@@ -16,6 +16,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	main = load("res://scenes/main.tscn").instantiate()
+	main.calendar = false
 	main.get_node("RunDirector").run_seed = 7
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = out_dir.path_join("almanac_course.save")

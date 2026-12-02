@@ -111,6 +111,8 @@ var _hand_face_down := false
 var round_number := 1
 ## Part of a run (Course Path): the result button says Continue / New run instead of Duel again.
 var run_mode := false
+## In a run: a loss ends it ("New run"). Off for calendar free-day duels (GDD §5.3): "Continue".
+var loss_ends_run := true
 ## Set by main.gd: the result announcer waits for its finish cutscene.
 var fx: FxDirector
 ## One frame per station (PanelContainer); meta "holder" = the stack Control.
@@ -587,7 +589,7 @@ func _refresh() -> void:
 			%ResultText.text += " +%d Tips." % d.enemy_def.tips
 		if run_mode and won and d.win_heal() > 0:
 			%ResultText.text += " Second Wind: +%d Confidence." % d.win_heal()
-		%RestartButton.text = ("Continue" if won else "New run") if run_mode else "Duel again"
+		%RestartButton.text = ("Continue" if won or not loss_ends_run else "New run") if run_mode else "Duel again"
 		_pop_in(%EndBox)
 
 

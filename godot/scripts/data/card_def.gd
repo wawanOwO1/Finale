@@ -3,6 +3,8 @@ extends Resource
 ## A card. One .tres per card in res://data/cards/ — edit them in the Inspector.
 
 enum Type { INGREDIENT, TECHNIQUE }
+## Shop tier (GDD §5.6): sets the price and the level the Market starts selling it.
+enum Rarity { COMMON, UNCOMMON, RARE, SIGNATURE }
 
 ## Valid ingredient tags (GDD §4.4).
 const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "SPICE", "SAUCE"]
@@ -12,6 +14,8 @@ const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "S
 @export var name := ""
 @export var type: Type = Type.INGREDIENT
 @export_range(0, 5) var cost := 0
+## Shop tier (GDD §5.6). Rare and Signature cards should change how a turn plays.
+@export var rarity: Rarity = Rarity.COMMON
 ## Optional pixel-art picture for the card's art window (64x64, transparent background).
 ## Without one the card shows its tag icon (or the technique/signature symbol).
 @export var art: Texture2D

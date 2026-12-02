@@ -1,9 +1,12 @@
 extends Node
-## Entry point. With `use_course` on, a run walks the Course Path (LEVEL_DESIGN.md §2) through
-## the RunDirector node; off, it replays one duel against `enemy_id` (set up in the Inspector).
+## Entry point. With `use_course` on, a run is played: the calendar run (GDD §5: hub, Arena,
+## Championship) through the SeasonDirector node, or with `calendar` off the older Course Path
+## (LEVEL_DESIGN.md §2) through the RunDirector node. Off, it replays one duel against `enemy_id`.
 
-## Play a full run on the Course Path. Off = the single duel below (tests, matchup checks).
+## Play a full run. Off = the single duel below (tests, matchup checks).
 @export var use_course := true
+## The run is the calendar (GDD §5): hub, daily Arena duels, Championship. Off = the old Course Path.
+@export var calendar := true
 ## Single-duel rival (and the rival of the duel in progress during a run).
 @export_enum("tony", "rosa", "marco", "elodie", "bruno") var enemy_id := "tony"
 ## Starter deck + status cards and all four Recipe Books.
@@ -63,10 +66,14 @@ extends Node
 @onready var finish_cutscene: FinishCutscene = $FinishCutscene
 ## The run: RunState + Course Path (LEVEL_DESIGN.md §2); course and Rest tuning in its Inspector.
 @onready var run_director: RunDirector = $RunDirector
+## The calendar run (GDD §5): Season, its tuning and the run save.
+@onready var season_director: SeasonDirector = $SeasonDirector
 
 var duel: Duel
 ## Deck, Confidence, Tips, books and Tools carried from duel to duel.
 var run: RunState
+## The calendar run in progress (null in Course Path / single-duel mode).
+var season: Season
 var pixelated := false
 ## Duel number shown by the announcer ("ROUND 2"). Goes up after a win.
 var round_number := 1
@@ -91,7 +98,9 @@ func _ready() -> void:
 	ui.almanac_keeper = almanac_keeper
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
 	_apply_focus()
-	if use_course:
+	if use_course and calendar:
+		_begin_calendar()
+	elif use_course:
 		_begin_run()
 	else:
 		_start_duel()
@@ -149,6 +158,9 @@ func _begin_run() -> void:
 func _on_result_button() -> void:
 	if not use_course:
 		_start_duel()
+		return
+	if calendar:
+		_after_calendar_duel()
 		return
 	run.finish_duel(duel)
 	if run.over:
@@ -235,7 +247,11 @@ var _stepping := false
 func _choose(title: String, cards: Array[Dictionary], kicker := "", skip := false) -> int:
 	if kicker == "":
 		kicker = run_director.course_def.name.to_upper()
-	return await ui.course_path().choose(kicker, title, cards, run_director.strip(), _run_info(), skip)
+	return await ui.course_path().choose(kicker, title, cards, _strip(), _run_info(), skip)
+
+
+func _strip() -> Array[Dictionary]:
+	return _season_strip() if season else run_director.strip()
 
 
 ## Practice Kitchen (GDD §5.4). Only Rest is built; Upgrade / Master come with their tasks.
@@ -271,6 +287,8 @@ func _option_card(o: Dictionary) -> Dictionary:
 
 
 func _run_info() -> String:
+	if season:
+		return _season_info()
 	var rep := run.reputation()
 	var tool_names := PackedStringArray()
 	for id in run.tools:
@@ -286,7 +304,9 @@ func _run_info() -> String:
 # ================================================================ duel
 
 func _start_duel() -> void:
-	if use_course:
+	if use_course and calendar:
+		round_number = season.fight_number()
+	elif use_course:
 		round_number = run_director.round_number()
 	# Single duel: the run still carries between duels (a win keeps the Confidence you have left,
 	# a loss starts over). Restarting a duel in progress replays it from the run as it was.
@@ -304,9 +324,17 @@ func _start_duel() -> void:
 	Audio.play_music("deck")
 	await ui.show_cookbook(recipes)
 	ui.round_number = round_number
-	duel = run.new_duel(GameDB.enemy(enemy_id), {hype = start_hype, player_flow = player_flow,
+	var enemy := GameDB.enemy(enemy_id)
+	var opts := {hype = start_hype, player_flow = player_flow,
 			weakness_bonus = weakness_bonus, specialty_penalty = specialty_penalty,
-			weakness_hype = weakness_hype, stumped_heat = stumped_heat, rival_pressure = rival_pressure})
+			weakness_hype = weakness_hype, stumped_heat = stumped_heat, rival_pressure = rival_pressure}
+	if use_course and calendar:
+		# The rival scaled to the fight's level, plus Apis's level stats and run modifiers (GDD §5.5).
+		var r := season.rival(season.current)
+		enemy = r.enemy
+		opts.merge(season.duel_opts(r), true)
+		ui.loss_ends_run = season.current.get("kind") == "championship"
+	duel = run.new_duel(enemy, opts)
 	# Visuals listen to the duel's signals; the duel never knows about them (GDD §9).
 	duel.changed.connect(_sync_plate)
 	duel.confidence_lost.connect(func(target: String, _amount: int, _source: String) -> void:
@@ -361,3 +389,318 @@ func _set_pixel(on: bool) -> void:
 	stage.pixel_post.visible = on
 	stage.cut_pixel_post.visible = on
 	ui.set_pixel_on(on)
+
+
+# ================================================================ calendar run (GDD §5)
+
+func _begin_calendar() -> void:
+	ui.run_mode = true
+	season = null
+	var saved := season_director.load_saved() if season_director.has_save() else null
+	if saved:
+		var pick := await ui.course_path().choose("FINALE", "The Grand Plate", [
+			{kind = "duel", icon = "arrow", name = "Continue", lines = PackedStringArray([
+				"Day %d  ·  Level %d" % [saved.day, saved.level], "%d Tips" % saved.run.tips])},
+			{kind = "", icon = "book", name = "New Run", lines = PackedStringArray(["Start over from Day 1.",
+				"Your saved run is lost."])},
+		], [], "")
+		if pick == 0:
+			_use_season(saved)
+			if season.duel_in_progress:
+				var res := season.forfeit()
+				await _choose("The duel was abandoned", [{kind = "", icon = "taunt", name = "Continue",
+						lines = _result_lines(res)}], "COUNTED AS A LOSS")
+			_season_loop()
+			return
+		season_director.delete_save()
+	_new_run()
+	_use_season(season_director.start(run))
+	_season_loop()
+
+
+func _use_season(s: Season) -> void:
+	season = s
+	run = s.run
+	run.reputation_threshold = reputation_threshold
+
+
+## Between duels: end screens, level-up picks, then the forced fight or the hub.
+func _season_loop() -> void:
+	Audio.play_music("deck")
+	match season.status:
+		"won":
+			season_director.delete_save()
+			await _choose("Champion of Market Street!", [{kind = "boss", name = "New run", lines = _summary()}],
+					"THE GRAND PLATE")
+			_begin_calendar()
+			return
+		"over":
+			season_director.delete_save()
+			await _choose("Run over", [{kind = "", icon = "taunt", name = "New run", lines = _summary()}],
+					"KNOCKED OUT IN ROUND %d" % season.champ_round)
+			_begin_calendar()
+			return
+	while season.pending_level_ups > 0:
+		await _level_up()
+	season_director.save()
+	var forced := season.forced_fight()
+	if not forced.is_empty():
+		var tutorial: bool = forced.kind == "tutorial"
+		var e := GameDB.enemy(forced.enemy)
+		var lines := _rival_lines(forced)
+		lines.insert(0, "Your first duel at The Grand Plate." if tutorial
+				else "Confidence %d/%d" % [run.confidence, run.max_confidence])
+		await _choose("The Grand Plate opens" if tutorial else "Round %d of 5" % season.champ_round,
+				[{kind = "boss" if forced.enemy == season.boss else ("elite" if forced.enemy == season.elite else "duel"),
+				name = "Fight %s" % e.name, lines = lines}],
+				"DAY 1" if tutorial else "CHAMPIONSHIP DAY")
+		_fight(forced)
+		return
+	_hub()
+
+
+## Start a fight: the save marks it in progress first (GDD §5.9).
+func _fight(fight: Dictionary) -> void:
+	season.begin_fight(fight)
+	season_director.save()
+	enemy_id = fight.enemy
+	_start_duel()
+
+
+## The hub (GDD §5.2): Arena, Market, Bookshop, Practice Kitchen and the Championship poster.
+func _hub() -> void:
+	var left := season.days_to_championship()
+	var title := "Tomorrow is the Championship. Last chance to shop." if left == 1 \
+			else "Championship in %d days" % left
+	var b := GameDB.enemy(season.boss)
+	var poster := PackedStringArray(["Champion: %s" % b.name, "Specialty: %s" % RecipeDef.cuisine_name(b.specialty),
+			"Weakness: %s" % _weakness_text(b)])
+	var pick := await _choose(title, [
+		{kind = "duel", name = "The Grand Plate", lines = PackedStringArray(["Pick today's duel.", "The day ends after it."])},
+		{kind = "shop", name = "Market", lines = PackedStringArray(["Cards and Kitchen Tools."])},
+		{kind = "book", name = "Bookshop", lines = PackedStringArray(["Recipe Books and Rival Notes."])},
+		{kind = "practice", name = "Practice Kitchen", lines = PackedStringArray(["Remove a card from your deck."])},
+		{kind = "boss", name = "Championship", lines = poster},
+	], "DAY %d  ·  MARKET STREET" % season.day)
+	match pick:
+		0:
+			if await _arena():
+				return
+		1:
+			await _market()
+		2:
+			await _bookshop()
+		3:
+			await _practice_kitchen()
+	_hub()
+
+
+## Today's three duels (GDD §5.3). True when a duel started, false on Back.
+func _arena() -> bool:
+	var offers := season.arena_offers()
+	var cards: Array[Dictionary] = []
+	for o in offers:
+		var e := GameDB.enemy(o.enemy)
+		var lines := _rival_lines(o)
+		lines.insert(0, o.tier.to_upper())
+		lines.append("Win: +%d Tips, +%d XP" % [season.reward_tips(o), season.reward_xp(o)])
+		cards.append({kind = "duel", name = "%s  ·  Lv %d" % [e.name, o.level], lines = lines})
+	var pick := await _choose("Pick today's duel", cards, "THE GRAND PLATE", true)
+	if pick < 0:
+		return false
+	_fight(offers[pick])
+	return true
+
+
+func _rival_lines(fight: Dictionary) -> PackedStringArray:
+	var e := GameDB.enemy(fight.enemy)
+	return PackedStringArray([e.title, "Specialty: %s" % RecipeDef.cuisine_name(e.specialty),
+			"Weakness: %s" % _weakness_text(e)])
+
+
+func _weakness_text(e: EnemyDef) -> String:
+	var known := almanac_keeper.almanac.knows_weakness(e.id, e.weakness) or season.scouted.has(e.id)
+	return RecipeDef.cuisine_name(e.weakness) if known else "???"
+
+
+## After a calendar duel: results, card reward, then back to the loop.
+func _after_calendar_duel() -> void:
+	var won := duel.phase == "won"
+	var enemy := duel.enemy_def
+	var res := season.settle(duel)
+	await _choose("Victory" if won else "Defeat", [{kind = "duel" if won else "", icon = "tips",
+			name = "Continue", lines = _result_lines(res)}],
+			("APIS BEATS %s" if won else "%s WINS") % enemy.name.to_upper())
+	if res.card_reward:
+		var offer := season.card_offer(enemy)
+		var shown: Array[Dictionary] = []
+		for o in offer:
+			almanac_keeper.almanac.discover_card(o.card.id)
+			shown.append({card = o.card, ribbon = "From %s's kitchen" % enemy.name if o.kitchen else ""})
+		var i := await ui.course_path().choose_card("REWARD", "Pick a card for your deck", shown, _strip(), _run_info())
+		if i >= 0:
+			run.add_card(offer[i].card)
+	_season_loop()
+
+
+func _result_lines(res: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if res.get("tips", 0) > 0:
+		out.append("+%d Tips" % res.tips)
+	if res.get("lost_tips", 0) > 0:
+		out.append("−%d Tips (lost duel)" % res.lost_tips)
+	out.append("+%d XP  ·  %d / %d to level %d" % [res.get("xp", 0), season.xp, season.xp_for_next(), season.level + 1])
+	if res.get("level_ups", 0) > 0:
+		out.append("LEVEL UP! You are level %d." % season.level)
+	if res.get("healed", 0) > 0:
+		out.append("+%d Confidence before the next round" % res.healed)
+	return out
+
+
+## Level-up (GDD §5.5): +max Confidence already applied, now pick 1 of 3 run modifiers.
+func _level_up() -> void:
+	var offer := season.level_up_offer()
+	var cards: Array[Dictionary] = []
+	for m in offer:
+		cards.append({kind = "tool", icon = m.icon, name = m.name,
+				lines = PackedStringArray([m.text, "Active from turn 1 of every duel this run."])})
+	var lvl := season.level - season.pending_level_ups + 1
+	var extra := ""
+	if lvl == season.draw_level:
+		extra = "  ·  +1 card drawn per turn"
+	elif lvl == season.heat_level:
+		extra = "  ·  +1 Heat per turn"
+	var pick := await _choose("Level %d! +%d max Confidence%s" % [lvl, season.level_confidence, extra], cards,
+			"LEVEL UP", true)
+	season.take_level_up(offer[pick].id if pick >= 0 else "")
+
+
+## Market (GDD §5.6): today's cards, then Kitchen Tools.
+func _market() -> void:
+	while true:
+		var pick := await _choose("Market  ·  %d Tips" % run.tips, [
+			{kind = "shop", name = "Cards", lines = PackedStringArray(["%d on the counter today." % season.market_cards])},
+			{kind = "tool", name = "Kitchen Tools", lines = PackedStringArray(["%d Tips each." % season.tool_price,
+					"%d for sale." % season.tools_for_sale().size()]), enabled = not season.tools_for_sale().is_empty()},
+		], "MARKET", true)
+		match pick:
+			0:
+				await _market_cards()
+			1:
+				await _market_tools()
+			_:
+				return
+
+
+func _market_cards() -> void:
+	while true:
+		var stock := season.market_stock()
+		var shown: Array[Dictionary] = []
+		for o in stock:
+			almanac_keeper.almanac.discover_card(o.card.id)
+			var label := "SOLD" if o.sold else "%d Tips" % o.price
+			if not o.sold and not run.can_afford(o.price):
+				label += "  (not enough)"
+			shown.append({card = o.card, ribbon = label})
+		var i := await ui.course_path().choose_card("MARKET  ·  %d TIPS" % run.tips, "Buy a card (Skip = back)",
+				shown, _strip(), _run_info())
+		if i < 0:
+			return
+		season.buy_card(i)
+
+
+func _market_tools() -> void:
+	var tools := season.tools_for_sale()
+	var cards: Array[Dictionary] = []
+	for t in tools:
+		cards.append({kind = "tool", icon = t.icon, name = t.name, enabled = run.can_afford(season.tool_price),
+				lines = PackedStringArray([t.describe(), "%d Tips" % season.tool_price])})
+	var pick := await _choose("Kitchen Tools  ·  %d Tips" % run.tips, cards, "MARKET", true)
+	if pick >= 0:
+		season.buy_tool(tools[pick].id)
+
+
+## Bookshop: Recipe Books (one on sale) and Rival Notes (GDD §5.4, §5.7).
+func _bookshop() -> void:
+	while true:
+		var books := season.books_for_sale()
+		var notes := season.notes_for_sale()
+		var cards: Array[Dictionary] = []
+		for o in books:
+			var names := PackedStringArray()
+			for r in o.book.recipes:
+				names.append(r.name)
+			cards.append({kind = "book", name = o.book.name, enabled = run.can_afford(o.price),
+					lines = PackedStringArray(["Recipes: " + ", ".join(names),
+					("ON SALE: %d Tips" if o.sale else "%d Tips") % o.price])})
+		for id in notes:
+			var e := GameDB.enemy(id)
+			cards.append({kind = "boss" if id == season.boss else "elite", icon = "taunt", name = "Rival Notes: %s" % e.name,
+					enabled = run.can_afford(season.notes_price),
+					lines = PackedStringArray(["Reveals %s's weakness." % e.name, "%d Tips" % season.notes_price])})
+		if cards.is_empty():
+			cards.append({kind = "", name = "Sold out", enabled = false, lines = PackedStringArray(["Come back later."])})
+		var pick := await _choose("Bookshop  ·  %d Tips" % run.tips, cards, "BOOKSHOP", true)
+		if pick < 0:
+			return
+		if pick < books.size():
+			season.buy_book(books[pick].book.id)
+		elif pick - books.size() < notes.size():
+			var id := notes[pick - books.size()]
+			if season.buy_notes(id):
+				var e := GameDB.enemy(id)
+				almanac_keeper.almanac.reveal_weakness(id, e.weakness)
+				if e.weakness_phase2 != RecipeDef.HOME:
+					almanac_keeper.almanac.reveal_weakness(id, e.weakness_phase2)
+
+
+## Practice Kitchen (GDD §5.8): paid card removal, once per day. Upgrade / Master come later.
+func _practice_kitchen() -> void:
+	var can := season.can_remove_today() and run.can_afford(season.removal_cost())
+	var pick := await _choose("Practice Kitchen  ·  %d Tips" % run.tips, [
+		{kind = "practice", name = "Remove a card", enabled = can, lines = PackedStringArray([
+			"%d Tips" % season.removal_cost(), "Once per day." if season.can_remove_today() else "Done for today."])},
+		{name = "Upgrade a card", lines = PackedStringArray(["Coming soon"]), enabled = false},
+		{name = "Master a Recipe", lines = PackedStringArray(["Coming soon"]), enabled = false},
+	], "PRACTICE KITCHEN", true)
+	if pick != 0:
+		return
+	var unique: Array[CardDef] = []
+	for c in run.deck:
+		if not unique.has(c):
+			unique.append(c)
+	var shown: Array[Dictionary] = []
+	for c in unique:
+		shown.append({card = c, ribbon = "×%d" % run.count_card(c)})
+	var view := ui.course_path()
+	var scale := view.reward_card_scale
+	view.reward_card_scale = minf(scale, 9.0 / maxf(unique.size(), 6.0))
+	var i := await view.choose_card("PRACTICE KITCHEN", "Remove which card? (%d Tips)" % season.removal_cost(),
+			shown, _strip(), _run_info())
+	view.reward_card_scale = scale
+	if i >= 0:
+		season.remove_card(unique[i])
+
+
+## Progress strip: one node per day, the last one the Championship.
+func _season_strip() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var last := season.championship_day()
+	for d in range(1, last + 1):
+		var state := "done" if d < season.day else ("current" if d == season.day else "locked")
+		out.append({kind = "boss" if d == last else "duel", state = state})
+	return out
+
+
+func _season_info() -> String:
+	var rep := run.reputation()
+	return "Day %d  ·  Level %d (%d/%d XP)  ·  Tips %d  ·  Confidence %d/%d  ·  Deck %d  ·  Known for: %s" % [
+			season.day, season.level, season.xp, season.xp_for_next(), run.tips, run.confidence,
+			run.max_confidence, run.deck.size(), RecipeDef.cuisine_name(rep) if rep != "" else "nothing yet"]
+
+
+func _summary() -> PackedStringArray:
+	return PackedStringArray(["Days: %d  ·  Wins %d, losses %d" % [season.day, season.wins, season.losses],
+			"Level %d  ·  %d Tips earned" % [season.level, season.tips_earned],
+			"Championship round reached: %d of 5" % mini(season.champ_round, 5) if season.champ_round > 0
+			else "Did not reach the Championship"])
