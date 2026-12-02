@@ -3,18 +3,20 @@ extends Control
 ## One card in hand. Layout lives in card_view.tscn; this fills it from a CardInstance and
 ## owns the card's own motion (fan pose, hover lift, deal-in, shake). DuelUI does the drag.
 
-## Card v2 (canvas board "Kartu v2"): cream rim (gold for Signature), dark body, teal cost block,
-## name banner, art window tinted per type, Quality bar on ingredients.
-const TECH_ART := Color("#2f6f7a")
-const SIG_ART := Color("#4a2a3a")
-## Art window contents: flat tag icon vs. a card's own pixel-art picture (CardDef.art).
-const ART_ICON_PX := 46.0
-const ART_PICTURE_PX := 58.0
+## Card v3 (art/focus_mockup step 4): rim in the card type color (ingredient tag color, violet
+## Technique, gold Signature), a round cost gem, name banner, big art window, tag chip, and one
+## big effect line (ingredients: the Quality number).
+## Illustration window of a 62x86 full card sprite (CardDef.card_sprite), cropped into the art.
+const SPRITE_ART := Rect2(8, 16, 42, 30)
 const HOVER_LIFT_EM := 4.4
 
 ## Pixel card back (62x86, tools/make_back_template.gd + compose_card.gd). Empty = the flat
 ## teal panel back.
 @export var back_sprite: Texture2D
+## Rim of Technique cards (ingredients use their tag color, Signatures gold).
+@export var technique_rim := Color("#9b84d0")
+## Keyword color in the effect line.
+@export var keyword_color := Color("#f0a040")
 ## Hover grows the card by this much on top of base_scale, so its text reads at a glance.
 @export_range(1.0, 1.8, 0.01) var hover_scale := 1.3
 
@@ -32,8 +34,6 @@ var base_y := 0.0
 var hovered := false
 ## Showing the card back (see set_face_down()).
 var face_down := false
-## The card has a full sprite (CardDef.card_sprite) and draws it instead of the flat panels.
-var _sprite_mode := false
 
 var _tween: Tween
 
@@ -52,43 +52,61 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	playable = playable_
 	var d := card.def
 	var sig := d.special == "signature"
-	var tag := "technique" if not d.is_ingredient() else d.first_tag()
+	var tag := d.first_tag() if d.is_ingredient() else "technique"
+	var rim := Pal.GOLD if sig else (Pal.tag_color(tag) if d.is_ingredient() else technique_rim)
 	%CostLabel.text = str(d.cost)
 	%Name.text = d.name
-	%Type.text = "Signature" if sig else ("Ingredient · %s" % tag if d.is_ingredient() else "Technique")
-	%Text.text = "[center]%s[/center]" % Keywords.highlight(d.text)
+	# Long names step down a size instead of being cut.
+	%Name.add_theme_font_size_override("font_size", 17 if d.name.length() <= 9 else 14)
 
 	var body: StyleBoxFlat = %Body.get_theme_stylebox("panel").duplicate()
-	body.bg_color = Pal.CARD_RIM_RARE if sig else Pal.CARD_RIM
+	body.bg_color = rim
 	%Body.add_theme_stylebox_override("panel", body)
-	var banner: StyleBoxFlat = %Banner.get_theme_stylebox("panel").duplicate()
-	banner.bg_color = Pal.GOLD if sig else Pal.CARD_BANNER
-	%Banner.add_theme_stylebox_override("panel", banner)
+	var bg: GradientTexture2D = %ArtBg.texture.duplicate()
+	bg.gradient = bg.gradient.duplicate()
+	bg.gradient.colors = PackedColorArray([rim.lerp(Color.WHITE, 0.45), rim, rim.darkened(0.45)])
+	%ArtBg.texture = bg
 
-	var art: StyleBoxFlat = %Art.get_theme_stylebox("panel").duplicate()
-	art.bg_color = SIG_ART if sig else (Pal.tag_color(tag).darkened(0.55) if d.is_ingredient() else TECH_ART)
-	%Art.add_theme_stylebox_override("panel", art)
-	if d.art:
-		# Full-color pixel art: no tint, and a bit bigger than the flat tag icons.
-		%ArtIcon.texture = d.art
-		%ArtIcon.self_modulate = Color.WHITE
-		%ArtIcon.custom_minimum_size = Vector2.ONE * ART_PICTURE_PX
+	# Art: a Technique's own illustration (cropped from its full sprite), an ingredient's
+	# picture, else the tag icon.
+	var pic: Texture2D = null
+	var cover := false
+	if d.card_sprite and not d.is_ingredient():
+		var at := AtlasTexture.new()
+		at.atlas = d.card_sprite
+		at.region = SPRITE_ART
+		pic = at
+		cover = true
+	elif d.art:
+		pic = d.art
+	elif d.is_ingredient():
+		pic = Ui.icon_tex("card:" + d.id)
 	else:
-		%ArtIcon.texture = Ui.icon_tex("crown" if sig else tag)
-		%ArtIcon.self_modulate = Pal.GOLD if sig else (Pal.tag_color(tag).lightened(0.15) if d.is_ingredient() else Pal.CREAM)
-		%ArtIcon.custom_minimum_size = Vector2.ONE * ART_ICON_PX
-	%QualityBar.visible = d.is_ingredient()
-	%QualityBar.value = d.quality
+		pic = Ui.icon_tex("crown" if sig else tag)
+	%ArtPic.texture = pic
+	%ArtPic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var inset := 0.0 if cover else 4.0
+	%ArtPic.offset_left = inset
+	%ArtPic.offset_top = inset
+	%ArtPic.offset_right = -inset
+	%ArtPic.offset_bottom = -inset
+	%TagIcon.texture = Ui.icon_tex("crown" if sig else tag)
 
-	# Full card sprite (frame + illustration): the same texts go on top of it instead.
-	_sprite_mode = d.card_sprite != null
-	%Sprite.texture = d.card_sprite
-	%SpriteCost.text = %CostLabel.text
-	%SpriteName.text = d.name
-	%SpriteType.text = %Type.text
-	%SpriteText.text = %Text.text
-	%SpriteQuality.visible = d.is_ingredient()
-	%SpriteQuality.value = d.quality
+	# Effect: ingredients show Quality big; any extra (Key for..., Rival Spicy 2) goes small below.
+	var text := d.text
+	%QualityRow.visible = d.is_ingredient()
+	if d.is_ingredient():
+		%QualityNum.text = str(d.quality)
+		var extra: PackedStringArray = []
+		for part in d.text.split(". "):
+			if not part.begins_with("Quality"):
+				extra.append(part)
+		text = ". ".join(extra)
+	%QualityWord.visible = d.is_ingredient() and text == ""
+	%Text.visible = text != ""
+	var small := d.is_ingredient() or text.length() > 18
+	%Text.add_theme_font_size_override("normal_font_size", 14 if small else 18)
+	%Text.text = "[center]%s[/center]" % Keywords.highlight(text, keyword_color)
 	_show_face()
 
 	# Keyword tips beside the card (left side for cards right of center).
@@ -177,16 +195,11 @@ func set_face_down(on: bool) -> void:
 	modulate = Color.WHITE if on or playable else Color(0.86, 0.83, 0.8)
 
 
-## Back, sprite face or the flat-panel face, depending on face_down and CardDef.card_sprite.
+## The back (face_down) or the face.
 func _show_face() -> void:
-	var panels := not face_down and not _sprite_mode
-	var sprite := not face_down and _sprite_mode
 	%Back.visible = face_down
-	%Body.visible = panels
-	$Inner.visible = panels
-	$Content.visible = panels
-	%Sprite.visible = sprite
-	%SpriteFace.visible = sprite
+	for n: Control in [%Body, %Face, %TagChip, %Cost]:
+		n.visible = not face_down
 
 
 ## Turn over to the face: squash to an edge, swap sides, pop back with a small lift.
