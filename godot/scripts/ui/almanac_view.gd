@@ -246,7 +246,7 @@ func _tile(key: String) -> Button:
 	match parts[0]:
 		"card":
 			var c := GameDB.card(parts[1])
-			icon_name = c.first_tag() if c.is_ingredient() else "technique"
+			icon_name = ("card:" + c.id) if c.is_ingredient() else "technique"
 			color = Pal.tag_color(c.first_tag() if c.is_ingredient() else "technique")
 			title = c.name
 		"rival":
@@ -411,7 +411,7 @@ func _fill_recipes() -> void:
 		for h in Almanac.find(pool, picks):
 			shown.append(h.recipe)
 			covered[h.recipe.id] = h.covered
-		%PageTitle.text = "RECIPES WITH YOUR PICKS"
+		%PageTitle.text = "Recipes with your picks"
 	if shown.is_empty():
 		%AlmanacList.add_child(Ui.label("No recipe you know uses all of these.", 0.9, Pal.INK_SOFT))
 	elif not shown.any(func(r: RecipeDef) -> bool: return "recipe:" + r.id == selected):
@@ -521,7 +521,7 @@ func _ingredient_tile(req: String, known: bool, ring := Color.TRANSPARENT) -> Co
 	col.custom_minimum_size = Pal.em(1.0) * recipe_tile_em
 	if known:
 		col.add_child(Ui.icon(tag, Pal.tag_color(tag) if bg != Pal.GOLD else Pal.INK, recipe_tile_em.y * 0.5))
-		var l := Ui.label(text, 0.62, Pal.INK, HORIZONTAL_ALIGNMENT_CENTER)
+		var l := Ui.label(text, 0.6, Pal.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		l.clip_text = true
 		l.custom_minimum_size.x = Pal.em(recipe_tile_em.x - 0.3)
 		col.add_child(l)
@@ -663,7 +663,7 @@ func _detail_locked(box: VBoxContainer, kind: String, id: String) -> void:
 func _detail_card(box: VBoxContainer, c: CardDef) -> void:
 	var ing := c.is_ingredient()
 	var tag := c.first_tag() if ing else "technique"
-	box.add_child(_head(tag, Pal.tag_color(tag), c.name, "Ingredient" if ing else "Technique"))
+	box.add_child(_head(("card:" + c.id) if ing else tag, Pal.tag_color(tag), c.name, "Ingredient" if ing else "Technique"))
 	var facts := HFlowContainer.new()
 	facts.add_theme_constant_override("h_separation", roundi(Pal.em(0.3)))
 	facts.add_theme_constant_override("v_separation", roundi(Pal.em(0.3)))
@@ -742,7 +742,7 @@ func _detail_recipe(box: VBoxContainer, r: RecipeDef) -> void:
 		line.alignment = BoxContainer.ALIGNMENT_BEGIN
 		line.add_child(Ui.label(str(i + 1), 0.75, Pal.INK_SOFT))
 		line.add_child(Ui.icon(tag, Pal.tag_color(tag), 1.1))
-		line.add_child(Ui.label(text, 0.85))
+		line.add_child(Ui.label(text, 0.8))
 		var bg := Pal.GOLD.lightened(0.35) if req.begins_with("card:") else page_dark
 		order.add_child(Ui.panel(Ui.pad(HudKit.box(bg, Pal.INK, 0.1, 0.0), 0.4, 0.12), line))
 	cols.add_child(order)
@@ -771,7 +771,7 @@ func _stat_row(icon_name: String, text: String, color: Color) -> Control:
 	var row := Ui.hbox(0.35)
 	row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	row.add_child(Ui.icon(icon_name, color, 1.1))
-	row.add_child(Ui.label(text, 0.85, color))
+	row.add_child(Ui.label(text, 0.8, color))
 	return row
 
 

@@ -4,8 +4,38 @@
     {
       "name": "finale-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "realtime-proto",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "prototype/realtime/serve.mjs",
+        "5190"
+      ],
+      "port": 5190
+    },
+    {
+      "name": "pass-editor",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const r='art/the_pass/editor';h.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const fp=p.join(r,u);f.readFile(fp,(e,d)=>{if(e){s.writeHead(404);s.end();return}s.writeHead(200,{'Content-Type':fp.endsWith('.png')?'image/png':'text/html'});s.end(d)})}).listen(5180)"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "focus-mockup",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const r='art/focus_mockup';h.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const fp=p.join(r,u);f.readFile(fp,(e,d)=>{if(e){s.writeHead(404);s.end();return}s.writeHead(200,{'Content-Type':fp.endsWith('.png')?'image/png':'text/html'});s.end(d)})}).listen(5181)"
+      ],
+      "port": 5181
     }
   ]
 }

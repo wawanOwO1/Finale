@@ -21,7 +21,16 @@ static func run(enemy: EnemyDef, bot: String, n: int, opts: Dictionary) -> Dicti
 	for s in range(1, n + 1):
 		var o := opts.duplicate()
 		o.seed = s
-		var d := Duel.new(GameDB.deck("starter"), enemy, GameDB.book_recipes(["basics"]), o)
+		# `deck` (card ids) and `books` pick the player's side; default = a fresh run (starter + Basics).
+		var deck: Array[CardDef] = []
+		for id: String in o.get("deck", []):
+			deck.append(GameDB.card(id))
+		if deck.is_empty():
+			deck = GameDB.deck("starter")
+		var books := PackedStringArray(o.get("books", ["basics"]))
+		o.erase("deck")
+		o.erase("books")
+		var d := Duel.new(deck, enemy, GameDB.book_recipes(books), o)
 		var acts := {n = 0}
 		d.card_played.connect(func(side: String, _c: CardInstance) -> void:
 			if side == "enemy":

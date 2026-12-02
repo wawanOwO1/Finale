@@ -13,6 +13,8 @@ extends FxCutscene
 @export var long_once := true
 ## World speed during the close-up (0.02 = frozen; numbers and the rival wait for the impact).
 @export_range(0.0, 1.0, 0.01) var hold_scale := 0.02
+## Cut to the close-up of Apis (the long version). Main turns it off in Focus Mode (no chefs).
+@export var closeup := true
 @export_group("Opening")
 ## Cue played at once, past FxDirector.hold: drained color + focus lines.
 @export var open_cue: FxCue
@@ -42,7 +44,7 @@ func play(dish: String) -> void:
 	_dish = dish
 	_impacted = false
 	_chops = 0
-	var v := "short" if force_short or (long_once and _long_done) else "long"
+	var v := "short" if force_short or not closeup or (long_once and _long_done) else "long"
 	_long_done = true
 	fx.hold = true
 	ui.set_busy(true)

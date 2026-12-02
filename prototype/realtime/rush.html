@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FINALE — Kitchen Rush · Duel (prototype)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #1a110b; color: #fbf3e2; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  #wrap { position: absolute; inset: 0 0 38px 0; display: grid; place-items: center; }
+  canvas { display: block; touch-action: none; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #0d0805; font-size: 12px; }
+  #bar select, #bar button { font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 0; }
+  #bar button { background: #b07a4a; color: #fff; font-weight: 700; cursor: pointer; }
+  #bar a { color: #ffcf8a; }
+  #bar .sp { flex: 1; }
+  #bar .help { opacity: .65; }
+  .overlay { position: absolute; inset: 0 0 38px 0; display: none; place-items: center; background: #000b; }
+  .box { background: #fbf3e2; color: #2b1d14; border-radius: 16px; padding: 22px 28px; max-width: 640px; box-shadow: 0 10px 0 #0008; }
+  .box h2 { margin: 0 0 6px; font-size: 30px; letter-spacing: 1px; text-align: center; }
+  .box ol { margin: 10px 0; padding-left: 22px; line-height: 1.45; font-size: 15px; }
+  .box li { margin-bottom: 6px; }
+  .box .tags span { display: inline-block; padding: 2px 8px; border-radius: 8px; color: #fff; font-weight: 800; font-size: 12px; margin: 2px; }
+  .box table { margin: 12px auto; border-collapse: collapse; font-size: 14px; }
+  .box td { padding: 3px 12px; border-bottom: 1px solid #0001; }
+  .box td:first-child { text-align: left; opacity: .7; }
+  .box .btns { text-align: center; margin-top: 10px; }
+  .box button { font-size: 15px; padding: 8px 18px; margin: 4px; border: 0; border-radius: 8px; background: #d63fa0; color: #fff; font-weight: 800; cursor: pointer; }
+  .box button.alt { background: #b07a4a; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv"></canvas></div>
+
+<div class="overlay" id="howto"><div class="box">
+  <h2>🍳 KITCHEN RUSH</h2>
+  <ol>
+    <li><b>Put a Dish on one of your 3 Stations.</b> It cooks for a few seconds, then <b>SERVES once</b> straight across its lane and leaves.</li>
+    <li>If the rival Station across is <b>empty</b>, your serve hits their <b>Confidence</b>. Bring it to 0, or have more when the 3:00 clock ends.</li>
+    <li>If the rival is <b>still cooking</b> across, your serve <b>knocks their pan (×2)</b> and can <b>SPOIL</b> their dish before it serves. Finish first to win the lane!</li>
+    <li>Every cooking dish shows a <b>forecast</b> in the middle strip: when it serves and what it will hit. Red = it will hit <b>you</b>.</li>
+    <li>Flavors: <b>🌶 Spicy › 🧈 Rich › 🌿 Fresh › 🌶 Spicy</b> (×1.5 against dishes).</li>
+  </ol>
+  <div class="tags" id="roleTags"></div>
+  <div class="btns"><button id="btnGo">Start cooking ▶</button></div>
+</div></div>
+
+<div class="overlay" id="result"><div class="box" style="text-align:center;min-width:460px">
+  <h2 id="resTitle">VICTORY</h2><div id="resReason"></div>
+  <table id="resTable"></table>
+  <div class="btns"><button id="btnRematch">Rematch</button><button class="alt" id="btnBuilder">Deck builder</button></div>
+</div></div>
+
+<div id="bar">
+  <label>Rival <select id="selRival"></select></label>
+  <label>Speed <select id="selSpeed"><option value="1">×1</option><option value="0.5">×0.5</option><option value="2">×2</option><option value="0">pause</option></select></label>
+  <label><input type="checkbox" id="chkAuto"> AI plays for me</label>
+  <button id="btnRestart">Restart</button>
+  <button id="btnHow">How to play</button>
+  <a href="deckbuilder.html">← Deck builder</a>
+  <a href="duel.html">Table Showdown →</a>
+  <span class="sp"></span>
+  <span class="help">Drag a card onto a Station, or click card → Station · keys 1–4 pick, Q / W / E play · Space pause</span>
+</div>
+
+<script src="cards.js"></script>
+<script src="engine.js"></script>
+<script src="rush.js"></script>
+<script>
+'use strict';
+const K = window.KC, KR = window.KR;
+const $ = id => document.getElementById(id);
+const W = 1280, H = 720;
+const cv = $('cv'), ctx = cv.getContext('2d');
+const CARD = KR.CARD, ROLES = KR.ROLES;
+
+function hashParams() { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k) o[k] = decodeURIComponent(v || ''); }); return o; }
+const hp = hashParams(), query = new URLSearchParams(location.search);
+let deck = (hp.deck ? hp.deck.split(',') : JSON.parse(localStorage.getItem('kc_deck') || 'null')) || K.STARTER_DECK.slice();
+if (K.validateDeck(deck).length) deck = K.STARTER_DECK.slice();
+let rivalId = K.RIVALS[hp.rival] ? hp.rival : (localStorage.getItem('kc_rival') || 'tony');
+if (!K.RIVALS[rivalId]) rivalId = 'tony';
+let speed = 1, paused = true, auto = query.has('sim');
+let G, fx, sel, drag, hover, shake, logLines, seed = (Date.now() % 100000) + 1;
+
+function start() {
+  G = KR.createDuel({ seed: seed++, rival: rivalId, deck, playerAi: auto });
+  fx = { flights: [], texts: [], flashes: [], puffs: [], banners: [], cutin: null };
+  sel = -1; drag = null; hover = null; shake = [0, 0]; logLines = [];
+  $('result').style.display = 'none';
+}
+
+// ───────── layout ─────────
+const ROW_Y = [486, 196];
+const T_W = 272, T_H = 186;
+const stX = i => 640 + (i - (G.N - 1) / 2) * 300;
+const stRect = (side, i) => ({ x: stX(i) - T_W / 2, y: ROW_Y[side] - T_H / 2, w: T_W, h: T_H });
+const PORTRAIT = [{ x: 70, y: 650 }, { x: 640, y: 46 }];
+const HAND = { x: 412, y: 596, w: 132, h: 118, gap: 10 };
+const cardRect = i => ({ x: HAND.x + i * (HAND.w + HAND.gap), y: HAND.y - (sel === i ? 12 : 0), w: HAND.w, h: HAND.h });
+const NEXT_R = { x: HAND.x + 4 * (HAND.w + HAND.gap) + 8, y: HAND.y + 26, w: 84, h: 88 };
+const inR = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+const PASS_Y = [356, 326]; // forecast row for side 0 / side 1 dishes
+
+// ───────── draw helpers ─────────
+function emoji(ch, x, y, size, alpha) {
+  const a = ctx.globalAlpha; if (alpha != null) ctx.globalAlpha = a * alpha;
+  ctx.font = `${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, x, y + size * 0.05);
+  ctx.globalAlpha = a;
+}
+function text(s, x, y, size, color, align, weight) {
+  ctx.font = `${weight || 700} ${size}px "Segoe UI",system-ui,sans-serif`;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color || '#fff'; ctx.fillText(s, x, y);
+}
+function outlined(s, x, y, size, color, align) {
+  ctx.font = `900 ${size}px "Segoe UI",system-ui,sans-serif`;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = '#2b1d14'; ctx.lineJoin = 'round';
+  ctx.strokeText(s, x, y); ctx.fillStyle = color || '#fff'; ctx.fillText(s, x, y);
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function bar(x, y, w, h, f, color, bg) { rr(x, y, w, h, h / 2); ctx.fillStyle = bg || '#0007'; ctx.fill(); if (f > 0) { rr(x, y, Math.max(h, w * Math.min(1, f)), h, h / 2); ctx.fillStyle = color; ctx.fill(); } }
+function pill(s, x, y, bg, fg, size, align) {
+  ctx.font = `800 ${size || 12}px "Segoe UI",system-ui,sans-serif`;
+  const w = ctx.measureText(s).width + 14, h = (size || 12) + 8;
+  const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  rr(x0, y - h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill();
+  text(s, x0 + w / 2, y + 1, size || 12, fg || '#fff', 'center', 800);
+  return w;
+}
+function wrap(s, x, y, maxW, size, color, weight, align) {
+  ctx.font = `${weight || 500} ${size}px "Segoe UI",system-ui,sans-serif`;
+  const words = String(s).split(' '); let line = ''; const out = [];
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  out.forEach((l, i) => text(l, x, y + i * size * 1.3, size, color, align || 'center', weight));
+  return y + out.length * size * 1.3;
+}
+const sideColor = s => s === 0 ? '#3f8fd6' : G.rival.color;
+const FL = f => K.FLAVORS[f];
+const WHO = s => s === 0 ? 'You' : G.rival.name;
+
+// ───────── events → FX ─────────
+function banner(t, color, life) { fx.banners.push({ t, color: color || '#ffcf8a', life: life || 2, max: life || 2 }); }
+function floatText(x, y, s, color, size) { fx.texts.push({ x, y, s, color, size: size || 22, life: 1.1, max: 1.1 }); }
+function log(s, color) { logLines.unshift({ s, t: G.t, color }); logLines.length = Math.min(logLines.length, 10); }
+const stPos = (side, st) => ({ x: stX(st), y: ROW_Y[side] });
+
+function handleEvents() {
+  for (const e of G.events) {
+    switch (e.type) {
+      case 'play': {
+        const c = CARD[e.card];
+        if (c.type === 'ingredient') { log(`${WHO(e.side)}: ${c.icon} ${c.name} → ${e.tSide === e.side ? 'own' : 'rival'} Station ${e.st + 1}`); const p = stPos(e.tSide, e.st); fx.flashes.push({ ...p, color: '#fff', icon: c.icon, life: 0.5, max: 0.5 }); }
+        else log(`${WHO(e.side)}: cooks ${c.icon} ${c.name} (Station ${e.st + 1})`);
+        break;
+      }
+      case 'serve': {
+        const c = CARD[e.card], from = stPos(e.side, e.st);
+        for (const L of e.lanes) fx.flights.push({ icon: c.icon, from, side: e.side, lane: L, life: 0.35, max: 0.35 });
+        if (e.signature) fx.cutin = { c, side: e.side, life: 1, max: 1 };
+        break;
+      }
+      case 'hitConf': {
+        const to = PORTRAIT[e.side];
+        floatText(to.x + 70, to.y + (e.side === 1 ? 26 : -46), '-' + e.n, '#ff6a5a', 30);
+        log(`${e.src || 'Serve'} hits ${e.side === 0 ? 'YOUR' : G.rival.name + "'s"} Confidence −${e.n}`, e.side === 0 ? '#ff8a7a' : '#9fe0a0');
+        shake = e.side === 0 ? [8, 0.25] : [3, 0.12];
+        break;
+      }
+      case 'hurt': { const p = stPos(e.side, e.st); floatText(p.x + 40, p.y - 20, '-' + e.n, '#fff', 22); break; }
+      case 'spoiled': { const p = stPos(e.side, e.st); fx.puffs.push({ ...p, life: 0.9, max: 0.9 }); floatText(p.x, p.y - 30, 'SPOILED!', '#ffd23f', 34); log(`${CARD[e.card].name} was SPOILED before serving`, '#ffd23f'); break; }
+      case 'guardUp': { const p = stPos(e.side, e.st); floatText(p.x, p.y - 60, '🛡 GUARD UP', '#9fe0a0', 22); break; }
+      case 'guardBroken': { const p = stPos(e.side, e.st); fx.puffs.push({ ...p, life: 0.8, max: 0.8 }); floatText(p.x, p.y - 30, 'GUARD BROKEN', '#ffb070', 26); break; }
+      case 'guardEnd': { const p = stPos(e.side, e.st); floatText(p.x, p.y, 'guard done', '#c9b8a6', 16); break; }
+      case 'blocked': { const p = stPos(e.side, e.st); floatText(p.x, p.y - 50, '🛡 ' + e.what, '#bfe3ff', 20); break; }
+      case 'buff': case 'debuff': {
+        if (e.st < 0) { for (let s = 0; s < G.N; s++) floatText(stX(s), ROW_Y[e.side] - 50, e.text, '#e6f0c0', 18); }
+        else { const p = stPos(e.side, e.st); floatText(p.x, p.y - 50, e.text, e.type === 'buff' ? '#9fe0a0' : '#ffb0a8', 20); }
+        break;
+      }
+      case 'skill': { const p = stPos(e.side, e.st); floatText(p.x, p.y - 80, '★ ' + e.name, '#ffcf8a', 22); log(`★ ${e.name}`); break; }
+      case 'flambe': { const p = stPos(e.side, e.st); fx.flashes.push({ ...p, color: '#ff7a2a', icon: '🔥', life: 0.7, max: 0.7 }); break; }
+      case 'banner': banner(e.text); break;
+      case 'over': showResult(); break;
+    }
+  }
+  G.events.length = 0;
+}
+
+// ───────── render ─────────
+function draw(dtReal) {
+  const sx = shake[1] > 0 ? (Math.random() - 0.5) * shake[0] : 0; shake[1] -= dtReal;
+  ctx.setTransform(scale, 0, 0, scale, sx * scale, 0);
+  ctx.clearRect(-20, -20, W + 40, H + 40);
+  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3b2618'); bg.addColorStop(0.5, '#24170e'); bg.addColorStop(1, '#3b2618');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // counters
+  for (const side of [1, 0]) {
+    const y = ROW_Y[side], g = ctx.createLinearGradient(0, y - 104, 0, y + 104);
+    g.addColorStop(0, '#b98552'); g.addColorStop(1, '#8a5a32');
+    rr(200, y - 102, 880, 204, 16); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = sideColor(side); ctx.lineWidth = 3; ctx.stroke();
+    text(side === 1 ? G.rival.name.toUpperCase() + "'S STATIONS" : 'YOUR STATIONS', 212, y - 92, 10, '#2b1d14aa', 'left', 900);
+  }
+  // pass strip
+  rr(200, 300, 880, 82, 10); ctx.fillStyle = '#1b120c'; ctx.fill();
+  text('THE PASS · forecasts', 640, 304 + 6, 9, '#ffffff44');
+  for (let s = 0; s < G.N; s++) { ctx.setLineDash([5, 7]); ctx.strokeStyle = '#ffffff1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(stX(s), 300); ctx.lineTo(stX(s), 382); ctx.stroke(); ctx.setLineDash([]); }
+
+  const act = activeCard();
+  for (const side of [1, 0]) for (let s = 0; s < G.N; s++) drawTile(side, s, act);
+  drawForecasts();
+  if (act) drawPreviews(act);
+  drawHeader(); drawHud(); drawHand(); drawPanels(act); drawFx();
+  if (G.rush && G.phase !== 'over') { ctx.strokeStyle = `rgba(214,63,160,${0.35 + 0.25 * Math.sin(G.t * 8)})`; ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10); }
+  if (paused && $('howto').style.display !== 'grid' && G.phase !== 'over') { rr(520, 320, 240, 44, 12); ctx.fillStyle = '#000c'; ctx.fill(); outlined('PAUSED (Space)', 640, 342, 20, '#fff'); }
+}
+
+function activeCard() {
+  const i = drag ? drag.idx : sel;
+  if (i == null || i < 0) return null;
+  const id = G.sides[0].hand[i];
+  return id ? { idx: i, card: CARD[id] } : null;
+}
+
+function drawTile(side, s, act) {
+  const r = stRect(side, s), d = G.sides[side].stations[s];
+  rr(r.x, r.y, r.w, r.h, 14); ctx.fillStyle = '#26221f'; ctx.fill();
+  if (!d) {
+    ctx.setLineDash([8, 6]); rr(r.x + 8, r.y + 8, r.w - 16, r.h - 16, 10); ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    text('STATION ' + (s + 1) + ' · EMPTY', r.x + r.w / 2, r.y + r.h / 2 - 12, 13, '#ffffff55');
+    const across = G.sides[1 - side].stations[s];
+    if (across && across.state === 'cooking' && across.c.role !== 'guard') text(side === 0 ? '⚠ open lane: their serve hits YOU' : 'open lane: your serve hits them', r.x + r.w / 2, r.y + r.h / 2 + 12, 12, side === 0 ? '#ff8a7a' : '#9fe0a0');
+    else text(side === 0 ? 'nothing incoming' : 'open lane', r.x + r.w / 2, r.y + r.h / 2 + 12, 11, '#ffffff33');
+    return;
+  }
+  const c = d.c, F = FL(d.flavor), R = ROLES[c.role];
+  // flavor band
+  rr(r.x, r.y, r.w, 28, [14, 14, 0, 0]); ctx.fillStyle = F.color; ctx.fill();
+  text(F.icon + ' ' + F.label.toUpperCase(), r.x + 10, r.y + 14, 13, '#fff', 'left', 900);
+  pill(R.label, r.x + r.w - 8, r.y + 14, '#0008', '#fff', 11, 'right');
+  if (c.type === 'signature') { rr(r.x - 2, r.y - 2, r.w + 4, r.h + 4, 15); ctx.strokeStyle = '#f2b134'; ctx.lineWidth = 3; ctx.stroke(); }
+  // name
+  text(c.name, r.x + r.w / 2, r.y + 44, 16, '#fff', 'center', 800);
+  const ex = r.x + 62, ey = r.y + 112;
+  if (d.state === 'guard') {
+    rr(r.x, r.y + 28, r.w, r.h - 28, [0, 0, 14, 14]); ctx.fillStyle = '#3fa55a22'; ctx.fill();
+    emoji(c.icon, ex, ey, 56);
+    emoji('🛡', ex + 34, ey + 26, 26);
+    outlined('GUARD', r.x + 190, r.y + 82, 20, '#9fe0a0');
+    text('soaks serves in this lane', r.x + 190, r.y + 104, 10, '#c9e8c9');
+    text(Math.ceil(d.fresh) + ' HP', r.x + 190, r.y + 124, 15, '#fff', 'center', 800);
+    bar(r.x + 14, r.y + r.h - 34, r.w - 28, 10, d.fresh / d.freshMax, '#7fd38a');
+    bar(r.x + 14, r.y + r.h - 18, r.w - 28, 6, d.guardLeft / c.guardFor, '#ffffff88');
+    text(d.guardLeft.toFixed(0) + 's', r.x + r.w - 16, r.y + r.h - 46, 10, '#ffffffaa', 'right');
+  } else {
+    // countdown ring around the dish
+    const left = G.timeLeft(d), p = 1 - Math.max(0, d.cookLeft) / d.cookTotal;
+    ctx.beginPath(); ctx.arc(ex, ey, 44, 0, Math.PI * 2); ctx.fillStyle = '#151312'; ctx.fill();
+    ctx.beginPath(); ctx.arc(ex, ey, 44, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.strokeStyle = d.frozen > 0 ? '#8fd3ff' : '#ffe27a'; ctx.lineWidth = 7; ctx.stroke();
+    emoji(c.icon, ex, ey - 2, 50);
+    outlined(left.toFixed(1) + 's', ex, ey + 50, 15, d.frozen > 0 ? '#8fd3ff' : '#ffe27a');
+    if (Math.random() < 0.06 && d.frozen <= 0) fx.puffs.push({ x: ex + (Math.random() - 0.5) * 40, y: ey - 40, life: 0.9, max: 0.9, steam: true });
+    // taste
+    const tx = r.x + 192;
+    text(c.role === 'spread' ? 'TASTE (each lane)' : 'TASTE', tx, r.y + 70, 10, '#ffffffaa');
+    outlined(String(d.taste), tx, r.y + 94, 32, d.taste < (c.taste || 0) ? '#ffb0a8' : d.taste > (c.taste || 0) ? '#9fe0a0' : '#fff');
+    text('Fresh ' + Math.ceil(d.fresh), tx, r.y + 124, 11, '#e9dccb');
+    bar(r.x + 120, r.y + 136, 140, 7, d.fresh / d.freshMax, '#7fd38a');
+  }
+  // statuses
+  const st = [];
+  if (d.frozen > 0) st.push('🧊 ' + d.frozen.toFixed(1) + 's');
+  if (G.sides[side].garlicUntil > G.t && d.state === 'cooking') st.push('🧄 slow');
+  if (d.pride) st.push("🛡 Pride");
+  if (d.shell) st.push('🍯 Shell');
+  if (d.smoky) st.push('💨 Smoky');
+  let sx = r.x + 110;
+  st.forEach(s2 => { sx += pill(s2, sx, r.y + r.h - 14, '#000a', '#fff', 10, 'left') + 4; });
+  if (side === 0 && c.cuisine && c.cuisine === G.weaknessOf(G.sides[1])) pill('WEAKNESS ×1.25', r.x + r.w / 2, r.y - 8, '#e0761f', '#fff', 10);
+  if (d.frozen > 0) { rr(r.x, r.y, r.w, r.h, 14); ctx.fillStyle = '#8fd3ff22'; ctx.fill(); }
+}
+
+function forecastStyle(l, side) {
+  if (l.kind === 'conf') return side === 1 ? { bg: '#c0392b', fg: '#fff' } : { bg: '#2e8b4a', fg: '#fff' };
+  if (l.kind === 'spoil') return l.kills ? { bg: '#ffd23f', fg: '#2b1d14' } : { bg: '#7a6a4a', fg: '#fff' };
+  return { bg: '#3a5a7a', fg: '#fff' };
+}
+function forecastLabel(l, side) {
+  if (l.kind === 'conf') return (l.later ? 'after their serve: ' : '') + l.n + (side === 1 ? ' to YOU' : ' to ' + G.rival.name);
+  if (l.kind === 'guard' && l.text.startsWith('becomes')) return '→ ' + l.text;
+  return '→ ' + l.text;
+}
+
+function drawForecasts() {
+  for (const side of [1, 0]) {
+    G.sides[side].stations.forEach((d, s) => {
+      if (!d || d.state !== 'cooking') return;
+      const p = G.predict(d), y = PASS_Y[side];
+      // arrows toward the target lanes
+      for (const l of p.lanes) {
+        if (l.kind === 'guard' && l.text.startsWith('becomes')) continue;
+        const toY = l.kind === 'conf' ? (side === 1 ? ROW_Y[0] + 60 : ROW_Y[1] - 60) : ROW_Y[1 - side];
+        ctx.strokeStyle = forecastStyle(l, side).bg; ctx.globalAlpha = 0.55; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(stX(s), ROW_Y[side] + (side === 1 ? T_H / 2 : -T_H / 2)); ctx.lineTo(stX(l.lane), toY + (side === 1 ? -T_H / 2 + 40 : T_H / 2 - 40)); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      if (p.lanes.length === 1) {
+        const l = p.lanes[0], sty = forecastStyle(l, side);
+        pill('⏱' + p.inT.toFixed(1) + 's ' + forecastLabel(l, side), stX(s), y, sty.bg, sty.fg, 12);
+      } else {
+        const tot = p.lanes.filter(l => l.kind === 'conf').reduce((a, l) => a + l.n, 0);
+        const sp = p.lanes.filter(l => l.kind === 'spoil' && l.kills).length;
+        pill(`⏱${p.inT.toFixed(1)}s SPREAD: ${tot ? tot + (side === 1 ? ' to YOU' : ' to them') : 'no Confidence hit'}${sp ? ' · spoils ' + sp : ''}`, stX(s), y, side === 1 && tot ? '#c0392b' : '#6a4a8a', '#fff', 12);
+      }
+    });
+  }
+}
+
+function drawPreviews(act) {
+  const S = G.sides[0], c = act.card;
+  for (const side of [0, 1]) for (let s = 0; s < G.N; s++) {
+    if (!G.canTarget(S, c, side, s)) continue;
+    const r = stRect(side, s);
+    const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 160);
+    rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 16); ctx.strokeStyle = `rgba(120,255,150,${pulse})`; ctx.lineWidth = 5; ctx.stroke();
+    const isHover = hover && hover.side === side && hover.st === s;
+    if (c.type !== 'ingredient') {
+      const p = G.previewPlace(0, c, s);
+      if (!p) continue;
+      rr(r.x + 6, r.y + 6, r.w - 12, r.h - 12, 10); ctx.fillStyle = isHover ? '#000e' : '#000c'; ctx.fill();
+      text('If you cook ' + c.name + ' here:', r.x + r.w / 2, r.y + 24, 12, '#ffcf8a', 'center', 800);
+      let yy = r.y + 46;
+      text('serves in ' + p.inT.toFixed(1) + ' s', r.x + r.w / 2, yy, 12, '#fff'); yy += 20;
+      for (const l of p.lanes.slice(0, 3)) {
+        const sty = forecastStyle(l, 0);
+        const lbl = l.kind === 'conf' ? l.n + ' to ' + G.rival.name + "'s Confidence" : l.text;
+        yy = wrap((p.lanes.length > 1 ? 'Lane ' + (l.lane + 1) + ': ' : '') + lbl, r.x + r.w / 2, yy, r.w - 30, 12, sty.bg === '#7a6a4a' ? '#e9dccb' : sty.bg === '#ffd23f' ? '#ffd23f' : l.kind === 'conf' ? '#9fe0a0' : '#bfe3ff', 700) + 2;
+      }
+      if (p.danger) wrap('⚠ ' + p.danger, r.x + r.w / 2, yy + 4, r.w - 30, 12, '#ff8a7a', 800);
+    } else {
+      const d = G.sides[side].stations[s];
+      const hint = { egg: d && d.state === 'guard' ? '+250 Guard HP' : 'Taste ' + (d ? d.taste : 0) + ' → ' + (d ? Math.round(d.taste * 1.3) : 0),
+        chili_flakes: d ? 'becomes 🌶 Spicy, Taste → ' + Math.round(d.taste * 1.2) : '', sugar_rush: d ? 'serves in ' + Math.max(0.05, G.timeLeft(d) - 2.5).toFixed(1) + ' s' : '',
+        warm_broth: '+300 Freshness / Guard HP', over_salt: d ? 'their Taste ' + d.taste + ' → ' + Math.round(d.taste * 0.6) : '', ice_cubes: d ? 'their serve delayed: ' + (G.timeLeft(d) + 3).toFixed(1) + ' s' : '',
+        garlic: 'all their cooking −40% for 6 s', flambe: d ? '320 to ' + d.c.name + (d.fresh <= 320 ? ' (destroys it)' : ' (' + Math.ceil(d.fresh) + ' left)') : '100 to Confidence' }[c.id] || '';
+      if (hint) pill(hint, r.x + r.w / 2, r.y + r.h - 4, isHover ? '#000' : '#000c', '#fff', 12);
+    }
+  }
+}
+
+function confBar(side, x, y, w) {
+  const S = G.sides[side], f = S.conf / S.confMax;
+  bar(x, y, w, 20, f, f < 0.3 ? '#e2463a' : side === 0 ? '#4fb0ff' : '#ff7a6a');
+  text('CONFIDENCE ' + Math.ceil(S.conf) + ' / ' + S.confMax, x + w / 2, y + 10, 12, '#fff', 'center', 800);
+  // incoming damage preview
+  const incoming = G.sides[1 - side].stations.filter(d => d && d.state === 'cooking').map(d => G.predict(d)).reduce((a, p) => a + p.lanes.filter(l => l.kind === 'conf').reduce((b, l) => b + l.n, 0), 0);
+  if (incoming > 0) {
+    const fi = Math.min(S.conf, incoming) / S.confMax, x1 = x + w * Math.max(0, f - fi);
+    rr(x1, y, w * fi, 20, 4); ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * Math.sin(performance.now() / 120)})`; ctx.fill();
+    if (side === 0) text('incoming −' + incoming, x + w, y - 10, 12, '#ff8a7a', 'right', 800); else text('incoming −' + incoming, x + w + 8, y + 10, 12, '#9fe0a0', 'left', 800);
+  }
+}
+function portrait(side, x, y, r, icon) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = sideColor(side); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  emoji(icon, x, y, r * 1.15);
+}
+function drawHeader() {
+  const R = G.rival;
+  portrait(1, 640, 46, 34, R.icon);
+  text(R.name + ' — ' + R.title, 410, 18, 14, '#fff');
+  confBar(1, 230, 30, 330);
+  const wk = G.weaknessOf(G.sides[1]);
+  text('Weak to ' + (wk ? K.CUISINES[wk] : '—') + ' dishes (×1.25)', 410, 66, 11, '#ffcf8a');
+  const left = G.overtime ? KR.RULES.overtime - (G.t - G.overtimeT) : KR.RULES.duration - G.t;
+  const m = Math.floor(Math.max(0, left) / 60), s = Math.floor(Math.max(0, left) % 60);
+  rr(830, 14, 170, 52, 12); ctx.fillStyle = '#0008'; ctx.fill();
+  outlined(`${m}:${String(s).padStart(2, '0')}`, 915, 36, 28, left < 10 ? '#ff6a5a' : '#fff');
+  text(G.overtime ? 'SUDDEN TASTE' : G.rush ? 'RUSH HOUR ×2 HYPE' : 'Rush Hour at 1:00', 915, 58, 10, G.rush || G.overtime ? '#ff8ad0' : '#ffffff88');
+  text('Rival Hype', 1062, 20, 10, '#ffffff88');
+  bar(1020, 30, 150, 10, G.sides[1].hype / 10, '#d63fa0');
+  text(G.sides[1].hype.toFixed(1), 1178, 35, 11, '#ff8ad0', 'left');
+}
+function drawHud() {
+  portrait(0, PORTRAIT[0].x, PORTRAIT[0].y, 40, '🍽️');
+  text('APIS', 70, 600, 13, '#fff');
+  confBar(0, 126, 600, 200);
+  const S = G.sides[0];
+  for (let i = 0; i < 10; i++) {
+    const x = 126 + i * 21, f = Math.max(0, Math.min(1, S.hype - i));
+    rr(x, 636, 18, 26, 5); ctx.fillStyle = '#0008'; ctx.fill();
+    if (f > 0) { rr(x, 636 + 26 * (1 - f), 18, 26 * f, 5); ctx.fillStyle = f >= 1 ? '#d63fa0' : '#8a3a6a'; ctx.fill(); }
+  }
+  outlined(Math.floor(S.hype) + '', 345, 649, 22, '#ff8ad0', 'left');
+  text('HYPE  (+1 every ' + (G.rush ? '1.4' : '2.8') + ' s)', 126, 678, 11, '#ff8ad0', 'left');
+}
+
+function cardSummary(c) {
+  if (c.type === 'ingredient') return null;
+  if (c.role === 'guard') return '🛡' + c.guardHp + ' · ⏱' + c.cook + 's';
+  if (c.role === 'platter') return '⚔' + CARD[c.token].taste + ' ×lanes · ⏱' + CARD[c.token].cook + 's';
+  return '⚔' + c.taste + (c.role === 'spread' ? '×3' : '') + ' · ⏱' + c.cook + 's';
+}
+function drawCard(c, x, y, w, h, o) {
+  o = o || {};
+  const isIng = c.type === 'ingredient';
+  rr(x, y, w, h, 10); ctx.fillStyle = c.type === 'signature' ? '#fbe7ae' : '#fbf3e2'; ctx.fill();
+  ctx.strokeStyle = o.sel ? '#fff' : c.type === 'signature' ? '#f2b134' : isIng ? '#4caf6a' : '#3f8fd6'; ctx.lineWidth = o.sel ? 5 : 3; ctx.stroke();
+  const small = w < 100;
+  if (!isIng) { rr(x, y, w, small ? 14 : 18, [10, 10, 0, 0]); ctx.fillStyle = FL(c.flavor).color; ctx.fill(); text(FL(c.flavor).label.toUpperCase() + ' · ' + ROLES[c.role].label, x + w / 2 + 8, y + (small ? 7 : 9), small ? 8 : 10, '#fff', 'center', 900); }
+  else { rr(x, y, w, small ? 14 : 18, [10, 10, 0, 0]); ctx.fillStyle = '#4caf6a'; ctx.fill(); text('INGREDIENT', x + w / 2 + 8, y + (small ? 7 : 9), small ? 8 : 10, '#fff', 'center', 900); }
+  emoji(c.icon, x + w / 2, y + h * (small ? 0.42 : 0.4), small ? 28 : 38);
+  text(c.name, x + w / 2, y + h * (small ? 0.74 : 0.69), small ? 9 : 12, '#2b1d14', 'center', 800);
+  if (!small) {
+    const sum = cardSummary(c);
+    if (sum) text(sum, x + w / 2, y + h * 0.86, 11, '#5a4636', 'center', 700);
+    else wrap((KR.NUM[c.id] || {}).text || '', x + w / 2, y + h * 0.82, w - 10, 8, '#5a4636', 600);
+  }
+  ctx.beginPath(); ctx.arc(x + 12, y + 12, small ? 10 : 13, 0, Math.PI * 2); ctx.fillStyle = '#d63fa0'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  text(String(o.cost != null ? o.cost : c.cost), x + 12, y + 13, small ? 11 : 14, '#fff', 'center', 900);
+  if (o.dim) { rr(x, y, w, h, 10); ctx.fillStyle = '#0007'; ctx.fill(); if (o.need) text('+' + o.need.toFixed(1) + ' s', x + w / 2, y + h * 0.4, 15, '#fff', 'center', 900); }
+}
+function drawHand() {
+  const S = G.sides[0];
+  for (let i = 0; i < 4; i++) {
+    const id = S.hand[i]; if (!id || (drag && drag.idx === i && drag.moved)) continue;
+    const c = CARD[id], r = cardRect(i), cost = G.cardCost(S, c), short = cost - S.hype;
+    drawCard(c, r.x, r.y, r.w, r.h, { sel: sel === i, cost, dim: short > 0, need: short > 0 ? short * KR.RULES.hypeEvery / (G.rush ? 2 : 1) : 0 });
+    text(['Q·1', 'W·2', 'E·3', '4'][i] ? String(i + 1) : '', r.x + r.w - 10, r.y + 28, 10, '#5a4636');
+  }
+  text('NEXT', NEXT_R.x + NEXT_R.w / 2, NEXT_R.y - 9, 10, '#ffffff88');
+  const nx = CARD[G.next(S)]; if (nx) drawCard(nx, NEXT_R.x, NEXT_R.y, NEXT_R.w, NEXT_R.h);
+  if (drag && drag.moved) { ctx.globalAlpha = 0.85; drawCard(CARD[S.hand[drag.idx]], drag.x - 50, drag.y - 50, 100, 100, { sel: true }); ctx.globalAlpha = 1; }
+}
+
+function drawPanels(act) {
+  // right: inspect
+  const x = 1086, y = 96, w = 186;
+  rr(x, y, w, 490, 10); ctx.fillStyle = '#0006'; ctx.fill();
+  let info = hover && hover.dish ? { c: hover.dish.c, d: hover.dish } : hover && hover.card ? { c: hover.card } : act ? { c: act.card } : null;
+  if (info) {
+    const c = info.c;
+    emoji(c.icon, x + w / 2, y + 34, 42);
+    let yy = wrap(c.name, x + w / 2, y + 70, w - 12, 15, '#fff', 800) + 6;
+    const line = (s, col, sz) => { yy = wrap(s, x + 10, yy, w - 20, sz || 12, col || '#e9dccb', 600, 'left') + 5; };
+    if (c.type !== 'ingredient') {
+      line(FL(c.flavor).icon + ' ' + FL(c.flavor).label + ' (beats ' + FL(FL(c.flavor).beats).label + ')', FL(c.flavor).color, 13);
+      line(ROLES[c.role].label + ': ' + ROLES[c.role].tip, '#ffcf8a');
+      if (c.role === 'guard') line('Guard ' + c.guardHp + ' HP for ' + c.guardFor + ' s · cooks ' + c.cook + ' s · Fresh ' + c.fresh + ' while cooking');
+      else if (c.role === 'platter') line('Dumplings: Taste ' + CARD[c.token].taste + ', cook ' + CARD[c.token].cook + ' s, Fresh ' + CARD[c.token].fresh);
+      else line('Taste ' + c.taste + (c.role === 'spread' ? ' per lane' : '') + ' · cooks ' + c.cook + ' s · Fresh ' + c.fresh + ' while cooking');
+      if (info.d && info.d.state === 'cooking') { const p = G.predict(info.d); line('Serves in ' + p.inT.toFixed(1) + ' s:', '#fff'); p.lanes.forEach(l => line('• ' + (l.kind === 'conf' ? l.n + ' to Confidence' : l.text), '#bfe3ff')); }
+    }
+    if (KR.NUM[c.id] && KR.NUM[c.id].text) line(KR.NUM[c.id].text, '#ffe27a');
+    if (c.type === 'signature') line("Chef's Pride: the first spoil or sabotage on it is blocked.", '#ffcf8a');
+  } else {
+    let yy = wrap('Hover a card or a dish to read it.', x + w / 2, y + 22, w - 16, 12, '#ffffff88', 600);
+    yy += 10; text('ROLES', x + w / 2, yy, 11, '#ffcf8a', 'center', 900); yy += 16;
+    for (const R of Object.values(ROLES)) { pill(R.label, x + 10, yy, R.color, '#fff', 10, 'left'); yy = wrap(R.tip, x + 10, yy + 16, w - 20, 10, '#e9dccb', 500, 'left') + 8; }
+  }
+  // left: log
+  rr(8, 96, 186, 490, 10); ctx.fillStyle = '#0006'; ctx.fill();
+  text('WHAT HAPPENED', 101, 112, 11, '#ffcf8a', 'center', 900);
+  let ly = 132;
+  for (const l of logLines) { ly = wrap(l.s, 16, ly, 170, 11, G.t - l.t < 2.5 ? (l.color || '#fff') : '#ffffff77', 600, 'left') + 7; if (ly > 570) break; }
+}
+
+function drawFx() {
+  for (const p of fx.puffs) {
+    const k = p.life / p.max; ctx.globalAlpha = k * (p.steam ? 0.45 : 0.6);
+    ctx.beginPath(); ctx.arc(p.x, p.y - (p.steam ? (1 - k) * 36 : 0), p.steam ? 7 + (1 - k) * 9 : 40 + (1 - k) * 60, 0, Math.PI * 2); ctx.fillStyle = p.steam ? '#fff' : '#c9b8a6'; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  for (const f of fx.flashes) { const k = f.life / f.max; ctx.globalAlpha = k * 0.6; ctx.beginPath(); ctx.arc(f.x, f.y, 100 * (1.2 - k * 0.4), 0, Math.PI * 2); ctx.fillStyle = f.color; ctx.fill(); ctx.globalAlpha = 1; if (f.icon) emoji(f.icon, f.x, f.y - (1 - k) * 30, 56, k); }
+  for (const fl of fx.flights) {
+    const k = 1 - fl.life / fl.max;
+    const to = G.sides[1 - fl.side].stations[fl.lane] ? stPos(1 - fl.side, fl.lane) : PORTRAIT[1 - fl.side];
+    emoji(fl.icon, fl.from.x + (to.x - fl.from.x) * k, fl.from.y + (to.y - fl.from.y) * k - Math.sin(k * Math.PI) * 60, 44);
+  }
+  for (const t of fx.texts) { const k = t.life / t.max; ctx.globalAlpha = Math.min(1, k * 2); outlined(t.s, t.x, t.y - (1 - k) * 34, t.size, t.color); ctx.globalAlpha = 1; }
+  if (fx.banners.length) { const b = fx.banners[0], k = b.life / b.max; ctx.globalAlpha = Math.min(1, k * 4); rr(340, 320, 600, 44, 12); ctx.fillStyle = '#000d'; ctx.fill(); outlined(b.t, 640, 342, 19, b.color); ctx.globalAlpha = 1; }
+  if (fx.cutin) {
+    const ci = fx.cutin, k = ci.life / ci.max, slide = Math.min(1, (1 - k) * 6);
+    ctx.save(); ctx.translate(640, 341); ctx.rotate(-0.05); ctx.globalAlpha = Math.min(1, k * 5);
+    const g = ctx.createLinearGradient(-700, 0, 700, 0); g.addColorStop(0, sideColor(ci.side)); g.addColorStop(1, '#f2b134');
+    ctx.fillStyle = g; ctx.fillRect(-700, -44, 1400, 88);
+    emoji(ci.c.icon, -300 - (1 - slide) * 300, 0, 70);
+    outlined('SIGNATURE SERVED!  ' + ci.c.name.toUpperCase(), 60 + (1 - slide) * 500, 2, 30, '#ffe27a');
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+function ageFx(dt) {
+  const tick = a => { for (let i = a.length - 1; i >= 0; i--) { a[i].life -= dt; if (a[i].life <= 0) a.splice(i, 1); } };
+  tick(fx.puffs); tick(fx.flashes); tick(fx.texts); tick(fx.flights);
+  if (fx.banners.length) { fx.banners[0].life -= dt; if (fx.banners[0].life <= 0) fx.banners.shift(); }
+  if (fx.cutin) { fx.cutin.life -= dt; if (fx.cutin.life <= 0) fx.cutin = null; }
+}
+
+// ───────── input ─────────
+let scale = 1;
+function resize() {
+  const wr = $('wrap').getBoundingClientRect();
+  scale = Math.min(wr.width / W, wr.height / H);
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+  cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+  scale *= dpr;
+}
+window.addEventListener('resize', resize);
+const toLogical = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+function pickStation(p) { for (const side of [0, 1]) for (let s = 0; s < G.N; s++) if (inR(p, stRect(side, s))) return { side, st: s }; return null; }
+function pickCard(p) { for (let i = 0; i < 4; i++) if (inR(p, cardRect(i))) return i; return -1; }
+function tryPlay(idx, side, st) {
+  const S = G.sides[0], c = CARD[S.hand[idx]]; if (!c) return false;
+  if (S.hype + 1e-9 < G.cardCost(S, c)) { floatText(stX(st), ROW_Y[side], 'Not enough Hype', '#ff8ad0', 18); return false; }
+  if (!G.canTarget(S, c, side, st)) { floatText(stX(st), ROW_Y[side], c.type === 'ingredient' ? 'Not a valid target' : 'Needs one of YOUR empty Stations', '#ffb0a8', 16); return false; }
+  const ok = G.play(0, idx, side, st); if (ok) sel = -1; return ok;
+}
+cv.addEventListener('pointerdown', e => {
+  if (G.phase === 'over' || auto) return;
+  const p = toLogical(e), ci = pickCard(p);
+  if (ci >= 0) { drag = { idx: ci, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; }
+  const ps = pickStation(p);
+  if (ps && sel >= 0) { tryPlay(sel, ps.side, ps.st); return; }
+  sel = -1;
+});
+cv.addEventListener('pointermove', e => {
+  const p = toLogical(e);
+  if (drag) { drag.x = p.x; drag.y = p.y; if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 12) drag.moved = true; }
+  const ps = pickStation(p), ci = pickCard(p);
+  hover = ps ? { ...ps, dish: G.sides[ps.side].stations[ps.st] } : ci >= 0 ? { card: CARD[G.sides[0].hand[ci]] } : inR(p, NEXT_R) ? { card: CARD[G.next(G.sides[0])] } : null;
+});
+cv.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const p = toLogical(e), d = drag; drag = null;
+  if (!d.moved) { sel = sel === d.idx ? -1 : d.idx; return; }
+  const ps = pickStation(p); if (ps) tryPlay(d.idx, ps.side, ps.st);
+});
+window.addEventListener('keydown', e => {
+  if (e.key === ' ') { if ($('howto').style.display !== 'grid' && G.phase !== 'over') paused = !paused; e.preventDefault(); return; }
+  if (G.phase === 'over' || auto) return;
+  if (e.key >= '1' && e.key <= '4') { const i = +e.key - 1; sel = sel === i ? -1 : i; return; }
+  if (e.key === 'Escape') { sel = -1; return; }
+  const st = ['q', 'w', 'e'].indexOf(e.key.toLowerCase());
+  if (st >= 0 && sel >= 0) { const c = CARD[G.sides[0].hand[sel]]; tryPlay(sel, G.targetSideOf(G.sides[0], c), st); }
+});
+
+// ───────── result / overlays ─────────
+function showResult() {
+  const win = G.winner === 0, draw = G.winner < 0;
+  $('resTitle').textContent = draw ? 'DRAW' : win ? 'VICTORY!' : 'DEFEAT';
+  $('resTitle').style.color = draw ? '#7a5a3a' : win ? '#3fa55a' : '#c0392b';
+  $('resReason').textContent = G.reason + ' · ' + Math.floor(G.t / 60) + ':' + String(Math.floor(G.t % 60)).padStart(2, '0');
+  const a = G.sides[0].stats, b = G.sides[1].stats;
+  const rows = [['', 'Apis', G.rival.name], ['Confidence left', Math.ceil(G.sides[0].conf), Math.ceil(G.sides[1].conf)], ['Cards played', a.cards, b.cards],
+    ['Dishes served', a.served, b.served], ['Damage to Confidence', a.dmgConf, b.dmgConf], ['Rival dishes spoiled / guards broken', a.spoiled, b.spoiled],
+    ['Sabotage used', a.sabotage, b.sabotage], ['Hype spent', Math.round(a.hypeSpent), Math.round(b.hypeSpent)]];
+  $('resTable').innerHTML = rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${c}</td>` : `<td><b>${c}</b></td>`).join('')}</tr>`).join('');
+  setTimeout(() => { $('result').style.display = 'grid'; }, 700);
+}
+$('roleTags').innerHTML = Object.values(ROLES).map(r => `<span style="background:${r.color}" title="${r.tip}">${r.label}</span>`).join('') + '<div style="font-size:12px;margin-top:6px;opacity:.75">Hover a role tag, a card or a dish in game for details.</div>';
+function showHow() { paused = true; $('howto').style.display = 'grid'; }
+$('btnGo').onclick = () => { $('howto').style.display = 'none'; paused = false; localStorage.setItem('kr_seen', '1'); };
+$('btnHow').onclick = showHow;
+$('btnRematch').onclick = () => { start(); paused = false; };
+$('btnBuilder').onclick = () => { location.href = 'deckbuilder.html#rival=' + rivalId; };
+$('selRival').innerHTML = Object.values(K.RIVALS).map(r => `<option value="${r.id}">${r.icon} ${r.name}</option>`).join('');
+$('selRival').value = rivalId;
+$('selRival').onchange = e => { rivalId = e.target.value; localStorage.setItem('kc_rival', rivalId); start(); };
+$('selSpeed').onchange = e => { speed = +e.target.value; };
+$('chkAuto').checked = auto;
+$('chkAuto').onchange = e => { auto = e.target.checked; G.sides[0].ai = auto ? { reaction: 0.7, mistake: 0.08, push: 7 } : null; sel = -1; };
+$('btnRestart').onclick = () => { start(); paused = false; };
+
+// ───────── loop ─────────
+const STEP = 1 / 60;
+let acc = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused) {
+    acc += dt * speed; let n = 0;
+    while (acc >= STEP && n++ < 40) { G.step(STEP); acc -= STEP; handleEvents(); ageFx(STEP); }
+  }
+  if (G.phase === 'over') ageFx(dt);
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+window.__kr = {
+  get G() { return G; },
+  play: (i, side, st) => { const ok = G.play(0, i, side, st); handleEvents(); return ok; },
+  step: sec => { for (let i = 0; i < sec * 60 && G.phase !== 'over'; i++) { G.step(STEP); handleEvents(); ageFx(STEP); } },
+  restart: start,
+};
+
+resize(); start();
+if (auto || query.has('nohelp')) paused = false; else showHow();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

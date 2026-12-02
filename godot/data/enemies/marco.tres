@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="card_def"]
+[ext_resource type="Resource" path="res://data/cards/mushroom.tres" id="pool_mushroom"]
+[ext_resource type="Resource" path="res://data/cards/tomatoSauce.tres" id="pool_tomatoSauce"]
+[ext_resource type="Resource" path="res://data/cards/pasta.tres" id="pool_pasta"]
+[ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
+[ext_resource type="Resource" path="res://data/decks/marco.tres" id="4"]
+
+[sub_resource type="Resource" id="ai"]
+script = ExtResource("3")
+id = "showman"
+w_attack = 1.0
+w_defend = 0.6
+w_patience = 0.8
+w_debuff = 0.4
+
+[resource]
+script = ExtResource("2")
+id = "marco"
+name = "Marco"
+title = "Pizza Showman"
+gimmick = "Showtime: a stack Marco keeps on a Station into his next turn glows, and Serving it hits +6. Have Composure ready."
+confidence = 50
+pressure_scale = 0.6
+tips = 30
+kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_pasta"), ExtResource("pool_tomatoSauce"), ExtResource("pool_mushroom")])
+specialty = "ITALIAN"
+weakness = "AMERICAN"
+weakness_hint = "Pizza, pasta, the classics of the old country. Your greasy diner food? I don't touch it."
+deck = ExtResource("4")
+books = PackedStringArray("basics", "grill", "spice")
+max_heat = 3
+hand_size = 5
+ai = SubResource("ai")
+flow_thresholds = PackedInt32Array(2, 4, 5)
+
+showtime_held = 1

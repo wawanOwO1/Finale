@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finale Layout Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a dev review board for a cooking-duel game, playful but precise
+   IDEA: the page is the game's own wooden table, each concept played out like a tutorial
+   PICTURE: a 1920x1080 duel screen drawn per concept, animated step by step, playable on the last step
+   COLOUR and TYPE: Market Street wood + paper + hot red/gold accent; Pixelify Sans titles, Rubik body
+   LAYOUT: tabs, then the screen, then step caption + legend beside drag metrics and trade-offs */
+:root{color-scheme:dark;--bg:#2a1a10;--wood:#3b2414;--wood2:#5a3722;--paper:#fbf3e2;--paper2:#f3e3c4;--mut:#d9c39a;--ink:#1e1410;--hot:#d8342c;--gold:#f2b632;--teal:#2f6f7a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) repeating-linear-gradient(0deg,transparent 0 46px,#0000002a 46px 48px);color:var(--paper);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,16px) 48px}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Pixelify Sans",Rubik,sans-serif;margin:0 0 6px;text-wrap:balance;color:var(--paper)}
+.sub{color:var(--mut);margin:0 0 18px;max-width:70ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tab{font:600 16px Rubik,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid #1e1410;background:var(--wood2);color:var(--paper);cursor:pointer;box-shadow:0 4px 0 #1e1410}
+.tab b{font-family:"Pixelify Sans",sans-serif;color:var(--gold);margin-right:6px}
+.tab[aria-selected=true]{background:var(--paper);color:var(--ink);transform:translateY(2px);box-shadow:0 2px 0 #1e1410}
+.tab[aria-selected=true] b{color:var(--hot)}
+.tab:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.frame{background:#1e1410;border-radius:16px;padding:10px;box-shadow:0 10px 0 #0006,inset 0 0 0 3px var(--wood2)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;touch-action:none;background:#20140c}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.btn{font:600 16px Rubik,sans-serif;min-height:44px;min-width:44px;padding:8px 16px;border-radius:10px;border:2px solid #1e1410;background:var(--hot);color:var(--paper);cursor:pointer;box-shadow:0 4px 0 #1e1410}
+.btn.alt{background:var(--wood2)}
+.btn:disabled{opacity:.4;cursor:default}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dot{width:14px;height:14px;border-radius:4px;background:var(--wood2);border:2px solid #1e1410;cursor:pointer;padding:0}
+.dot.on{background:var(--gold)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:10px}
+.card{background:var(--paper);color:var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 6px 0 #0006}
+.card h2{font:700 24px/1.1 "Pixelify Sans",sans-serif;margin:0 0 8px}
+.card h3{font:600 17px Rubik,sans-serif;margin:16px 0 6px}
+.step{font:700 15px Rubik;color:#a8231d;margin:0 0 2px}
+.cap{margin:0 0 10px}
+ol.leg{margin:0;padding-left:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;font-size:15px}
+ol.leg li{display:flex;gap:8px;align-items:baseline}
+ol.leg span{flex:none;display:inline grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);border:2px solid var(--ink);font:700 13px Rubik}
+.m{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+.m .t{height:16px;background:#e6d5b3;border-radius:5px;overflow:hidden}
+.m .t i{display:block;height:100%;background:#9c6a42;border-radius:5px}
+.m.on .t i{background:var(--hot)}
+.m.on{font-weight:700}
+.m .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ul.pc{margin:0;padding-left:20px}
+ul.pc li{margin:3px 0}
+ul.pc li.p::marker{content:"+  ";color:#2e5e2c;font-weight:700}
+ul.pc li.c::marker{content:"−  ";color:#a8231d;font-weight:700}
+.note{font-size:14px;color:#6b4a32;margin:8px 0 0}
+#live{font-weight:700;color:#a8231d}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.dots{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.tab,.btn{transition:none}}
+</style></head><body>
+<div class="wrap">
+<h1>Duel layout: tiga arah untuk dibandingkan</h1>
+<p class="sub">Fokus placement saja, 3D nanti menyesuaikan. Tiap konsep dimainkan sebagai tutorial: layout, drag, Serve, giliran rival, lalu coba drag sendiri. Kanvas 1920×1080 sama dengan viewport Godot, jadi angka px-nya nyata.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="frame"><canvas id="cv" width="1920" height="1080" aria-label="Duel screen mock-up"></canvas></div>
+<div class="bar">
+<button class="btn alt" id="prev" aria-label="Langkah sebelumnya">◀ Prev</button>
+<button class="btn" id="next" aria-label="Langkah berikutnya">Next ▶</button>
+<button class="btn alt" id="replay">↻ Replay</button>
+<div class="dots" id="dots"></div>
+</div>
+<div class="grid">
+<div class="card"><p class="step" id="stepn"></p><h2 id="cname"></h2><p class="cap" id="cap"></p><ol class="leg" id="leg"></ol></div>
+<div class="card"><h2>Seberapa jauh tangan bergerak</h2>
+<p class="note" style="margin:0 0 6px">Rata-rata dari 5 kartu di hand ke 2 Station: jarak ke tepi zona drop.</p><div id="mx"></div>
+<p class="note" style="margin:10px 0 6px">Indeks Fitts (jarak ÷ ukuran target). Makin kecil, makin gampang dikenai.</p><div id="mf"></div>
+<h3>Plus / minus</h3><ul class="pc" id="pc"></ul></div>
+</div>
+</div>
+<script>
+{
+const W=1920,H=1080,cv=document.getElementById('cv'),x=cv.getContext('2d');
+const C={w0:'#2a1a10',w1:'#3b2414',w2:'#5a3722',w3:'#7a4e30',w4:'#9c6a42',p:'#fbf3e2',p2:'#f3e3c4',p3:'#d9c39a',ink:'#1e1410',ink2:'#6b4a32',red:'#d8342c',red2:'#a8231d',or:'#e07b28',gold:'#f2b632',teal:'#2f6f7a',blue:'#3f7fae',sky:'#8fb3d1',green:'#4d9a4a',purple:'#8a3fb0'};
+const TAG={bread:'#c89b5a',egg:C.or,cheese:'#e8c84a',beef:C.or,lettuce:C.green,sear:C.purple};
+const COST={bread:1,egg:1,cheese:1,beef:2,lettuce:0,sear:1};
+const R=(x0,y,w,h)=>({x:x0,y,w,h});
+const E=t=>t<=0?0:t>=1?1:t*t*(3-2*t), cl=(t,a,b)=>E((t-a)/(b-a)), lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- layouts (1920x1080 px, same as the Godot viewport) ---------- */
+const LAY={
+cur:{name:'Sekarang',tag:'0',
+ intro:'Layout yang jalan sekarang. Station ada di pojok kiri atas, hand di tengah bawah, jadi tiap kartu diseret diagonal hampir setengah layar. Info juga terpencar di tiga pojok: HUD pemain kiri atas, Hype di atas tengah, panel rival kanan atas.',
+ stage:R(0,0,1920,860),pChef:{x:840,y:700,s:1},rChef:{x:1150,y:560,s:.85,flip:1},
+ board:R(24,168,450,312),pSt:[R(34,180,210,290),R(254,180,210,290)],rSt:[R(1208,392,88,84),R(1304,392,88,84)],
+ panelP:R(29,74,432,100),panelR:R(1459,74,432,142),portrait:{x:84,y:124,r:40},pHP:R(140,96,300,30),pips:{x:150,y:150},
+ rPortrait:{x:1836,y:124,r:40},rHP:R(1490,140,290,30),hype:R(700,18,520,30),
+ drawP:{x:583,y:536},rDraw:{x:1289,y:536},disc:{x:150,y:940},end:{x:1734,y:971,w:316,h:118},
+ hand:{cx:960,cy:960,sp:120},line:860,emote:{x:1260,y:330},rHand:{x:1289,y:536},menu:{x:1830,y:42},
+ call:[[140,470,1],[960,850,2],[245,50,3],[1675,58,4],[960,80,5],[1734,880,6],[1300,360,7]],
+ leg:['Station (kiri atas)','Hand','HUD pemain: HP, Heat','Panel rival','Hype','End Turn','Dapur rival mini'],
+ pc:[['p','Sudah jalan dan teruji.'],['c','Jarak drag paling jauh, diagonal ke pojok.'],['c','Mata bolak-balik ke 3 pojok untuk HP, Hype, rival.'],['c','Banyak panel berlabel teks.']]},
+a:{name:'A · The Pass',tag:'A',
+ intro:'Semua tersusun vertikal seperti meja dapur. Rival di atas, rel Hype jadi garis tengah, dua Station tepat di atas hand. Satu sumbu baca atas-bawah: lawan di atas, kamu di bawah.',
+ stage:R(0,0,1920,470),pChef:{x:300,y:450,s:1.25},rChef:{x:960,y:400,s:1.05,flip:1},
+ pSt:[R(560,512,380,300),R(980,512,380,300)],rSt:[R(560,250,150,170),R(1210,250,150,170)],
+ portrait:{x:92,y:975,r:46},pHP:R(150,948,300,32),heat:{x:575,y:992,r:56},
+ rPortrait:{x:770,y:66,r:32},rHP:R(810,52,300,28),hype:R(560,480,800,22),
+ drawP:{x:1400,y:1000},disc:{x:1525,y:1000},end:{x:1785,y:975,r:70},
+ hand:{cx:960,cy:955,sp:125},line:880,emote:{x:1140,y:170},rHand:{x:960,y:120},menu:{x:1840,y:44},
+ call:[[960,20,1],[635,232,2],[1395,490,3],[750,505,4],[960,860,5],[92,900,6],[575,915,7],[1462,925,8],[1785,880,9]],
+ leg:['Rival: HP + mood','Station rival (tertutup)','Rel Hype = garis tengah','Station kamu + tiket ikon','Hand','Portrait + HP','Heat orb','Draw / Discard','End Turn'],
+ pc:[['p','Drag pendek dan lurus ke atas.'],['p','Simetris: lawan atas, kamu bawah, Hype di tengah.'],['p','Paling sedikit gerakan mata.'],['c','Chef pemain kecil/terpotong di 3D.'],['c','Station rival kecil, perlu glow saat siap Serve.']]},
+b:{name:'B · Face-Off',tag:'B',
+ intro:'Duel kiri lawan kanan seperti fighting game. Tiap chef berdiri di sisinya dengan HP di bawah kaki, Station masing-masing di depannya. Paling sinematik untuk 3D, tapi hand bergeser ke kiri.',
+ stage:R(0,0,1920,560),pChef:{x:470,y:450,s:1.2},rChef:{x:1450,y:450,s:1.2,flip:1},
+ pSt:[R(250,580,330,250),R(610,580,330,250)],rSt:[R(980,580,330,250),R(1340,580,330,250)],vs:1,
+ portrait:{x:262,y:516,r:30},pHP:R(300,502,320,28),heat:{x:100,y:975,r:56},
+ rPortrait:{x:1658,y:516,r:30},rHP:R(1300,502,320,28),hype:R(660,36,600,24),
+ drawP:{x:215,y:1010},disc:{x:960,y:1010},end:{x:1800,y:975,r:70},rHeat:{x:1610,y:985,r:38},
+ hand:{cx:600,cy:955,sp:115},line:880,emote:{x:1600,y:230},rHand:{x:1360,y:1000},rHandShow:1,menu:{x:1860,y:40},
+ call:[[960,92,1],[470,195,2],[1450,195,3],[415,566,4],[1325,566,5],[600,860,6],[100,900,7],[1800,880,8]],
+ leg:['Hype (atas tengah)','Chef + HP kamu','Chef + HP rival','Station kamu','Station rival','Hand','Heat orb','End Turn'],
+ pc:[['p','Paling terasa duel, cocok untuk cutscene dan 3D kiri-kanan.'],['p','Info tiap sisi ada di bawah chef-nya.'],['c','Hand di kiri, kartu kanan agak jauh ke Station 1.'],['c','Empat Station sejajar makan lebar; ruang 3D lebih pendek.']]},
+c:{name:'C · Lanes',tag:'C',
+ intro:'Layar dibagi dua lajur. Lajur kiri = Station 1, kanan = Station 2, dan kartu boleh dilepas di mana saja di lajurnya. Target paling besar, cukup angkat lalu miringkan. Rival jadi strip ringkas di atas.',
+ stage:R(0,0,1920,880),rChef:{x:960,y:280,s:.95,flip:1},
+ lanes:[R(30,320,890,560),R(1000,320,890,560)],pSt:[R(305,350,330,400),R(1285,350,330,400)],rSt:[R(400,150,160,130),R(1360,150,160,130)],
+ portrait:{x:92,y:975,r:46},pHP:R(150,948,300,32),heat:{x:575,y:992,r:56},
+ rPortrait:{x:770,y:54,r:32},rHP:R(810,40,300,28),hype:R(948,330,24,520),
+ drawP:{x:1400,y:1000},disc:{x:1525,y:1000},end:{x:1785,y:975,r:70},
+ hand:{cx:960,cy:955,sp:125},line:880,emote:{x:1140,y:150},rHand:{x:960,y:110},menu:{x:1840,y:44},
+ call:[[960,10,1],[480,120,2],[120,350,3],[1800,350,4],[1000,600,5],[960,870,6],[300,900,7],[1785,880,8]],
+ leg:['Strip rival: HP + mood','Station rival mini','Lajur Station 1','Lajur Station 2','Hype vertikal = pembatas','Hand','HP + Heat','End Turn'],
+ pc:[['p','Target terbesar, gerakan paling pendek.'],['p','Chrome paling sedikit.'],['c','Technique butuh zona lain (lepas di strip rival).'],['c','Kartu di tengah rawan salah lajur, perlu snap preview.'],['c','Lajur menutupi sebagian panggung 3D.']]}
+};
+const ORDER=['cur','a','b','c'];
+const drops=L=>L.lanes||L.pSt;
+
+/* ---------- metrics ---------- */
+function slots(L,n=5){const a=[];for(let i=0;i<n;i++){const d=i-(n-1)/2;a.push({x:L.hand.cx+d*L.hand.sp,y:L.hand.cy+Math.abs(d)*10,r:d*.06})}return a}
+function edgeD(p,r){const dx=Math.max(r.x-p.x,0,p.x-(r.x+r.w)),dy=Math.max(r.y-p.y,0,p.y-(r.y+r.h));return Math.hypot(dx,dy)}
+function metrics(L){let e=0,f=0,n=0;for(const s of slots(L))for(const r of drops(L)){e+=edgeD(s,r);const D=Math.hypot(r.x+r.w/2-s.x,r.y+r.h/2-s.y);f+=Math.log2(D/Math.min(r.w,r.h)+1);n++}return{e:Math.round(e/n),f:+(f/n).toFixed(2)}}
+const MET={};ORDER.forEach(k=>MET[k]=metrics(LAY[k]));
+
+/* ---------- drawing kit ---------- */
+function rr(X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fillS(f,s,lw){if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||4;x.stroke()}}
+function txt(s,X,Y,sz,col,al='center',ol=0){x.font=`700 ${sz}px "Pixelify Sans",Rubik,sans-serif`;x.textAlign=al;x.textBaseline='middle';if(ol){x.lineJoin='round';x.lineWidth=ol;x.strokeStyle=C.ink;x.strokeText(s,X,Y)}x.fillStyle=col;x.fillText(s,X,Y)}
+function circ(X,Y,r,f,s,lw){x.beginPath();x.arc(X,Y,r,0,7);fillS(f,s,lw)}
+function icon(k,X,Y,s){x.save();x.translate(X,Y);x.lineWidth=Math.max(2,s*.12);x.strokeStyle=C.ink;
+ if(k==='bread'){rr(-s*.85,-s*.35,s*1.7,s*.85,s*.25);fillS('#d9a05b',C.ink,x.lineWidth);x.beginPath();x.ellipse(0,-s*.35,s*.85,s*.45,0,Math.PI,0);fillS('#c4823f',C.ink,x.lineWidth)}
+ else if(k==='egg'){x.beginPath();x.ellipse(0,0,s*.9,s*.7,0,0,7);fillS('#fffaf0',C.ink,x.lineWidth);circ(s*.05,0,s*.33,C.gold,C.ink,x.lineWidth*.8)}
+ else if(k==='cheese'){x.beginPath();x.moveTo(-s*.9,s*.55);x.lineTo(s*.9,s*.55);x.lineTo(s*.9,-s*.15);x.lineTo(-s*.9,s*.55);x.closePath();x.beginPath();x.moveTo(-s*.9,s*.5);x.lineTo(s*.9,-s*.5);x.lineTo(s*.9,s*.5);x.closePath();fillS('#f2c94c',C.ink,x.lineWidth);circ(s*.45,s*.15,s*.14,'#d9a62c');circ(s*.2,s*.35,s*.09,'#d9a62c')}
+ else if(k==='beef'){x.beginPath();x.ellipse(0,0,s*.9,s*.55,0,0,7);fillS('#8a3b22',C.ink,x.lineWidth);x.beginPath();x.ellipse(-s*.2,-s*.1,s*.35,s*.15,.3,0,7);fillS('#b0583a')}
+ else if(k==='lettuce'){for(let i=0;i<5;i++){const a=i/5*6.28;circ(Math.cos(a)*s*.4,Math.sin(a)*s*.3,s*.42,'#5ea44f',C.ink,x.lineWidth*.7)}circ(0,0,s*.3,'#8fd06e')}
+ else if(k==='sear'){x.beginPath();x.moveTo(0,-s);x.quadraticCurveTo(s*.9,-s*.1,s*.55,s*.6);x.quadraticCurveTo(0,s*.95,-s*.55,s*.6);x.quadraticCurveTo(-s*.9,-s*.1,0,-s);fillS(C.or,C.ink,x.lineWidth);x.beginPath();x.moveTo(0,-s*.3);x.quadraticCurveTo(s*.4,s*.15,s*.25,s*.5);x.quadraticCurveTo(0,s*.65,-s*.25,s*.5);x.quadraticCurveTo(-s*.4,s*.15,0,-s*.3);fillS(C.gold)}
+ else if(k==='plate'){x.beginPath();x.ellipse(0,s*.25,s*1.1,s*.4,0,0,7);fillS('#fff',C.ink,x.lineWidth);icon('bread',0,-s*.05,s*.55)}
+ x.restore()}
+function card(k,X,Y,w,h,o={}){x.save();x.translate(X,Y);x.rotate(o.rot||0);const lift=o.lift||0;
+ x.fillStyle='#0006';rr(-w/2+6,-h/2+8+lift*.4,w,h,12);x.fill();x.translate(0,-lift);
+ if(o.glow){x.shadowColor=C.gold;x.shadowBlur=30}
+ rr(-w/2,-h/2,w,h,12);fillS(C.p,C.ink,4);x.shadowBlur=0;
+ rr(-w/2+10,-h/2+12,w-20,h*.58,8);fillS(k==='sear'?'#e9dbf0':C.p2,C.ink2,2);
+ icon(k,0,-h/2+12+h*.29,w*.28);
+ x.beginPath();x.moveTo(w/2-34,-h/2);x.lineTo(w/2-12,-h/2);x.quadraticCurveTo(w/2,-h/2,w/2,-h/2+12);x.lineTo(w/2,-h/2+34);x.closePath();fillS(TAG[k]);
+ circ(-w/2+16,-h/2+16,18,C.ink);txt(String(COST[k]),-w/2+16,-h/2+17,22,C.p);
+ const q=k==='beef'?2:k==='sear'?0:1;for(let i=0;i<q;i++)circ(-((q-1)*9)+i*18,h/2-24,6,C.gold,C.ink,2);
+ x.restore()}
+function back(X,Y,w,h,rot=0){x.save();x.translate(X,Y);x.rotate(rot);rr(-w/2,-h/2,w,h,8);fillS(C.red2,C.ink,3);rr(-w/2+7,-h/2+7,w-14,h-14,5);fillS(null,'#f2b63288',2);circ(0,0,Math.min(w,h)*.18,null,'#f2b632aa',2);x.restore()}
+function ticket(r,rec,done,t,stamp){const h=54;x.save();x.translate(r.x+r.w/2,r.y+4);x.rotate(-.015);rr(-r.w/2+14,0,r.w-28,h,6);fillS(C.p,C.ink,3);
+ x.setLineDash([6,5]);x.beginPath();x.moveTo(-r.w/2+20,h-8);x.lineTo(r.w/2-20,h-8);x.strokeStyle=C.p3;x.lineWidth=2;x.stroke();x.setLineDash([]);
+ const n=rec.length,g=Math.min(64,(r.w-60)/n);rec.forEach((k,i)=>{const X=(i-(n-1)/2)*g;x.globalAlpha=i<done?1:i===done?.45+.55*Math.abs(Math.sin(t*5)):.3;icon(k,X,h/2-4,15);x.globalAlpha=1;if(i<done)circ(X+15,10,8,C.green,C.ink,2)});
+ if(stamp){x.save();x.translate(0,h/2);x.rotate(-.12);x.globalAlpha=stamp;rr(-80,-20,160,40,6);fillS(null,C.red,4);txt('PERFECT!',0,1,30,C.red);x.restore()}
+ x.restore()}
+function station(r,cards,o={}){const sm=r.w<200;x.save();
+ if(o.glow){x.shadowColor=C.gold;x.shadowBlur=40*o.glow}
+ rr(r.x,r.y,r.w,r.h,14);fillS(o.face?'#2d1b10':C.w2,C.ink,4);x.shadowBlur=0;
+ x.strokeStyle='#0000002a';x.lineWidth=2;for(let yy=r.y+26;yy<r.y+r.h;yy+=26){x.beginPath();x.moveTo(r.x+8,yy);x.lineTo(r.x+r.w-8,yy);x.stroke()}
+ if(o.glow){rr(r.x+3,r.y+3,r.w-6,r.h-6,12);fillS(null,`rgba(242,182,50,${.9*o.glow})`,5)}
+ if(o.face){const n=cards,cw=Math.min(r.w*.55,70),ch=cw*1.35;for(let i=0;i<n;i++)back(r.x+r.w/2,r.y+r.h/2-((n-1)*7)+i*14,cw,ch);
+  circ(r.x+r.w-16,r.y+16,16,C.ink);txt(String(n),r.x+r.w-16,r.y+17,20,C.p);
+  if(o.ready){rr(r.x-4,r.y-4,r.w+8,r.h+8,16);fillS(null,C.red,4)}x.restore();return}
+ const tH=o.ticket&&!sm?66:8;if(o.ticket&&!sm)ticket(r,o.ticket,o.done||0,o.t||0,o.stamp||0);
+ const n=cards.length,cw=Math.min(r.w-60,124),rib=34,ch=Math.min(cw*1.4,r.h-tH-24-(n-1)*rib);
+ cards.forEach((k,i)=>{const X=r.x+r.w/2,Y=r.y+tH+10+i*rib;if(i<n-1){rr(X-cw/2,Y,cw,rib+12,8);fillS(C.p2,C.ink,3);x.fillStyle=TAG[k];x.fillRect(X+cw/2-20,Y+3,16,rib-4);icon(k,X-cw/2+26,Y+rib/2+2,11)}else card(k,X,Y+ch/2,cw,ch,{glow:o.topGlow})});
+ if(o.bell){const bx=r.x+r.w/2,by=r.y+r.h,p=o.press||0;x.save();x.translate(bx,by);x.scale(1-p*.15,1-p*.15);circ(0,0,30,o.ready?C.red:C.w3,C.ink,4);x.beginPath();x.moveTo(-14,8);x.quadraticCurveTo(-14,-14,0,-14);x.quadraticCurveTo(14,-14,14,8);x.closePath();fillS(C.p,C.ink,2);x.fillStyle=C.p;x.fillRect(-17,8,34,4);circ(0,-17,3,C.p);x.restore()}
+ x.restore()}
+function chef(c,col,a=1){if(!c)return;const s=c.s;x.save();x.globalAlpha=a;x.translate(c.x,c.y);x.scale(c.flip?-s:s,s);
+ x.fillStyle='#0005';x.beginPath();x.ellipse(0,0,70,14,0,0,7);x.fill();
+ rr(-30,-60,24,60,6);fillS('#3b3b48',C.ink,4);rr(6,-60,24,60,6);fillS('#3b3b48',C.ink,4);
+ rr(-48,-170,96,116,22);fillS('#f4efe6',C.ink,5);rr(-30,-120,60,66,8);fillS(col,C.ink,4);
+ circ(0,-200,36,'#f0c29a',C.ink,5);circ(12,-204,4,C.ink);circ(-6,-204,4,C.ink);
+ rr(-30,-262,60,36,8);fillS('#fff',C.ink,5);circ(-18,-262,18,'#fff',C.ink,5);circ(18,-262,18,'#fff',C.ink,5);circ(0,-272,20,'#fff',C.ink,5);x.fillStyle='#fff';x.fillRect(-26,-258,52,20);
+ x.restore()}
+function hp(r,v,comp){rr(r.x,r.y,r.w,r.h,r.h/2);fillS('#1e1410',C.ink,4);const f=Math.max(0,v/100);rr(r.x+4,r.y+4,(r.w-8)*f,r.h-8,(r.h-8)/2);fillS(C.red);x.fillStyle='#ffffff55';x.fillRect(r.x+10,r.y+7,(r.w-16)*f,4);
+ txt(String(Math.round(v)),r.x+r.w/2,r.y+r.h/2+1,r.h*.8,C.p,'center',5);
+ if(comp){x.save();x.translate(r.x-2,r.y+r.h/2);x.beginPath();x.moveTo(0,-20);x.lineTo(17,-11);x.lineTo(17,9);x.lineTo(0,20);x.lineTo(-17,9);x.lineTo(-17,-11);x.closePath();fillS(C.blue,C.ink,3);txt(String(comp),0,1,18,C.p);x.restore()}}
+function diamond(p,l,col){x.save();x.translate(p.x,p.y);x.rotate(Math.PI/4);const s=p.r*1.3;rr(-s/2,-s/2,s,s,6);fillS(C.p,C.ink,5);rr(-s/2+7,-s/2+7,s-14,s-14,4);fillS(col);x.restore();txt(l,p.x,p.y+2,p.r*.8,C.p,'center',4)}
+function heatOrb(h,n){circ(h.x,h.y,h.r+6,C.ink);const g=x.createRadialGradient(h.x-h.r*.3,h.y-h.r*.3,4,h.x,h.y,h.r);g.addColorStop(0,'#ffd27a');g.addColorStop(.6,C.or);g.addColorStop(1,C.red2);circ(h.x,h.y,h.r,g,'#f2b632',3);
+ for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.5;circ(h.x+Math.cos(a)*(h.r+16),h.y+Math.sin(a)*(h.r+16),7,i<n?C.gold:'#5a3722',C.ink,2)}
+ txt(String(n),h.x,h.y+3,h.r*1.05,C.p,'center',6)}
+function pips(p,n){for(let i=0;i<3;i++){x.save();x.translate(p.x+i*34,p.y);x.globalAlpha=i<n?1:.35;icon('sear',0,0,13);x.restore()}}
+function hype(r,f){const v=r.h>r.w,n=10,g=4;for(let i=0;i<n;i++){const on=i<f;let X,Y,w,h;if(v){h=(r.h-g*(n-1))/n;w=r.w;X=r.x;Y=r.y+r.h-(i+1)*h-i*g}else{w=(r.w-g*(n-1))/n;h=r.h;X=r.x+i*(w+g);Y=r.y}rr(X,Y,w,h,4);fillS(on?C.gold:'#2a1a10',C.ink,3);if(on){x.fillStyle='#fff7';x.fillRect(X+3,Y+3,v?w-6:w-6,3)}}
+ const sx=v?r.x+r.w/2:r.x+r.w+22,sy=v?r.y-22:r.y+r.h/2;star(sx,sy,16,f>=10?C.gold:C.w3)}
+function star(X,Y,s,col){x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?s*.45:s;x.lineTo(X+Math.cos(a)*rr2,Y+Math.sin(a)*rr2)}x.closePath();fillS(col,C.ink,3)}
+function pile(p,n,red){for(let i=2;i>=0;i--){rr(p.x-28+i*3,p.y-38-i*3,56,76,7);fillS(red?C.red2:C.teal,C.ink,3)}circ(p.x+26,p.y+30,18,C.ink);txt(String(n),p.x+26,p.y+31,20,C.p)}
+function endBtn(e){if(e.w){x.save();x.translate(e.x,e.y);x.rotate(-.04);rr(-e.w/2,-e.h/2,e.w,e.h,14);fillS(C.red,C.ink,5);txt('END TURN',0,2,40,C.p,'center',6);x.restore();return}
+ circ(e.x,e.y,e.r+6,C.ink);circ(e.x,e.y,e.r,C.red,C.gold,4);txt('END',e.x,e.y+2,34,C.p,'center',6)}
+function emote(p,a){if(a<=0)return;x.save();x.globalAlpha=Math.min(1,a);x.translate(p.x,p.y);x.scale(.6+.4*a,.6+.4*a);rr(-46,-40,92,74,18);fillS('#fff',C.ink,4);x.beginPath();x.moveTo(-14,34);x.lineTo(-28,54);x.lineTo(4,34);fillS('#fff',C.ink,4);x.fillStyle='#fff';x.fillRect(-14,30,18,8);
+ circ(0,-3,24,C.gold,C.ink,3);x.lineWidth=3;x.strokeStyle=C.ink;x.beginPath();x.moveTo(-14,-10);x.lineTo(-4,-7);x.moveTo(4,-7);x.lineTo(14,-10);x.moveTo(-10,6);x.quadraticCurveTo(2,14,12,4);x.stroke();x.restore()}
+function gear(p){circ(p.x,p.y,26,C.w2,C.ink,4);circ(p.x,p.y,10,C.p3,C.ink,3);x.beginPath();x.rect(p.x-78,p.y-22,40,44);x.fillStyle=C.w2;x.fill();x.lineWidth=4;x.strokeStyle=C.ink;x.stroke();x.fillStyle=C.p;x.fillRect(p.x-72,p.y-16,13,32);x.fillRect(p.x-57,p.y-16,13,32)}
+function callout(X,Y,n,t){const s=1+.06*Math.sin(t*4+n);x.save();x.translate(X,Y);x.scale(s,s);circ(0,0,27,C.gold,C.ink,5);txt(String(n),0,2,30,C.ink);x.restore()}
+function chip(s,X,Y){x.font='700 30px "Pixelify Sans",sans-serif';const w=x.measureText(s).width+28;rr(X-w/2,Y-22,w,44,10);fillS(C.ink,C.gold,3);txt(s,X,Y+1,30,C.gold)}
+function pop(s,X,Y,a,col){if(a<=0||a>=1)return;x.save();x.globalAlpha=a<.8?1:1-(a-.8)/.2;const sc=a<.15?a/.15*1.3:1.3-Math.min(.3,(a-.15));txt(s,X,Y-a*60,80*sc,col,'center',10);x.restore()}
+function stage(L,t){const s=L.stage;const g=x.createLinearGradient(0,s.y,0,s.y+s.h);g.addColorStop(0,'#1f2a33');g.addColorStop(.7,'#33302c');g.addColorStop(1,'#3b2414');x.fillStyle=g;x.fillRect(s.x,s.y,s.w,s.h);
+ for(let i=0;i<6;i++){const lx=160+i*320,gl=x.createRadialGradient(lx,40,4,lx,40,190);gl.addColorStop(0,'#f2b63240');gl.addColorStop(1,'#f2b63200');x.fillStyle=gl;x.fillRect(lx-190,0,380,s.h);circ(lx,30,10,'#f2b632')}
+ x.fillStyle='#2a1a10';x.fillRect(s.x,s.y+s.h-40,s.w,40);x.fillStyle='#ffffff10';x.fillRect(s.x,s.y+s.h-40,s.w,4);
+ x.setLineDash([14,10]);x.strokeStyle='#8fb3d155';x.lineWidth=3;x.strokeRect(s.x+8,s.y+8,s.w-16,s.h-16);x.setLineDash([]);
+ x.font='600 22px Rubik,sans-serif';x.textAlign='left';x.fillStyle='#8fb3d199';x.fillText('3D stage',s.x+24,s.y+s.h-62)}
+
+/* ---------- scene ---------- */
+const HAND=['bread','egg','sear','cheese','lettuce'],REC=['bread','egg','cheese'];
+let cur='a',step=0,t0=performance.now(),play=null;
+const NSTEPS=5,DUR=[1,2.4,2.6,2.6,1];
+function newPlay(){return{hand:['egg','cheese','sear','lettuce','bread'],st:[['bread'],['beef']],drag:null,last:null,fx:[]}}
+function topSpot(L,i,n){const r=L.pSt[i],cw=Math.min(r.w-60,124),rib=34,tH=r.w<200?8:66,ch=Math.min(cw*1.4,r.h-tH-24-(n-1)*rib);return{x:r.x+r.w/2,y:r.y+tH+10+(n-1)*rib+ch/2,w:cw,h:ch}}
+function inDrop(L,p){const d=drops(L);for(let i=0;i<d.length;i++){const r=d[i];if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)return i}return -1}
+
+function draw(now){const L=LAY[cur],T=(now-t0)/1000,t=Math.min(1,T/DUR[step]);
+ x.setTransform(1,0,0,1,0,0);x.fillStyle=C.w1;x.fillRect(0,0,W,H);
+ x.strokeStyle='#0000003a';x.lineWidth=3;for(let yy=L.stage.y+L.stage.h+30;yy<H;yy+=44){x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke()}
+ stage(L,T);
+ /* state per step */
+ let s1=['bread'],s2=['beef'],hand=HAND.slice(),rCount=[2,1],rHP=60,pHP=72,hf=3,done=1,stamp=0,s1glow=0,press=0,emA=0,rComp=0,pComp=4;
+ if(step===1&&t>.82){s1=['bread','egg'];done=2}
+ if(step===1){hand=HAND.slice();done=t>.82?2:1;s1glow=t>.15&&t<.85?1:0}
+ if(step>=2){s1=['bread','egg','cheese'];done=3;hand=['sear','lettuce','beef','bread','egg'];stamp=1;rHP=60}
+ if(step===2){press=t>.06&&t<.16?1:0;if(t>.22)s1=[];rHP=lerp(60,42,cl(t,.6,.7));hf=3+Math.round(3*cl(t,.62,.9))}
+ if(step>=3){s1=[];rHP=42;hf=6;stamp=0;done=0}
+ if(step===3){rCount=[t>.5?3:2,1];emA=cl(t,.45,.55);pHP=lerp(72,66,cl(t,.72,.8));pComp=t>.72?0:4}
+ if(step===4&&play){s1=play.st[0];s2=play.st[1];hand=play.hand;done=Math.min(3,s1.filter((k,i)=>REC[i]===k).length);rHP=60;hf=3}
+ /* chefs */
+ chef(L.pChef,C.teal);chef(L.rChef,C.red);
+ if(L.vs){txt('VS',960,300,90,C.gold,'center',10)}
+ if(L.board){rr(L.board.x,L.board.y,L.board.w,L.board.h,14);fillS('#2d1b10cc',C.ink,4)}
+ if(L.panelP){rr(L.panelP.x,L.panelP.y,L.panelP.w,L.panelP.h,12);fillS(C.w2,C.ink,4);rr(L.panelR.x,L.panelR.y,L.panelR.w,L.panelR.h,12);fillS(C.w2,C.ink,4);
+  x.font='600 22px Rubik';x.textAlign='left';x.fillStyle=C.p;x.fillText('Tony Moretti',1490,100);x.fillStyle=C.p3;x.font='18px Rubik';x.fillText('Burger stand king · ITALIAN',1490,124);x.fillText('Hand 4 · Heat 3',1490,196);x.fillText('APIS · Heat 3/3',150,178+10)}
+ /* lanes */
+ const dragging=step===4&&play&&play.drag,hov=dragging?inDrop(L,play.drag):-1;
+ if(L.lanes)L.lanes.forEach((r,i)=>{const act=(step===1&&i===0&&s1glow)||hov===i||(dragging&&play.drag.k!=='sear');rr(r.x,r.y,r.w,r.h,22);fillS(act?(hov===i||(step===1&&i===0)?'#f2b63230':'#f2b63212'):'#3b241455');x.setLineDash([18,12]);fillS(null,act?C.gold:'#d9c39a55',4);x.setLineDash([]);txt(String(i+1),i?r.x+r.w-44:r.x+44,r.y+44,44,act?C.gold:'#d9c39a66')});
+ /* rival side */
+ L.rSt.forEach((r,i)=>station(r,rCount[i],{face:1,ready:i===0&&rCount[0]>=3}));
+ if(step===3){const a=cl(t,.2,.5);if(a>0&&a<1){const r=L.rSt[0],p=L.rHand;back(lerp(p.x,r.x+r.w/2,a),lerp(p.y,r.y+r.h/2,a)-Math.sin(a*Math.PI)*120,50,68,a*6)}}
+ hp(L.rHP,rHP,rComp);diamond(L.rPortrait,'T',C.red2);emote(L.emote,step===3?emA:step===0?1:0);
+ if(L.rHandShow)for(let i=0;i<4;i++)back(L.rHand.x+i*36-54,L.rHand.y+Math.abs(i-1.5)*5,58,80,(i-1.5)*.08);
+ if(L.rHeat)heatOrb(L.rHeat,2);
+ if(L.rDraw)pile(L.rDraw,9,1);
+ hype(L.hype,hf);
+ /* player stations */
+ L.pSt.forEach((r,i)=>{const g=i===0?s1glow:0,h2=step===4&&(hov===i||(dragging&&!L.lanes&&play.drag.k!=='sear'))?(hov===i?1:.35):0;
+  station(r,i?s2:s1,{ticket:i?['beef','bread','lettuce']:REC,done:i?1:done,stamp:i?0:stamp,t:T,glow:Math.max(g,L.lanes?0:h2),bell:1,ready:i===0&&step===2&&t<.22,press:i===0?press:0})});
+ /* player HUD */
+ hp(L.pHP,pHP,pComp);diamond(L.portrait,'A',C.teal);
+ if(L.heat)heatOrb(L.heat,step>=2?2:3);if(L.pips)pips(L.pips,3);
+ pile(L.drawP,12);pile(L.disc,3,0);if(L.disc){}
+ endBtn(L.end);gear(L.menu);
+ /* hand */
+ const sl=slots(L);
+ hand.forEach((k,i)=>{if(step===1&&i===1)return;if(dragging&&play.drag.i===i)return;const s=sl[i];card(k,s.x,s.y,140,196,{rot:s.r})});
+ /* step anims */
+ if(step===1){const s=sl[1],tgt=topSpot(L,0,2),a=cl(t,.15,.8),lift=cl(t,0,.15)*30;
+  const d=Math.round(edgeD(s,drops(L)[0]));
+  if(t>.1){x.setLineDash([10,10]);x.strokeStyle=C.gold;x.lineWidth=5;x.beginPath();x.moveTo(s.x,s.y);x.lineTo(tgt.x,tgt.y);x.stroke();x.setLineDash([])}
+  if(t<.86)card('egg',lerp(s.x,tgt.x,a),lerp(s.y,tgt.y,a),lerp(140,tgt.w,a),lerp(196,tgt.h,a),{rot:lerp(s.r,0,a),lift,glow:1});
+  if(t>.3)chip(d+' px',(s.x+tgt.x)/2+90,(s.y+tgt.y)/2)}
+ if(step===2){const r=L.pSt[0],a=cl(t,.22,.6),fx=r.x+r.w/2,fy=r.y+r.h/2,tx=L.rChef.x,ty=L.rChef.y-170*L.rChef.s;
+  if(t>.2&&t<.62)icon('plate',lerp(fx,tx,a),lerp(fy,ty,a)-Math.sin(a*Math.PI)*220,46);
+  if(t>.58&&t<.66){circ(tx,ty,90*(t-.58)/.08+30,null,C.gold,8)}
+  pop('-18',tx+20,ty-40,(t-.6)/.4,C.p)}
+ if(step===3){const ba=cl(t,0,.12)*(1-cl(t,.3,.42));if(ba>0){x.save();x.globalAlpha=ba;rr(760,500,400,90,14);fillS(C.red,C.ink,5);txt('RIVAL',960,547,64,C.p,'center',8);x.restore()}
+  const a=cl(t,.62,.74),fx=L.rChef.x,fy=L.rChef.y-170*L.rChef.s,tx=L.pHP.x+L.pHP.w/2,ty=L.pHP.y;
+  if(t>.6&&t<.76){x.strokeStyle=C.red;x.lineWidth=14;x.lineCap='round';x.beginPath();x.moveTo(lerp(fx,tx,Math.max(0,a-.25)),lerp(fy,ty,Math.max(0,a-.25)));x.lineTo(lerp(fx,tx,a),lerp(fy,ty,a));x.stroke();x.lineCap='butt'}
+  pop('-6',tx,ty-20,(t-.74)/.26,C.red)}
+ if(step===0)L.call.forEach(([X,Y,n])=>callout(X,Y,n,T));
+ if(step===4&&play){
+  if(play.drag){const d=play.drag;card(d.k,d.x,d.y,140,196,{lift:24,glow:1});x.setLineDash([10,10]);x.strokeStyle='#f2b632aa';x.lineWidth=4;x.beginPath();x.moveTo(d.sx,d.sy);x.lineTo(d.x,d.y);x.stroke();x.setLineDash([]);chip(Math.round(Math.hypot(d.x-d.sx,d.y-d.sy))+' px',d.x+120,d.y-80)}
+  play.fx=play.fx.filter(f=>now-f.t<900);play.fx.forEach(f=>{const a=(now-f.t)/900;circ(f.x,f.y,30+a*80,null,`rgba(242,182,50,${1-a})`,8)});
+  if(!play.hand.length)chip('Hand kosong · Replay untuk ulang',960,960)}
+ requestAnimationFrame(draw)}
+
+/* ---------- interaction (step 5) ---------- */
+function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
+cv.addEventListener('pointerdown',e=>{if(step!==4||!play)return;const p=pt(e),L=LAY[cur],sl=slots(L);
+ for(let i=play.hand.length-1;i>=0;i--){const s=sl[i];if(Math.abs(p.x-s.x)<70&&Math.abs(p.y-s.y)<98){play.drag={i,k:play.hand[i],x:p.x,y:p.y,sx:s.x,sy:s.y,ox:p.x-s.x,oy:p.y-s.y};cv.setPointerCapture(e.pointerId);break}}});
+cv.addEventListener('pointermove',e=>{if(!play||!play.drag)return;const p=pt(e);play.drag.x=p.x-play.drag.ox;play.drag.y=p.y-play.drag.oy});
+cv.addEventListener('pointerup',e=>{if(!play||!play.drag)return;const d=play.drag,L=LAY[cur];play.drag=null;const dist=Math.round(Math.hypot(d.x-d.sx,d.y-d.sy));
+ if(d.k==='sear'){const top=L.lanes?L.lanes[0].y:L.line;if(d.y<top){play.hand.splice(d.i,1);play.fx.push({x:d.x,y:d.y,t:performance.now()});live(`Technique dipakai · ${dist} px`)}return}
+ const i=inDrop(L,d);if(i<0){live('Meleset, kartu kembali ke hand');return}
+ if(play.st[i].length>=6){live('Station penuh');return}
+ play.st[i].push(d.k);play.hand.splice(d.i,1);const sp=topSpot(L,i,play.st[i].length);play.fx.push({x:sp.x,y:sp.y,t:performance.now()});live(`Masuk Station ${i+1} · ${dist} px`)});
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+const CAP=[
+ L=>L.intro,
+ L=>`Drag Egg dari hand ke Station 1. Kartu ini cukup bergerak ${Math.round(edgeD(slots(L)[1],drops(L)[0]))} px sampai menyentuh zona drop (rata-rata semua kartu ${MET[cur].e} px). Tiket di atas Station hanya ikon: yang sudah masuk dicentang, langkah berikutnya berkedip.`,
+ L=>'Resep lengkap, tiket di-stamp PERFECT. Tekan bel Serve (1 Heat) yang menempel di bawah Station, jadi tetap dekat dengan hand. Piring terbang ke rival, angka Pressure muncul di atas kepala rival, Hype naik 3 segmen.',
+ L=>'Giliran rival: banner singkat, kartu tertutup masuk ke Station rival (bingkai merah = siap di-Serve), mood muncul sebagai emote, lalu Pressure memukul HP kamu. Composure (perisai biru) habis duluan.',
+ L=>`Coba sendiri: drag kartu ke Station${L.lanes?' (lepas di mana saja dalam lajur)':''}. Technique ungu cukup dilepas di atas garis hand. <span id="live">Jarak drag kamu muncul di sini.</span>`];
+function live(s){const el=$('live');if(el)el.textContent=s}
+function renderTabs(){$('tabs').innerHTML=ORDER.map(k=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-k="${k}"><b>${LAY[k].tag}</b>${LAY[k].name.replace(/^. · /,'')}</button>`).join('')}
+function renderSide(){const L=LAY[cur];
+ $('stepn').textContent=`Langkah ${step+1} / ${NSTEPS} · ${['Layout','Drag ke Station','Serve','Giliran rival','Coba sendiri'][step]}`;
+ $('cname').textContent=L.name;$('cap').innerHTML=CAP[step](L);
+ $('leg').innerHTML=L.leg.map((s,i)=>`<li><span>${i+1}</span>${s}</li>`).join('');
+ const mx=Math.max(...ORDER.map(k=>MET[k].e)),mf=Math.max(...ORDER.map(k=>MET[k].f));
+ $('mx').innerHTML=ORDER.map(k=>`<div class="m${k===cur?' on':''}"><span>${LAY[k].tag==='0'?'Sekarang':'Konsep '+LAY[k].tag}</span><span class="t"><i style="width:${MET[k].e/mx*100}%"></i></span><span class="v">${MET[k].e} px</span></div>`).join('');
+ $('mf').innerHTML=ORDER.map(k=>`<div class="m${k===cur?' on':''}"><span>${LAY[k].tag==='0'?'Sekarang':'Konsep '+LAY[k].tag}</span><span class="t"><i style="width:${MET[k].f/mf*100}%"></i></span><span class="v">${MET[k].f}</span></div>`).join('');
+ $('pc').innerHTML=L.pc.map(([c,s])=>`<li class="${c}">${s}</li>`).join('');
+ $('dots').innerHTML=Array.from({length:NSTEPS},(_,i)=>`<button class="dot${i===step?' on':''}" data-s="${i}" aria-label="Langkah ${i+1}"></button>`).join('');
+ $('prev').disabled=step===0;$('next').disabled=step===NSTEPS-1}
+function go(s){step=Math.max(0,Math.min(NSTEPS-1,s));t0=performance.now();play=step===4?newPlay():null;renderSide();try{localStorage.setItem('finale-layout',cur)}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cur=b.dataset.k;location.hash=cur;renderTabs();go(step)});
+$('dots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(b)go(+b.dataset.s)});
+$('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);$('replay').onclick=()=>go(step);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(step+1);if(e.key==='ArrowLeft')go(step-1)});
+const h=location.hash.slice(1);if(LAY[h])cur=h;
+window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(LAY[k]&&k!==cur){cur=k;renderTabs();go(step)}});
+renderTabs();go(0);requestAnimationFrame(draw);
+}
+</script>
+</body></html>

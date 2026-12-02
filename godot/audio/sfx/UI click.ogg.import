@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://b56h0qijs20a5"
+path="res://.godot/imported/UI click.ogg-b7e94861580f500f4693f32a44208f29.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/sfx/UI click.ogg"
+dest_files=["res://.godot/imported/UI click.ogg-b7e94861580f500f4693f32a44208f29.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

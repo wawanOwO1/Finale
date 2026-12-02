@@ -3,6 +3,15 @@ class_name Ui
 ## (the GDScript side of the old style.css). Static layout lives in the .tscn files.
 
 const ICON_DIR := "res://assets/icons/%s.svg"
+## Pixel-art icons (ART_DIRECTION §3): used instead of the flat SVG when one exists for the name.
+const PIXEL_ICON_DIR := "res://assets/pixel/icons/%s.png"
+## Pixel-art picture of one ingredient card: icon name "card:<id>" (falls back to its tag icon).
+const CARD_ART_DIR := "res://assets/pixel/card_art/%s.png"
+## Cuisine emblems: icon name "cuisine:<ASIAN|...|unknown>".
+const CUISINE_DIR := "res://assets/pixel/cuisine/%s.png"
+
+## Keyword / tooltip box width (detail text stays at least ~20 px at 1080p).
+const TIP_W_EM := 17.0
 
 static var _icons := {}
 static var _italic: FontVariation
@@ -34,12 +43,33 @@ static func pad(s: StyleBox, x_em: float, y_em: float) -> StyleBox:
 
 static func icon_tex(name: String) -> Texture2D:
 	if not _icons.has(name):
-		var path := ICON_DIR % name
+		var path := _pixel_path(name)
+		if path == "":
+			path = ICON_DIR % name
 		_icons[name] = load(path) if ResourceLoader.exists(path) else null
 	return _icons[name]
 
 
-## A tinted icon (white SVG × color), square, `size_em` wide.
+## Pixel PNG for an icon name, or "" (then the flat SVG is used).
+static func _pixel_path(name: String) -> String:
+	var path := PIXEL_ICON_DIR % name
+	if name.begins_with("card:"):
+		var id := name.substr(5)
+		path = CARD_ART_DIR % id
+		if not ResourceLoader.exists(path):
+			var def := GameDB.card(id)
+			path = PIXEL_ICON_DIR % (def.first_tag() if def and def.is_ingredient() else "technique")
+	elif name.begins_with("cuisine:"):
+		path = CUISINE_DIR % name.substr(8).to_lower()
+	return path if ResourceLoader.exists(path) else ""
+
+
+static func is_pixel_icon(name: String) -> bool:
+	return _pixel_path(name) != ""
+
+
+## A square icon, `size_em` wide. Pixel icons keep their own colors (only the alpha of `color`
+## is used, and a dark color still darkens them into a silhouette); flat SVG icons are tinted.
 static func icon(name: String, color: Color, size_em := 1.2) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = icon_tex(name)
@@ -47,9 +77,18 @@ static func icon(name: String, color: Color, size_em := 1.2) -> TextureRect:
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2.ONE * Pal.em(size_em)
 	t.self_modulate = color
+	if is_pixel_icon(name):
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if color.get_luminance() > 0.3:
+			t.self_modulate = Color(1, 1, 1, color.a)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return t
+
+
+## Picture of an ingredient card (pixel art by card id), or its tag icon when none exists.
+static func ingredient_icon(card_id: String, color: Color, size_em := 1.2) -> TextureRect:
+	return icon("card:" + card_id, color, size_em)
 
 
 ## Icon with a hard ink drop shadow (CSS drop-shadow(0 Y 0 ink)), for big badges.
@@ -137,13 +176,17 @@ static func panel(style: StyleBox, child: Control = null) -> PanelContainer:
 	return p
 
 
-## Status chip: cream tag with the status icon (purple debuff / green buff) + stacks.
+## Status badge: big status icon + stacks on a cream tag with a colored rim (purple debuff,
+## green buff), readable from across the screen (art/focus_mockup step 9).
 static func status_chip(id: String, stacks: int) -> PanelContainer:
-	var row := hbox(0.1)
+	var row := hbox(0.15)
 	var color := Pal.PURPLE if StatusDefs.is_debuff(id) else Pal.GREEN
-	row.add_child(icon(id, color, 1.2))
-	row.add_child(label(str(stacks), 0.8))
-	var chip := panel(pad(box(Pal.CREAM, Pal.INK, 0.13, 0.45, 0.0), 0.3, 0.1), row)
+	row.add_child(icon(id, color, 2.0))
+	var n := label(str(stacks), 1.45)
+	n.add_theme_color_override("font_outline_color", Pal.CREAM)
+	n.add_theme_constant_override("outline_size", 2)
+	row.add_child(n)
+	var chip := panel(pad(box(Pal.CREAM, color.darkened(0.25), 0.2, 0.45, 0.15), 0.35, 0.1), row)
 	chip.mouse_filter = Control.MOUSE_FILTER_STOP
 	return chip
 
@@ -165,19 +208,19 @@ static func req_chip(req: String) -> PanelContainer:
 
 
 ## Dark keyword tooltip box (title with icon in gold, text below).
-static func tip_box(title: String, text: String, icon_name: String, width_em := 13.0) -> PanelContainer:
-	var col := vbox(0.15)
+static func tip_box(title: String, text: String, icon_name: String, width_em := TIP_W_EM) -> PanelContainer:
+	var col := vbox(0.25)
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var head := hbox(0.3)
+	var head := hbox(0.4)
 	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head.add_child(icon(icon_name, Pal.GOLD, 1.0))
-	head.add_child(label(title, 0.8, Pal.GOLD))
+	head.add_child(icon(icon_name, Pal.GOLD, 1.6))
+	head.add_child(label(title, 1.3, Pal.GOLD))
 	col.add_child(head)
-	var body := rich(Keywords.highlight(text, Pal.GOLD), 0.75, Pal.TIP_TEXT)
-	body.custom_minimum_size.x = Pal.em(width_em - 1.2)
+	var body := rich(Keywords.highlight(text, Pal.GOLD), 1.2, Pal.TIP_TEXT)
+	body.custom_minimum_size.x = Pal.em(width_em - 1.6)
 	col.add_child(body)
-	var s := box(Pal.TIP_BG, Color.BLACK, 0.12, 0.45, 0.0)
-	var p := panel(pad(s, 0.55, 0.4), col)
+	var s := box(Pal.TIP_BG, Color.BLACK, 0.16, 0.45, 0.0)
+	var p := panel(pad(s, 0.8, 0.55), col)
 	p.custom_minimum_size.x = Pal.em(width_em)
 	return p
 

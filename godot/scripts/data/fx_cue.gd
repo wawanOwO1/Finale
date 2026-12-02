@@ -35,6 +35,12 @@ extends Resource
 @export_enum("none", "crumbs", "steam", "sparks", "smoke", "shards") var burst := "none"
 ## Second burst at the same spot (e.g. steam + sparks on a Perfect).
 @export_enum("none", "crumbs", "steam", "sparks", "smoke", "shards") var burst_2 := "none"
+## pixelfx sprite effect (assets/fx/pixelfx/) played at the same spot, on top of the particles.
+@export_enum("none", "hit_spark", "crit_hit", "collect_burst", "poof", "smite", "firework_burst") var pixel_fx := "none"
+## Extra size on the sprite's own pixel scale.
+@export_range(0.25, 3.0, 0.05) var pixel_fx_size := 1.0
+## Moves the sprite from the cue's spot, in HUD pixels (the rival's bar sits at the screen edge: push down).
+@export var pixel_fx_offset := Vector2.ZERO
 @export_group("Text")
 ## Manga sound word slammed near the hit ("BAM!"). Empty = none.
 @export var word := ""
@@ -44,6 +50,12 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var crowd := 0.0
 ## Crack the hit side's Confidence bar.
 @export var crack := false
+@export_group("Sound")
+## Audio.SFX key played with the cue ("" = none). When a cutscene holds the cue, the sound waits
+## for the impact with it. Cues in the same frame play their own keys, each key once.
+@export var sfx := ""
+## Volume offset on top of the key's balance in Audio.GAIN_DB.
+@export_range(-12.0, 6.0, 0.5) var sfx_db := 0.0
 @export_group("Impact frame")
 ## Frames of two-tone ink/cream silhouette at the start of the hit (FX_MASTERPLAN.md §5.2). The 2nd
 ## frame is inverted. Each lasts at least 1/60 s and one drawn frame. T3 only. Reduce Flashing turns
