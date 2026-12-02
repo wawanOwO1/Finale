@@ -981,37 +981,74 @@ func _step_chip(req: String, state: String, icon_em := 0.95) -> Control:
 ## One card in a station. Covered cards show only the band (name + tag icon); the top card is
 ## fully open with a gold frame (it is the one you can drag to another station).
 func _stack_card(c: CardInstance, top: bool) -> PanelContainer:
+	# Card v3 in small (art/focus_mockup step 4): tag-colored rim, dark face, cream name banner
+	# with the tag icon (the strip a covered card shows), and on the top card the picture on a
+	# radial window plus its Quality.
 	var tag := c.def.first_tag()
-	var bg := Pal.tag_color(tag)
-	var fg := Pal.CREAM if tag in DARK_TAGS else Pal.INK
-	var s := HudKit.box(bg, Pal.GOLD if top else Pal.HUD_INK, 0.2 if top else 0.16, 0.18)
-	s.content_margin_left = Pal.em(0.45)
-	s.content_margin_right = Pal.em(0.45)
-	s.content_margin_top = Pal.em(0.2)
-	s.content_margin_bottom = Pal.em(0.3)
-	var vb := Ui.vbox(0.15)
+	var rim := Pal.tag_color(tag)
+	var rim_box := Ui.box(rim, Pal.HUD_INK, 0.16, 0.3, 0.18)
+	Ui.pad(rim_box, 0.22, 0.22)
+	var face_box := Ui.box(Color("#241d19"), Pal.HUD_INK, 0.1, 0.2, 0.0)
+	var face := Ui.panel(face_box)
+	face.clip_contents = true
+	var vb := Ui.vbox(0.0)
 	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
-	# Pictures, not words (the name is in the tooltip): ingredient art left, tag icon right.
-	var band := Ui.hbox(0.2)
-	var pic := Ui.ingredient_icon(c.def.id, Color.WHITE, 1.25)
-	band.add_child(pic)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.add_child(gap)
-	band.add_child(Ui.icon(tag, Color.WHITE if Ui.is_pixel_icon(tag) else fg, 0.9))
-	vb.add_child(band)
+	face.add_child(vb)
+
+	var banner_box := StyleBoxFlat.new()
+	banner_box.bg_color = Pal.CARD_BANNER
+	banner_box.border_color = Pal.HUD_INK
+	banner_box.border_width_bottom = 2
+	banner_box.anti_aliasing = false
+	Ui.pad(banner_box, 0.3, 0.0)
+	var row := Ui.hbox(0.2)
+	var name := Ui.label(c.def.name, 0.9, Pal.HUD_INK)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.clip_text = true
+	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(name)
+	row.add_child(Ui.icon(tag, Color.WHITE, 0.95))
+	var banner := Ui.panel(banner_box, row)
+	banner.custom_minimum_size.y = Pal.em(BAND_EM) - Pal.em(0.45)
+	vb.add_child(banner)
+
 	if top:
-		vb.add_child(Ui.ingredient_icon(c.def.id, Color.WHITE, 3.2))
-		var dots := Ui.hbox(0.15)
-		for q in c.def.quality:
-			var dot := Panel.new()
-			dot.custom_minimum_size = Vector2.ONE * Pal.em(0.45)
-			dot.add_theme_stylebox_override("panel", Ui.box(Pal.GOLD, Pal.INK, 0.08, 0.3, 0.0))
-			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			dots.add_child(dot)
-		vb.add_child(dots)
-	var p := Ui.panel(s, vb)
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		grad.colors = PackedColorArray([rim.lerp(Color.WHITE, 0.45), rim, rim.darkened(0.45)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = grad
+		tex.width = 64
+		tex.height = 32
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.45)
+		tex.fill_to = Vector2(1.1, 0.45)
+		var art := Control.new()
+		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg := TextureRect.new()
+		bg.texture = tex
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		Ui.fill(bg)
+		art.add_child(bg)
+		var center := CenterContainer.new()
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		Ui.fill(center)
+		center.add_child(Ui.ingredient_icon(c.def.id, Color.WHITE, 2.6))
+		art.add_child(center)
+		vb.add_child(art)
+		var line := ColorRect.new()
+		line.color = Pal.HUD_INK
+		line.custom_minimum_size.y = 2
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(line)
+		var q := Ui.hbox(0.15)
+		q.add_child(Ui.icon("quality", Color.WHITE, 1.0))
+		q.add_child(Ui.outlined(str(c.def.quality), 1.15, Pal.GOLD, 0.1))
+		vb.add_child(q)
+	var p := Ui.panel(rim_box, face)
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	_tip(p, c.def.name, "%s · Quality %d%s" % [", ".join(c.def.tags), c.def.quality,
 			"\nDrag onto another station to move it (once per turn)." if top else ""], tag)
