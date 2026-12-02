@@ -16,6 +16,8 @@ func _initialize() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	# One duel straight away, not the Course Path.
 	main.use_course = false
+	# The full stage: chefs on, so the Signature close-up and chef clips can be checked.
+	main.focus_mode = false
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = OS.get_user_data_dir().path_join("almanac_fx_check.save")
 	root.add_child(main)

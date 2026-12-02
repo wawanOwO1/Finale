@@ -10,6 +10,9 @@ const CARD_ART_DIR := "res://assets/pixel/card_art/%s.png"
 ## Cuisine emblems: icon name "cuisine:<ASIAN|...|unknown>".
 const CUISINE_DIR := "res://assets/pixel/cuisine/%s.png"
 
+## Keyword / tooltip box width (detail text stays at least ~20 px at 1080p).
+const TIP_W_EM := 17.0
+
 static var _icons := {}
 static var _italic: FontVariation
 
@@ -173,13 +176,17 @@ static func panel(style: StyleBox, child: Control = null) -> PanelContainer:
 	return p
 
 
-## Status chip: cream tag with the status icon (purple debuff / green buff) + stacks.
+## Status badge: big status icon + stacks on a cream tag with a colored rim (purple debuff,
+## green buff), readable from across the screen (art/focus_mockup step 9).
 static func status_chip(id: String, stacks: int) -> PanelContainer:
-	var row := hbox(0.1)
+	var row := hbox(0.15)
 	var color := Pal.PURPLE if StatusDefs.is_debuff(id) else Pal.GREEN
-	row.add_child(icon(id, color, 1.2))
-	row.add_child(label(str(stacks), 0.8))
-	var chip := panel(pad(box(Pal.CREAM, Pal.INK, 0.13, 0.45, 0.0), 0.3, 0.1), row)
+	row.add_child(icon(id, color, 2.0))
+	var n := label(str(stacks), 1.45)
+	n.add_theme_color_override("font_outline_color", Pal.CREAM)
+	n.add_theme_constant_override("outline_size", 2)
+	row.add_child(n)
+	var chip := panel(pad(box(Pal.CREAM, color.darkened(0.25), 0.2, 0.45, 0.15), 0.35, 0.1), row)
 	chip.mouse_filter = Control.MOUSE_FILTER_STOP
 	return chip
 
@@ -201,19 +208,19 @@ static func req_chip(req: String) -> PanelContainer:
 
 
 ## Dark keyword tooltip box (title with icon in gold, text below).
-static func tip_box(title: String, text: String, icon_name: String, width_em := 13.0) -> PanelContainer:
-	var col := vbox(0.15)
+static func tip_box(title: String, text: String, icon_name: String, width_em := TIP_W_EM) -> PanelContainer:
+	var col := vbox(0.25)
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var head := hbox(0.3)
+	var head := hbox(0.4)
 	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head.add_child(icon(icon_name, Pal.GOLD, 1.0))
-	head.add_child(label(title, 0.8, Pal.GOLD))
+	head.add_child(icon(icon_name, Pal.GOLD, 1.6))
+	head.add_child(label(title, 1.3, Pal.GOLD))
 	col.add_child(head)
-	var body := rich(Keywords.highlight(text, Pal.GOLD), 0.75, Pal.TIP_TEXT)
-	body.custom_minimum_size.x = Pal.em(width_em - 1.2)
+	var body := rich(Keywords.highlight(text, Pal.GOLD), 1.2, Pal.TIP_TEXT)
+	body.custom_minimum_size.x = Pal.em(width_em - 1.6)
 	col.add_child(body)
-	var s := box(Pal.TIP_BG, Color.BLACK, 0.12, 0.45, 0.0)
-	var p := panel(pad(s, 0.55, 0.4), col)
+	var s := box(Pal.TIP_BG, Color.BLACK, 0.16, 0.45, 0.0)
+	var p := panel(pad(s, 0.8, 0.55), col)
 	p.custom_minimum_size.x = Pal.em(width_em)
 	return p
 

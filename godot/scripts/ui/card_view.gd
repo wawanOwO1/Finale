@@ -11,12 +11,12 @@ const SIG_ART := Color("#4a2a3a")
 const ART_ICON_PX := 46.0
 const ART_PICTURE_PX := 58.0
 const HOVER_LIFT_EM := 4.4
-## Hover grows the card by this much on top of base_scale.
-const HOVER_SCALE := 1.1
 
 ## Pixel card back (62x86, tools/make_back_template.gd + compose_card.gd). Empty = the flat
 ## teal panel back.
 @export var back_sprite: Texture2D
+## Hover grows the card by this much on top of base_scale, so its text reads at a glance.
+@export_range(1.0, 1.8, 0.01) var hover_scale := 1.3
 
 var card: CardInstance
 var playable := true
@@ -112,7 +112,7 @@ func set_base_scale(s: float) -> void:
 	base_scale = s
 	scale = Vector2.ONE * s
 	%Tips.scale = Vector2.ONE / s
-	%Tips.position.x = -Pal.em(13.0 + 0.6) / s if _tips_left else size.x + Pal.em(0.6) / s
+	%Tips.position.x = -Pal.em(Ui.TIP_W_EM + 0.6) / s if _tips_left else size.x + Pal.em(0.6) / s
 
 
 ## Where the card is drawn in its fan pose, ignoring rotation (hover hit-tests, tests).
@@ -134,7 +134,7 @@ func go_home(animated := true) -> void:
 	if hovered:
 		target_pos.y = base_y - Pal.em(HOVER_LIFT_EM)
 		target_rot = 0.0
-		target_scale = Vector2.ONE * base_scale * HOVER_SCALE
+		target_scale = Vector2.ONE * base_scale * hover_scale
 	if not animated:
 		position = target_pos
 		rotation_degrees = target_rot

@@ -39,6 +39,14 @@ extends Node
 ## Front edge of the back counter (2D, drawn over the 3D view) so the rival stands behind it.
 ## Hidden while a cutscene camera is live.
 @export var counter_front: CanvasItem
+@export_group("Focus Mode")
+## Focus Mode (art/focus_mockup): no 3D chefs, no rival trays, a dimmed backdrop, and the floating
+## numbers on the HUD portraits, so only cards, stations and statuses compete for the eye.
+## Off = the full The Pass stage with both chefs.
+@export var focus_mode := true
+## Dimmer over the backdrop, shown in Focus Mode (its color is the dim).
+@export var focus_dim: CanvasItem
+@export_group("")
 
 @onready var view: SubViewportContainer = $StageView
 @onready var stage: Stage = $StageView/StageViewport/Stage
@@ -82,6 +90,7 @@ func _ready() -> void:
 	ui.director = director
 	ui.almanac_keeper = almanac_keeper
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
+	_apply_focus()
 	if use_course:
 		_begin_run()
 	else:
@@ -97,9 +106,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 
 
+## Focus Mode on or off (see focus_mode).
+func _apply_focus() -> void:
+	stage.player.visible = not focus_mode
+	stage.rival.visible = not focus_mode
+	if focus_dim:
+		focus_dim.visible = focus_mode
+	ui.focus_mode = focus_mode
+	# No chef to cut to: the Signature plays its short version (no close-up).
+	signature_cutscene.closeup = not focus_mode
+
+
 func _process(_delta: float) -> void:
 	if counter_front:
-		counter_front.visible = stage.camera.current
+		counter_front.visible = stage.camera.current and not focus_mode
 	# HUD blocks that follow the 3D stage (rival HUD, Prep Board, floating numbers).
 	ui.anchors = {
 		rival = _screen(stage.rival_intent_anchor),

@@ -79,11 +79,26 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export var ticket_icon_em := 1.5
 ## Cuisine emblems on the rival's HOME / WEAK / KNOWS badges (px; a multiple of the 32 px art stays crisp).
 @export var cuisine_emblem_px := 64
+@export_group("Drag + drop")
+## Held card: extra size on top of the hand scale while its arrow is out.
+@export_range(1.0, 1.6, 0.01) var hold_scale := 1.12
+## Other hand cards dim to this while a card is held.
+@export var hold_dim := Color(0.45, 0.45, 0.5)
+## Seconds the card flies onto a station / toward its target on release.
+@export_range(0.05, 0.5, 0.01) var drop_time := 0.13
+## Landed card squash (x grows, y shrinks), then it springs back.
+@export var land_squash := Vector2(1.18, 0.82)
+@export_range(0.05, 0.6, 0.01) var land_spring_time := 0.28
+## A drop that finishes a dish bursts this much bigger (DropFx strength).
+@export_range(1.0, 3.0, 0.1) var dish_ready_burst := 2.2
 @export_group("FX")
 ## Pressure loss that slams a big number instead of the usual float (FX_MASTERPLAN.md §5.6).
 @export var slam_number_at := 15
 @export_group("")
 
+## Focus Mode (set by Main): no rival trays, and floating numbers sit on the HUD portraits
+## instead of the (hidden) 3D chefs.
+var focus_mode := false
 var _views: Array[CardView] = []
 var _prev_hand := {}
 var _placed_uid := -1
@@ -135,7 +150,7 @@ func _ready() -> void:
 	%Bell1.pressed.connect(_serve.bind(0))
 	%Bell2.pressed.connect(_serve.bind(1))
 	_build_static()
-	for n in [%Cookbook, %Overlay, %Toast, %DishBanner, %CutIn, %PlayZone, %Tooltip, %FlowPick]:
+	for n in [%Cookbook, %Overlay, %Toast, %DishBanner, %CutIn, %Tooltip, %FlowPick]:
 		n.hide()
 	# Rival emote follows the head; announcer covers everything but the tooltip.
 	_emote_holder = Control.new()
@@ -308,7 +323,7 @@ func serve_button(station: int) -> BaseButton:
 ## Where a side's last Serve happened: Apis's served station, or the rival's face-down stations.
 func serve_rect(side: String) -> Rect2:
 	if side == "enemy":
-		return %RivalKitchen.get_global_rect()
+		return target_rect("enemy") if focus_mode else %RivalKitchen.get_global_rect()
 	var si := duel.last_served_station if duel else -1
 	if si >= 0 and si < _cols.size() and is_instance_valid(_cols[si]):
 		return _cols[si].get_global_rect()
@@ -319,7 +334,7 @@ func serve_rect(side: String) -> Rect2:
 ## over the ticket and the dark panel, not over the card's own color), or the rival's stations.
 func card_point(side: String, card: CardInstance) -> Vector2:
 	if side == "enemy" or duel == null:
-		return %RivalKitchen.get_global_rect().get_center()
+		return serve_rect("enemy").get_center()
 	for i in duel.stations.size():
 		if card in duel.stations[i]:
 			var r := _top_card_rect(i)
@@ -363,7 +378,7 @@ func rival_act(action: Dictionary) -> void:
 				tw.tween_property(back, "position:y", back.position.y + Pal.em(1.2), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				tw.tween_property(back, "scale", Vector2.ONE, 0.22)
 		"technique":
-			_float(anchors.rival + Vector2(0, -Pal.em(1.5)), "Technique!", Pal.CREAM, 1.0, "technique")
+			_float(_anchor("enemy") + Vector2(0, -Pal.em(1.5)), "Technique!", Pal.CREAM, 1.0, "technique")
 		"serve":
 			pass
 		_:
@@ -505,8 +520,11 @@ func _refresh() -> void:
 	%Intent.visible = not d.over() and not d.drafting()
 	if %Intent.visible:
 		_fill_intent(d.intent())
-	%RivalKitchen.visible = d.drafting()
+	%RivalKitchen.visible = d.drafting() and not focus_mode
 	%RivalInfo.visible = d.drafting()
+	# Focus Mode keeps the rival info row for its Flow and gimmick (Bruno flare), not its hand/Heat.
+	for n: Control in [%RivalHandIcon, %RivalHand, %RivalHeatIcon, %RivalHeat]:
+		n.visible = not focus_mode
 	%RivalDrawPile.visible = false
 	if d.drafting():
 		_refresh_rival_kitchen()
@@ -757,9 +775,10 @@ func _station_column(i: int) -> PanelContainer:
 		card.size = Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM))
 		holder.add_child(card)
 		if st[k].uid == _placed_uid:
-			card.pivot_offset = card.size / 2.0
-			card.scale = Vector2.ONE * 0.6
-			create_tween().tween_property(card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			# Just dropped: lands squashed and springs back (the drop burst is DuelUI._land()).
+			card.pivot_offset = Vector2(card.size.x / 2.0, card.size.y)
+			card.scale = land_squash
+			create_tween().tween_property(card, "scale", Vector2.ONE, land_spring_time).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	col.add_child(holder)
 
 	if n > 0 and d.phase == "player":
@@ -1028,7 +1047,8 @@ func _top_card_rect(i: int) -> Rect2:
 	return Rect2(r.position + Vector2(0, Pal.em(BAND_EM) * (n - 1) * s), Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM)) * s)
 
 
-## While dragging an ingredient: gold = continues a recipe (or empty), orange = off path, grey = full.
+## While dragging an ingredient: gold = starts or continues a recipe, orange = off path, grey = full
+## (same colors as the targeting arrow, see _aim()).
 ## `over` is the station under the cursor (stronger highlight).
 func _highlight_stations(over: int, card: CardInstance = null) -> void:
 	for i in _cols.size():
@@ -1044,7 +1064,7 @@ func _highlight_stations(over: int, card: CardInstance = null) -> void:
 		var color := Pal.GOLD
 		if st.size() >= Duel.STATION_SIZE:
 			color = Color(Pal.INK, 0.5)
-		elif not st.is_empty() and not RecipeMatch.accepts_next(duel.recipes, st, card):
+		elif not RecipeMatch.accepts_next(duel.recipes, st, card):
 			color = Pal.ORANGE
 		var on := i == over
 		board.self_modulate = Color.WHITE.lerp(Color(color, 1.0) * 1.4, 0.35 if on else 0.12)
@@ -1159,7 +1179,7 @@ func _process(_delta: float) -> void:
 	# The Pass HUD is fixed in the scene (art/the_pass/layout.json); only the emote bubble follows
 	# the rival's head.
 	%Rival.reset_size()
-	_emote_holder.position = anchors.rival + Vector2(Pal.em(2.6), Pal.em(0.9))
+	_emote_holder.position = _anchor("enemy") + Vector2(Pal.em(2.6), Pal.em(0.9))
 	_update_hover()
 	if _almanac_queued and not _almanac_blocked():
 		open_almanac()
@@ -1243,25 +1263,31 @@ func _input(event: InputEvent) -> void:
 		_drag_release(m)
 
 
-func _drag_begin(m: Vector2) -> void:
+## The card lifts out of the hand and stays there (bigger, straight); the targeting arrow does
+## the aiming, from the card to whatever it would land on (art/focus_mockup steps 6–8).
+func _drag_begin(_m: Vector2) -> void:
 	var view: CardView = _drag.view
 	var center := view.get_transform() * (view.size / 2.0)
-	_drag.off = m - center
 	var ghost: CardView = CARD_VIEW.instantiate()
 	%DragLayer.add_child(ghost)
 	ghost.setup(view.card, true, false)
 	ghost.pivot_offset = ghost.size / 2.0
 	ghost.position = center - ghost.size / 2.0
-	ghost.scale = Vector2.ONE * view.base_scale * 1.05
+	ghost.scale = view.scale
+	ghost.rotation_degrees = view.rotation_degrees
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ghost, "scale", Vector2.ONE * view.base_scale * hold_scale, 0.14)
 	_drag.ghost = ghost
+	# Held a bit lower than the hover lift, so the card covers less of the stations.
+	_drag.hold = center + Vector2(0, Pal.em(CardView.HOVER_LIFT_EM) * 0.5) if view.hovered else center
+	_drag.lean = 0.0
 	view.set_hovered(false)
 	view.visible = false
+	%Hand.modulate = hold_dim
 	_drag.started = true
 	_hide_tip()
 	if view.card.def.is_ingredient():
 		_highlight_stations(-1, view.card)
-	else:
-		%PlayZone.show()
 
 
 func _drag_move(m: Vector2) -> void:
@@ -1270,16 +1296,74 @@ func _drag_move(m: Vector2) -> void:
 			return
 		_drag_begin(m)
 	var ghost: CardView = _drag.ghost
-	# Tilt follows horizontal speed, eased so it settles when the cursor stops.
-	var target := clampf((m.x - _drag.last_x) * 1.2, -18.0, 18.0)
-	_drag.tilt += (target - _drag.tilt) * 0.35
-	_drag.last_x = m.x
-	ghost.position = m - _drag.off - ghost.size / 2.0
-	ghost.rotation_degrees = _drag.tilt
-	if _drag.view.card.def.is_ingredient():
-		_highlight_stations(_station_at(m), _drag.view.card)
-	else:
-		_set_play_zone(_in_play_zone(m))
+	var hold: Vector2 = _drag.hold
+	# The held card leans a little toward the cursor, so it feels attached to the arrow.
+	_drag.lean += (clampf((m.x - hold.x) * 0.012, -7.0, 7.0) - _drag.lean) * 0.3
+	# Eases into the hold pose, then leans a little toward the cursor.
+	ghost.position = ghost.position.lerp(hold + (m - hold) * 0.04 - ghost.size / 2.0, 0.35)
+	ghost.rotation_degrees = lerpf(ghost.rotation_degrees, _drag.lean, 0.35)
+	var card: CardInstance = _drag.view.card
+	var aim := _aim(m, card)
+	_drag.aim = aim
+	if card.def.is_ingredient():
+		_highlight_stations(aim.station, card)
+	var top := hold + Vector2(0, -ghost.size.y * _drag.view.base_scale * hold_scale * 0.5 + Pal.em(0.4))
+	(%TargetArrow as TargetArrow).aim(top, aim.to, aim.mood, aim.text, aim.rect)
+
+
+## What the held card would do if dropped at `m`: where the arrow points, its color and label,
+## the bracketed target, and what _drag_release does (kind "station" | "enemy" | "player" | "").
+func _aim(m: Vector2, card: CardInstance) -> Dictionary:
+	var def := card.def
+	var aim := {to = m, mood = TargetArrow.Mood.AIM, text = "", rect = Rect2(), kind = "", station = -1}
+	var over := _station_at(m)
+	if def.is_ingredient():
+		if over >= 0:
+			var r := _next_card_rect(over)
+			aim.to = r.get_center()
+			aim.rect = r
+			aim.station = over
+			var check := duel.can_play(card.uid, over)
+			if not check.ok:
+				aim.mood = TargetArrow.Mood.BAD
+				aim.text = check.reason
+				return aim
+			aim.kind = "station"
+			var next: Array[CardInstance] = duel.stack(over).duplicate()
+			next.append(card)
+			var tk := RecipeMatch.ticket(duel.recipes, next)
+			var recipe: RecipeDef = tk.recipe
+			aim.mood = TargetArrow.Mood.OK
+			match tk.state:
+				"perfect":
+					aim.text = "%s · Perfect!" % recipe.name
+				"cooked":
+					aim.text = "%s ready" % recipe.name
+				"building":
+					var done: int = tk.steps.filter(func(s: Dictionary) -> bool: return s.state == "done").size()
+					aim.text = "%s %d/%d" % [recipe.name, done, tk.steps.size()]
+				_:
+					aim.mood = TargetArrow.Mood.ALT
+					aim.text = "Off recipe"
+		elif target_rect("enemy").has_point(m) or target_rect("player").has_point(m):
+			aim.mood = TargetArrow.Mood.BAD
+			aim.text = "Drop on a station"
+		return aim
+	var side := "enemy" if _hits_rival(def) else "player"
+	var who := duel.enemy_def.name if side == "enemy" else "Apis"
+	if over >= 0:
+		aim.mood = TargetArrow.Mood.BAD
+		aim.text = "Drop on %s" % who
+	elif _in_play_zone(m) or target_rect(side).grow(Pal.em(1.0)).has_point(m):
+		var r := target_rect(side)
+		# The head lands on the portrait + bar; the brackets take the whole block.
+		var core: Rect2 = (%RivalPortrait.get_global_rect().merge(%RivalHp.get_global_rect())) if side == "enemy" 				else %PlayerPortraitFrame.get_global_rect()
+		aim.to = core.get_center()
+		aim.rect = r
+		aim.kind = side
+		aim.mood = TargetArrow.Mood.OK
+		aim.text = "%s: %s" % [who, def.text.replace("\n", " · ")]
+	return aim
 
 
 func _drag_release(m: Vector2) -> void:
@@ -1289,28 +1373,28 @@ func _drag_release(m: Vector2) -> void:
 		_toast("Drag a card to play it")
 		return
 	var ghost: CardView = d.ghost
-	var def: CardDef = d.view.card.def
-	var uid: int = d.view.card.uid
+	var card: CardInstance = d.view.card
+	var aim: Dictionary = d.get("aim", _aim(m, card))
+	(%TargetArrow as TargetArrow).clear()
+	%Hand.modulate = Color.WHITE
 	_busy = true
 	var tw := create_tween().set_parallel()
-	var target := _station_at(m) if def.is_ingredient() else -1
-	if target >= 0 and duel.can_play(uid, target).ok:
-		# Shrink onto the station's next card spot.
-		var r := _next_card_rect(target)
-		tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(ghost, "position", r.get_center() - ghost.size / 2.0, 0.2)
-		tw.tween_property(ghost, "scale", Vector2.ONE * (r.size.x / ghost.size.x), 0.2)
-		tw.tween_property(ghost, "rotation_degrees", 0.0, 0.2)
-		tw.chain().tween_callback(_drag_finish.bind(uid, true, target))
-	elif not def.is_ingredient() and _in_play_zone(m):
-		# Whoosh toward the rival (attacks, debuffs) or Apis (Composure, draw, Hype).
-		var to: Vector2 = anchors.rival if _hits_rival(def) else anchors.player
+	if aim.kind == "station":
+		# Snap onto the station's next card spot; it lands with a squash in _station_column.
+		var r: Rect2 = aim.rect
 		tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(ghost, "position", to - ghost.size / 2.0, 0.24)
-		tw.tween_property(ghost, "scale", Vector2.ONE * 0.3, 0.24)
-		tw.tween_property(ghost, "rotation_degrees", d.tilt * 2.0, 0.24)
-		tw.tween_property(ghost, "modulate:a", 0.0, 0.24)
-		tw.chain().tween_callback(_drag_finish.bind(uid, true))
+		tw.tween_property(ghost, "position", r.get_center() - ghost.size / 2.0, drop_time)
+		tw.tween_property(ghost, "scale", Vector2.ONE * (r.size.x / ghost.size.x), drop_time)
+		tw.tween_property(ghost, "rotation_degrees", 0.0, drop_time)
+		tw.chain().tween_callback(_drag_finish.bind(card.uid, true, aim))
+	elif aim.kind != "":
+		# Fly down the arrow into the rival (attacks, debuffs) or Apis (Composure, draw, Hype).
+		var to: Vector2 = aim.to
+		tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_property(ghost, "position", to - ghost.size / 2.0, drop_time * 1.6)
+		tw.tween_property(ghost, "scale", Vector2.ONE * d.view.base_scale * 0.35, drop_time * 1.6)
+		tw.tween_property(ghost, "rotation_degrees", 12.0 if to.x > d.hold.x else -12.0, drop_time * 1.6)
+		tw.chain().tween_callback(_drag_finish.bind(card.uid, true, aim))
 	else:
 		var view: CardView = d.view
 		var home := view.get_transform() * (view.size / 2.0)
@@ -1318,12 +1402,12 @@ func _drag_release(m: Vector2) -> void:
 		tw.tween_property(ghost, "position", home - ghost.size / 2.0, 0.18)
 		tw.tween_property(ghost, "scale", Vector2.ONE * view.base_scale, 0.18)
 		tw.tween_property(ghost, "rotation_degrees", view.home_rot, 0.18)
-		tw.chain().tween_callback(_drag_finish.bind(uid, false))
-		if target >= 0:
-			_reject(duel.can_play(uid, target).reason)
+		tw.chain().tween_callback(_drag_finish.bind(card.uid, false, aim))
+		if aim.mood == TargetArrow.Mood.BAD and aim.text != "":
+			_reject(aim.text)
 
 
-func _drag_finish(uid: int, play: bool, station := -1) -> void:
+func _drag_finish(uid: int, play: bool, aim: Dictionary) -> void:
 	var d := _drag
 	_drag = {}
 	_busy = false
@@ -1331,11 +1415,48 @@ func _drag_finish(uid: int, play: bool, station := -1) -> void:
 		d.ghost.queue_free()
 	if is_instance_valid(d.view):
 		d.view.visible = true
-	%PlayZone.hide()
+	%Hand.modulate = Color.WHITE
 	_highlight_stations(-1)
-	if play:
-		_placed_uid = uid
-		_report(duel.play(uid, station))
+	if not play:
+		return
+	_placed_uid = uid
+	var r := duel.play(uid, aim.station)
+	_report(r)
+	if r.ok:
+		_land(aim)
+
+
+## The drop lands: a burst on the station's new top card (bigger and gold when it finishes a
+## dish, orange off the recipe) or on the target block, plus a bump of what it hit.
+func _land(aim: Dictionary) -> void:
+	# The rebuilt station column is laid out on the next frame.
+	await get_tree().process_frame
+	var fxl: DropFx = %DropFx
+	if aim.kind == "station":
+		var i: int = aim.station
+		var tk := duel.ticket(i)
+		var rect := _top_card_rect(i)
+		var ready_: bool = tk.state == "perfect" or tk.state == "cooked"
+		var color := Pal.GOLD if tk.state != "improvised" else Pal.ORANGE
+		fxl.burst(rect, color, dish_ready_burst if ready_ else 1.0)
+		_bump(%Ticket1 if i == 0 else %Ticket2, 1.08)
+		if ready_:
+			var recipe: RecipeDef = tk.recipe
+			_float(Vector2(rect.get_center().x, rect.position.y - Pal.em(1.5)), "%s READY!" % recipe.name.to_upper(),
+					Pal.GOLD, 1.6, "serve")
+			_bump(serve_button(i), 1.25)
+		return
+	var tr := target_rect(aim.kind)
+	fxl.burst(tr, Pal.RED if aim.kind == "enemy" else Pal.GOLD, 1.2)
+	_bump(%RivalPortrait if aim.kind == "enemy" else %PlayerPortraitFrame, 1.15)
+
+
+## Quick scale pop around the center (ticket, bell, portrait).
+func _bump(c: Control, amount: float) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE * amount, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Drag the top card of a station onto another one (Duel.move_top). Returns true when the
@@ -1400,12 +1521,6 @@ func _in_play_zone(m: Vector2) -> bool:
 	return m.y < %Root.size.y * PLAY_ZONE_FRAC
 
 
-func _set_play_zone(active: bool) -> void:
-	%PlayZoneGlow.color = Color(Pal.GOLD, 0.27 if active else 0.13)
-	%PlayZoneLine.color = Pal.ORANGE if active else Color(Pal.ORANGE, 0.53)
-	%PlayZoneLabel.modulate.a = 1.0 if active else 0.0
-
-
 func _hits_rival(def: CardDef) -> bool:
 	for e in def.effects:
 		if e.kind == EffectDef.Kind.PRESSURE or (e.kind == EffectDef.Kind.STATUS and e.target == EffectDef.Target.ENEMY):
@@ -1451,7 +1566,7 @@ func _show_tip(c: Control) -> void:
 	var tip: Control = %Tooltip
 	for child in tip.get_children():
 		child.queue_free()
-	var box := Ui.tip_box(t[0], t[1], t[2], 15.0)
+	var box := Ui.tip_box(t[0], t[1], t[2])
 	tip.add_child(box)
 	tip.show()
 	box.reset_size()
@@ -1472,7 +1587,21 @@ func _hide_tip() -> void:
 # ================================================================ feedback
 
 func _anchor(target: String) -> Vector2:
+	if focus_mode:
+		# No chefs: just under the rival block, just above the player portrait.
+		var r := target_rect(target)
+		return Vector2(r.get_center().x, r.end.y + Pal.em(2.5)) if target == "enemy" 				else Vector2(%PlayerPortraitFrame.get_global_rect().get_center().x, r.position.y - Pal.em(1.0))
 	return anchors.rival if target == "enemy" else anchors.player
+
+
+## The HUD block that stands for a side (targeting arrow, Focus Mode floats): the rival portrait,
+## bar and info row, or the player portrait, bar, Composure and statuses.
+func target_rect(side: String) -> Rect2:
+	if side == "enemy":
+		var r: Rect2 = %RivalPortrait.get_global_rect().merge(%RivalHp.get_global_rect())
+		var info: Control = %Rival
+		return r.merge(info.get_global_rect()) if info.visible and info.size.y > 0.0 else r
+	return %PlayerPortraitFrame.get_global_rect().merge(%PlayerHp.get_global_rect()).merge(%IconShield.get_global_rect())
 
 
 ## Rival gimmicks (LEVEL_DESIGN.md §3): a callout, an emote, and a float over who it hits.
@@ -1857,7 +1986,7 @@ func _pick_flow(id: String) -> void:
 ## Turn Director (TONY GOT / HOT PAN!) and floats over the rival.
 func _on_modifier_gained(side: String, m: ModifierDef, stacks: int) -> void:
 	var label := m.name + (" x%d" % stacks if stacks > 1 else "")
-	var at: Vector2 = anchors.rival if side == "enemy" else anchors.player
+	var at: Vector2 = _anchor(side)
 	_float(at + Vector2(0, -Pal.em(1.0)), label, Pal.GOLD, 1.3, m.icon, 0.1 if side == "player" else 0.9)
 
 

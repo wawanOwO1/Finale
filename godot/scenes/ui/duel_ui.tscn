@@ -20,6 +20,8 @@
 [ext_resource type="Texture2D" path="res://assets/portraits/apis.png" id="portrait_apis"]
 [ext_resource type="Texture2D" path="res://assets/portraits/tony.png" id="portrait_tony"]
 [ext_resource type="Script" path="res://scripts/fx/pixel_fx_sprite.gd" id="pfx_script"]
+[ext_resource type="Script" path="res://scripts/ui/target_arrow.gd" id="target_arrow_script"]
+[ext_resource type="Script" path="res://scripts/ui/drop_fx.gd" id="drop_fx_script"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/hit-spark.png" id="pfx_hit_spark"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/crit-hit.png" id="pfx_crit_hit"]
 [ext_resource type="Texture2D" path="res://assets/fx/pixelfx/collect-burst.png" id="pfx_collect_burst"]
@@ -1190,6 +1192,7 @@ theme_override_constants/separation = 5
 alignment = 1
 
 [node name="RivalHandIcon" type="TextureRect" parent="Root/Rival/VBox/RivalInfo"]
+unique_name_in_owner = true
 texture_filter = 1
 custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
@@ -1207,6 +1210,7 @@ theme_override_font_sizes/font_size = 18
 text = "Hand 4"
 
 [node name="RivalHeatIcon" type="TextureRect" parent="Root/Rival/VBox/RivalInfo"]
+unique_name_in_owner = true
 texture_filter = 1
 custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
@@ -1294,51 +1298,6 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
-
-[node name="PlayZone" type="Control" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchor_right = 1.0
-anchor_bottom = 0.66
-grow_horizontal = 2
-mouse_filter = 2
-
-[node name="PlayZoneGlow" type="ColorRect" parent="Root/PlayZone"]
-unique_name_in_owner = true
-layout_mode = 1
-anchor_top = 0.4
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.949, 0.714, 0.196, 0.13)
-
-[node name="PlayZoneLine" type="ColorRect" parent="Root/PlayZone"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -3.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-color = Color(0.878, 0.482, 0.157, 0.53)
-
-[node name="PlayZoneLabel" type="Label" parent="Root/PlayZone"]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0)
-layout_mode = 1
-anchor_top = 0.72
-anchor_right = 1.0
-anchor_bottom = 0.72
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
-theme_override_font_sizes/font_size = 18
-text = "Release to play"
-horizontal_alignment = 1
 
 [node name="Hand" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -1457,6 +1416,30 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="TargetArrow" type="Control" parent="Root"]
+z_index = 99
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("target_arrow_script")
+
+[node name="DropFx" type="Control" parent="Root"]
+z_index = 101
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("drop_fx_script")
 
 [node name="FxLayer" type="CanvasLayer" parent="."]
 layer = 2

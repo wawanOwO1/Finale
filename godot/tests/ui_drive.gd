@@ -148,7 +148,8 @@ func _initialize() -> void:
 	_check("input unlocks on the player's turn", not ui._locked())
 	# Drafting rival (GRAND_DESIGN §3.5): face-down stations, never a card face.
 	var rk: Control = ui.get_node("%RivalKitchen")
-	_check("rival kitchen shows for a drafting rival", rk.visible and duel.drafting())
+	# Focus Mode hides the rival trays (only cards, stations and statuses on screen).
+	_check("rival kitchen shows for a drafting rival, hidden in Focus Mode", rk.visible == (duel.drafting() and not ui.focus_mode))
 	_check("rival cards are never drawn face up", rk.find_children("*", "CardView", true, false).is_empty())
 	_crop("7d_rival_kitchen", Rect2(0.55, 0.15, 0.4, 0.45))
 	# Fast-forward: hold Space through a whole rival turn.
@@ -242,7 +243,10 @@ func _initialize() -> void:
 	_check("Signature starts the cutscene", main.signature_cutscene.playing)
 	await _real_wait(0.55)
 	_shot("8a_closeup")
-	_check("close-up camera during the cutscene", main.stage.cut_camera.current)
+	if main.focus_mode:
+		_check("Focus Mode: no close-up (no chefs)", not main.stage.cut_camera.current)
+	else:
+		_check("close-up camera during the cutscene", main.stage.cut_camera.current)
 	var t3 := Time.get_ticks_msec()
 	while main.signature_cutscene.playing and Time.get_ticks_msec() - t3 < 6000:
 		await _real_wait(0.1)

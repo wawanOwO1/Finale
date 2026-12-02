@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focus Mode Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a design review at the team's wooden table, plain and exact
+   IDEA: a tutorial played on the real duel screen, step by step, like the game's own onboarding
+   PICTURE: the 1920x1080 duel screen in Focus Mode, built from the game's pixel sprites, with the arrow drawn live
+   COLOUR and TYPE: Market Street wood + cream paper, gold = valid, red = invalid, purple = debuff; Pixelify Sans numbers, Rubik text
+   LAYOUT: title, the screen, then caption with Prev/Next/Replay; decisions list below */
+:root{color-scheme:dark;--bg:#24160d;--wood:#3b2414;--wood2:#5a3722;--paper:#fbf3e2;--mut:#d9c39a;--ink:#1a120d;--gold:#f2b632;--red:#d8342c;--purple:#8a3fb0;--green:#4d9a4a;--kw:#f0a040}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--paper);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+h1{font:700 clamp(26px,3.2vw,40px)/1.05 "Pixelify Sans",Rubik,sans-serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mut)}
+.shell{padding:0 max(3vw,14px)}
+#wrap{position:relative;width:100%;aspect-ratio:16/9;background:#120b06;border-radius:10px;overflow:hidden;box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--wood2)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:Rubik,sans-serif}
+#stage img{image-rendering:pixelated}
+.ab{position:absolute}
+.bgl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.px{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700}
+.ol{color:#fff;text-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 -3px var(--ink),0 3px var(--ink),-2px -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink)}
+/* bars, badges */
+.bar{position:absolute;height:46px;border:4px solid var(--ink);border-radius:8px;background:#3a1512;overflow:hidden;box-shadow:0 5px 0 #0008}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ef5a4c,#c42b22);border-right:3px solid var(--ink)}
+.bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:32px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border:4px solid var(--ink);border-radius:10px;background:#2e1d10;box-shadow:0 4px 0 #0008;height:58px}
+.badge img{width:46px;height:46px}
+.badge b{font:700 34px "Pixelify Sans";color:#fff}
+.badge small{font:600 20px Rubik;color:var(--paper)}
+.badge.debuff{border-color:var(--purple);box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0008;background:#3a1f48}
+.badge.buff{border-color:var(--green);box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0008;background:#1f3a20}
+.badge.shield{border-color:#4f86b8;box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0008;background:#1d2d40}
+.row{position:absolute;display:flex;gap:14px}
+.label{font:600 22px Rubik;color:var(--paper)}
+/* cards */
+.card{position:absolute;width:210px;height:294px;border:4px solid var(--ink);border-radius:14px;background:var(--rim);box-shadow:0 10px 0 #0007;transform-origin:50% 100%;transition:transform .25s,filter .25s,opacity .25s}
+.card .in{position:absolute;inset:8px;border:3px solid var(--ink);border-radius:7px;background:#241d19;overflow:hidden}
+.card .nm{position:absolute;left:0;right:0;top:0;height:48px;background:#e9dcc6;border-bottom:3px solid var(--ink);font:700 26px/45px "Pixelify Sans";color:var(--ink);padding:0 8px 0 50px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .art{position:absolute;left:0;right:0;top:48px;height:126px;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--rim) 70%,#fff) 0,var(--rim) 45%,color-mix(in srgb,var(--rim) 55%,#000) 100%);border-bottom:3px solid var(--ink)}
+.card .art img{width:116px;height:116px}
+.card .art.crop{background-size:242px 335px;background-position:-31px -52px;image-rendering:pixelated}
+.card .tag{position:absolute;right:4px;top:54px;width:46px;height:46px;border:3px solid var(--ink);border-radius:9px;background:#e9dcc6;display:grid;place-items:center}
+.card .tag img{width:34px;height:34px}
+.card .fx{position:absolute;left:0;right:0;top:174px;bottom:0;display:grid;place-content:center;text-align:center;color:var(--paper);font:600 27px/1.15 Rubik;padding:4px 10px}
+.card .fx b{color:var(--kw);font-weight:700}
+.card .q{display:flex;align-items:center;justify-content:center;gap:6px;font:700 48px/1 "Pixelify Sans";color:var(--gold)}
+.card .q img{width:44px;height:44px}
+.card .fx small{font:600 21px Rubik;color:var(--mut)}
+.card .cost{position:absolute;left:-18px;top:-18px;width:66px;height:66px;border-radius:50%;background:#2f6f7a;border:4px solid var(--ink);display:grid;place-items:center;font-size:44px;line-height:1;z-index:2}
+.card.dim{filter:brightness(.55) saturate(.7)}
+.card.sel{box-shadow:0 0 0 5px var(--gold),0 0 30px 8px #f2b63288,0 10px 0 #0007}
+/* station */
+.tk{position:absolute;width:180px;height:255px}
+.tk>img{position:absolute;inset:0;width:100%;height:100%}
+.tk h4{position:absolute;left:0;right:0;top:30px;margin:0;text-align:center;font:700 26px "Pixelify Sans";color:var(--ink)}
+.tk ul{position:absolute;left:18px;right:16px;top:72px;margin:0;padding:0;list-style:none}
+.tk li{display:flex;align-items:center;gap:8px;height:50px;font:600 20px Rubik;color:var(--ink);border-radius:8px;padding:0 4px}
+.tk li img{width:38px;height:38px}
+.tk li .ck{margin-left:auto;width:30px;height:30px;border:3px solid var(--ink);border-radius:6px;background:#fff8;display:grid;place-items:center}
+.tk li .ck img{width:24px;height:24px}
+.tk li.now{background:#f2b63266;outline:3px dashed #a8741a}
+.tk p{position:absolute;left:16px;right:16px;top:80px;margin:0;font:500 20px/1.35 Rubik;color:#5c4231;text-align:center}
+.stk{position:absolute;width:184px}
+.mini{display:flex;align-items:center;gap:8px;height:50px;margin-bottom:-6px;border:3px solid var(--ink);border-radius:9px;background:var(--rim);padding:0 8px;font:700 22px "Pixelify Sans";color:var(--ink);box-shadow:0 4px 0 #0006}
+.mini img{width:36px;height:36px}
+.mini b{margin-left:auto;font-size:26px;color:var(--ink)}
+.drop{position:absolute;width:184px;height:150px;border:4px dashed #fbf3e2aa;border-radius:12px;display:grid;place-items:center;text-align:center;font:600 21px/1.3 Rubik;color:#fbf3e2dd;background:#0002}
+.glow{position:absolute;border-radius:24px;pointer-events:none}
+.glow.gold{box-shadow:0 0 0 6px var(--gold),0 0 40px 12px #f2b63299;background:#f2b63218}
+.glow.orange{box-shadow:0 0 0 6px #e07b28,0 0 30px 8px #e07b2877;background:#e07b2814}
+.tagline{position:absolute;padding:8px 18px;border:4px solid var(--ink);border-radius:12px;font:700 26px "Pixelify Sans";white-space:nowrap;box-shadow:0 5px 0 #0008}
+.tagline.gold{background:var(--gold);color:var(--ink)}
+.tagline.orange{background:#e07b28;color:#fff}
+.tagline.red{background:var(--red);color:#fff}
+.serve{position:absolute;padding:4px 12px;border:3px solid var(--ink);border-radius:9px;background:#2e1d10;font:600 20px Rubik;color:var(--paper);white-space:nowrap}
+/* tooltip */
+.tip{position:absolute;width:430px;padding:16px 20px;border:4px solid #000;border-radius:12px;background:#2e1d10f5;box-shadow:0 8px 0 #0009;color:#fbefd9}
+.tip h5{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:700 28px "Pixelify Sans";color:var(--gold)}
+.tip h5 img{width:40px;height:40px}
+.tip p{margin:0 0 14px;font:500 22px/1.4 Rubik}
+.tip p:last-child{margin:0}
+.tip p b{color:var(--gold)}
+/* annotations */
+.note{position:absolute;padding:6px 14px;border:3px solid var(--ink);border-radius:10px;background:#fff3d6;color:var(--ink);font:700 22px Rubik;white-space:nowrap;box-shadow:0 4px 0 #0008;z-index:50}
+.note em{font-style:normal;color:#a8231d}
+.mk{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--red);border:4px solid #fff;box-shadow:0 0 0 4px var(--ink),0 0 0 14px #d8342c55;display:grid;place-items:center;font:700 32px "Pixelify Sans";color:#fff;z-index:50}
+.modal{position:absolute;inset:0;background:#120b06d9;z-index:40}
+.cursor{position:absolute;width:34px;height:44px;z-index:60;pointer-events:none}
+svg.arrow{position:absolute;inset:0;width:1920px;height:1080px;z-index:30;pointer-events:none;overflow:visible}
+.pulse{animation:pu 1s ease-in-out infinite alternate}
+@keyframes pu{to{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}.card{transition:none}}
+/* caption */
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:start;padding:18px 0 8px}
+.cap h2{margin:0 0 6px;font:700 clamp(24px,2.4vw,32px)/1.1 "Pixelify Sans",Rubik,sans-serif;color:var(--gold)}
+.cap h2 span{color:var(--mut);font-size:.7em;margin-right:8px}
+.cap p{margin:0;max-width:75ch}
+.cap ul{margin:8px 0 0;padding-left:22px;max-width:80ch}
+.cap li{margin:3px 0}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 17px Rubik;color:var(--paper);min-height:46px;min-width:46px;padding:6px 16px;border-radius:10px;border:3px solid var(--ink);background:var(--wood2);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.go{background:var(--gold);color:var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.dots{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 14px}
+.dots button{min-width:44px;padding:4px 8px;font-size:15px}
+.dots button.on{background:var(--gold);color:var(--ink)}
+.dec{margin:10px max(3vw,14px) 40px;padding:18px 22px;border:3px solid var(--ink);border-radius:12px;background:var(--wood)}
+.dec h3{margin:0 0 8px;font:700 26px "Pixelify Sans"}
+.dec ol{margin:0;padding-left:24px}.dec li{margin:6px 0}
+.dec p{margin:10px 0 0;color:var(--mut);font-size:15px}
+@media(max-width:700px){.cap{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>Focus Mode: kartu, station dan status yang terbaca</h1><p>Mockup tutorial di layar duel 1920×1080 · sprite asli dari game</p></header>
+<div class="shell">
+  <div id="wrap"><div id="stage"></div></div>
+  <div class="cap"><div id="cap"></div><div class="nav"><button id="prev" aria-label="Langkah sebelumnya">← Prev</button><button id="replay">↻ Replay</button><button id="next" class="go">Next →</button></div></div>
+  <div class="dots" id="dots"></div>
+</div>
+<section class="dec">
+  <h3>Yang perlu kamu putuskan</h3>
+  <ol>
+    <li><b>Panah targeting:</b> hanya untuk Technique (ingredient tetap di-drag ke station), atau semua kartu pakai panah?</li>
+    <li><b>Dapur rival</b> (2 tray Tony): disembunyikan total di Focus Mode, atau tampil kecil di samping intent?</li>
+    <li><b>Chef 3D:</b> dimatikan untuk sekarang, lalu kembali hanya saat cutscene (Signature, menang/kalah)?</li>
+  </ol>
+  <p>Angka dan isi kartu di mockup ini contoh. Teks keyword dan status diambil dari game (Keywords, StatusDefs).</p>
+</section>
+<script>
+{
+const W = 1920, H = 1080;
+const stage = document.getElementById('stage'), wrap = document.getElementById('wrap');
+const fit = () => { stage.style.transform = `scale(${wrap.clientWidth / W})`; };
+const ro = new ResizeObserver(fit); ro.observe(wrap);
+const I = n => `img/${n}.png`;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAG = {PROTEIN:'#e9a23b', CARB:'#c98c4a', VEGGIE:'#5ea44f', FAT:'#e6c84a', technique:'#9b84d0'};
+
+// ---- data
+const CARDS = {
+  egg:   {name:'Egg', cost:0, tag:'PROTEIN', art:'art_egg', fx:'q'},
+  onion: {name:'Onion', cost:0, tag:'VEGGIE', art:'art_onion', fx:'q'},
+  deep:  {name:'Deep Breath', cost:1, tag:'technique', full:'deepBreath', fx:'5 <b>Composure</b>'},
+  stare: {name:'Stare Down', cost:1, tag:'technique', full:'stareDown', fx:'Rival <b>Rattled</b> 2'},
+  bread: {name:'Bread', cost:0, tag:'CARB', art:'art_bread', fx:'q'},
+};
+const HAND = ['egg','onion','deep','stare','bread'];
+const ROT = [-6,-3,0,3,6], DY = [14,4,0,4,14];
+const slot = i => ({x: 495 + i * 180, y: 752 + DY[i], r: ROT[i]});
+
+function card(id, x, y, r = 0, cls = '', s = 1) {
+  const c = CARDS[id];
+  const art = c.full ? `<div class="art crop" style="background-image:url(${I(c.full)})"></div>`
+                     : `<div class="art"><img src="${I(c.art)}" alt=""></div>`;
+  const fx = c.fx === 'q' ? `<div class="q"><img src="${I('i_quality')}" alt="">1</div><small>Quality</small>` : `<div>${c.fx}</div>`;
+  return `<div class="card ${cls}" data-id="${id}" style="--rim:${TAG[c.tag]};left:${x}px;top:${y}px;transform:rotate(${r}deg) scale(${s});z-index:${s > 1 || cls.includes('sel') ? 15 : 1}">
+    <div class="cost px ol">${c.cost}</div>
+    <div class="in"><div class="nm" style="${c.name.length > 8 ? 'font-size:20px;padding-left:44px' : ''}">${c.name}</div>${art}<div class="fx">${fx}</div></div>
+    <div class="tag"><img src="${I('i_' + c.tag)}" alt=""></div></div>`;
+}
+
+function backdrop() {
+  return `<img class="bgl" src="${I('bg_crowd')}" style="filter:brightness(.28) saturate(.5) blur(3px)" alt="">
+  <img class="bgl" src="${I('bg_back_counter')}" style="filter:brightness(.4) saturate(.6)" alt="">
+  <img class="bgl" src="${I('bg_table')}" style="filter:brightness(.78) saturate(.85)" alt="">
+  <div class="ab" style="inset:0;background:radial-gradient(ellipse at 50% 60%,transparent 40%,#0b0603aa 100%)"></div>`;
+}
+
+function rival(o = {}) {
+  const rat = o.rattled ?? 2;
+  return `<div class="ab" style="left:650px;top:22px;width:112px;height:112px">
+    <img src="${I('portrait_frame_rival')}" style="width:100%;height:100%" alt="">
+    <div class="ab px ol" style="inset:0;display:grid;place-items:center;font-size:56px">T</div></div>
+  <div class="ab px ol" style="left:776px;top:14px;font-size:32px">Tony</div>
+  <div class="bar ol px" style="left:776px;top:58px;width:400px"><i style="width:${o.hp ?? 78}%"></i><span>${o.hptext ?? '36 / 46'}</span></div>
+  <div class="row" style="left:776px;top:122px">
+    ${rat ? `<div class="badge debuff" id="b-rattled"><img src="${I('i_rattled')}" alt=""><b>${rat}</b><small>Rattled</small></div>` : ''}
+    ${o.preview ? `<div class="badge debuff pulse" style="opacity:.85;border-style:dashed"><img src="${I('i_rattled')}" alt=""><b>+2</b><small>Rattled</small></div>` : ''}
+  </div>
+  <div class="ab" style="left:1214px;top:24px;width:250px;height:118px;border:4px solid var(--ink);border-radius:12px;background:#2e1d10ee;box-shadow:0 5px 0 #0008">
+    <div class="label" style="position:absolute;left:14px;top:8px;color:var(--mut)">Next turn</div>
+    <img src="${I('i_pressure')}" style="position:absolute;left:12px;top:46px;width:56px;height:56px" alt="">
+    <div class="ab px ol" style="left:76px;top:40px;font-size:52px">12</div>
+    <div class="ab label" style="left:150px;top:62px">Pressure</div></div>`;
+}
+
+function hype() {
+  return `<div class="ab label" style="left:560px;top:290px">Hype</div>
+  <div class="ab px ol" style="left:1236px;top:284px;font-size:28px">40 / 100</div>
+  <div class="ab" style="left:560px;top:324px;width:800px;height:30px;border:4px solid var(--ink);border-radius:8px;background:#2a1a10"><div style="width:40%;height:100%;background:linear-gradient(#ffd45c,#e0a020)"></div></div>
+  <img src="${I('hype_star_off')}" style="position:absolute;left:1350px;top:300px;width:76px;height:76px" alt="">`;
+}
+
+function ticket(x, y, o) {
+  if (!o) return `<div class="tk" style="left:${x}px;top:${y}px"><img src="${I('order_ticket')}" alt=""><h4>No dish</h4><p>Drop an ingredient to start a recipe</p></div>`;
+  const steps = [['i_FAT','Fat',o.done > 0],['art_egg','Egg',o.done > 1],['i_VEGGIE','Veggie',o.done > 2]];
+  return `<div class="tk" style="left:${x}px;top:${y}px"><img src="${I('order_ticket')}" alt=""><h4>Omelette</h4><ul>
+    ${steps.map((s, i) => `<li class="${i === o.now ? 'now' : ''}"><img src="${I(s[0])}" alt="">${s[1]}<span class="ck">${s[2] ? `<img src="${I('i_check')}" alt="">` : ''}</span></li>`).join('')}</ul></div>`;
+}
+
+function stations(o = {}) {
+  const st1 = (o.s1 || ['butter']).map(id => `<div class="mini" style="--rim:${id === 'butter' ? TAG.FAT : TAG.PROTEIN}"><img src="${I('art_' + id)}" alt="">${id === 'butter' ? 'Butter' : 'Egg'}<b>1</b></div>`).join('');
+  return `
+  <img src="${I('station_board')}" style="position:absolute;left:330px;top:410px;width:600px;height:257px" alt="">
+  <img src="${I('station_board')}" style="position:absolute;left:990px;top:410px;width:600px;height:257px" alt="">
+  ${o.g1 ? `<div class="glow ${o.g1}" style="left:322px;top:380px;width:616px;height:300px"></div>` : ''}
+  ${o.g2 ? `<div class="glow ${o.g2}" style="left:982px;top:380px;width:616px;height:300px"></div>` : ''}
+  ${ticket(350, 392, {done: o.done ?? 1, now: o.now ?? -1})}
+  ${ticket(1010, 392, null)}
+  <div class="stk" style="left:560px;top:450px">${st1}</div>
+  <div class="ab label" style="left:560px;top:${450 + (o.s1 || ['butter']).length * 44 + 14}px;color:var(--mut)">Quality ${(o.s1 || ['butter']).length}</div>
+  <div class="drop" style="left:1220px;top:450px">Drop an<br>ingredient</div>
+  <img src="${I(o.bell1 ? 'bell_ready' : 'bell_idle')}" style="position:absolute;left:785px;top:480px;width:112px;height:106px" alt="">
+  <div class="serve" style="left:770px;top:592px">Serve · 1 Heat</div>
+  <img src="${I('bell_idle')}" style="position:absolute;left:1445px;top:480px;width:112px;height:106px;filter:grayscale(.6) brightness(.7)" alt="">
+  <div class="serve" style="left:1430px;top:592px;opacity:.6">Serve · 1 Heat</div>`;
+}
+
+function player() {
+  return `<div class="ab" style="left:28px;top:792px;width:122px;height:122px">
+    <img src="${I('portrait_frame_player')}" style="width:100%;height:100%" alt="">
+    <div class="ab px" style="inset:0;display:grid;place-items:center;font-size:60px;color:var(--ink)">A</div></div>
+  <div class="ab px ol" style="left:164px;top:780px;font-size:30px">Apis</div>
+  <div class="bar ol px" style="left:164px;top:820px;width:310px"><i style="width:72%"></i><span>72 / 100</span></div>
+  <div class="row" style="left:164px;top:884px">
+    <div class="badge shield"><img src="${I('i_composure')}" alt=""><b>5</b><small>Composure</small></div></div>
+  <div class="row" style="left:164px;top:958px"><div class="badge buff"><img src="${I('i_focus')}" alt=""><b>2</b><small>Focus</small></div></div>
+  <div class="ab" style="left:36px;top:930px;width:100px;height:144px">
+    <img src="${I('heat_flame')}" style="width:100%;height:100%" alt="">
+    <div class="ab px ol" style="left:0;right:0;top:56px;text-align:center;font-size:56px">3</div></div>`;
+}
+
+function right() {
+  return `<div class="ab" style="left:1474px;top:860px;width:96px;height:118px"><img src="${I('pile_draw')}" style="width:100%;height:100%" alt="">
+    <div class="ab px ol" style="right:-14px;bottom:-12px;width:54px;height:54px;border-radius:50%;background:#2f6f7a;border:4px solid var(--ink);display:grid;place-items:center;font-size:30px">12</div></div>
+  <div class="ab label" style="left:1478px;top:990px">Draw</div>
+  <div class="ab" style="left:1600px;top:860px;width:96px;height:118px"><img src="${I('pile_discard')}" style="width:100%;height:100%" alt="">
+    <div class="ab px ol" style="right:-14px;bottom:-12px;width:54px;height:54px;border-radius:50%;background:#2f6f7a;border:4px solid var(--ink);display:grid;place-items:center;font-size:30px">3</div></div>
+  <div class="ab label" style="left:1594px;top:990px">Discard</div>
+  <img src="${I('end_normal')}" style="position:absolute;left:1730px;top:870px;width:170px;height:179px" alt="">`;
+}
+
+function hand(o = {}) {
+  return HAND.map((id, i) => {
+    if (o.skip === id) return '';
+    const p = slot(i);
+    let cls = o.dim && o.focus !== id ? 'dim' : '';
+    if (o.sel === id) cls += ' sel';
+    const lift = o.lift === id ? -64 : o.zoom === id ? -50 : 0;
+    const s = o.zoom === id ? 1.5 : 1;
+    return card(id, p.x, p.y + lift, o.zoom === id || o.lift === id ? 0 : p.r, cls, s);
+  }).join('');
+}
+
+const screen = (o = {}) => backdrop() + rival(o.rival) + hype() + stations(o.st) + player() + right() + hand(o.hand);
+
+// ---- arrow: segmented quadratic curve, Slay-the-Spire style
+function arrowSVG(from, to, color) {
+  const c = {x: from.x + (to.x - from.x) * 0.05, y: to.y + (from.y - to.y) * 0.05 - 40};
+  const P = t => ({x:(1-t)**2*from.x + 2*(1-t)*t*c.x + t*t*to.x, y:(1-t)**2*from.y + 2*(1-t)*t*c.y + t*t*to.y});
+  let len = 0, prev = from;
+  for (let k = 1; k <= 40; k++) { const q = P(k / 40); len += Math.hypot(q.x - prev.x, q.y - prev.y); prev = q; }
+  const n = Math.max(2, Math.floor(len / 42));
+  let segs = '';
+  for (let k = 0; k < n; k++) {
+    const t = k / n, a = P(t), b = P(Math.min(1, t + 0.01));
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    const s = 0.85 + 0.45 * t;
+    segs += `<g transform="translate(${a.x} ${a.y}) rotate(${ang}) scale(${s})"><path d="M-17 -15 L7 -15 L20 0 L7 15 L-17 15 L-4 0 Z" fill="${color}" stroke="#1a120d" stroke-width="4" stroke-linejoin="round"/></g>`;
+  }
+  const a = P(0.97), ang = Math.atan2(to.y - a.y, to.x - a.x) * 180 / Math.PI;
+  const head = `<g transform="translate(${to.x} ${to.y}) rotate(${ang})"><path d="M14 0 L-40 -38 L-28 0 L-40 38 Z" fill="${color}" stroke="#1a120d" stroke-width="5" stroke-linejoin="round"/></g>`;
+  return `<svg class="arrow" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${segs}${head}</svg>`;
+}
+const CURSOR = `<svg class="cursor" viewBox="0 0 17 22"><path d="M1 1 L1 18 L5 14 L8 21 L11 20 L8 13 L14 13 Z" fill="#fff" stroke="#1a120d" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+// ---- steps
+const STEPS = [
+ {t:'Sekarang: semua berebut perhatian', html:() => `<img class="bgl" src="${I('before')}" alt="Duel screen sekarang">
+   ${[[790,1010,1],[885,795,2],[775,212,3],[250,955,4],[940,497,5],[470,650,6],[950,1062,7],[40,840,8]].map(m => `<div class="mk" style="left:${m[0]}px;top:${m[1]}px">${m[2]}</div>`).join('')}`,
+  c:`<p>Ini screenshot duel yang sekarang. Masalah utamanya bukan art-nya, tapi ukuran dan prioritas:</p><ul>
+   <li><b>1</b> baris "INGREDIENT · PROTEIN" sekitar 11 px · <b>2</b> isi tooltip sekitar 14 px dan menumpuk di kartu sebelah</li>
+   <li><b>3</b> status rival "★••• 0 🔥0/2" sekitar 15 px · <b>4</b> shield tanpa angka · <b>5</b> Hype bar tanpa label</li>
+   <li><b>6</b> ticket kosong tanpa petunjuk · <b>7</b> bawah kartu terpotong layar · <b>8</b> titik "★•" tanpa arti</li></ul>`},
+ {t:'Focus Mode', html:() => screen(),
+  c:`<p>Chef 3D disembunyikan, background diredupkan dan di-blur, jadi hanya tiga zona yang terang: <b>rival</b> (atas), <b>station</b> (tengah), <b>tangan + status kamu</b> (bawah). Semua kartu tampil utuh. Setiap angka punya label, dan tidak ada elemen tanpa arti.</p>`},
+ {t:'Tiga tingkat ukuran teks', html:() => screen() + `
+   <div class="note" style="left:1490px;top:60px">Glance <em>32–56 px</em></div>
+   <div class="note" style="left:300px;top:728px">Glance <em>32 px</em></div>
+   <div class="note" style="left:880px;top:712px">Read <em>26–27 px</em></div>
+   <div class="note" style="left:330px;top:286px">Detail <em>22 px</em></div>
+   <div class="note" style="left:1240px;top:690px">Detail <em>20 px</em></div>`,
+  c:`<ul><li><b>Glance (32–56 px, outline tebal):</b> angka yang dibaca sekilas: HP, cost, Heat, Quality, stack status, intent.</li>
+   <li><b>Read (24–27 px):</b> nama kartu, efek kartu, nama resep.</li>
+   <li><b>Detail (20–22 px, batas minimum):</b> label, isi tooltip, langkah ticket. Tidak ada teks di bawah 20 px.</li></ul>`},
+ {t:'Kartu: satu efek, dibaca sekilas', html:() => screen() + `<div class="modal"></div>
+   <div class="ab label" style="left:330px;top:150px;z-index:41;font-size:28px">Sekarang</div>
+   <div class="ab" style="left:300px;top:200px;width:270px;height:360px;z-index:41;background:url(${I('before')}) -1040px -1255px / 2880px 1620px;border-radius:8px;image-rendering:pixelated"></div>
+   <div class="ab label" style="left:300px;top:580px;z-index:41;width:300px;color:var(--mut)">Teks tipe 11 px, bawah terpotong</div>
+   <div class="ab" style="left:860px;top:170px;z-index:41;transform:scale(1.5);transform-origin:0 0">${card('egg', 0, 0, 0)}</div>
+   <div class="ab label" style="left:860px;top:110px;z-index:41;font-size:28px">Usulan</div>
+   <div class="note" style="left:560px;top:150px">① Cost besar di gem</div>
+   <div class="note" style="left:1220px;top:226px">② Nama 26 px</div>
+   <div class="note" style="left:1220px;top:316px">③ Ikon tag, ganti baris tipe</div>
+   <div class="note" style="left:580px;top:400px">④ Art besar, warna tag</div>
+   <div class="note" style="left:1220px;top:520px">⑤ Satu efek, angka 48 px</div>
+   <div class="note" style="left:1220px;top:600px">⑥ Rim = warna tag / ungu untuk Technique</div>
+   <div class="ab label" style="left:1240px;top:668px;z-index:41;color:var(--mut)">Technique</div>
+   <div class="ab" style="left:1240px;top:710px;z-index:41">${card('stare', 0, 0, 0)}</div>`,
+  c:`<p>Struktur kartu dibuat seperti Slay the Spire: <b>cost</b>, <b>nama</b>, <b>art</b>, dan <b>satu baris efek</b> yang besar. Baris tipe "INGREDIENT · PROTEIN" diganti ikon tag di pojok, dan jenis kartu terbaca dari warna rim. Ingredient menonjolkan Quality-nya; Technique menulis efeknya dengan keyword berwarna.</p>`},
+ {t:'Hover: kartu membesar, keyword di samping', html:() => screen({hand:{zoom:'egg', dim:true, focus:'egg'}}) + `
+   <div class="tip" style="left:790px;top:440px;z-index:20">
+     <h5><img src="${I('i_PROTEIN')}" alt="">Ingredient</h5><p>Drag onto a <b>Station</b>. It stacks on top: follow the Order Ticket to cook a Perfect dish.</p>
+     <h5><img src="${I('i_quality')}" alt="">Quality</h5><p>When you <b>Serve</b> a recipe, the board's total Quality is added to its main effect.</p></div>
+   `,
+  c:`<p>Hover membesarkan kartu <b>1.5×</b> di tempatnya, kartu lain meredup. Penjelasan keyword muncul sebagai panel besar di samping (judul 28 px, isi 22 px), tidak menutupi kartu lain. Teksnya sama dengan tooltip yang sekarang.</p>`},
+ {t:'Drag ingredient ke station', anim:'drag', html:() => screen({hand:{skip:'egg'}, st:{g1:'gold', g2:'orange', now:1}}) + `
+   <div class="tagline gold" style="left:360px;top:690px;z-index:25">Omelette · step 2/3</div>
+   <div class="tagline orange" style="left:1150px;top:690px;z-index:25">New dish here</div>
+   <div id="ghost" class="ab" style="z-index:35;left:0;top:0">${card('egg', 0, 0, 0)}</div>`,
+  c:`<p>Ingredient tetap di-<b>drag</b> sebagai kartu (rasa "menumpuk ke station" tetap ada). Selama drag, setiap station memberi preview yang jelas: <b>emas</b> = melanjutkan resep (dan langkah di ticket ikut menyala), <b>oranye</b> = memulai dish baru / keluar dari resep, <b>abu-abu</b> = penuh.</p>`},
+ {t:'Panah targeting untuk Technique', anim:'arrow', html:() => screen({hand:{lift:'stare', sel:'stare'}, rival:{preview:true}}) + `
+   <div class="glow gold" style="left:636px;top:10px;width:556px;height:190px;border-radius:18px"></div>
+   <div id="arr"></div>
+   <div class="tagline gold" id="tip" style="left:1230px;top:170px;z-index:36">Rival Rattled 2</div>`,
+  c:`<p>Technique <b>tidak ikut terbawa kursor</b>. Kartunya tetap di tangan (terangkat, rim emas), lalu keluar <b>panah melengkung</b> dari kotak-kotak pixel ke kursor. Begitu panah menyentuh rival, ujungnya menempel, rival diberi outline emas, dan status yang akan didapat muncul sebagai preview (badge putus-putus "+2").</p>`},
+ {t:'Target tidak valid', html:() => screen({hand:{lift:'stare', sel:'stare'}}) + arrowSVG({x:1140, y:713}, {x:980, y:250}, '#d8342c') +
+   `<div class="cursor" style="left:976px;top:246px">${CURSOR.replace('class="cursor"', 'style="width:34px;height:44px"')}</div>
+   <div class="tagline red" style="left:1030px;top:196px;z-index:36">Drop on the rival</div>`,
+  c:`<p>Kalau panah tidak menunjuk target yang valid, panah berubah <b>merah</b> dan muncul petunjuk singkat. Melepas kartu di sini membatalkan, dan kartu kembali ke tangan. Technique tanpa target (misalnya Deep Breath) cukup di-drag ke atas melewati garis tangan, seperti sekarang.</p>`},
+ {t:'Status yang terbaca', html:() => screen() + `
+   <div class="glow gold" style="left:770px;top:116px;width:210px;height:70px;border-radius:14px"></div>
+   <div class="tip" style="left:770px;top:200px;z-index:20">
+     <h5><img src="${I('i_rattled')}" alt="">Rattled 2</h5><p>Takes 50% more <b>Pressure</b>. Lasts 2 turns.</p></div>
+   <div class="cursor" style="left:870px;top:150px">${CURSOR.replace('class="cursor"', 'style="width:34px;height:44px"')}</div>`,
+  c:`<p>Status jadi <b>badge besar</b> (ikon 46 px, angka 34 px) tepat di bawah HP pemiliknya. <b>Ungu</b> = debuff, <b>hijau</b> = buff, <b>biru</b> = Composure. Hover memunculkan nama dan penjelasan dengan angka X yang sudah diganti angka sebenarnya ("Lasts 2 turns").</p>`},
+];
+
+// ---- runner
+let step = 0, raf = 0;
+const cap = document.getElementById('cap'), dots = document.getElementById('dots');
+dots.innerHTML = STEPS.map((s, i) => `<button data-i="${i}" aria-label="Langkah ${i + 1}: ${s.t}">${i + 1}</button>`).join('');
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+
+function animate(kind) {
+  cancelAnimationFrame(raf);
+  const t0 = performance.now(), dur = RM ? 1 : 1300;
+  const tick = now => {
+    const t = ease(Math.min(1, (now - t0) / dur));
+    if (kind === 'drag') {
+      const g = document.getElementById('ghost'); if (!g) return;
+      const a = slot(0), b = {x: 640, y: 360};
+      g.style.left = (a.x + (b.x - a.x) * t) + 'px'; g.style.top = (a.y + (b.y - a.y) * t) + 'px';
+      g.firstElementChild.style.transform = `rotate(${-6 + 12 * t}deg)`;
+    } else if (kind === 'arrow') {
+      const box = document.getElementById('arr'); if (!box) return;
+      const from = {x: slot(3).x + 105, y: slot(3).y - 64};
+      const end = {x: 706, y: 96}, start = {x: from.x + 20, y: from.y - 120};
+      const to = {x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t};
+      box.innerHTML = arrowSVG(from, to, '#f2b632') + `<div class="cursor" style="left:${to.x - 4}px;top:${to.y - 4}px">${CURSOR.replace('class="cursor"', 'style="width:34px;height:44px"')}</div>`;
+      document.getElementById('tip').style.opacity = t > .95 ? 1 : 0;
+    }
+    if (t < 1) raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+function show(i) {
+  step = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[step];
+  stage.innerHTML = s.html();
+  cap.innerHTML = `<h2><span>${step + 1}/${STEPS.length}</span>${s.t}</h2>${s.c}`;
+  document.getElementById('prev').disabled = step === 0;
+  document.getElementById('next').disabled = step === STEPS.length - 1;
+  document.getElementById('replay').disabled = !s.anim;
+  dots.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === step));
+  if (s.anim) animate(s.anim);
+  try { localStorage.setItem('focusStep', step); } catch (e) {}
+}
+document.getElementById('prev').onclick = () => show(step - 1);
+document.getElementById('next').onclick = () => show(step + 1);
+document.getElementById('replay').onclick = () => show(step);
+dots.onclick = e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); };
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(step + 1); if (e.key === 'ArrowLeft') show(step - 1); });
+let saved = 0; try { saved = +localStorage.getItem('focusStep') || 0; } catch (e) {}
+const hm = location.hash.match(/^#step-(\d+)$/); if (hm) saved = +hm[1] - 1;
+fit(); show(saved);
+}
+</script>
+</body></html>
