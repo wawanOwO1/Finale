@@ -4,6 +4,8 @@
 > of the finished duel: the Course Path, the rival ladder, rewards, healing, the economy and the boss.
 > It refines [GDD.md §5–6](GDD.md) (run progression, content) and [GRAND_DESIGN.md §3](GRAND_DESIGN.md) (rival AI).
 > Status marks: ✅ in the code · ⏳ not done yet.
+>
+> **3 Dec 2026:** the run structure moved to a hub + calendar + Arena + Championship ([GDD.md §5](GDD.md)). The Course Path spine (§2) and its non-fight steps (§6) are superseded; the rival ladder (§3), "Learn their kitchen" (§4.2), the healing budget (§5, now inside the Championship) and the balancing tools (§7) still apply.
 
 ## 0. Decisions (26 Nov)
 
