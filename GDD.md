@@ -316,14 +316,19 @@ Checked with a bot in `tests/sim.gd` that plays a full run (Arena choice → sho
 ## 6. Jam-version content
 
 ### 6.1 Starter Deck (10) ✅
+8 ingredients, 2 Techniques: you attack by **cooking**; Techniques are the seasoning, not the main course.
+Every Basics dish (except Fried Rice) can be cooked from the starter: Sandwich needs both Breads, Fresh Salad both Tomatoes.
+(Before 4 Dec it was 5 ingredients + 3 Quick Chop + 2 Deep Breath: once the ingredients sat on Stations, the
+hand was only Techniques. Rival retune for the change: LEVEL_DESIGN §7.6.)
+
 | Card | Type | Cost | Effect |
 |---|---|---|---|
 | Egg ×2 | `PROTEIN` | 0 | Q1 |
-| Bread | `CARB` | 0 | Q1 |
-| Tomato | `VEGGIE` | 0 | Q1 |
-| Butter | `FAT` | 0 | Q1 |
-| Quick Chop ×3 | Technique | 1 | 6 Pressure |
-| Deep Breath ×2 | Technique | 1 | 5 Composure |
+| Bread ×2 | `CARB` | 0 | Q1 |
+| Tomato ×2 | `VEGGIE` | 0 | Q1 |
+| Butter ×2 | `FAT` | 0 | Q1 |
+| Quick Chop | Technique | 1 | 6 Pressure |
+| Deep Breath | Technique | 1 | 5 Composure |
 
 ### 6.2 Reward pool (target ±33 cards total; **25 exist, 7 missing**)
 | Card | Type | Cost | Effect | Status |
@@ -400,11 +405,11 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 
 | Opponent | Type | Confidence | AI profile | Specialty | Weakness | Gimmick | Status |
 |---|---|---|---|---|---|---|---|
-| **Tony**, street noodle cook | Tutorial (Day 1) + regular | **46**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
+| **Tony**, street noodle cook | Tutorial (Day 1) + regular | **54**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2, §7.6) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
 | **Rosa**, taco truck queen | Regular | **48**, Pressure ×0.6 | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
 | **Marco**, pizza showman | Regular | **50**, Pressure ×0.6 | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
 | **Élodie**, rival pâtissière | Elite (Championship round 4) | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
-| **"Iron" Bruno**, butcher-turned-grill master | Boss (Championship final) | **120**, 2 phases, Pressure ×0.65 | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
+| **"Iron" Bruno**, butcher-turned-grill master | Boss (Championship final) | **135**, 2 phases, Pressure ×1.0 (§7.6) | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
 
 Regulars appear in the Arena at any rival level (§5.5) and fill Championship rounds 1–3. Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty cuisine so their dishes match who they are.
 

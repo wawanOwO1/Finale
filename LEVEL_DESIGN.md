@@ -72,8 +72,8 @@
 
 | | Tony | Rosa | Marco | Élodie (Elite) | Bruno (Boss) |
 |---|---|---|---|---|---|
-| Confidence | 46 ✅ | 48 ✅ | 50 ✅ | 56 ✅ | 120 ✅ (2 phases, 60 / 60) |
-| Pressure scale (§7.2) | ×0.55 | ×0.6 | ×0.6 | ×0.85, Composure ×0.35 (§7.3) | ×0.65 |
+| Confidence | 54 ✅ (§7.6) | 48 ✅ | 50 ✅ | 56 ✅ | 135 ✅ (2 phases, §7.6) |
+| Pressure scale (§7.2) | ×0.55 | ×0.6 | ×0.6 | ×0.85, Composure ×0.35 (§7.3) | ×1.0 (§7.6) |
 | Heat / hand | 2 / 4 | 3 / 4 | 3 / 5 | 3 / **4** | **2** / 4 → **3** / 4 in phase 2 |
 | Books | Basics | Basics + Spice | Basics + Grill (+ Pasta / Tomato Sauce cards) | Basics + Comfort | Grill + Comfort |
 | AI profile | greedy | trickster | showman | patient | boss |
@@ -376,6 +376,26 @@ The first Kitchen Tool, and the plumbing every later one uses:
 Confidence at Bruno 85. **Family Recipe barely moves the run**, because the heal recipes (Warm Soup, Ramen) are in
 Comfort Food and the bots rarely own it by Bruno (1.3 books). It pays off for a player who builds toward Comfort Food.
 It is only worth more as a pick once there are other tools to choose against it (Grandma's Pan, Lucky Apron…).
+
+### 7.6 Ingredient-heavy starter deck ✅ (4 Dec)
+
+Playtest: after the first turns the hand was only Quick Chop / Deep Breath, because 5 of the 10 starter cards were
+Techniques and the ingredients were sitting on Stations. The starter is now **8 ingredients + 2 Techniques**
+(GDD §6.1): you attack with dishes, Techniques are extras. Dishes are far more Pressure per Heat than Quick Chop, so
+the run got easier, mostly for the smart bot. Raising every rival's Confidence or Pressure hit the simple bot much
+harder than the smart one, so only the ends moved:
+- **Tony** 46 → 54 Confidence: the smart bot finished him in 3.3 turns (sim.gd wants ≥ 3.5).
+- **Bruno** 120 → 135 Confidence, `pressure_scale` 0.65 → 1.0: the final is where a smart run should still end.
+
+`run_balance.gd`, 300 runs per bot:
+
+| Bot | Wins the run (old deck → new) | Reaches Bruno | Confidence at Bruno |
+|---|---|---|---|
+| Smart | 73% → **79%** (target 70–80) ✅ | 88% → 99% | 86 → 97 |
+| Simple | 1% → 1% | 9% → **43%** (target ~50) | 50 → 59 |
+
+The simple bot now gets through the early rivals (Rosa ends 7% of its runs, was 24%; Marco 8%, was 29%) and dies at
+Élodie (49%) and Bruno (98%). Bruno's cliff is steep: ×0.9 Pressure gives the smart bot 82–85%, ×0.8 gives 95%.
 
 ---
 
