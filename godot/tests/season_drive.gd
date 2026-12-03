@@ -78,7 +78,7 @@ func _initialize() -> void:
 	await _press(2)
 	_check("VS shows the Hard rival with Back", town.is_open("Vs") and town.get_node("%VsBack").visible)
 	await _press(true)
-	await _start_duel()
+	await _start_duel("s5c_vs_intro_grunt")
 	_check("the Hard rival is scaled up", main.duel.enemy_def.id == offer.enemy
 			and main.duel.enemy.max_confidence > main.season.enemy_def(offer).confidence)
 	var tips: int = main.run.tips
@@ -169,9 +169,15 @@ func _text(node: String) -> String:
 
 
 ## Recipe Book → Start, then wait for the VS screen and countdown to hand over input.
-func _start_duel() -> void:
+func _start_duel(shot := "") -> void:
 	await _click(ui.get_node("%StartButton").get_global_rect().get_center())
 	var t0 := Time.get_ticks_msec()
+	if shot != "":
+		while not ui.get_node("%VsIntro").visible and Time.get_ticks_msec() - t0 < 5000:
+			await _wait(0.05)
+		await _wait(0.6)
+		_check("the duel's VS intro draws the rolled rival", ui.get_node("%VsIntro/Right/Portrait").visible)
+		_shot(shot)
 	while (ui._busy or main.duel.phase != "player") and Time.get_ticks_msec() - t0 < 15000:
 		await _wait(0.1)
 

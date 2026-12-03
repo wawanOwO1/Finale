@@ -428,7 +428,8 @@ func _finish(fx: FxDirector, main: Node, duel: Duel) -> void:
 ## F4: the VS screen plays, shows the portraits, ends by itself, and a click skips it.
 func _vs(main: Node) -> void:
 	var vs: VsIntro = main.ui.vs_intro()
-	_check("VS has the Apis and Tony portraits", vs.portraits.get("apis") is Texture2D and vs.portraits.get("tony") is Texture2D)
+	_check("VS draws chefs with the 2D rig", vs.get_node("Left/Portrait") is ChefPortrait
+			and vs.get_node("Right/Portrait") is ChefPortrait)
 	var t0 := Time.get_ticks_msec()
 	var tony := GameDB.enemy("tony")
 	vs.play(tony)
@@ -438,11 +439,13 @@ func _vs(main: Node) -> void:
 	await vs.done
 	var ms := Time.get_ticks_msec() - t0
 	_check("VS ends by itself in %d ms (1.5-2.5 s)" % ms, not vs.visible and ms > 1500 and ms < 2500)
-	var rosa := GameDB.enemy("rosa")
-	vs.play(rosa)
+	var grunt := GruntGen.roll(1234, 5)
+	vs.next_look = GruntGen.look(grunt, 5)
+	vs.play(GruntGen.enemy(grunt, 5))
 	await _real_wait(0.1)
-	_check("a rival without a portrait shows its name only", not vs.get_node("Right/Portrait").visible
-			and vs.get_node("Right/Name").text == rosa.name.to_upper())
+	_check("a rolled grunt shows their 2D look and name", vs.get_node("Right/Portrait").visible
+			and (vs.get_node("Right/Portrait") as ChefPortrait).rig.look == GruntGen.look(grunt, 5)
+			and vs.get_node("Right/Name").text == String(grunt.name).to_upper() and vs.next_look.is_empty())
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

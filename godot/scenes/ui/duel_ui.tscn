@@ -17,8 +17,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/fx_lines.gdshader" id="fx_lines_shader"]
 [ext_resource type="Script" path="res://scripts/fx/vs_intro.gd" id="vs_intro_script"]
 [ext_resource type="Script" path="res://scripts/fx/fx_debug.gd" id="fx_debug_script"]
-[ext_resource type="Texture2D" path="res://assets/portraits/apis.png" id="portrait_apis"]
-[ext_resource type="Texture2D" path="res://assets/portraits/tony.png" id="portrait_tony"]
+[ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="chef_portrait"]
 [ext_resource type="Script" path="res://scripts/fx/pixel_fx_sprite.gd" id="pfx_script"]
 [ext_resource type="Script" path="res://scripts/ui/target_arrow.gd" id="target_arrow_script"]
 [ext_resource type="Script" path="res://scripts/ui/drop_fx.gd" id="drop_fx_script"]
@@ -2514,10 +2513,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("vs_intro_script")
-portraits = {
-"apis": ExtResource("portrait_apis"),
-"tony": ExtResource("portrait_tony")
-}
 
 [node name="Left" type="Control" parent="FxLayer/VsIntro"]
 layout_mode = 1
@@ -2530,13 +2525,10 @@ mouse_filter = 2
 
 [node name="Bg" type="Polygon2D" parent="FxLayer/VsIntro/Left"]
 
-[node name="Portrait" type="TextureRect" parent="FxLayer/VsIntro/Left"]
+[node name="Portrait" parent="FxLayer/VsIntro/Left" instance=ExtResource("chef_portrait")]
 z_index = 2
 layout_mode = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-flip_h = false
+pixel_size = 4
 
 [node name="Name" type="Label" parent="FxLayer/VsIntro/Left"]
 z_index = 2
@@ -2577,13 +2569,10 @@ mouse_filter = 2
 
 [node name="Bg" type="Polygon2D" parent="FxLayer/VsIntro/Right"]
 
-[node name="Portrait" type="TextureRect" parent="FxLayer/VsIntro/Right"]
+[node name="Portrait" parent="FxLayer/VsIntro/Right" instance=ExtResource("chef_portrait")]
 z_index = 2
 layout_mode = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-flip_h = true
+pixel_size = 4
 
 [node name="Name" type="Label" parent="FxLayer/VsIntro/Right"]
 z_index = 2

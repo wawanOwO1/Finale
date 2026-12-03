@@ -464,6 +464,7 @@ func _fight(fight: Dictionary) -> void:
 	season.begin_fight(fight)
 	season_director.save()
 	enemy_id = season.stand_in(fight)
+	ui.vs_intro().next_look = season.look(fight)
 	town.close()
 	_start_duel()
 

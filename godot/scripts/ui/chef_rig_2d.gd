@@ -13,6 +13,8 @@ const TALL_HATS: PackedStringArray = ["toque", "bandana", "cap", "beanie", "hair
 ## "full" framing: the height (feet to hat) and width every chef is fitted against.
 const FULL_HEIGHT := 365.0
 const FULL_WIDTH := 250.0
+## "bust" framing: the height (chest to hat) every chef is fitted against (Apis in his toque).
+const BUST_HEIGHT := 240.0
 const BODIES := {
 	normal = {tw = 86.0, bw = 90.0, bulge = 4.0, th = 78.0, lh = 44.0, lw = 26.0, gap = 18.0, hr = 60.0, aw = 22.0},
 	thin = {tw = 66.0, bw = 68.0, bulge = 0.0, th = 86.0, lh = 54.0, lw = 21.0, gap = 14.0, hr = 56.0, aw = 17.0},
@@ -70,7 +72,8 @@ func _draw() -> void:
 	var origin: Vector2
 	if framing == "bust":
 		var h: float = (top + B.th * 0.45) - head_top
-		sc = size.y / h * zoom
+		# Same shared scale idea as "full": heads stay the same size side by side.
+		sc = size.y / maxf(h, BUST_HEIGHT) * zoom
 		origin = Vector2(size.x / 2, -head_top * sc + 4)
 	else:
 		# One shared scale for everyone (a normal chef in a toque fills the rect), so a short chef
