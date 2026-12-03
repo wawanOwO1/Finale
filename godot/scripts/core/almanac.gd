@@ -139,12 +139,15 @@ func prepare(deck: Array[CardDef], books: Array[RecipeDef]) -> void:
 
 
 ## Listen to one duel: rival met now, their dishes as they serve, gimmick when it ends.
+## Grunts (GruntGen) are new every duel: only your cards are recorded, not the rival.
 func watch(d: Duel) -> void:
 	var rival := d.enemy_def.id
-	meet_rival(rival)
 	d.card_played.connect(func(side: String, card: CardInstance) -> void:
 		if side == "player" and card.def.special != "signature":
 			discover_card(card.def.id))
+	if GruntGen.is_grunt(rival):
+		return
+	meet_rival(rival)
 	d.dish_served.connect(func(side: String, recipe: RecipeDef, _p: int, _q: int, _n: int) -> void:
 		if side == "enemy" and recipe:
 			record_serve(rival, recipe.id))

@@ -229,8 +229,8 @@ One illustrated street (`assets/ui/town/street.png`, later a 3D diorama shot) wi
 The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: ASIAN", §4.11), and buttons for Deck, Recipe Book and Almanac.
 
 ### 5.3 Arena: free-day duels
-- Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = player level − 1, minimum 1), **Even** (= player level) and **Hard** (= player level + 1 or + 2). Each card shows portrait, name, level, Specialty, and the reward.
-- Opponents are drawn from the **regulars pool** (Tony, Rosa, Marco, more later) with the `offers` RNG stream. The same rival can show up at different levels; a **rival level** scales them (§5.5). Two cards on the same day are never the same rival.
+- Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = base − 1, minimum 1), **Even** (= base) and **Hard** (= base + 1 or + 2). The **base** is the player level, but never below a day floor: `1 + (day − 2) / day_level_every` (default every 2 days), so a player who stops levelling still meets tougher cooks as the week goes on. Each card shows the 2D portrait, name, level, rank/style/cuisine, Specialty and the reward.
+- **Grunts, Swords & Sandals style** (decided 3 Dec): after Tony's tutorial every non-boss rival is **rolled fresh** from a seed (`GruntGen`): a cuisine (their Specialty), a Weakness, a **fighting style** that borrows a named rival's deck, AI and gimmick (`greedy` = Tony's, `trickster` = Rosa's, `showman` = Marco's), a first name from that cuisine's pool (10 per cuisine, 50 in all) and a look assembled from parts (`ChefLook.grunt`: body, skin, hair, hat, top, apron, tool, extras). Level adds a rank title (Dishwasher → Kitchen Legend), gear (Lv 2–7) and from Lv 4 a nickname from their tool ("Cleaver" Bao). Their card reward pool is the kitchen of their cuisine. A name fought on an earlier day does not come back in that run. The rolled identity is stored in the fight, so a save restores the same rivals. Tony (tutorial), Élodie and Bruno stay hand-made.
 - Before the duel there is a **VS screen**: both portraits, names and levels, plus tabs *Recipes* (dishes this rival has been seen serving), *Specialty / Weakness* (Weakness shows "?" until discovered, from the Almanac) and *Trivia* (a line of flavour). Confirm → duel.
 - Confidence is **full at the start of every free-day duel**. Daily duels are about Tips and XP, not attrition.
 
@@ -246,7 +246,7 @@ All numbers are first guesses, `@export` on the run node. The loss penalty is a 
 ### 5.4 Championship (Day 8)
 - Forced: on Day 8 the hub only lets you enter. Five rounds in a row with a short "ROUND N" card between them. No Shop, Bookshop or Practice Kitchen until it is over.
 - **Confidence carries between rounds**, with a small recovery: **+30% of max Confidence** after each won round (`championship_heal`, tunable). A consistent deck matters more than one lucky hand. The healing budget of LEVEL_DESIGN.md §5 applies here: on top of the +30%, Confidence comes back only from heal recipes, **Second Wind** and the **Family Recipe** tool.
-- Rounds 1–3 are regulars at player level, +1 and +2. Round 4 is **Élodie** (Elite), round 5 is **Bruno** (Boss). Elites and the Boss use your Reputation as an extra Specialty (§4.11).
+- Rounds 1–3 are rolled grunts at the Championship's rival level, +1 and +2. Round 4 is **Élodie** (Elite), round 5 is **Bruno** (Boss). Elites and the Boss use your Reputation as an extra Specialty (§4.11).
 - Each won round gives Tips and XP as usual (they matter for the run summary and score) and a level-up still lets you pick a modifier mid-Championship.
 - **Scouting:** the Bookshop sells **"Rival Notes"** for Bruno (and Élodie) from Day 3: 60 Tips reveals the Weakness on the poster and in the Almanac. Defeating a regular whose Specialty is Bruno's Weakness (e.g. an `ITALIAN` cook) also gives a rumour line in the hub ("They say Bruno never learned to cook pasta…"). The point is that the player *knows* the target and can build a counter on purpose.
 - Lose any round → run summary (days, wins, level, Tips earned, best Serve, how far in the Championship) → title screen. The save is deleted.
@@ -257,7 +257,7 @@ All numbers are first guesses, `@export` on the run node. The loss penalty is a 
   1. **+10 max Confidence** (automatic; Apis starts at 100).
   2. **Pick 1 of 3 run modifiers.** These come from the same pool as Chef's Flow (§4.7) but are **permanent for the run**: they are active from turn 1 of every duel. Flow modifiers still stack on top during a duel.
 - **Milestone stats** (automatic): level 3 → **+1 card drawn per turn** (5 → 6); level 5 → **+1 Heat per turn** (3 → 4). Stats go up, not the deck size; a stronger Apis does more with the same cards. *Realtime duel equivalents ([REALTIME_DUEL.md](REALTIME_DUEL.md)):* level 3 → start with +1 Hype, level 5 → Hype regenerates 10% faster.
-- **Rival levels** scale regulars so the Arena keeps up with the player: per level above 1, **+12% Confidence** and **+1 card from the reward pool** in their deck (leaning on their Specialty). From rival level 3 they also start with 1 random Flow modifier. Tunable per profile.
+- **Rival levels** scale grunts so the Arena keeps up with the player: per level above 1, **+12% Confidence** and **+1 card from the reward pool** in their deck (leaning on their Specialty). From rival level 3 they also start with 1 random Flow modifier. Tunable per profile.
 
 ### 5.6 Economy & Shop
 - **Currency:** **Tips**. The run starts with **0 Tips**; beating Tony on Day 1 pays **100 Tips** as a starter purse.

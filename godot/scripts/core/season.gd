@@ -33,7 +33,8 @@ var rival_confidence_per_level := 0.12
 ## Regulars at this level or higher start the duel with one random Flow modifier.
 var rival_modifier_level := 3
 var championship_heal := 0.3
-var regulars: PackedStringArray = ["tony", "rosa", "marco"]
+## Rival levels never fall behind the calendar: from Day 2 the floor is +1 every this many days (GDD §5.3).
+var day_level_every := 2
 var elite := "elodie"
 var boss := "bruno"
 ## Price ranges per CardDef.Rarity, and the level each rarity unlocks at.
@@ -74,6 +75,8 @@ var scouted := PackedStringArray()
 var removals := 0
 var removed_on_day := 0
 var tips_earned := 0
+## Grunt first names already fought → the day (a name does not come back on a later day).
+var met := {}
 
 
 static func start(run_: RunState, seed_: int) -> Season:
@@ -103,28 +106,70 @@ func days_to_championship() -> int:
 
 
 func championship_rounds() -> Array[Dictionary]:
-	var rng := SeededRng.stream(run_seed, "championship")
-	var pool: Array = rng.shuffle(Array(regulars))
 	var out: Array[Dictionary] = []
+	var taken := _taken()
 	for i in 3:
-		out.append({kind = "championship", tier = "even", enemy = pool[i % pool.size()],
-				level = championship_level + i})
+		var f := _grunt_fight("championship", "even", hash("%d_champ_%d" % [run_seed, i]), championship_level + i, taken)
+		taken.append(f.grunt.first)
+		out.append(f)
 	out.append({kind = "championship", tier = "hard", enemy = elite, level = 1})
 	out.append({kind = "championship", tier = "hard", enemy = boss, level = 1})
 	return out
 
 
-## Today's three Arena cards: Easy (level − 1, min 1), Even (= level), Hard (+1 or +2),
-## three different regulars.
+## Today's three Arena cards, three fresh grunts: Easy (base − 1, min 1), Even (= base), Hard (+1 or +2).
+## The base is your level, but never below the calendar's floor (rival_level()).
 func arena_offers() -> Array[Dictionary]:
 	var rng := SeededRng.stream(run_seed, "arena_%d" % day)
-	var pool: Array = rng.shuffle(Array(regulars))
 	var hard_extra := 1 + (1 if rng.next() < 0.5 else 0)
-	var levels := [maxi(1, level - 1), level, level + hard_extra]
+	var b := rival_level()
+	var levels := [maxi(1, b - 1), b, b + hard_extra]
 	var out: Array[Dictionary] = []
+	var taken := _taken()
 	for i in 3:
-		out.append({kind = "arena", tier = TIERS[i], enemy = pool[i % pool.size()], level = levels[i]})
+		var f := _grunt_fight("arena", TIERS[i], hash("%d_arena_%d_%d" % [run_seed, day, i]), levels[i], taken)
+		taken.append(f.grunt.first)
+		out.append(f)
 	return out
+
+
+## The base rival level: your level, or the day's floor if that is higher (you still face tougher
+## rivals when you keep losing).
+func rival_level() -> int:
+	return maxi(level, 1 + maxi(0, day - 2) / maxi(1, day_level_every))
+
+
+func _grunt_fight(kind: String, tier: String, seed_: int, lvl: int, taken: PackedStringArray) -> Dictionary:
+	var g := GruntGen.roll(seed_ & 0x7FFFFFFF, lvl, taken)
+	return {kind = kind, tier = tier, enemy = g.id, grunt = g, level = lvl}
+
+
+## First names fought on earlier days.
+func _taken() -> PackedStringArray:
+	var out := PackedStringArray()
+	for n in met:
+		if int(met[n]) < day:
+			out.append(n)
+	return out
+
+
+## The rival of a fight before scaling: a rolled grunt, or a named rival from GameDB.
+func enemy_def(fight: Dictionary) -> EnemyDef:
+	if fight.has("grunt"):
+		return GruntGen.enemy(fight.grunt, int(fight.get("level", 1)))
+	return GameDB.enemy(fight.enemy)
+
+
+## The 2D look of a fight's rival (ChefLook).
+func look(fight: Dictionary) -> Dictionary:
+	if fight.has("grunt"):
+		return GruntGen.look(fight.grunt, int(fight.get("level", 1)))
+	return ChefLook.named(fight.enemy)
+
+
+## The named rival whose 3D model / portrait stands in for this fight's rival.
+func stand_in(fight: Dictionary) -> String:
+	return fight.grunt.base if fight.has("grunt") else String(fight.enemy)
 
 
 ## The fight the hub cannot skip: Tony on Day 1, the current round on Championship day. {} on free days.
@@ -140,8 +185,10 @@ func forced_fight() -> Dictionary:
 
 
 func begin_fight(fight: Dictionary) -> void:
-	current = fight.duplicate()
+	current = fight.duplicate(true)
 	duel_in_progress = true
+	if fight.has("grunt"):
+		met[fight.grunt.first] = day
 	if fight.kind != "championship":
 		run.confidence = run.max_confidence
 
@@ -155,7 +202,7 @@ func fight_number() -> int:
 
 ## The rival for a fight, scaled to its level: {enemy: EnemyDef (a copy), deck: Array[CardDef], modifiers}.
 func rival(fight: Dictionary) -> Dictionary:
-	var base := GameDB.enemy(fight.enemy)
+	var base := enemy_def(fight)
 	var lvl: int = fight.get("level", 1)
 	var e: EnemyDef = base.duplicate()
 	e.confidence = roundi(base.confidence * (1.0 + rival_confidence_per_level * (lvl - 1)))
@@ -255,7 +302,7 @@ func _next_day() -> void:
 	bought_today = PackedInt32Array()
 	if phase() == "championship":
 		champ_round = 1
-		championship_level = level
+		championship_level = rival_level()
 		run.confidence = run.max_confidence
 
 
@@ -418,7 +465,7 @@ func to_dict() -> Dictionary:
 			run_mods = run_mods.duplicate(), pending_level_ups = pending_level_ups, wins = wins, losses = losses,
 			champ_round = champ_round, championship_level = championship_level, status = status, current = current.duplicate(),
 			duel_in_progress = duel_in_progress, bought_today = bought_today, scouted = scouted,
-			removals = removals, removed_on_day = removed_on_day, tips_earned = tips_earned}
+			removals = removals, removed_on_day = removed_on_day, tips_earned = tips_earned, met = met.duplicate()}
 
 
 ## Rebuild a saved run onto `s` (a Season that already carries the tuning). False if the data is unusable.
@@ -446,4 +493,5 @@ static func restore(s: Season, data: Dictionary) -> bool:
 	s.removals = int(data.removals)
 	s.removed_on_day = int(data.removed_on_day)
 	s.tips_earned = int(data.get("tips_earned", 0))
+	s.met = Dictionary(data.get("met", {})).duplicate()
 	return true

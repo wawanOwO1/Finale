@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/town/town_view.gd" id="script"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/street.png" id="street"]
-[ext_resource type="Texture2D" path="res://assets/portraits/tony.png" id="tony"]
+[ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="portrait"]
 
 [sub_resource type="StyleBoxFlat" id="ribbon"]
 content_margin_left = 40.0
@@ -602,16 +602,13 @@ offset_bottom = 1080.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("host")
 
-[node name="HostFace" type="TextureRect" parent="Stage/Lobby/Host"]
+[node name="HostFace" parent="Stage/Lobby/Host" instance=ExtResource("portrait")]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 10.0
 offset_top = -60.0
 offset_right = 420.0
 offset_bottom = 640.0
-mouse_filter = 2
-texture = ExtResource("tony")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="Bubble" type="PanelContainer" parent="Stage/Lobby"]
 unique_name_in_owner = true
@@ -754,17 +751,13 @@ points = PackedVector2Array(1190, 0, 730, 1080)
 width = 26.0
 default_color = Color(0.102, 0.071, 0.051, 1)
 
-[node name="VsApis" type="TextureRect" parent="Stage/Vs"]
+[node name="VsApis" parent="Stage/Vs" instance=ExtResource("portrait")]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 40.0
 offset_top = 250.0
 offset_right = 740.0
 offset_bottom = 1080.0
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-texture_filter = 1
 
 [node name="VsRival" type="Control" parent="Stage/Vs"]
 unique_name_in_owner = true
@@ -966,17 +959,13 @@ mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 14
 
-[node name="ResultsFace" type="TextureRect" parent="Stage/Results"]
+[node name="ResultsFace" parent="Stage/Results" instance=ExtResource("portrait")]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 760.0
 offset_top = 230.0
 offset_right = 1160.0
 offset_bottom = 670.0
-expand_mode = 1
-stretch_mode = 5
-mouse_filter = 2
-texture_filter = 1
 
 [node name="ResultsPanel" type="PanelContainer" parent="Stage/Results"]
 unique_name_in_owner = true

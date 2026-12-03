@@ -11,10 +11,7 @@ signal picked(value: Variant)
 
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
 const CARD_PX := Vector2(141, 198)
-const FACES := {
-	apis = preload("res://assets/portraits/apis.png"),
-	tony = preload("res://assets/portraits/tony.png"),
-}
+const PORTRAIT := preload("res://scenes/ui/chef_portrait.tscn")
 const TIER_COLORS := {easy = Pal.GREEN, even = Pal.BLUE, hard = Pal.RED}
 const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke over the stalls",
 		"Halfway to the Championship", "The crowd knows your name", "Rivals sharpen their knives",
@@ -53,6 +50,7 @@ func _ready() -> void:
 	%LobbyDuel.pressed.connect(picked.emit.bind("duel"))
 	%LobbyChampionship.pressed.connect(picked.emit.bind("championship"))
 	_style_door()
+	_show_chef(%HostFace, ChefLook.named("tony"), "full", false)
 	for hot: Button in [%HotArena, %HotMarket, %HotBoard, %HotPractice, %HotBooks]:
 		_style_hotspot(hot)
 	for t in ["Recipes", "Cuisine", "Trivia"]:
@@ -126,11 +124,11 @@ func board(offers: Array[Dictionary]) -> int:
 
 ## VS before a duel: both chefs, tabs Recipes / Cuisine / Trivia. True = fight, false = back.
 func vs(fight: Dictionary, can_back: bool) -> bool:
-	var e := GameDB.enemy(fight.enemy)
-	%VsApis.texture = FACES.apis
+	var e := season.enemy_def(fight)
+	_show_chef(%VsApis, ChefLook.named("apis"), "full", false)
 	%VsApisLevel.text = "Level %d" % season.level
 	_clear(%VsRival)
-	var f := _face(e.id, true)
+	var f := _face(season.look(fight), "full", true)
 	Ui.fill(f)
 	%VsRival.add_child(f)
 	%VsRivalName.text = e.name
@@ -156,7 +154,7 @@ func vs(fight: Dictionary, can_back: bool) -> bool:
 ## Results after a duel (Season.settle's dictionary).
 func results(won: bool, enemy_name: String, res: Dictionary) -> void:
 	%ResultsTitle.text = ("Apis beats %s" if won else "%s wins") % enemy_name
-	%ResultsFace.texture = FACES.apis
+	_show_chef(%ResultsFace, ChefLook.named("apis"), "full", false)
 	%ResultsFace.modulate = Color.WHITE if won else Color(0.55, 0.5, 0.5)
 	_clear(%ResultsLines)
 	if res.get("tips", 0) > 0:
@@ -294,7 +292,7 @@ func practice() -> void:
 func poster() -> void:
 	var b := GameDB.enemy(season.boss)
 	_clear(%PosterFace)
-	var f := _face(b.id, false)
+	var f := _face(ChefLook.named(b.id), "bust")
 	Ui.fill(f)
 	%PosterFace.add_child(f)
 	%PosterName.text = b.name
@@ -310,10 +308,10 @@ func bracket(rounds: Array[Dictionary], current: int) -> void:
 	_clear(%BracketRow)
 	var names := ["Round 1", "Round 2", "Round 3", "Semi-final", "FINAL"]
 	for i in rounds.size():
-		var e := GameDB.enemy(rounds[i].enemy)
 		var state := "done" if i + 1 < current else ("current" if i + 1 == current else "locked")
-		%BracketRow.add_child(_bracket_node(e, names[i], state, i == rounds.size() - 1))
-	%BracketFight.text = "Round %d: %s" % [current, GameDB.enemy(rounds[current - 1].enemy).name]
+		%BracketRow.add_child(_bracket_node(season.enemy_def(rounds[i]), season.look(rounds[i]), names[i], state,
+				i == rounds.size() - 1))
+	%BracketFight.text = "Round %d: %s" % [current, season.enemy_def(rounds[current - 1]).name]
 	_open(%Bracket, true)
 	await picked
 
@@ -449,7 +447,7 @@ func _fill_choice(b: Button, icon_name: String, title: String, text: String, loc
 
 
 func _rival_poster(i: int, o: Dictionary) -> Button:
-	var e := GameDB.enemy(o.enemy)
+	var e := season.enemy_def(o)
 	var b := Button.new()
 	b.name = "Poster%d" % i
 	b.custom_minimum_size = Vector2(430, 620)
@@ -461,7 +459,7 @@ func _rival_poster(i: int, o: Dictionary) -> Button:
 			Ui.label(String(o.tier).to_upper(), 2.0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
 	band.custom_minimum_size.y = 64
 	col.add_child(band)
-	var face := _face(e.id, false)
+	var face := _face(season.look(o), "bust")
 	face.custom_minimum_size = Vector2(370, 250)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(face)
@@ -554,7 +552,7 @@ func _note_card(e: EnemyDef, bought: bool) -> Button:
 	_paper_button(b, Pal.RED if e.boss else Pal.PURPLE)
 	b.disabled = bought
 	var col := _column(b, 0.4)
-	var face := _face(e.id, false)
+	var face := _face(ChefLook.named(e.id), "bust")
 	face.custom_minimum_size = Vector2(210, 200)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(face)
@@ -582,7 +580,7 @@ func _service(icon_name: String, title: String, text: String, note: String, enab
 	return b
 
 
-func _bracket_node(e: EnemyDef, round_name: String, state: String, boss: bool) -> PanelContainer:
+func _bracket_node(e: EnemyDef, look: Dictionary, round_name: String, state: String, boss: bool) -> PanelContainer:
 	var bg := Pal.CREAM if state == "current" else (Color("#1f3a20") if state == "done" else Pal.HUD_PANEL)
 	var border := Pal.GOLD if state == "current" else Pal.HUD_INK
 	var p := Ui.panel(Ui.pad(Ui.box(bg, border, 0.35, 0.9, 0.4), 0.6, 0.6))
@@ -590,7 +588,7 @@ func _bracket_node(e: EnemyDef, round_name: String, state: String, boss: bool) -
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var col := Ui.vbox(0.3)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var face := _face(e.id, false)
+	var face := _face(look, "bust")
 	face.custom_minimum_size = Vector2(150, 150)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(face)
@@ -615,29 +613,17 @@ func _locked_slot(text: String, size := Vector2(220, 300)) -> PanelContainer:
 	return p
 
 
-## A chef's face: their portrait when we have one, otherwise their cuisine emblem on a plate.
-func _face(id: String, big: bool) -> Control:
-	if FACES.has(id):
-		var t := TextureRect.new()
-		t.texture = FACES[id]
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if big:
-			t.flip_h = true
-		return t
-	var e := GameDB.enemy(id)
-	var p := Ui.panel(Ui.box(Color(0, 0, 0, 0.3), Color(0, 0, 0, 0), 0.0, 6.0 if big else 0.6, 0.0))
-	var em := TextureRect.new()
-	em.texture = load("res://assets/pixel/cuisine/%s.png" % String(e.specialty).to_lower())
-	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	em.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p.add_child(em)
+## A chef drawn by the 2D rig (ChefRig2D through the pixelating ChefPortrait). Rivals face left.
+func _face(look: Dictionary, framing := "bust", face_left := true) -> ChefPortrait:
+	var p: ChefPortrait = PORTRAIT.instantiate()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ignore_mouse(p)
+	_show_chef(p, look, framing, face_left)
 	return p
+
+
+## Put `look` in a ChefPortrait, turned to face left or right whatever way the look was rolled.
+func _show_chef(p: ChefPortrait, look: Dictionary, framing: String, face_left: bool) -> void:
+	p.show_look(look, framing, bool(look.get("flip", false)) != face_left)
 
 
 func _weakness(e: EnemyDef) -> String:

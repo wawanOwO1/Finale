@@ -410,7 +410,7 @@ func _begin_calendar() -> void:
 	if await town.title(saved):
 		_use_season(saved)
 		if season.duel_in_progress:
-			var rival := GameDB.enemy(String(season.current.get("enemy", season.tutorial_enemy)))
+			var rival := season.enemy_def(season.current) if not season.current.is_empty() else GameDB.enemy(season.tutorial_enemy)
 			var res := season.forfeit()
 			await town.results(false, rival.name, res)
 			town.toast("The duel was abandoned: it counts as a loss")
@@ -463,7 +463,7 @@ func _season_loop() -> void:
 func _fight(fight: Dictionary) -> void:
 	season.begin_fight(fight)
 	season_director.save()
-	enemy_id = fight.enemy
+	enemy_id = season.stand_in(fight)
 	town.close()
 	_start_duel()
 

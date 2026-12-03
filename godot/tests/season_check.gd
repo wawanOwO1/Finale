@@ -9,6 +9,7 @@ var failures := 0
 func _initialize() -> void:
 	_calendar()
 	_arena_and_rivals()
+	_grunts()
 	_levels()
 	_championship()
 	_shops()
@@ -80,6 +81,46 @@ func _arena_and_rivals() -> void:
 	_check("the duel uses the scaled rival", d.enemy.confidence == r.enemy.confidence)
 
 
+func _grunts() -> void:
+	print("grunts")
+	var s := _new(31)
+	_play(s, true)
+	var offers := s.arena_offers()
+	_check("Arena rivals are rolled grunts", offers.all(func(o: Dictionary) -> bool: return GruntGen.is_grunt(o.enemy)))
+	var names := {}
+	for o in offers:
+		names[o.grunt.first] = true
+	_check("three different names", names.size() == 3)
+	var g: Dictionary = offers[1].grunt
+	var e := s.enemy_def(offers[1])
+	_check("the grunt fights in their style and cuisine", e.specialty == g.cuisine and e.weakness == g.weakness
+			and e.weakness != e.specialty and e.deck == GameDB.enemy(g.base).deck and e.name == g.name)
+	_check("their kitchen is their cuisine's", e.kitchen_pool == GameDB.enemy(GruntGen.KITCHENS[g.cuisine]).kitchen_pool)
+	var r := s.rival(offers[1])
+	_check("the grunt duels", Duel.new(s.run.duel_deck(), r.enemy, s.run.recipes(), s.run.duel_opts(s.duel_opts(r))).enemy_def.id == g.id)
+	_check("a grunt has a 2D look", not s.look(offers[1]).is_empty() and s.look({enemy = "bruno"}).body == "huge")
+	var lv7 := GruntGen.roll(77, 7)
+	_check("a Lv 7 grunt has a nickname and more gear", lv7.name.begins_with("\"") and GruntGen.look(lv7, 7).extras.size() >= 4)
+	s.begin_fight(offers[0])
+	var fought: String = offers[0].grunt.first
+	s._settle(true)
+	var seen_again := false
+	for d in 4:
+		for o in s.arena_offers():
+			if o.grunt.first == fought:
+				seen_again = true
+		_play(s, true)
+	_check("a name you fought does not come back", not seen_again)
+	var t := _new(5)
+	_play(t, true)
+	t.day = 6
+	_check("rivals level with the calendar even at Lv 1", t.level == 1 and t.rival_level() == 3 and t.arena_offers()[1].level == 3)
+	var data := t.to_dict()
+	var back := Season.new()
+	Season.restore(back, data)
+	_check("grunt offers survive a reload", back.arena_offers() == t.arena_offers() and back.met == t.met)
+
+
 func _levels() -> void:
 	print("levels")
 	var s := _new()
@@ -108,7 +149,8 @@ func _championship() -> void:
 	while s.phase() != "championship":
 		_play(s, true)
 	var rounds := s.championship_rounds()
-	_check("5 rounds: 3 regulars, Élodie, Bruno", rounds.size() == 5 and rounds[3].enemy == "elodie" and rounds[4].enemy == "bruno")
+	_check("5 rounds: 3 grunts, Élodie, Bruno", rounds.size() == 5 and GruntGen.is_grunt(rounds[0].enemy)
+			and rounds[3].enemy == "elodie" and rounds[4].enemy == "bruno")
 	_check("qualifier levels climb", rounds[1].level == rounds[0].level + 1 and rounds[2].level == rounds[0].level + 2)
 	s.run.confidence = 50
 	s.begin_fight(s.forced_fight())

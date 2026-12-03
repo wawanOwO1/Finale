@@ -80,7 +80,7 @@ func _initialize() -> void:
 	await _press(true)
 	await _start_duel()
 	_check("the Hard rival is scaled up", main.duel.enemy_def.id == offer.enemy
-			and main.duel.enemy.max_confidence > GameDB.enemy(offer.enemy).confidence)
+			and main.duel.enemy.max_confidence > main.season.enemy_def(offer).confidence)
 	var tips: int = main.run.tips
 	await _finish(false)
 	_check("a free-day loss says Continue", ui.get_node("%RestartButton").text == "Continue")

@@ -78,6 +78,7 @@ godot/
   tests/run_balance.gd    Whole Market Street runs with both bots (-- grid, levers hp= conf= rest= win_heal= dmg=, per rival tony=0.6/44)
   tests/glb_check.gd      Headless: character models (apis/tony.glb) contain 5 clips + loop flags
   tests/chef_drive.gd     Window: chef clips follow duel events in the real game + screenshots
+  tests/chef_rig_drive.gd Window: the 2D chef rig (named chefs, rolled grunts, level ladder, pixelated) as PNG sheets
 ```
 
 ### 3D characters
