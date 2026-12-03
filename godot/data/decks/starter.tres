@@ -12,4 +12,4 @@
 [resource]
 script = ExtResource("8")
 id = "starter"
-cards = Array[ExtResource("1")]([ExtResource("2"), ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("6"), ExtResource("6"), ExtResource("7"), ExtResource("7")])
+cards = Array[ExtResource("1")]([ExtResource("2"), ExtResource("2"), ExtResource("3"), ExtResource("3"), ExtResource("4"), ExtResource("4"), ExtResource("5"), ExtResource("5"), ExtResource("6"), ExtResource("7")])

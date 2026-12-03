@@ -221,14 +221,17 @@ Pick one: **Rest** (restore 30% Confidence), **Upgrade** one card, or **Master a
 ## 6. Jam-version content
 
 ### 6.1 Starter Deck (10) ✅
+8 ingredients, 2 Techniques: you attack by **cooking**; Techniques are the seasoning, not the main course.
+Every Basics dish (except Fried Rice) can be cooked from the starter: Sandwich needs both Breads, Fresh Salad both Tomatoes.
+
 | Card | Type | Cost | Effect |
 |---|---|---|---|
 | Egg ×2 | `PROTEIN` | 0 | Q1 |
-| Bread | `CARB` | 0 | Q1 |
-| Tomato | `VEGGIE` | 0 | Q1 |
-| Butter | `FAT` | 0 | Q1 |
-| Quick Chop ×3 | Technique | 1 | 6 Pressure |
-| Deep Breath ×2 | Technique | 1 | 5 Composure |
+| Bread ×2 | `CARB` | 0 | Q1 |
+| Tomato ×2 | `VEGGIE` | 0 | Q1 |
+| Butter ×2 | `FAT` | 0 | Q1 |
+| Quick Chop | Technique | 1 | 6 Pressure |
+| Deep Breath | Technique | 1 | 5 Composure |
 
 ### 6.2 Reward pool (target ±33 cards total; **25 exist, 7 missing**)
 | Card | Type | Cost | Effect | Status |
@@ -303,15 +306,15 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 
 | Opponent | Type | Confidence | AI profile | Specialty | Weakness | Gimmick | Status |
 |---|---|---|---|---|---|---|---|
-| **Tony**, street noodle cook | Duel | **51** (raised from 48 for his Omelette weakness) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
-| **Rosa**, taco truck queen | Duel | **50** | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
+| **Tony**, street noodle cook | Duel | **80** (raised from 51 when the starter went to 8 ingredients) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
+| **Rosa**, taco truck queen | Duel | **95** (raised from 54 for the 8-ingredient starter) | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
 | **Marco**, pizza showman | Duel | ±42 *(not tuned yet)* | `showman` | `ITALIAN` | `AMERICAN` | Holds a stack for 2 turns for a big dish; the Confident mood shows a turn earlier. Teaches the importance of Composure. | ⏳ |
 | **Élodie**, rival pâtissière | Elite | ±60 *(old scale)* | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ⏳ |
 | **"Iron" Bruno**, butcher-turned-grill master | Boss | ±110 *(old scale)*, 2 phases | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns. Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ⏳ |
 
 Specialty/Weakness rules are in §4.11. Rival decks should lean on their Specialty cuisine so their dishes match who they are.
 
-Balancing results (300 duels, starter deck): Tony loses ±80% of the time to a simple player (98% to the smart bot), Rosa 38% / 87%, duels last ±4.7–7.5 turns, the rival takes ±4.2–4.8 actions per turn. Details: [GRAND_DESIGN.md §8.2](GRAND_DESIGN.md). Marco, Élodie and Bruno need re-tuning for the 100-Confidence scale.
+Balancing results (300 duels, 8-ingredient starter deck): Tony loses ±85% of the time to a simple player (100% to the smart bot), Rosa 45% / 93%, duels last ±5.6–7 turns, the rival takes ±3.9–4.7 actions per turn. Details: [GRAND_DESIGN.md §8.2](GRAND_DESIGN.md). Marco, Élodie and Bruno need re-tuning for the 100-Confidence scale.
 
 ### 6.6 Events (3) ⏳
 Short text choices with a portrait. Examples: a mysterious ingredient merchant, a food critic asking for a taste, helping an overwhelmed vendor.
