@@ -65,6 +65,16 @@ Fallback if the depth texture is a problem on Web: an **inverted hull** outline 
 - Character size on screen: ±60–80 px art tall (at 640×360). Big head (1:3), a readable silhouette.
 - Lighting: 1 warm key light + ambient. Hard shadows.
 
+### 2.4 Characters in 2D (3 Dec, placeholder direction)
+- Chefs are **flat 2D**, not 3D models: smooth shapes with an ink outline, one cel shade and one shine, drawn in detail.
+  The Godot pixel pass draws over them, so no hand-made pixel sprites.
+- One part-based rig for every chef: body type, head/jaw, hair, hat, face (eyes, brows, mouth, facial hair, glasses, scar),
+  top, apron, neckwear, tool, extras. Named chefs (Apis, Tony, Rosa, Marco, Élodie, Bruno) are fixed specs.
+- **Grunts** (regular Arena rivals) are rolled from a seed: a cuisine theme picks from the part pools. Their level adds
+  gear (neckwear → towel/mitt + real tool → knife belt/scar → pads/medal + gold trim → aura + guards → steam + shades).
+- Elite = soft purple aura. Final boss Bruno = own `huge` body and a phase-2 look (glowing eyes, steam, flames).
+- Mockup: `art/character_mockup/index.html` (canvas, Prev/Next panels, pixel-filter preview, 🎲 reroll).
+
 ---
 
 ## 3. Palette & typography
