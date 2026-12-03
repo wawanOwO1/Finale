@@ -12,6 +12,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
 	main.dev_deck = true
 	# Fresh Almanac each run, never the player's own save.
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
@@ -44,10 +46,14 @@ func _initialize() -> void:
 	await _wait(1.0)
 	_check("duel started after clicking the book button", main.duel != null)
 	_shot("2_intro_countdown")
+	_check("opening hand waits face down during the countdown",
+			not ui._views.is_empty() and ui._views.all(func(v: CardView) -> bool: return v.face_down))
+	_check("countdown dims the screen", ui._announcer._dim.modulate.a > 0.9)
 	await _wait(1.3)
 	_shot("2_intro_fight")
-	await _wait(3.4)
+	await _wait(4.0)
 	_check("intro announcer finished", not ui._announcer.visible)
+	_check("hand flipped face up after FIGHT!", ui._views.all(func(v: CardView) -> bool: return not v.face_down))
 	if main.duel == null:
 		return _end()
 	var duel: Duel = main.duel
@@ -112,7 +118,7 @@ func _initialize() -> void:
 	_check("Omelette ticket vs Tony shows the WEAK! chip", chips.size() == 1)
 	var badge := ui.get_node("%RivalCuisine").find_children("*", "Label", true, false) \
 			.map(func(l: Label) -> String: return l.text)
-	_check("rival badge: HOME ASIAN, WEAK ??? before discovery (%s)" % str(badge), badge == ["HOME ASIAN", "WEAK ???"])
+	_check("rival badge: HOME + WEAK emblems before discovery (%s)" % str(badge), badge == ["HOME", "WEAK"])
 	duel.stations[1].clear()
 	duel.changed.emit()
 	await _wait(0.1)
@@ -142,7 +148,8 @@ func _initialize() -> void:
 	_check("input unlocks on the player's turn", not ui._locked())
 	# Drafting rival (GRAND_DESIGN §3.5): face-down stations, never a card face.
 	var rk: Control = ui.get_node("%RivalKitchen")
-	_check("rival kitchen shows for a drafting rival", rk.visible and duel.drafting())
+	# Focus Mode hides the rival trays (only cards, stations and statuses on screen).
+	_check("rival kitchen shows for a drafting rival, hidden in Focus Mode", rk.visible == (duel.drafting() and not ui.focus_mode))
 	_check("rival cards are never drawn face up", rk.find_children("*", "CardView", true, false).is_empty())
 	_crop("7d_rival_kitchen", Rect2(0.55, 0.15, 0.4, 0.45))
 	# Fast-forward: hold Space through a whole rival turn.
@@ -236,7 +243,10 @@ func _initialize() -> void:
 	_check("Signature starts the cutscene", main.signature_cutscene.playing)
 	await _real_wait(0.55)
 	_shot("8a_closeup")
-	_check("close-up camera during the cutscene", main.stage.cut_camera.current)
+	if main.focus_mode:
+		_check("Focus Mode: no close-up (no chefs)", not main.stage.cut_camera.current)
+	else:
+		_check("close-up camera during the cutscene", main.stage.cut_camera.current)
 	var t3 := Time.get_ticks_msec()
 	while main.signature_cutscene.playing and Time.get_ticks_msec() - t3 < 6000:
 		await _real_wait(0.1)
@@ -277,11 +287,8 @@ func _inst(duel: Duel, ids: Array) -> Array[CardInstance]:
 	return out
 
 
-func _serve_button(ui: Node, station: int) -> Button:
-	for b in ui._cols[station].find_children("*", "Button", true, false):
-		if (b as Button).text.to_lower().begins_with("serve"):
-			return b
-	return null
+func _serve_button(ui: Node, station: int) -> BaseButton:
+	return ui.serve_button(station)
 
 
 func _card_point(v: CardView) -> Vector2:

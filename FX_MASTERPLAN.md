@@ -285,7 +285,7 @@ Versi pendek: lompati 0.25–0.90 (close-up), langsung ke impact frame.
 
 ### 6.4 Intro VS (T2, ±2 s, sebelum 3·2·1)
 
-> **Keputusan F4:** potret dirender dari GLB dengan `tests/portrait_render.gd` (360×420, transparan), bukan digambar.
+> **Keputusan F4:** potret dirender dari GLB dengan `tests/portrait_render.gd` (360×420, transparan), bukan digambar. *(Diganti 4 Des: rig 2D `ChefPortrait`; PNG dan skripnya dihapus.)*
 > Baru Apis dan Tony; rival lain tampil nama + gelar saja sampai modelnya ada.
 
 - Split-screen diagonal di `%FxLayer`: kiri Apis, kanan rival. Pakai **potret 2D pre-render** dari model 3D

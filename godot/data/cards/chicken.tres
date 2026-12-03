@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CardDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_def.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cards/full/chicken.png" id="cs"]
 
 [resource]
 script = ExtResource("1")
@@ -8,6 +9,8 @@ id = "chicken"
 name = "Chicken"
 type = 0
 cost = 1
+rarity = 1
+card_sprite = ExtResource("cs")
 tags = Array[String](["PROTEIN"])
 quality = 2
 text = "Quality 2"

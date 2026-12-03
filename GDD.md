@@ -1,5 +1,7 @@
 # GDD — *FINALE* (working title) · Jam Version
 
+> **29 Nov 2026: duel rework in progress.** The turn-based Station Stack duel in §4 is being replaced by a **realtime card battler** (8-card deck, Hype regen, Signature Dish / Dish / Cooking Ingredient). Grand Design v2: [REALTIME_DUEL.md](REALTIME_DUEL.md). Prototype: `prototype/realtime/`. §4 stays until the Godot port lands.
+
 > OpenGame Game Jam #1 · Track: **05 Strategy** (deck-builder) + sponsors **fal**, **ElevenLabs** · Solo
 > Upload deadline: **18 Dec 2026, 23:59 PT** (≈ 19 Dec 14:59 WIB) · First upload target: **14 Dec**
 > In-game language: **full English** · Tech: **Godot 4.7** (Compatibility renderer, Web export) in `godot/`
@@ -12,42 +14,45 @@
 
 ## 1. Overview
 
-An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef challenging the city's top chefs to cooking duels. Stack ingredients on a **Station**, complete recipes, and make your opponent lose **Confidence** until they give up.
+An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef with one week to get ready for the city's cooking Championship: fight daily duels in the arena, spend your Tips in town, then survive Championship day. Stack ingredients on a **Station**, complete recipes, and make your opponent lose **Confidence** until they give up.
 
 **Design pillars**
 1. **Recipes are combos, and order matters.** Ingredients you play stack on a **Station** like solitaire. An exact match with a recipe's order gives **Perfect Order** (×1.5); the right ingredients in the wrong order is still **Cooked** (×1).
 2. **Two layers of deckbuilding.** Deck = the ingredients and techniques you own. **Recipe Book** = what you can cook from them. Both are built during a run.
 3. **The opponent plays by the same rules.** The rival has their own deck, hand, Heat and 2 Stations. Their cards are face-down, and nothing is rigged (see §4.9).
 4. **Over the top, anime style.** Dramatic reactions, cut-ins, auras, an awestruck crowd. Every recipe Serve must *feel* like a moment.
-5. **Small but finished.** One character, one polished district, runs of ±20–30 minutes.
+5. **Small but finished.** One character, one polished district, one week on the calendar ending in a Championship (§5).
 
 **Tone:** culinary shounen anime. Arrogant rivals, fired-up monologues, exaggerated reactions. Friendly for all ages.
 
 ## 2. Setting
 
 - **City:** *Saporé City*, a fictional food city with an international feel.
-- **Tournament:** *The Grand Plate*. The jam version contains the first round, **Market Street**, which ends with a duel against *"Iron" Bruno*.
+- **Tournament:** *The Grand Plate*. The jam version contains the first district, **Market Street**: a week of daily arena duels, then a Championship that ends with *"Iron" Bruno* (§5).
 - **Protagonist:** **Apis Tetrarch** ("Apis", placeholder name), a young chef with no reputation from a small family kitchen who wants to become the city's number one chef.
-- **Storytelling:** ⏳ a short intro, one or two lines of dialogue before and after each duel (portrait + text box), a VS screen before the boss, and a short ending that teases the next district.
+- **Storytelling:** ⏳ a short intro (story panels with a text banner, skippable) that leads straight into the tutorial duel with Tony, a day card for each new day, a VS screen before every duel (one or two lines of dialogue), and a short ending that teases the next district. All names, lines and art are our own.
 
 ## 3. Core loop
 
 ```
-Title → New Run (starter deck + Basics Cookbook)                              ⏳
-  → Market Street Course Path: each step, pick 1 of 2–3 encounter cards          ⏳
-       [Duel | Elite | Shop | Event | Practice Kitchen]
-  → Reward → ... (±9 steps) → Practice Kitchen → BOSS: "Iron" Bruno             ⏳
-  → Win: ending + run score · Lose: run summary → New Run                       ⏳
+Title → [Continue | New Run]                                                  ⏳
+  → Intro → Day 1: tutorial duel vs Tony → results (Tips, XP, level up)        ⏳
+  → Day 2–7: Hub (Market · Bookshop · Practice Kitchen · Arena)                 ⏳
+       Arena: pick Easy / Even / Hard → VS screen → duel → results → next day
+  → Day 8: Championship — 3 qualifiers → Élodie → "Iron" Bruno, no shop between ⏳
+  → Win: ending + run summary · Lose in the Championship: run over → New Run    ⏳
 ```
 
-Right now only **a single duel** works (Apis vs Tony or Rosa), set up through the `Main` node's Inspector (`Enemy Id`, `Dev Deck`, `Start Hype`). The run layer on top of it does not exist yet. There is no meta-progression in the jam version (see §11).
+Full rules in §5. There is no meta-progression across runs in the jam version (see §11): a run can be saved and continued, but a lost run starts from zero.
+
+**Status (3 Dec):** the code still runs the older **Course Path** graybox ([LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)): Tony → Rosa/Marco → … → Bruno, with Tips and card rewards ("Learn their kitchen") from duels, an Elite book/tool drop and Practice Kitchen Rest. It will be replaced by the hub + calendar of §5; the pieces that carry over are `RunState`, Tips, card rewards, Kitchen Tools and the rival gimmicks. Turning off `Use Course` on the `Main` node goes back to a single duel (`Enemy Id`, `Dev Deck`, `Start Hype`).
 
 ## 4. Duel mechanics ✅
 
 ### 4.1 Stats
 | Stat | Function |
 |---|---|
-| **Confidence** (HP) | The chef's morale. 0 = gives up. Apis starts at **100** (`Duel.PLAYER_CONFIDENCE`), carried between duels. |
+| **Confidence** (HP) | The chef's morale. 0 = gives up. Apis starts at **100** (`Duel.PLAYER_CONFIDENCE`), +10 max per level. Full at the start of every free-day duel; carried (with a small recovery) between Championship rounds (§5.4). |
 | **Composure** (Block) | Absorbs Pressure. Reset at the start of its owner's turn. |
 | **Heat** (Energy) | **3** per turn. Cost of cards and Serve. |
 | **Pressure** (Damage) | Reduces the opponent's Composure first, then Confidence. |
@@ -104,7 +109,7 @@ Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN*
 ### 4.7 Chef's Flow & Modifiers ✅
 - Every **Perfect Order** Serve = +1 Flow. The player's threshold is **1 → 2 → 3** (then stays at 3); when reached, pick **1 of 3 modifiers**.
 - Per duel: Flow and modifiers reset at the start of the next duel, and they stack. The rival also gets modifiers (higher thresholds for early rivals).
-- 10 starting modifiers (Hot Pan, Steady Hands, Encore, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Free Move, Mise Master, Plating Pro). List and offer rules: [GRAND_DESIGN.md §5](GRAND_DESIGN.md), [MODIFIERS.md](MODIFIERS.md).
+- 11 modifiers (Hot Pan, Steady Hands, Encore, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Second Wind, Free Move, Mise Master, Plating Pro). List and offer rules: [GRAND_DESIGN.md §5](GRAND_DESIGN.md), [MODIFIERS.md](MODIFIERS.md).
 
 | Meter | Rises from | Reward | Nature |
 |---|---|---|---|
@@ -166,7 +171,7 @@ AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 - The rival's own Serves are not affected. The player's counter-pressure comes from **Reputation** (below).
 - The weakness is a bonus, never a requirement. Every rival must stay beatable without it (`tests/balance.gd`).
 
-**Discovery (Almanac).** A rival's **Specialty is always public** (it is who they are: the taco truck queen cooks Mexican). The **Weakness starts as `???`**. It is hinted in the rival's pre-duel line (Rosa: *"Tacos, burritos, I've made it all... just not that fancy rice stuff."*) and **revealed** the first time the player hits it. After that it shows in the Almanac Rivals tab, on the rival's HUD badge, and on that rival's encounter card on the Course Path, so later runs can plan around it. This is knowledge, not power (it fits the no-meta-progression rule).
+**Discovery (Almanac).** A rival's **Specialty is always public** (it is who they are: the taco truck queen cooks Mexican). The **Weakness starts as `???`**. It is hinted in the rival's pre-duel line (Rosa: *"Tacos, burritos, I've made it all... just not that fancy rice stuff."*) and **revealed** the first time the player hits it. After that it shows in the Almanac Rivals tab, on the rival's HUD badge, on that rival's Arena card and on the VS screen, so later runs can plan around it. This is knowledge, not power (it fits the no-meta-progression rule).
 
 **Adaptive rivals.**
 - **Élodie** *(Elite, `patient`)*: after the player hits her weakness **twice**, she has "studied it" and the weakness turns off for the rest of the duel (`STUDIED` chip).
@@ -183,26 +188,97 @@ AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 
 **Implementation.** `RecipeDef.cuisine` (enum) · `EnemyDef.specialty`, `weakness`, `weakness_phase2`, `studies_weakness_after` · the flat ±Pressure applies in `Duel`'s Serve resolution, which emits `cuisine_reaction(side, kind)` for the UI · `RunState` keeps the per-cuisine tally and passes Reputation into the duel · `Almanac` stores weakness discovery per rival · tunables (`weakness_bonus`, `specialty_penalty`, `reputation_threshold`, `stumped_heat`) are `@export` on the duel system node in `main.tscn`.
 
-## 5. Run progression ⏳
+## 5. Run progression ✅ graybox (3 Dec)
+*Decided 3 Dec 2026, graybox in the code the same day:* `Season` (`scripts/core/season.gd`, pure rules + save), the `SeasonDirector` node in `main.tscn` (every number below is an `@export` there), the hub / Arena / Market / Bookshop / Practice Kitchen / level-up screens on the Course Path view (`Main.calendar`, on by default; off = the old Course Path). Tests: `tests/season_check.gd`, `tests/season_drive.gd`. **Not built yet:** intro panels, the VS screen tabs, Upgrade / Master a Recipe, Signature-rarity cards, more Kitchen Tools (only Family Recipe exists), and the full-run balance bot (§5.10). Replaces the old Course Path (a StS-style list of encounter cards). The run is now a **hub-and-arena campaign on a calendar**: a town hub you return to between fights, an arena where you pick who to fight, and a fixed **Championship day** that ends in the boss. Structure first; panels, art and cutscene polish come last.
 
-### 5.1 Course Path
-- Replaces the branching map. After each node, the player picks **1 of 2–3 encounter cards** (type icon + reward hint). Market Street has ±9 choices, then the Boss.
-- **Generator rules:** no Elite in the first 3 nodes; at least 1 Shop and 1 Practice Kitchen; the node before the Boss is always a Practice Kitchen.
-- Above it is a small progress strip: nodes passed, current position, and the boss at the end. "ROUND N" in the announcer = the Nth duel.
+> **Supersedes the Course Path spine in [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md).** Still valid from LEVEL_DESIGN.md: the rival ladder and gimmicks (§3), "Learn their kitchen" (§4.2), the healing budget (§5, now applied inside the Championship) and the balancing tools (§7). The duel itself is being reworked into a realtime card battler ([REALTIME_DUEL.md](REALTIME_DUEL.md)); this section is written to work with either duel.
 
-### 5.2 Rewards
-| Source | Reward |
+**Design goals**
+1. **Winning matters every day.** Wins pay Tips and XP; losses cost Tips. Tips buy the cards, books and tools you need for the Championship, so a sloppy week shows up as a weak deck on boss day.
+2. **The deck must feel ready for the boss.** The boss is announced on Day 1. The six free days are about building *toward him*, and the payoff is the moment a build lands against him.
+3. **Getting stronger must be visible.** Levels, bought cards and run modifiers make later duels feel easier and Serves bigger. If the player does not feel stronger by Day 7, the loop has failed.
+
+### 5.1 Run structure & calendar
+```
+Title → [Continue | New Run]
+New Run → Intro (story panels, skippable) → Day 1: tutorial duel vs Tony
+  → Day 2 … Day 7: free days  — Hub ⇄ Shop / Bookshop / Practice Kitchen,
+                                 Arena duel = the day ends
+  → Day 8: CHAMPIONSHIP — forced; 5 rounds back to back, no shop in between
+       Rounds 1–3: Championship qualifiers (scaled regulars)
+       Round 4:    Élodie (Elite, semi-final)
+       Round 5:    "Iron" Bruno (Boss, final)
+  → Win: ending + run summary · Lose any round: run over → New Run from zero
+```
+- **One Arena duel = one day.** Shopping, the Bookshop and the Practice Kitchen do not use up the day. That caps grinding at 6 free duels per run.
+- A **day card** ("Day 3", plus a short flavour line of our own) plays when a new day starts. On **Day 7** the hub warns: *"Tomorrow is the Championship. Last chance to shop."*
+- The calendar length (`free_days`, default 6) is an `@export` on the run node, so the run can be shortened if playtests run long (§12).
+- Losing a regular duel is **not** the end of the run (§5.3). Only a Championship loss ends it. There are no checkpoints: a new run starts with a new Apis, the starter deck and 0 Tips.
+
+### 5.2 Hub: Market Street
+One illustrated street (`assets/ui/town/street.png`, later a 3D diorama shot) with clickable buildings. Every place is **its own screen**, with a round door button back to the street (TownView, `scenes/ui/town/town.tscn`, mocked up in `art/progression_mockup/`). The player returns here after every free-day duel. Screens: title (Continue / New Run), day card, street, Arena lobby → duel board (3 posters) → VS, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
+
+| Place | What it does |
 |---|---|
-| Duel | Pick 1 of 3 cards + Tips |
-| Elite | Card + **Kitchen Tool** (relic) + a chance at a Recipe Book |
-| Shop | Cards, Kitchen Tools, **Recipe Books**, card removal |
-| Boss | Win the run |
+| **The Grand Plate** (Arena) | Pick today's duel (§5.3). On Day 8 it is the only thing you can click. |
+| **Market** (Shop) | Cards and Kitchen Tools (§5.6). Stock refreshes each morning. |
+| **Bookshop** | Recipe Books (§5.7) and **scouting** (§5.4). |
+| **Practice Kitchen** | Spend Tips to upgrade a card, master a recipe or remove a card (§5.8). |
+| **Championship poster** | Always visible. Shows Bruno's portrait, his Specialty, the day count ("Championship in 4 days") and his Weakness once scouted. |
 
-Reward offers use the `offers` RNG stream (reproducible from a single run seed).
+The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: ASIAN", §4.11), and buttons for Deck, Recipe Book and Almanac.
 
-### 5.3 Recipe Books
+### 5.3 Arena: free-day duels
+- Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = base − 1, minimum 1), **Even** (= base) and **Hard** (= base + 1 or + 2). The **base** is the player level, but never below a day floor: `1 + (day − 2) / day_level_every` (default every 2 days), so a player who stops levelling still meets tougher cooks as the week goes on. Each card shows the 2D portrait, name, level, rank/style/cuisine, Specialty and the reward.
+- **Grunts, Swords & Sandals style** (decided 3 Dec): after Tony's tutorial every non-boss rival is **rolled fresh** from a seed (`GruntGen`): a cuisine (their Specialty), a Weakness, a **fighting style** that borrows a named rival's deck, AI and gimmick (`greedy` = Tony's, `trickster` = Rosa's, `showman` = Marco's), a first name from that cuisine's pool (10 per cuisine, 50 in all) and a look assembled from parts (`ChefLook.grunt`: body, skin, hair, hat, top, apron, tool, extras). Level adds a rank title (Dishwasher → Kitchen Legend), gear (Lv 2–7) and from Lv 4 a nickname from their tool ("Cleaver" Bao). Their card reward pool is the kitchen of their cuisine. A name fought on an earlier day does not come back in that run. The rolled identity is stored in the fight, so a save restores the same rivals. Tony (tutorial), Élodie and Bruno stay hand-made.
+- Before the duel there is a **VS screen**: both portraits, names and levels, plus tabs *Recipes* (dishes this rival has been seen serving), *Specialty / Weakness* (Weakness shows "?" until discovered, from the Almanac) and *Trivia* (a line of flavour). Confirm → duel.
+- Confidence is **full at the start of every free-day duel**. Daily duels are about Tips and XP, not attrition.
+
+| Result | Easy | Even | Hard |
+|---|---|---|---|
+| **Win** — Tips | 40 | 70 | 110 |
+| **Win** — XP | 20 | 35 | 55 |
+| **Win** — card | — | pick 1 of 3 (or skip), one slot from the beaten rival's kitchen ("Learn their kitchen", LEVEL_DESIGN.md §4.2) | same, and one of them Rare or better |
+| **Lose** | **−30% of your Tips** (rounded down), +5 XP, the day still ends | | |
+
+All numbers are first guesses, `@export` on the run node. The loss penalty is a percentage so it always hurts but never drives Tips below 0.
+
+### 5.4 Championship (Day 8)
+- Forced: on Day 8 the hub only lets you enter. Five rounds in a row with a short "ROUND N" card between them. No Shop, Bookshop or Practice Kitchen until it is over.
+- **Confidence carries between rounds**, with a small recovery: **+30% of max Confidence** after each won round (`championship_heal`, tunable). A consistent deck matters more than one lucky hand. The healing budget of LEVEL_DESIGN.md §5 applies here: on top of the +30%, Confidence comes back only from heal recipes, **Second Wind** and the **Family Recipe** tool.
+- Rounds 1–3 are rolled grunts at the Championship's rival level, +1 and +2. Round 4 is **Élodie** (Elite), round 5 is **Bruno** (Boss). Elites and the Boss use your Reputation as an extra Specialty (§4.11).
+- Each won round gives Tips and XP as usual (they matter for the run summary and score) and a level-up still lets you pick a modifier mid-Championship.
+- **Scouting:** the Bookshop sells **"Rival Notes"** for Bruno (and Élodie) from Day 3: 60 Tips reveals the Weakness on the poster and in the Almanac. Defeating a regular whose Specialty is Bruno's Weakness (e.g. an `ITALIAN` cook) also gives a rumour line in the hub ("They say Bruno never learned to cook pasta…"). The point is that the player *knows* the target and can build a counter on purpose.
+- Lose any round → run summary (days, wins, level, Tips earned, best Serve, how far in the Championship) → title screen. The save is deleted.
+
+### 5.5 Levels & stats
+- **XP curve:** level 2 at 50 XP, then each level needs +25 more (50 / 75 / 100 / 125 …). With mostly Even wins that is a level roughly every 2 days, so a good run reaches **level 4–5** by the Championship.
+- **Every level-up**, in this order:
+  1. **+10 max Confidence** (automatic; Apis starts at 100).
+  2. **Pick 1 of 3 run modifiers.** These come from the same pool as Chef's Flow (§4.7) but are **permanent for the run**: they are active from turn 1 of every duel. Flow modifiers still stack on top during a duel.
+- **Milestone stats** (automatic): level 3 → **+1 card drawn per turn** (5 → 6); level 5 → **+1 Heat per turn** (3 → 4). Stats go up, not the deck size; a stronger Apis does more with the same cards. *Realtime duel equivalents ([REALTIME_DUEL.md](REALTIME_DUEL.md)):* level 3 → start with +1 Hype, level 5 → Hype regenerates 10% faster.
+- **Rival levels** scale grunts so the Arena keeps up with the player: per level above 1, **+12% Confidence** and **+1 card from the reward pool** in their deck (leaning on their Specialty). From rival level 3 they also start with 1 random Flow modifier. Tunable per profile.
+
+### 5.6 Economy & Shop
+- **Currency:** **Tips**. The run starts with **0 Tips**; beating Tony on Day 1 pays **100 Tips** as a starter purse.
+- The Market shows **5 cards + 2 Kitchen Tools** each morning (`offers` stream). Prices scale with rarity, and higher rarities unlock by level:
+
+| Rarity | Unlocks at | Price | What it should feel like |
+|---|---|---|---|
+| Common | Level 1 | 45–60 | Fills a tag hole, small value (Rice, Garlic) |
+| Uncommon | Level 2 | 80–100 | A clear upgrade or a key ingredient for a book (Beef, Flambé) |
+| Rare | Level 3 | 140–170 | Changes how a turn plays: engine, combo enabler, big swing |
+| Signature | Level 4 | 220–260 | A build-defining card, one per run if you save for it |
+| Kitchen Tool | Level 1 | 100–200 | A permanent rule change (§6.4) |
+
+- **Rule for expensive cards:** a Rare or Signature card must change *how* you play, not just add numbers. It should be the card the player saved up for and is happy to see in hand.
+- A full good week earns ±500–600 Tips (100 from Tony + 6 wins). That buys roughly one book, one tool and 2–3 cards, so the player has to choose a direction. A week with 2–3 losses earns about half, which is the intended pressure.
+- `CardDef` gets a `rarity` field. Reward and shop offers use the `offers` RNG stream (reproducible from a single run seed).
+- *With the realtime duel* (8-card deck), bought cards go into the **collection**, and the player picks the 8 they take into a duel at a deck screen in the hub. Buying still matters because it widens the choices against each rival.
+
+### 5.7 Recipe Books
 - Each book holds **2–3 themed recipes**. Buying a book means mastering all of its recipes.
-- The player starts with the **Basics Cookbook**. Other books are bought in the Shop (75–150 Tips) or earned from Elites.
+- The player starts with the **Basics Cookbook**. Other books are bought in the Bookshop (**150–220 Tips**; one random book is on sale each day, −25%).
 
 | Book | Build direction | Status |
 |---|---|---|
@@ -215,23 +291,39 @@ Reward offers use the `offers` RNG stream (reproducible from a single run seed).
 
 Books stay grouped by **playstyle**, not cuisine. Each one mixes cuisines so every build has counters (§4.11, §6.3).
 
-### 5.4 Practice Kitchen (rest site)
-Pick one: **Rest** (restore 30% Confidence), **Upgrade** one card, or **Master a Recipe** (raises the recipe's base effect).
+### 5.8 Practice Kitchen
+A hub building, not a map node. Paid services, as many as you can afford, but each service **once per day**:
+- **Upgrade** one card (+1 Quality or a better effect): 60 Tips.
+- **Master a Recipe** (raises the recipe's base effect): 80 Tips.
+- **Remove** one card from the deck: 50 Tips, +25 for each removal this run.
+
+There is no Rest option: Confidence is already full for every free-day duel.
+
+### 5.9 Save & Continue
+- **One run save** in `user://run.save`. On the Web export `user://` lives in the browser's IndexedDB, so it survives closing the tab as long as it is the same browser and site. (To verify in the first Web test, §9.)
+- **Saved:** day, Tips, level, XP, max Confidence, deck (with upgrades), Recipe Books, Kitchen Tools, run modifiers, cuisine tally / Reputation, today's Arena and shop offers, used daily services, scouted info, RNG stream states, and the Championship round + current Confidence.
+- **When:** every time the hub opens, and between Championship rounds. Never in the middle of a duel.
+- **Anti save-scum:** when a duel starts, the save gets `duel_in_progress = true`. If the game is continued with that flag set, the duel counts as **lost** (Tips penalty on a free day, run over in the Championship).
+- Title screen: **Continue** (only if a save exists) and **New Run** (asks for confirmation if it would overwrite a save). A finished or lost run deletes the save. The Almanac keeps its own save across runs (knowledge, not power).
+
+### 5.10 Balance targets
+Checked with a bot in `tests/sim.gd` that plays a full run (Arena choice → shop → Championship):
+- A player who wins most free days (Even/Hard) should beat **Bruno ±70%** of the time.
+- A player who loses about half the free days should beat Bruno only **±25%**.
+- Win rates on free days: Easy ±90%, Even ±70%, Hard ±45%.
+- The gap between those two players is the proof that the week matters. If both win against Bruno at similar rates, rewards or the loss penalty are too weak.
 
 ## 6. Jam-version content
 
 ### 6.1 Starter Deck (10) ✅
-8 ingredients, 2 Techniques: you attack by **cooking**; Techniques are the seasoning, not the main course.
-Every Basics dish (except Fried Rice) can be cooked from the starter: Sandwich needs both Breads, Fresh Salad both Tomatoes.
-
 | Card | Type | Cost | Effect |
 |---|---|---|---|
 | Egg ×2 | `PROTEIN` | 0 | Q1 |
-| Bread ×2 | `CARB` | 0 | Q1 |
-| Tomato ×2 | `VEGGIE` | 0 | Q1 |
-| Butter ×2 | `FAT` | 0 | Q1 |
-| Quick Chop | Technique | 1 | 6 Pressure |
-| Deep Breath | Technique | 1 | 5 Composure |
+| Bread | `CARB` | 0 | Q1 |
+| Tomato | `VEGGIE` | 0 | Q1 |
+| Butter | `FAT` | 0 | Q1 |
+| Quick Chop ×3 | Technique | 1 | 6 Pressure |
+| Deep Breath ×2 | Technique | 1 | 5 Composure |
 
 ### 6.2 Reward pool (target ±33 cards total; **25 exist, 7 missing**)
 | Card | Type | Cost | Effect | Status |
@@ -291,7 +383,9 @@ Every Basics dish (except Fried Rice) can be cooked from the starter: Sandwich n
 *All effects add the total Quality on the Station, then multiply by the Perfect multiplier (×1.5).*
 
 ### 6.4 Kitchen Tools (±8) ⏳
-Run rewards (unlike the Flow modifiers, which are per duel). They need to be matched to the Station Stack.
+Bought in the Market (§5.6) and kept for the run (unlike the Flow modifiers, which are per duel). They need to be matched to the Station Stack.
+Built so far: `ToolDef` (`data/tools/*.tres`), `RunState.tools` → `Duel.tools` (Apis only), the Elite pick (1 of 2 or Skip, `RunDirector.elite_tools`; under §5 this pick moves to the Market).
+- **Family Recipe** ✅: recipes that restore Confidence restore 3 more (LEVEL_DESIGN.md §5).
 - **Grandma's Pan**: the first recipe Served each duel gets +5 Pressure.
 - **Sharp Santoku**: Techniques that deal Pressure get +2.
 - **Bigger Plate**: a Station holds 7 cards (up from 6).
@@ -306,18 +400,18 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 
 | Opponent | Type | Confidence | AI profile | Specialty | Weakness | Gimmick | Status |
 |---|---|---|---|---|---|---|---|
-| **Tony**, street noodle cook | Duel | **80** (raised from 51 when the starter went to 8 ingredients) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
-| **Rosa**, taco truck queen | Duel | **95** (raised from 54 for the 8-ingredient starter) | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
-| **Marco**, pizza showman | Duel | ±42 *(not tuned yet)* | `showman` | `ITALIAN` | `AMERICAN` | Holds a stack for 2 turns for a big dish; the Confident mood shows a turn earlier. Teaches the importance of Composure. | ⏳ |
-| **Élodie**, rival pâtissière | Elite | ±60 *(old scale)* | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ⏳ |
-| **"Iron" Bruno**, butcher-turned-grill master | Boss | ±110 *(old scale)*, 2 phases | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns. Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ⏳ |
+| **Tony**, street noodle cook | Tutorial (Day 1) + regular | **46**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
+| **Rosa**, taco truck queen | Regular | **48**, Pressure ×0.6 | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
+| **Marco**, pizza showman | Regular | **50**, Pressure ×0.6 | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
+| **Élodie**, rival pâtissière | Elite (Championship round 4) | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
+| **"Iron" Bruno**, butcher-turned-grill master | Boss (Championship final) | **120**, 2 phases, Pressure ×0.65 | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
 
-Specialty/Weakness rules are in §4.11. Rival decks should lean on their Specialty cuisine so their dishes match who they are.
+Regulars appear in the Arena at any rival level (§5.5) and fill Championship rounds 1–3. Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty cuisine so their dishes match who they are.
 
-Balancing results (300 duels, 8-ingredient starter deck): Tony loses ±85% of the time to a simple player (100% to the smart bot), Rosa 45% / 93%, duels last ±5.6–7 turns, the rival takes ±3.9–4.7 actions per turn. Details: [GRAND_DESIGN.md §8.2](GRAND_DESIGN.md). Marco, Élodie and Bruno need re-tuning for the 100-Confidence scale.
+Balancing results (300 duels, starter deck): Tony loses ±80% of the time to a simple player (98% to the smart bot), Rosa 38% / 87%, duels last ±4.7–7.5 turns, the rival takes ±4.2–4.8 actions per turn. Details: [GRAND_DESIGN.md §8.2](GRAND_DESIGN.md). Marco, Élodie and Bruno need re-tuning for the 100-Confidence scale.
 
-### 6.6 Events (3) ⏳
-Short text choices with a portrait. Examples: a mysterious ingredient merchant, a food critic asking for a taste, helping an overwhelmed vendor.
+### 6.6 Events (3) ⏳ *stretch*
+Optional: some mornings the hub opens with an event instead of the day card. Short text choices with a portrait. Examples: a mysterious ingredient merchant, a food critic asking for a taste, helping an overwhelmed vendor.
 
 ## 7. Visuals & presentation
 The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announcer and asset list are in [ART_DIRECTION.md](ART_DIRECTION.md). In short:
@@ -333,8 +427,14 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 | Screen | Status |
 |---|---|
 | Duel (HUD v2, Card v2, Recipe Book v2, Station Stack, Almanac) | ✅ |
-| Course Path | ⏳ large encounter cards, progress strip |
-| Reward / Recipe Book reveal | ⏳ dark overlay, card reveal, "Click anywhere to continue" |
+| Title (Continue / New Run) | ⏳ |
+| Intro panels + day card | ⏳ text banner over story panels; black card "Day N" + flavour line |
+| Hub (Market Street) | ⏳ one street image with clickable signs, Championship poster, Tips / Level / Day HUD |
+| Arena board | ⏳ 3 opponent cards (Easy / Even / Hard) with level, Specialty, reward |
+| VS screen | ⏳ both portraits split diagonally, names + levels, tabs Recipes / Specialty-Weakness / Trivia |
+| Results | ⏳ "Apis beats Tony", Tips, XP bar, LEVEL UP → modifier pick |
+| Market / Bookshop / Practice Kitchen | ⏳ cards on a counter with price tags; locked rarities show a padlock + level |
+| Card reward / Recipe Book reveal | ⏳ dark overlay, card reveal, "Click anywhere to continue" |
 | Pick a card / Kitchen Tool | ⏳ 3 choices, thick frames, keyword tooltips |
 | Tutorial | ⏳ paged modal, shown contextually the first time a feature appears, can be reopened |
 | Deck & recipe viewer | ⏳ read-only (the Almanac already covers part of it) |
@@ -343,7 +443,7 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 - **3D:** the Market Street stage, the MC, 5 chefs, and ±13 dish models that appear on Serve. Characters: GLBs with a Mixamo rig. ✅ **Apis** and **Tony** (idle, chop, busy, victory, lose animations). ⏳ Rosa, Marco, Élodie, Bruno, the stage, the dishes. Made through image-to-3D on **fal** from concept art, then cleaned up, or modeled as simple low-poly if the result falls short.
 - **2D:** card illustrations, modifier icons and dialogue portraits from **fal** / Nano Banana, with a fixed style reference for consistency. The prompt sheets are already in the repo. White SVG icons for tags and statuses ✅.
 - **Minimum animations per chef:** idle, chop, busy, victory, lose. If rigging is too expensive, use procedural animation.
-- **Required moments:** Signature Dish cut-in (3D close-up render + 2D speed-line overlay), the opponent's reaction when Confidence hits zero, a VS screen before Bruno.
+- **Required moments:** Signature Dish cut-in (3D close-up render + 2D speed-line overlay), the opponent's reaction when Confidence hits zero, the VS screen (a special version before Bruno).
 
 ## 8. Audio (ElevenLabs track)
 - ✅ `Audio` autoload: looping music and basic SFX are already wired in.
@@ -370,7 +470,8 @@ godot/
 - **Data-driven:** adding content = adding a `.tres` file, not writing new logic.
 - **Logic separated from visuals:** `scripts/core/` uses no nodes. Visuals listen to `Duel` signals (`card_played(side, …)`, `dish_served(side, …)`, `flow_offer`, etc.), so duels can be simulated headless (`tests/sim.gd`, `tests/balance.gd`).
 - **Systems are nodes in scenes,** not spawned from code. Tunable values use `@export` so they show in the Inspector.
-- **One run save** in `user://` (⏳). The Almanac already has its own save.
+- **One run save** in `user://run.save` (⏳, §5.9). The Almanac already has its own save.
+- **Run layer (⏳):** `RunState` (pure logic in `scripts/core/`: calendar, Tips, XP/level, deck, offers, save/load) plus a `Run` system node in `main.tscn` with the `@export` tunables (`free_days`, rewards, loss penalty, XP curve, `championship_heal`, prices). Hub, Arena, VS and results screens are scenes under `scenes/ui/`.
 
 **Jam requirements checklist**
 - [ ] Static Web build, `index.html` at the root (Web preset exists, not yet tested in a browser)
@@ -387,7 +488,7 @@ godot/
 | Week | Dates | Focus | Milestone | Status |
 |---|---|---|---|---|
 | 1 | 22–28 Nov | Core combat, Station Stack, rival AI, RNG, Flow, Almanac, basic audio, HUD, 2 chefs | **A full duel is playable** | ✅ reached early (23 Nov) |
-| 2 | 29 Nov–5 Dec | RunState, Course Path, rewards, Shop + Recipe Books, Practice Kitchen, Kitchen Tools, events, save, Marco/Élodie/Bruno, the remaining cards, cuisines + rival weaknesses + Reputation (§4.11) | **One full graybox run** | ⏳ |
+| 2 | 29 Nov–5 Dec | RunState + calendar, Hub, Arena (Easy/Even/Hard), VS + results screens, levels, Shop + Bookshop + Practice Kitchen, Kitchen Tools, Championship, save/Continue, Marco/Élodie/Bruno, the remaining cards, cuisines + rival weaknesses + Reputation (§4.11) | **One full graybox run** | ⏳ |
 | 3 | 6–12 Dec | Assets (stage, chefs, dishes, cards), final UI, cut-in, VS screen, ElevenLabs voices, run balancing | **Market Street vertical slice** | ⏳ |
 | 4 | 13–18 Dec | Tutorial, juice, test 5 window sizes, Web export, **first upload 14 Dec**, fixes from review. Final no later than 17 Dec | **Submit** | ⏳ |
 
@@ -401,9 +502,11 @@ godot/
 | 5-slot Plate | **Replaced: Station Stack** | Ordered recipes, two dishes can be prepared at once, reads like solitaire |
 | 3 Stations | **Replaced: 2 Stations** (23 Nov) | More room on screen and duels are easier to read |
 | Opponent Intent | **Replaced: rival drafting** | The opponent plays by the same rules, which is fairer and livelier |
+| Course Path (StS-style encounter cards) | **Replaced: hub + calendar + Arena + Championship** (3 Dec) | Inspired by classic hub-and-arena RPGs: winning every day matters, shopping is a real choice, and the boss is a known target to build toward |
+| Rest site | **Changed:** Practice Kitchen is a paid hub service, no Rest | Confidence is full for every free-day duel |
 | "No recipe hints" | **Changed:** the Order Ticket may give hints | New players need to know the right order |
 | 3 districts (Gourmet Avenue, Grand Arena) | **Stretch:** Gourmet Avenue + Madame Céleste if run 1 is finished in week 3 | 4-week scope |
-| Meta-progression (Chef Rank, Kitchen Prep, Challenges) | ✂️ **Cut** | Judges play 1–2 runs. Exception: Almanac discovery (knowledge, not power) |
+| Meta-progression (Chef Rank, Kitchen Prep, Challenges) | ✂️ **Cut** | Judges play 1–2 runs. Exception: Almanac discovery (knowledge, not power). A run can be saved and continued (§5.9), but a lost run starts from zero |
 | Secret Seasoning (consumable) | ✂️ **Cut** | An extra system with little value for a jam |
 | Resolution/fullscreen settings | **Replaced:** volume only | The game runs in a browser |
 | Windows build / itch.io | **Replaced:** web-only OpenGame | Jam rules |
@@ -419,3 +522,7 @@ godot/
 - [ ] **Weakness/Specialty values (±6 flat)**: check in `tests/balance.gd` that every rival stays beatable without its weakness and that a weakness hit feels big but doesn't end the duel.
 - [ ] **Is telegraphing enough without Intent?** Mood + the card count on the rival's stations must be enough for defensive decisions. Check in the first playtest; if not, add a "ready glow" on rival stations that can be Served.
 - [ ] **Élodie's and Bruno's Confidence scale** for a 100-Confidence player: tune with `tests/balance.gd` when they are built.
+- [ ] **Run length:** 1 tutorial + 6 free days + 5 Championship rounds ≈ 12 duels, maybe 40–50 minutes. Too long for judges? Measure in the first full playtest; `free_days` can drop to 4.
+- [ ] **Permanent run modifiers** (one per level-up) on top of Flow modifiers: check they don't snowball. Option: a separate, milder pool for level-ups.
+- [ ] **Championship recovery (+30%)** and the **−30% Tips loss penalty**: tune with the full-run bot (§5.10).
+- [ ] **Card rarities:** assign `rarity` to every card in §6.2 and make sure Rare/Signature cards change how a turn plays.

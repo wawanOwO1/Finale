@@ -14,6 +14,10 @@ var failures := 0
 func _initialize() -> void:
 	_budgets()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# One duel straight away, not the Course Path.
+	main.use_course = false
+	# The full stage: chefs on, so the Signature close-up and chef clips can be checked.
+	main.focus_mode = false
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = OS.get_user_data_dir().path_join("almanac_fx_check.save")
 	root.add_child(main)
@@ -34,6 +38,7 @@ func _initialize() -> void:
 	# TurnDirector resets fast_forward every frame (nobody holds Space here); the test sets it by hand.
 	main.director.set_process(false)
 	await _hitstop(fx)
+	await _sound(fx)
 	await _mapping(fx, duel)
 	await _shake(fx)
 	await _hud(fx, main)
@@ -82,6 +87,25 @@ func _hitstop(fx: FxDirector) -> void:
 	hs.request(0.1)
 	await _real_wait(0.16)
 	_check("two hitstops in one frame last as one", not hs.active())
+
+
+## A cue's sound (FxCue.sfx) plays at the end of the frame, once per key however many cues fire.
+func _sound(fx: FxDirector) -> void:
+	var audio: Node = root.get_node("Audio")
+	var count := func(key: String) -> int:
+		var n := 0
+		for v: AudioStreamPlayer in audio._voices:
+			if v.playing and v.stream == audio.SFX[key]:
+				n += 1
+		return n
+	var before: int = count.call("perfect_serve")
+	fx.play(fx.serve_big)
+	fx.play(fx.serve_big)
+	_check("cue sound waits for the end of the frame", count.call("perfect_serve") == before)
+	await process_frame
+	_check("two serve_big cues in a frame sound once", count.call("perfect_serve") == before + 1)
+	_check("a silent cue plays nothing", fx.place.sfx == "")
+	await _real_wait(0.4)
 
 
 func _mapping(fx: FxDirector, duel: Duel) -> void:
@@ -153,6 +177,29 @@ func _hud(fx: FxDirector, main: Node) -> void:
 	_check("FxHud has two of every burst", ["Crumbs", "Steam", "Sparks", "Smoke", "Shards"].all(
 			func(k: String) -> bool: return hud.get_node_or_null(k + "1") is CPUParticles2D and hud.get_node_or_null(k + "2") is CPUParticles2D))
 	_check("FxHud ignores the mouse", hud.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	# pixelfx sprites: two nodes per kind, a real sheet, every frame inside it, hidden until played.
+	var kinds := ["HitSpark", "CritHit", "CollectBurst", "Poof", "Smite", "FireworkBurst"]
+	_check("FxHud has two pixelfx sprites per kind", kinds.all(func(k: String) -> bool:
+			return hud.get_node_or_null("Pfx%s1" % k) is PixelFxSprite and hud.get_node_or_null("Pfx%s2" % k) is PixelFxSprite))
+	var sheets_ok := true
+	for k in kinds:
+		var s := hud.get_node("Pfx%s1" % k) as PixelFxSprite
+		var cols := s.sheet.get_width() / s.frame_size.x
+		var rows := ceili(float(s.frame_count) / cols)
+		sheets_ok = sheets_ok and s.sprite_frames != null and s.sprite_frames.get_frame_count(PixelFxSprite.ANIM) == s.frame_count \
+				and rows * s.frame_size.y <= s.sheet.get_height()
+	_check("pixelfx sheets hold all their frames", sheets_ok)
+	var cue_kinds := [fx.serve.pixel_fx, fx.serve_big.pixel_fx, fx.big_hit.pixel_fx, fx.serve_burnt.pixel_fx, fx.signature.pixel_fx, fx.win.pixel_fx]
+	_check("cues point at real pixelfx kinds: %s" % [cue_kinds], cue_kinds == ["hit_spark", "collect_burst", "crit_hit", "poof", "smite", "firework_burst"])
+	var pfx := hud.pixel("hit_spark", Vector2(900, 500))
+	_check("pixelfx plays on its pivot and hides when done", pfx != null and pfx.visible and pfx.is_playing()
+			and pfx.position == Vector2(900, 500) and is_equal_approx(pfx.offset.x, -pfx.pivot.x))
+	_check("same pixelfx twice in one frame fires once", hud.pixel("hit_spark", Vector2(900, 500)) == null)
+	_check("unknown pixelfx kind is ignored", hud.pixel("nope", Vector2.ZERO) == null and hud.pixel("none", Vector2.ZERO) == null)
+	await _real_wait(pfx.duration() + 1.0)
+	_check("pixelfx hid itself after its last frame", not pfx.visible)
+	await _real_wait(5.0)
+	_check("every pixelfx sprite is gone a few seconds after the last cue", hud.live_pixel_fx() == 0)
 	await _real_wait(1.3)
 	var at := Vector2(800, 500)
 	var p := hud.burst("sparks", at)
@@ -381,7 +428,8 @@ func _finish(fx: FxDirector, main: Node, duel: Duel) -> void:
 ## F4: the VS screen plays, shows the portraits, ends by itself, and a click skips it.
 func _vs(main: Node) -> void:
 	var vs: VsIntro = main.ui.vs_intro()
-	_check("VS has the Apis and Tony portraits", vs.portraits.get("apis") is Texture2D and vs.portraits.get("tony") is Texture2D)
+	_check("VS draws chefs with the 2D rig", vs.get_node("Left/Portrait") is ChefPortrait
+			and vs.get_node("Right/Portrait") is ChefPortrait)
 	var t0 := Time.get_ticks_msec()
 	var tony := GameDB.enemy("tony")
 	vs.play(tony)
@@ -391,11 +439,13 @@ func _vs(main: Node) -> void:
 	await vs.done
 	var ms := Time.get_ticks_msec() - t0
 	_check("VS ends by itself in %d ms (1.5-2.5 s)" % ms, not vs.visible and ms > 1500 and ms < 2500)
-	var rosa := GameDB.enemy("rosa")
-	vs.play(rosa)
+	var grunt := GruntGen.roll(1234, 5)
+	vs.next_look = GruntGen.look(grunt, 5)
+	vs.play(GruntGen.enemy(grunt, 5))
 	await _real_wait(0.1)
-	_check("a rival without a portrait shows its name only", not vs.get_node("Right/Portrait").visible
-			and vs.get_node("Right/Name").text == rosa.name.to_upper())
+	_check("a rolled grunt shows their 2D look and name", vs.get_node("Right/Portrait").visible
+			and (vs.get_node("Right/Portrait") as ChefPortrait).rig.look == GruntGen.look(grunt, 5)
+			and vs.get_node("Right/Name").text == String(grunt.name).to_upper() and vs.next_look.is_empty())
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

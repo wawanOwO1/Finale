@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/data/effect_def.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/card_def.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cards/full/onion.png" id="cs"]
 
 [sub_resource type="Resource" id="sub_1"]
 script = ExtResource("1")
@@ -16,6 +17,7 @@ id = "onion"
 name = "Onion"
 type = 0
 cost = 0
+card_sprite = ExtResource("cs")
 tags = Array[String](["VEGGIE"])
 quality = 1
 effects = Array[ExtResource("1")]([SubResource("sub_1")])

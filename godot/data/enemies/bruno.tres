@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
+[ext_resource type="Resource" path="res://data/decks/bruno.tres" id="4"]
+
+[sub_resource type="Resource" id="ai"]
+script = ExtResource("3")
+id = "boss"
+w_attack = 1.1
+w_defend = 0.8
+w_patience = 0.5
+w_debuff = 0.5
+
+[resource]
+script = ExtResource("2")
+id = "bruno"
+name = "\"Iron\" Bruno"
+title = "Butcher-turned-Grill Master"
+gimmick = "Grill flare every 2 turns leaves you Burnt (watch the countdown). Below half Confidence he gets serious: +1 Heat, +1 Focus every turn, and his weakness switches. Knows your Reputation."
+confidence = 120
+pressure_scale = 0.65
+tips = 0
+specialty = "AMERICAN"
+weakness = "ITALIAN"
+weakness_hint = "Meat and fire, that's cooking. Noodles in tomato sauce? That's for children."
+deck = ExtResource("4")
+books = PackedStringArray("grill", "comfort")
+max_heat = 2
+hand_size = 4
+ai = SubResource("ai")
+flow_thresholds = PackedInt32Array(2, 3, 4)
+boss = true
+weakness_phase2 = "FRENCH"
+knows_reputation = true
+flare_every = 2
+phase2_heat = 1
+phase2_focus = 1

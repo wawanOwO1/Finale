@@ -1,8 +1,14 @@
 extends Node
-## Graybox entry point: one duel. Pick the setup in the Inspector (select Main) instead of
-## the old URL params (?enemy=rosa, ?deck=dev, ?hype=100).
+## Entry point. With `use_course` on, a run is played: the calendar run (GDD §5: hub, Arena,
+## Championship) through the SeasonDirector node, or with `calendar` off the older Course Path
+## (LEVEL_DESIGN.md §2) through the RunDirector node. Off, it replays one duel against `enemy_id`.
 
-@export_enum("tony", "rosa") var enemy_id := "tony"
+## Play a full run. Off = the single duel below (tests, matchup checks).
+@export var use_course := true
+## The run is the calendar (GDD §5): hub, daily Arena duels, Championship. Off = the old Course Path.
+@export var calendar := true
+## Single-duel rival (and the rival of the duel in progress during a run).
+@export_enum("tony", "rosa", "marco", "elodie", "bruno") var enemy_id := "tony"
 ## Starter deck + status cards and all four Recipe Books.
 @export var dev_deck := false
 ## 100 = Signature Dish in hand from turn 1.
@@ -12,6 +18,8 @@ extends Node
 @export_range(10, 300) var player_confidence := Duel.PLAYER_CONFIDENCE
 ## Chef's Flow: Perfect Serves needed for each modifier; the last value repeats.
 @export var player_flow: PackedInt32Array = Duel.PLAYER_FLOW
+## Rival Pressure × this. A run is 5 fights on one Confidence bar; check with tests/run_balance.gd (-- dmg=0.6).
+@export_range(0.3, 1.5, 0.05) var rival_pressure := 1.0
 @export_group("Cuisine (GDD §4.11)")
 ## Flat Pressure added when your dish is the rival's weakness (after every multiplier).
 @export_range(0, 30) var weakness_bonus := Duel.WEAKNESS_BONUS
@@ -31,6 +39,17 @@ extends Node
 @export var pixel_height := 270
 ## Start with the pixel filter on (P / the HUD button toggles it). Only the 3D view; the HUD stays sharp.
 @export var pixel_on_start := true
+## Front edge of the back counter (2D, drawn over the 3D view) so the rival stands behind it.
+## Hidden while a cutscene camera is live.
+@export var counter_front: CanvasItem
+@export_group("Focus Mode")
+## Focus Mode (art/focus_mockup): no 3D chefs, no rival trays, a dimmed backdrop, and the floating
+## numbers on the HUD portraits, so only cards, stations and statuses compete for the eye.
+## Off = the full The Pass stage with both chefs.
+@export var focus_mode := true
+## Dimmer over the backdrop, shown in Focus Mode (its color is the dim).
+@export var focus_dim: CanvasItem
+@export_group("")
 
 @onready var view: SubViewportContainer = $StageView
 @onready var stage: Stage = $StageView/StageViewport/Stage
@@ -45,18 +64,27 @@ extends Node
 @onready var signature_cutscene: SignatureCutscene = $SignatureCutscene
 ## End-of-duel cutscene (§6.3) before FINISHED / YOU WINS!; beats in its AnimationPlayer.
 @onready var finish_cutscene: FinishCutscene = $FinishCutscene
+## The run: RunState + Course Path (LEVEL_DESIGN.md §2); course and Rest tuning in its Inspector.
+@onready var run_director: RunDirector = $RunDirector
+## The calendar run (GDD §5): Season, its tuning and the run save.
+@onready var season_director: SeasonDirector = $SeasonDirector
+## The town between calendar duels: street, Arena, shops (GDD §5.2).
+@onready var town: TownView = $Town
 
 var duel: Duel
 ## Deck, Confidence, Tips, books and Tools carried from duel to duel.
 var run: RunState
+## The calendar run in progress (null in Course Path / single-duel mode).
+var season: Season
 var pixelated := false
 ## Duel number shown by the announcer ("ROUND 2"). Goes up after a win.
 var round_number := 1
 
 
 func _ready() -> void:
-	ui.restart_requested.connect(_start_duel)
+	ui.restart_requested.connect(_on_result_button)
 	ui.pixel_toggled.connect(func() -> void: _set_pixel(not pixelated))
+	ui.card_hovered.connect(Audio.card_hover)
 	view.resized.connect(func() -> void: _set_pixel(pixelated))
 	_set_pixel(pixel_on_start)
 	director.ui = ui
@@ -71,7 +99,13 @@ func _ready() -> void:
 	ui.director = director
 	ui.almanac_keeper = almanac_keeper
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
-	_start_duel()
+	_apply_focus()
+	if use_course and calendar:
+		_begin_calendar()
+	elif use_course:
+		_begin_run()
+	else:
+		_start_duel()
 
 
 ## F11 = real fullscreen. Do not drag the window bigger than the screen instead: Windows then
@@ -83,7 +117,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 
 
+## Focus Mode on or off (see focus_mode).
+func _apply_focus() -> void:
+	stage.player.visible = not focus_mode
+	stage.rival.visible = not focus_mode
+	if focus_dim:
+		focus_dim.visible = focus_mode
+	ui.focus_mode = focus_mode
+	# No chef to cut to: the Signature plays its short version (no close-up).
+	signature_cutscene.closeup = not focus_mode
+
+
 func _process(_delta: float) -> void:
+	if counter_front:
+		counter_front.visible = stage.camera.current and not focus_mode
 	# HUD blocks that follow the 3D stage (rival HUD, Prep Board, floating numbers).
 	ui.anchors = {
 		rival = _screen(stage.rival_intent_anchor),
@@ -100,10 +147,172 @@ func _new_run() -> void:
 	run.reputation_threshold = reputation_threshold
 
 
+# ================================================================ run (LEVEL_DESIGN.md §2)
+
+func _begin_run() -> void:
+	_new_run()
+	run_director.begin(run)
+	ui.run_mode = true
+	_next_step()
+
+
+## The result button: Continue / New run in a run, Duel again for a single duel.
+func _on_result_button() -> void:
+	if not use_course:
+		_start_duel()
+		return
+	if calendar:
+		_after_calendar_duel()
+		return
+	run.finish_duel(duel)
+	if run.over:
+		_begin_run()
+		return
+	if not carry_confidence:
+		run.confidence = run.max_confidence
+	if duel.phase == "won" and not duel.enemy_def.boss:
+		await _rewards(duel.enemy_def, run_director.current.get("kind", "") == "elite")
+	_next_step()
+
+
+## After a win (LEVEL_DESIGN.md §4): pick 1 of 3 cards (one from the rival's kitchen) or skip;
+## an Elite also offers a Kitchen Tool (pick 1 or skip) and may drop a Recipe Book.
+func _rewards(enemy: EnemyDef, elite: bool) -> void:
+	var offer := run_director.card_offer(enemy)
+	var shown: Array[Dictionary] = []
+	for o in offer:
+		# Offered as a reward = discovered (GRAND_DESIGN §6.2).
+		almanac_keeper.almanac.discover_card(o.card.id)
+		shown.append({card = o.card, ribbon = "From %s's kitchen" % enemy.name if o.kitchen else ""})
+	var i := await ui.course_path().choose_card("REWARD", "Pick a card for your deck", shown,
+			run_director.strip(), _run_info())
+	if i >= 0:
+		run.add_card(offer[i].card)
+	if not elite:
+		return
+	var tools := run_director.tool_offer()
+	if not tools.is_empty():
+		var cards: Array[Dictionary] = []
+		for t in tools:
+			cards.append({kind = "tool", name = t.name, icon = t.icon,
+					lines = PackedStringArray([t.describe(), "Kept for the whole run."])})
+		var t := await _choose("Pick a Kitchen Tool", cards, "%s'S KITCHEN" % enemy.name.to_upper(), true)
+		if t >= 0:
+			run.add_tool(tools[t].id)
+	var book_id := run_director.book_drop()
+	if book_id == "":
+		return
+	run.add_book(book_id)
+	var book := GameDB.book(book_id)
+	var names := PackedStringArray()
+	for r in book.recipes:
+		names.append(r.name)
+	await _choose("A Recipe Book!", [{kind = "book", name = book.name,
+			lines = PackedStringArray(["%s left it behind." % enemy.name, "Recipes: " + ", ".join(names)])}],
+			"%s DROPPED" % enemy.name.to_upper())
+
+
+## Show the current step's encounter cards and play the one picked.
+func _next_step() -> void:
+	if _stepping:
+		return
+	_stepping = true
+	Audio.play_music("deck")
+	if run_director.finished():
+		await _choose("Run complete!", [{kind = "boss", name = "New run",
+				lines = PackedStringArray(["You won The Grand Plate's first round.", "Start again from Market Street."])}])
+		_stepping = false
+		_begin_run()
+		return
+	var cards: Array[Dictionary] = []
+	for o in run_director.options():
+		cards.append(_option_card(o))
+	var o := run_director.choose(await _choose(run_director.course.step().title, cards))
+	match o.kind:
+		"duel", "elite", "boss":
+			enemy_id = o.enemy
+			_stepping = false
+			_start_duel()
+			return
+		"practice":
+			await _practice()
+		_:
+			await _choose("Coming soon", [{name = "Continue",
+					lines = PackedStringArray(["This stop is not built yet."])}], o.kind.to_upper())
+	_stepping = false
+	_next_step()
+
+
+var _stepping := false
+
+
+func _choose(title: String, cards: Array[Dictionary], kicker := "", skip := false) -> int:
+	if kicker == "":
+		kicker = run_director.course_def.name.to_upper()
+	return await ui.course_path().choose(kicker, title, cards, _strip(), _run_info(), skip)
+
+
+func _strip() -> Array[Dictionary]:
+	return _season_strip() if season else run_director.strip()
+
+
+## Practice Kitchen (GDD §5.4). Only Rest is built; Upgrade / Master come with their tasks.
+func _practice() -> void:
+	var pick := await _choose("Pick one", [
+		{kind = "practice", name = "Rest", lines = PackedStringArray(["Restore %d Confidence." % run_director.rest_amount()])},
+		{name = "Upgrade a card", lines = PackedStringArray(["Coming soon"]), enabled = false},
+		{name = "Master a Recipe", lines = PackedStringArray(["Coming soon"]), enabled = false},
+	], "PRACTICE KITCHEN")
+	if pick == 0:
+		run_director.rest()
+
+
+## One encounter card: fights show the rival, their cuisines and the Tips they pay.
+func _option_card(o: Dictionary) -> Dictionary:
+	match o.kind:
+		"duel", "elite", "boss":
+			var e := GameDB.enemy(o.enemy)
+			var known := almanac_keeper.almanac.knows_weakness(e.id, e.weakness)
+			var lines := PackedStringArray([e.title,
+					"Specialty: %s" % RecipeDef.cuisine_name(e.specialty),
+					"Weakness: %s" % (RecipeDef.cuisine_name(e.weakness) if known else "???")])
+			if e.tips > 0:
+				lines.append("+%d Tips" % e.tips)
+			return {kind = o.kind, name = e.name, lines = lines}
+		"practice":
+			return {kind = "practice", name = "Practice Kitchen",
+					lines = PackedStringArray(["Rest, upgrade a card or master a recipe."])}
+		"shop":
+			return {kind = "shop", name = "Shop", lines = PackedStringArray(["Cards, Recipe Books and Kitchen Tools.", "Coming soon"])}
+		_:
+			return {kind = o.kind, name = "Street Event", lines = PackedStringArray(["Something is happening on the street.", "Coming soon"])}
+
+
+func _run_info() -> String:
+	if season:
+		return _season_info()
+	var rep := run.reputation()
+	var tool_names := PackedStringArray()
+	for id in run.tools:
+		tool_names.append(GameDB.tool(id).name)
+	var info := "Confidence %d/%d  ·  Tips %d  ·  Deck %d cards  ·  Known for: %s" % [
+			run.confidence, run.max_confidence, run.tips, run.deck.size(),
+			RecipeDef.cuisine_name(rep) if rep != "" else "nothing yet"]
+	if not tool_names.is_empty():
+		info += "  ·  Tools: " + ", ".join(tool_names)
+	return info
+
+
+# ================================================================ duel
+
 func _start_duel() -> void:
-	# The run carries between duels: a win keeps the Confidence you have left, a loss starts over.
-	# Restarting a duel in progress replays it from the run as it was.
-	if run == null or (duel and duel.phase == "lost"):
+	if use_course and calendar:
+		round_number = season.fight_number()
+	elif use_course:
+		round_number = run_director.round_number()
+	# Single duel: the run still carries between duels (a win keeps the Confidence you have left,
+	# a loss starts over). Restarting a duel in progress replays it from the run as it was.
+	elif run == null or (duel and duel.phase == "lost"):
 		_new_run()
 	elif duel and duel.phase == "won":
 		round_number += 1
@@ -117,9 +326,17 @@ func _start_duel() -> void:
 	Audio.play_music("deck")
 	await ui.show_cookbook(recipes)
 	ui.round_number = round_number
-	duel = run.new_duel(GameDB.enemy(enemy_id), {hype = start_hype, player_flow = player_flow,
+	var enemy := GameDB.enemy(enemy_id)
+	var opts := {hype = start_hype, player_flow = player_flow,
 			weakness_bonus = weakness_bonus, specialty_penalty = specialty_penalty,
-			weakness_hype = weakness_hype, stumped_heat = stumped_heat})
+			weakness_hype = weakness_hype, stumped_heat = stumped_heat, rival_pressure = rival_pressure}
+	if use_course and calendar:
+		# The rival scaled to the fight's level, plus Apis's level stats and run modifiers (GDD §5.5).
+		var r := season.rival(season.current)
+		enemy = r.enemy
+		opts.merge(season.duel_opts(r), true)
+		ui.loss_ends_run = season.current.get("kind") == "championship"
+	duel = run.new_duel(enemy, opts)
 	# Visuals listen to the duel's signals; the duel never knows about them (GDD §9).
 	duel.changed.connect(_sync_plate)
 	duel.confidence_lost.connect(func(target: String, _amount: int, _source: String) -> void:
@@ -174,3 +391,167 @@ func _set_pixel(on: bool) -> void:
 	stage.pixel_post.visible = on
 	stage.cut_pixel_post.visible = on
 	ui.set_pixel_on(on)
+
+
+# ================================================================ calendar run (GDD §5)
+# Every place in town is its own screen (TownView, scenes/ui/town/town.tscn).
+
+## Last day whose day card was shown (a new day opens on its card).
+var _shown_day := 0
+
+
+func _begin_calendar() -> void:
+	ui.run_mode = true
+	season = null
+	_shown_day = 0
+	var saved := season_director.load_saved() if season_director.has_save() else null
+	town.season = saved
+	town.almanac = almanac_keeper.almanac
+	if await town.title(saved):
+		_use_season(saved)
+		if season.duel_in_progress:
+			var rival := season.enemy_def(season.current) if not season.current.is_empty() else GameDB.enemy(season.tutorial_enemy)
+			var res := season.forfeit()
+			await town.results(false, rival.name, res)
+			town.toast("The duel was abandoned: it counts as a loss")
+		_season_loop()
+		return
+	season_director.delete_save()
+	_new_run()
+	_use_season(season_director.start(run))
+	_season_loop()
+
+
+func _use_season(s: Season) -> void:
+	season = s
+	run = s.run
+	run.reputation_threshold = reputation_threshold
+	town.season = s
+	town.almanac = almanac_keeper.almanac
+
+
+## Between duels: end screens, level-up picks, the day card, then the forced fight or the street.
+func _season_loop() -> void:
+	Audio.play_music("deck")
+	match season.status:
+		"won", "over":
+			season_director.delete_save()
+			await town.end_screen(season.status == "won", _summary())
+			_begin_calendar()
+			return
+	while season.pending_level_ups > 0:
+		await _level_up()
+	season_director.save()
+	if season.day != _shown_day:
+		_shown_day = season.day
+		await town.day_card(season.day)
+	var forced := season.forced_fight()
+	if forced.is_empty():
+		_street()
+		return
+	if forced.kind == "championship":
+		# Championship day: the lobby, then the bracket before every round (GDD §5.4).
+		if season.champ_round == 1:
+			while await town.lobby() != "championship":
+				pass
+		await town.bracket(season.championship_rounds(), season.champ_round)
+	await town.vs(forced, false)
+	_fight(forced)
+
+
+## Start a fight: the save marks it in progress first (GDD §5.9).
+func _fight(fight: Dictionary) -> void:
+	season.begin_fight(fight)
+	season_director.save()
+	enemy_id = season.stand_in(fight)
+	ui.vs_intro().next_look = season.look(fight)
+	town.close()
+	_start_duel()
+
+
+## The street (GDD §5.2): click a building to go in, the door brings you back out.
+func _street() -> void:
+	while true:
+		match await town.street():
+			"arena":
+				if await _arena():
+					return
+			"market":
+				await town.market()
+			"books":
+				await town.bookshop()
+			"practice":
+				await town.practice()
+			"board":
+				await town.poster()
+
+
+## The Grand Plate: lobby → duel board → VS. True when a duel started.
+func _arena() -> bool:
+	while true:
+		if await town.lobby() != "duel":
+			return false
+		var offers := season.arena_offers()
+		while true:
+			var pick := await town.board(offers)
+			if pick < 0:
+				break
+			if await town.vs(offers[pick], true):
+				_fight(offers[pick])
+				return true
+	return false
+
+
+## After a calendar duel: results, card reward, then back to the loop.
+func _after_calendar_duel() -> void:
+	var won := duel.phase == "won"
+	var enemy := duel.enemy_def
+	var res := season.settle(duel)
+	await town.results(won, enemy.name, res)
+	if res.card_reward:
+		var offer := season.card_offer(enemy)
+		var shown: Array[Dictionary] = []
+		for o in offer:
+			almanac_keeper.almanac.discover_card(o.card.id)
+			shown.append({card = o.card, ribbon = "From %s's kitchen" % enemy.name if o.kitchen else ""})
+		var i := await town.pick_card("Pick a card", "Add one to your deck  ·  Skip = keep your deck as it is", shown)
+		if i >= 0:
+			run.add_card(offer[i].card)
+	_season_loop()
+
+
+## Level-up (GDD §5.5): +max Confidence already applied, now pick 1 of 3 run modifiers.
+func _level_up() -> void:
+	var offer := season.level_up_offer()
+	var lvl := season.level - season.pending_level_ups + 1
+	var extra := ""
+	if lvl == season.draw_level:
+		extra = "  ·  +1 card drawn per turn"
+	elif lvl == season.heat_level:
+		extra = "  ·  +1 Heat per turn"
+	var pick := await town.level_up(lvl, offer, extra)
+	season.take_level_up(offer[pick].id if pick >= 0 else "")
+
+
+## Progress strip: one node per day, the last one the Championship.
+func _season_strip() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var last := season.championship_day()
+	for d in range(1, last + 1):
+		var state := "done" if d < season.day else ("current" if d == season.day else "locked")
+		out.append({kind = "boss" if d == last else "duel", state = state})
+	return out
+
+
+func _season_info() -> String:
+	var rep := run.reputation()
+	return "Day %d  ·  Level %d (%d/%d XP)  ·  Tips %d  ·  Confidence %d/%d  ·  Deck %d  ·  Known for: %s" % [
+			season.day, season.level, season.xp, season.xp_for_next(), run.tips, run.confidence,
+			run.max_confidence, run.deck.size(), RecipeDef.cuisine_name(rep) if rep != "" else "nothing yet"]
+
+
+func _summary() -> PackedStringArray:
+	return PackedStringArray(["Days: %d  ·  Wins %d, losses %d" % [season.day, season.wins, season.losses],
+			"Level %d  ·  %d Tips earned" % [season.level, season.tips_earned],
+			"Championship round reached: %d of 5" % mini(season.champ_round, 5) if season.champ_round > 0
+			else "Did not reach the Championship"])

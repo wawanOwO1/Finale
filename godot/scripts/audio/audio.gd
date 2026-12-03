@@ -28,6 +28,37 @@ const SFX := {
 	signature = preload("res://audio/sfx/Signature Dish activation.mp3"),
 	timer = preload("res://audio/sfx/Timer running out warning.mp3"),
 	turn = preload("res://audio/sfx/Turn change.mp3"),
+	## Rendered with Lumina SFX (offline generator; CC0 source recordings, no credit required).
+	ui_click = preload("res://audio/sfx/UI click.ogg"),
+	card_draw = preload("res://audio/sfx/Card draw.ogg"),
+	hit = preload("res://audio/sfx/Hit impact.ogg"),
+	## Big moments, also from Lumina SFX (layered, compressed, normalised to their role's loudness).
+	## Most are played by an FxCue (data/fx/*.tres, "Sound" group) so they land with the screen FX.
+	perfect_serve = preload("res://audio/sfx/Perfect serve.ogg"),
+	burnt_serve = preload("res://audio/sfx/Burnt serve.ogg"),
+	big_hit = preload("res://audio/sfx/Big hit.ogg"),
+	signature_boom = preload("res://audio/sfx/Signature boom.ogg"),
+	ko_finish = preload("res://audio/sfx/KO finish.ogg"),
+	lose_sting = preload("res://audio/sfx/Lose sting.ogg"),
+	vs_slam = preload("res://audio/sfx/VS slam.ogg"),
+	flow_offer = preload("res://audio/sfx/Flow offer.ogg"),
+	weak_hit = preload("res://audio/sfx/Weak spot hit.ogg"),
+}
+
+## Volume balance per key, dB on top of the caller's volume. Measured as the RMS of the audible
+## part of each file (ffmpeg silenceremove + astats) against its role:
+## frequent small sounds sit near -29 dB, status / turn sounds near -27, big moments near -21.
+## Change a number here to rebalance one sound without touching the file.
+const GAIN_DB := {
+	card_draw = -15.0,  # file is dense and loud (-13 dB RMS); five of them play per hand
+	ui_click = -4.0,
+	hit = -1.5,
+	pot = 6.0,
+	sizzle = 8.0,
+	burn = -3.0,  # loudest of the old set (-17 dB RMS)
+	poison = 8.0,
+	stun = 6.0,
+	timer = 8.0,
 }
 
 ## Status id -> SFX key. Anything else uses buff / debuff.
@@ -38,8 +69,15 @@ const STATUS_SFX := {
 
 ## Tracks that repeat (set here too, so a stale import cache cannot break it).
 const LOOPING: PackedStringArray = ["menu", "deck", "battle"]
-const VOICES := 8
+## Enough for a rival turn (chops, pot, hits) plus a five-card draw without stealing voices.
+const VOICES := 12
 const FADE := 0.6
+## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
+const DRAW_MAX := 5
+## Hovering a hand card (card_hover): softer than a draw, and at most one per HOVER_GAP_MS.
+const HOVER_DB := -3.0
+const HOVER_GAP_MS := 60
+const DRAW_GAP := 0.07 # Same stagger as the hand's deal-in (duel_ui.gd); each flick is 0.15 s so they stay distinct.
 
 ## Two players so tracks crossfade.
 var _music: Array[AudioStreamPlayer] = []
@@ -47,6 +85,7 @@ var _active := 0
 var _music_key := ""
 var _voices: Array[AudioStreamPlayer] = []
 var _fade_tw: Tween
+var _last_hover_ms := -1000
 
 
 func _ready() -> void:
@@ -63,6 +102,17 @@ func _ready() -> void:
 		v.bus = &"SFX"
 		add_child(v)
 		_voices.append(v)
+	# Every button in the game clicks, including ones built later (book pages, Flow offers).
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(n: Node) -> void:
+	if n is BaseButton and not n.pressed.is_connected(_on_button_pressed):
+		n.pressed.connect(_on_button_pressed)
+
+
+func _on_button_pressed() -> void:
+	sfx("ui_click")
 
 
 ## Crossfade to a MUSIC key ("" = fade out). Same key again keeps playing.
@@ -89,7 +139,7 @@ func play_music(key: String) -> void:
 func sfx(key: String, volume_db := 0.0, pitch := 1.0) -> void:
 	var v := _free_voice()
 	v.stream = SFX[key]
-	v.volume_db = volume_db
+	v.volume_db = volume_db + GAIN_DB.get(key, 0.0)
 	v.pitch_scale = pitch
 	v.play()
 
@@ -114,7 +164,16 @@ func bind(d: Duel) -> void:
 	d.card_played.connect(_on_card_played)
 	d.dish_revealed.connect(_on_dish)
 	d.status_applied.connect(_on_status)
+	d.cards_drawn.connect(_on_cards_drawn)
+	d.confidence_lost.connect(_on_confidence_lost)
+	d.flow_offer.connect(func(side: String, _choices: Array[ModifierDef]) -> void:
+		if side == "player":
+			sfx("flow_offer"))
+	d.cuisine_reacted.connect(func(side: String, _recipe: RecipeDef, kind: String) -> void:
+		if side == "player" and kind == "weak":
+			sfx("weak_hit"))
 	d.duel_ended.connect(_on_duel_ended)
+	_on_cards_drawn("player", d.hand.size())  # Opening hand was dealt before we bound.
 	if d.enemy_def.boss:
 		sfx("boss")
 		play_music("")  # Boss theme not made yet: no Battle_Theme for the grand final.
@@ -131,6 +190,33 @@ func _on_card_played(_side: String, card: CardInstance) -> void:
 		sfx("chop")
 	else:
 		sfx("sizzle")
+
+
+## A hand card lifts under the pointer: the same paper flick, softer. Throttled so sweeping
+## across overlapping cards does not machine-gun.
+func card_hover() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_hover_ms < HOVER_GAP_MS:
+		return
+	_last_hover_ms = now
+	sfx("card_draw", HOVER_DB, randf_range(1.0, 1.12))
+
+
+## Only the player's own draws are heard; the rival's hand is not on screen.
+func _on_cards_drawn(side: String, count: int) -> void:
+	if side != "player":
+		return
+	for i in mini(count, DRAW_MAX):
+		var pitch := randf_range(0.94, 1.08)
+		if i == 0:
+			sfx("card_draw", 0.0, pitch)
+		else:
+			get_tree().create_timer(DRAW_GAP * i).timeout.connect(sfx.bind("card_draw", 0.0, pitch))
+
+
+## Confidence is the health bar: any real loss lands as a hit (fully blocked pressure is silent).
+func _on_confidence_lost(_target: String, _amount: int, _source: String) -> void:
+	sfx("hit")
 
 
 func _on_status(_target: String, status: String, _amount: int) -> void:

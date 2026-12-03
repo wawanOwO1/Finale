@@ -18,7 +18,7 @@ var max_confidence := Duel.PLAYER_CONFIDENCE
 var tips := 0
 ## Mastered Recipe Book ids, in the order they were gained (book order = recipe order).
 var books: PackedStringArray = []
-## Kitchen Tool ids (ToolDef arrives with the Kitchen Tools task).
+## Kitchen Tool ids (ToolDef, data/tools/), in the order they were gained.
 var tools: PackedStringArray = []
 var duels_won := 0
 ## Reputation (GDD §4.11): the player's Cooked/Perfect recipe Serves per cuisine over the run.
@@ -27,6 +27,10 @@ var cuisine_serves := {}
 var reputation_threshold := REPUTATION_THRESHOLD
 ## True once a duel was lost: the run is over and this state is not used for another duel.
 var over := false
+## The Course Path pays the rival's `tips` on a win and ends the run on any loss. The calendar run
+## (Season, GDD §5) pays from its own table and decides itself which losses end the run.
+var pay_rival_tips := true
+var loss_ends_run := true
 
 ## The last duel settled by finish_duel, so settling it twice cannot count it twice.
 var _settled: Duel = null
@@ -60,7 +64,8 @@ func duel_deck() -> Array[CardDef]:
 ## Options for Duel.new: the run's Confidence goes in, `extra` (seed, hype, player_flow, …)
 ## is merged on top.
 func duel_opts(extra := {}) -> Dictionary:
-	var opts := {confidence = confidence, max_confidence = max_confidence, reputation = reputation()}
+	var opts := {confidence = confidence, max_confidence = max_confidence, reputation = reputation(),
+			tools = tools.duplicate()}
 	opts.merge(extra, true)
 	return opts
 
@@ -80,10 +85,12 @@ func finish_duel(d: Duel) -> void:
 			cuisine_serves[c] = cuisine_serves.get(c, 0) + int(d.cuisine_serves[c])
 	match d.phase:
 		"won":
-			confidence = clampi(d.player.confidence, 1, max_confidence)
+			confidence = clampi(d.player.confidence + d.win_heal(), 1, max_confidence)
 			duels_won += 1
+			if pay_rival_tips:
+				add_tips(d.enemy_def.tips if d.enemy_def else 0)
 		"lost":
-			over = true
+			over = loss_ends_run
 		_:
 			return
 	_settled = d
@@ -115,6 +122,11 @@ func heal(amount: int) -> int:
 	var before := confidence
 	confidence = clampi(confidence + amount, 1, max_confidence)
 	return confidence - before
+
+
+## Practice Kitchen Rest (GDD §5.4): restore `fraction` of the maximum. Returns what was restored.
+func rest(fraction: float) -> int:
+	return heal(roundi(max_confidence * fraction))
 
 
 ## Raise (or, negative, lower) the cap; Confidence follows by the same amount, never over the cap.
@@ -176,9 +188,37 @@ func has_tool(id: String) -> bool:
 	return tools.has(id)
 
 
-## False when you already own it (a Kitchen Tool is never held twice).
+## False when you already own it or it does not exist (a Kitchen Tool is never held twice).
 func add_tool(id: String) -> bool:
-	if id == "" or tools.has(id):
+	if id == "" or tools.has(id) or not GameDB.tools().any(func(t: ToolDef) -> bool: return t.id == id):
 		return false
 	tools.append(id)
 	return true
+
+
+# ================================================================ save (GDD §5.9)
+
+func to_dict() -> Dictionary:
+	var ids := PackedStringArray()
+	for c in deck:
+		ids.append(c.id)
+	return {deck = ids, confidence = confidence, max_confidence = max_confidence, tips = tips,
+			books = books, tools = tools, duels_won = duels_won, cuisine_serves = cuisine_serves.duplicate(),
+			reputation_threshold = reputation_threshold}
+
+
+static func from_dict(data: Dictionary) -> RunState:
+	var r := RunState.new()
+	for id: String in data.get("deck", PackedStringArray()):
+		var c := GameDB.card(id)
+		if c:
+			r.deck.append(c)
+	r.max_confidence = int(data.get("max_confidence", Duel.PLAYER_CONFIDENCE))
+	r.confidence = int(data.get("confidence", r.max_confidence))
+	r.tips = int(data.get("tips", 0))
+	r.books = PackedStringArray(data.get("books", START_BOOKS))
+	r.tools = PackedStringArray(data.get("tools", PackedStringArray()))
+	r.duels_won = int(data.get("duels_won", 0))
+	r.cuisine_serves = Dictionary(data.get("cuisine_serves", {})).duplicate()
+	r.reputation_threshold = int(data.get("reputation_threshold", REPUTATION_THRESHOLD))
+	return r

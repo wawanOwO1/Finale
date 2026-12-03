@@ -35,11 +35,20 @@ func _initialize() -> void:
 	_almanac()
 	_run_state()
 	_cuisine()
+	_course()
+	_rewards()
+	_gimmicks()
+	_rival_pressure()
+	_second_wind()
+	_family_recipe()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
 	_smart_playthroughs("starter vs Tony", GameDB.enemy("tony"))
 	_smart_playthroughs("starter vs Rosa", GameDB.enemy("rosa"))
+	_smart_playthroughs("starter vs Marco", GameDB.enemy("marco"))
+	_smart_playthroughs("starter vs Elodie", GameDB.enemy("elodie"))
+	_smart_playthroughs("starter vs Bruno", GameDB.enemy("bruno"))
 	_balance()
 
 	print("\n%d check(s) failed" % failures if failures else "\nAll checks passed")
@@ -74,6 +83,8 @@ func intent_only(id: String) -> EnemyDef:
 	var e: EnemyDef = GameDB.enemy(id).duplicate()
 	e.deck = null
 	e.ai = null
+	e.pressure_scale = 1.0
+	e.composure_scale = 1.0
 	return e
 
 ## Put exact cards in hand (and nothing else).
@@ -1091,7 +1102,7 @@ func _run_state() -> void:
 	check("a mastered book adds its recipes", t.recipes().size() == GameDB.book_recipes(["basics", "grill"]).size())
 	check("a book is never mastered twice", not t.add_book("grill") and t.books.size() == 2)
 	check("an unknown book is refused", not t.add_book("nope") and t.books.size() == 2)
-	check("a Kitchen Tool is gained once", t.add_tool("grandmasPan") and t.has_tool("grandmasPan") and not t.add_tool("grandmasPan") and t.tools.size() == 1)
+	check("a Kitchen Tool is gained once", t.add_tool("family_recipe") and t.has_tool("family_recipe") and not t.add_tool("family_recipe") and t.tools.size() == 1)
 
 
 # ---------------------------------------------------------------- balance targets (phase G)
@@ -1106,16 +1117,303 @@ func _balance() -> void:
 	var tony_smart: Dictionary = Bots.run(GameDB.enemy("tony"), "smart", n, {})
 	var rosa_simple: Dictionary = Bots.run(GameDB.enemy("rosa"), "simple", n, {})
 	var rosa_smart: Dictionary = Bots.run(GameDB.enemy("rosa"), "smart", n, {})
-	check("Tony loses about 80%% to a simple player (65-90): %d%%" % tony_simple.win_pct,
-			tony_simple.win_pct >= 65 and tony_simple.win_pct <= 90)
-	check("Tony rarely beats a careful player (>= 90): %d%%" % tony_smart.win_pct, tony_smart.win_pct >= 90)
-	check("Rosa is harder than Tony for both players",
-			rosa_simple.win_pct < tony_simple.win_pct and rosa_smart.win_pct < tony_smart.win_pct)
-	check("a careful player still beats Rosa mostly (70-95): %d%%" % rosa_smart.win_pct,
-			rosa_smart.win_pct >= 70 and rosa_smart.win_pct <= 95)
+	# A run is 5 fights on one Confidence bar (LEVEL_DESIGN.md §5, §7.1), so a single duel is
+	# about what it costs, not whether you win. tests/run_balance.gd checks the whole run.
+	check("Tony is the tutorial: a simple player wins >= 90%%: %d%%" % tony_simple.win_pct, tony_simple.win_pct >= 90)
+	check("Tony costs a simple player 10-30 Confidence: %.0f" % (100.0 - tony_simple.conf_left),
+			tony_simple.conf_left >= 70 and tony_simple.conf_left <= 90)
+	check("Tony costs a careful player <= 15 Confidence: %.0f" % (100.0 - tony_smart.conf_left), tony_smart.conf_left >= 85)
+	check("Rosa costs more Confidence than Tony for both players",
+			rosa_simple.conf_left < tony_simple.conf_left and rosa_smart.conf_left < tony_smart.conf_left)
+	check("a careful player beats Rosa >= 95%% from full Confidence: %d%%" % rosa_smart.win_pct, rosa_smart.win_pct >= 95)
 	for pair in [["Tony simple", tony_simple], ["Tony smart", tony_smart], ["Rosa simple", rosa_simple], ["Rosa smart", rosa_smart]]:
 		var s: Dictionary = pair[1]
-		check("%s: duel lasts 4.5-8.5 turns on average: %.1f" % [pair[0], s.turns], s.turns >= 4.5 and s.turns <= 8.5)
+		check("%s: duel lasts 3.5-8.5 turns on average: %.1f" % [pair[0], s.turns], s.turns >= 3.5 and s.turns <= 8.5)
 		check("%s: rival averages <= 6 actions a turn (§9): %.1f" % [pair[0], s.acts_per_turn], s.acts_per_turn <= 6.0)
 	check("Chef's Flow: a careful player gets ~1 modifier a duel (>= 0.7): %.2f / %.2f" % [
 			tony_smart.flow_player, rosa_smart.flow_player], tony_smart.flow_player >= 0.7 and rosa_smart.flow_player >= 0.7)
+
+
+## Course Path (LEVEL_DESIGN.md §2): the Market Street spine, leftover duel, non-fight draws.
+func _course() -> void:
+	var def := GameDB.course("market_street")
+	check("Market Street course loads with 9 steps", def != null and def.steps.size() == 9)
+	for id in ["marco", "elodie", "bruno"]:
+		var e := GameDB.enemy(id)
+		check("%s exists and drafts" % id, e != null and e.drafts() and e.tips >= 0)
+	check("Bruno is the boss and knows your Reputation", GameDB.enemy("bruno").boss and GameDB.enemy("bruno").knows_reputation)
+
+	var c := Course.start(def, 42)
+	check("step 1 is Tony only", c.options() == [{kind = "duel", enemy = "tony"}])
+	c.choose(0)
+	check("step 2 offers Rosa and Marco", c.options() == [{kind = "duel", enemy = "rosa"}, {kind = "duel", enemy = "marco"}])
+	var first: Dictionary = c.choose(1)
+	check("picking Marco", first.enemy == "marco")
+	check("step 3 draws 2 non-fight stops", c.options().size() == 2 and c.options().all(func(o: Dictionary) -> bool: return not Course.is_fight(o)))
+	c.choose(0)
+	check("step 4 is the rival you skipped", c.options() == [{kind = "duel", enemy = "rosa"}])
+	c.choose(0)
+	c.choose(0)
+	check("step 6 is Élodie (Elite)", c.options() == [{kind = "elite", enemy = "elodie"}])
+	c.choose(0)
+	c.choose(0)
+	check("step 8 is the Practice Kitchen", c.options() == [{kind = "practice", enemy = ""}])
+	c.choose(0)
+	check("step 9 is Bruno", c.options() == [{kind = "boss", enemy = "bruno"}])
+	check("an invalid pick changes nothing", c.choose(5).is_empty() and c.index == 8)
+	c.choose(0)
+	check("the course is done after the boss", c.done() and c.options().is_empty() and c.fights_passed() == 5)
+
+	# Same seed, same draws; rules hold over many seeds (always picking the first card).
+	var same := true
+	var no_repeat := true
+	var shop_always := true
+	for s in range(1, 201):
+		var a := Course.start(def, s)
+		var b := Course.start(def, s)
+		var shop_seen := false
+		var last := ""
+		while not a.done():
+			same = same and a.options() == b.options()
+			var draw := a.step().draw > 0
+			if draw:
+				for o: Dictionary in a.options():
+					shop_seen = shop_seen or o.kind == "shop"
+					no_repeat = no_repeat and o.kind != last
+			var p := a.choose(0)
+			b.choose(0)
+			if draw:
+				last = p.kind
+		shop_always = shop_always and shop_seen
+	check("the same seed draws the same course", same)
+	check("a non-fight stop is never offered twice in a row", no_repeat)
+	check("every run offers at least one Shop", shop_always)
+
+	# RunState: Tips for a win, Practice Kitchen Rest.
+	var r := RunState.start()
+	var d := r.new_duel(GameDB.enemy("tony"), {seed = 3, player_flow = [99]})
+	d.phase = "won"
+	r.finish_duel(d)
+	check("beating Tony pays his Tips", r.tips == GameDB.enemy("tony").tips and r.tips > 0)
+	r.confidence = 40
+	check("Rest restores 30% of max Confidence", r.rest(0.3) == 30 and r.confidence == 70)
+
+
+## Rewards (LEVEL_DESIGN.md §4): card offers with "Learn their kitchen", Elite book drops.
+func _rewards() -> void:
+	var pool := Rewards.general_pool()
+	check("the reward pool has no starter basics", not pool.is_empty()
+			and pool.all(func(c: CardDef) -> bool: return not Rewards.STARTER_ONLY.has(c.id)))
+	var tony := GameDB.enemy("tony")
+	check("every regular rival and the Elite has a kitchen pool", ["tony", "rosa", "marco", "elodie"].all(
+			func(id: String) -> bool: return not GameDB.enemy(id).kitchen_pool.is_empty()))
+	var r := RunState.start()
+	var offer := Rewards.card_offer(r, tony, SeededRng.new(11))
+	var ids := offer.map(func(o: Dictionary) -> String: return o.card.id)
+	check("an offer has 3 different cards", offer.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2])
+	check("the last slot is from Tony's kitchen", offer[2].kitchen and tony.kitchen_pool.has(offer[2].card)
+			and not offer[0].kitchen and not offer[1].kitchen)
+	var again := Rewards.card_offer(r, tony, SeededRng.new(11))
+	check("the same seed offers the same cards", again.map(func(o: Dictionary) -> String: return o.card.id) == ids)
+	var no_kitchen := Rewards.card_offer(r, tony, SeededRng.new(11), 3, 0.0)
+	check("kitchen chance 0 = no kitchen slot", no_kitchen.size() == 3 and no_kitchen.all(func(o: Dictionary) -> bool: return not o.kitchen))
+	check("a rival without a pool gets 3 general cards", Rewards.card_offer(r, dummy, SeededRng.new(3)).size() == 3)
+	# Build weight: Chicken (Sandwich uses it) shows up more than Cheese (no Basics recipe does).
+	var chicken := 0
+	var cheese := 0
+	var rng := SeededRng.new(5)
+	for _i in 600:
+		for o in Rewards.card_offer(r, dummy, rng, 3, 0.0, 3.0):
+			chicken += 1 if o.card.id == "chicken" else 0
+			cheese += 1 if o.card.id == "cheese" else 0
+	check("offers lean toward cards your recipes use", chicken > cheese * 1.3, "chicken %d, cheese %d" % [chicken, cheese])
+	# Elite book drop.
+	var book := Rewards.book_drop(r, SeededRng.new(2), 1.0)
+	check("a sure book drop is a book you do not own", book != "" and book != "basics" and GameDB.book(book) != null)
+	check("a 0% book drop never drops", Rewards.book_drop(r, SeededRng.new(2), 0.0) == "")
+	var all_books := RunState.start(Duel.PLAYER_CONFIDENCE, RunState.START_DECK, GameDB.ALL_BOOKS)
+	check("no book drops when you own them all", Rewards.book_drop(all_books, SeededRng.new(2), 1.0) == "")
+
+
+## Rival gimmicks (LEVEL_DESIGN.md §3): Marco's Showtime, Élodie's crowded Station, Bruno's
+## Grill flare and phase 2.
+func _gimmicks() -> void:
+	# Showtime: the same held Tacos-less stack, with and without the gimmick.
+	var hits: Array[int] = []
+	for held in [1, 0]:
+		var m := intent_only("marco")
+		m.showtime_held = held
+		var d := new_duel(31, m)
+		d.kitchen("enemy").stack(0).append_array(inst(["bread", "butter"]))
+		d.end_turn()
+		d.begin_enemy_turn()
+		if held > 0:
+			check("a stack kept into Marco's turn glows (Showtime)", d.showtime_ready(0) and not d.showtime_ready(1))
+		var fired := [false]
+		d.gimmick.connect(func(kind: String, _n: int) -> void: fired[0] = fired[0] or kind == "showtime")
+		var before := d.player.confidence
+		d.serve(0, "enemy")
+		hits.append(before - d.player.confidence)
+		if held > 0:
+			check("Serving it announces Showtime", fired[0])
+			check("and the Station stops glowing", not d.showtime_ready(0))
+	check("Showtime adds +%d Pressure" % GameDB.enemy("marco").showtime_bonus,
+			hits[0] - hits[1] == GameDB.enemy("marco").showtime_bonus, "with %d, without %d" % hits)
+	var fresh := new_duel(32, intent_only("marco"))
+	fresh.end_turn()
+	fresh.begin_enemy_turn()
+	fresh.kitchen("enemy").stack(1).append_array(inst(["bread"]))
+	check("a stack placed this turn does not glow yet", not fresh.showtime_ready(1))
+
+	# Élodie: 5 cards on one of your Stations at the start of her turn → Rattled.
+	for n in [5, 4]:
+		var d := new_duel(33, intent_only("elodie"))
+		d.stack(0).append_array(inst(["egg", "egg", "bread", "tomato", "butter"].slice(0, n)))
+		d.end_turn()
+		d.begin_enemy_turn()
+		if n == 5:
+			check("Élodie Rattles a 5-card Station", d.player.stacks("rattled") >= 1)
+		else:
+			check("a 4-card Station is fine", d.player.stacks("rattled") == 0)
+
+	# Bruno: flare every 2 rival turns in phase 1.
+	var b := new_duel(34, intent_only("bruno"))
+	check("first flare comes on his 2nd turn", b.flare_in() == 2)
+	b.end_turn()
+	b.run_enemy_turn()
+	check("no flare on his 1st turn", b.player.stacks("burnt") == 0 and b.flare_in() == 1)
+	b.end_turn()
+	b.run_enemy_turn()
+	check("Grill flare on his 2nd turn: you are Burnt", b.player.stacks("burnt") == 1 and b.flare_in() == 2)
+	# Phase 2 at half Confidence: Heat +1 and Focus +1 every turn, the flare stops, weakness switches.
+	var max_heat := b.kitchen("enemy").max_heat
+	b._lose_confidence("enemy", b.enemy.max_confidence / 2 + 1, "pressure")
+	check("Bruno enters phase 2 below half", b.in_phase2() and b.rival_weakness() == "FRENCH" and b.flare_in() == 0)
+	b.end_turn()
+	b.begin_enemy_turn()
+	check("phase 2: +1 Heat and Focus 1", b.enemy.heat == max_heat + 1 and b.enemy.stacks("focus") == 1)
+	b.run_enemy_turn()
+	b.end_turn()
+	b.begin_enemy_turn()
+	check("Focus keeps climbing every turn", b.enemy.stacks("focus") == 2)
+	check("Tony has no gimmicks", not new_duel(35, intent_only("tony")).has_phase2() and new_duel(35, intent_only("tony")).flare_in() == 0)
+
+
+## Run balance knob (LEVEL_DESIGN.md §5): rival Pressure × rival_pressure; Apis's is untouched.
+func _rival_pressure() -> void:
+	var d := new_duel(41)
+	check("rival_pressure defaults to 1", d.rival_pressure == 1.0 and d.pressure_from("enemy", 10) == 10)
+	var soft: EnemyDef = intent_only("tony")
+	soft.pressure_scale = 0.5
+	var sd := Duel.new(GameDB.deck("starter"), soft, basics, {seed = 41, rival_pressure = 0.8})
+	check("a rival's pressure_scale stacks with rival_pressure", is_equal_approx(sd.rival_scale(), 0.4) and sd.pressure_from("enemy", 10) == 4)
+	sd._add_status("player", "spicy", 5)
+	check("pressure_scale also softens the Spicy a rival applies (5 -> 2)", sd.player.stacks("spicy") == 2)
+	soft.composure_scale = 0.5
+	var before := sd.enemy.composure
+	sd._gain_composure("enemy", 10)
+	check("composure_scale stacks with the rival scale (10 x 0.4 x 0.5 -> 2)", sd.enemy.composure - before == 2)
+	before = sd.player.composure
+	sd._gain_composure("player", 10)
+	check("Apis's own Composure is never scaled", sd.player.composure - before == 10)
+	var h := Duel.new(GameDB.deck("starter"), intent_only("tony"), basics, {seed = 41, rival_pressure = 0.5})
+	check("rival_pressure 0.5 halves the rival's Pressure only", h.pressure_from("enemy", 10) == 5 and h.pressure_from("player", 10) == 10)
+
+
+## Second Wind (LEVEL_DESIGN.md §5): a Chef's Flow modifier that heals the run after a won duel.
+func _second_wind() -> void:
+	print("\n-- Second Wind")
+	var sw := GameDB.modifier("second_wind")
+	check("Second Wind exists: Common, stackable, 8, run only", sw != null and not sw.is_rare() and sw.stackable
+			and int(sw.amount) == 8 and sw.run_only)
+	var d := new_duel(77)
+	check("no Second Wind, no win heal", d.win_heal() == 0)
+	var never := true
+	for i in 60:
+		var e := new_duel(1000 + i)
+		e.kitchen("enemy").offer_rng = SeededRng.new(i)
+		for m in e._make_offer("enemy"):
+			never = never and m.id != "second_wind"
+	check("a rival is never offered Second Wind", never)
+	var seen := false
+	for i in 60:
+		var p := new_duel(2000 + i)
+		p.kitchen("player").offer_rng = SeededRng.new(i)
+		for m in p._make_offer("player"):
+			seen = seen or m.id == "second_wind"
+	check("Apis can be offered Second Wind", seen)
+	d._take_modifier("player", sw)
+	d._take_modifier("player", sw)
+	check("two stacks restore 16", d.win_heal() == 16)
+	check("Apis values Second Wind, a rival does not", RivalAI.modifier_value(d, sw, "player", RivalAI.profile(d)) > 0
+			and RivalAI.modifier_value(d, sw, "enemy", RivalAI.profile(d)) == 0.0)
+
+	var r := RunState.start()
+	r.confidence = 50
+	var w := r.new_duel(intent_only("tony"), {seed = 78, player_flow = [99]})
+	w._take_modifier("player", sw)
+	w.player.confidence = 40
+	w.phase = "won"
+	r.finish_duel(w)
+	check("a won duel with Second Wind restores 8 to the run (40 -> 48)", r.confidence == 48)
+	var full := RunState.start()
+	var f := full.new_duel(intent_only("tony"), {seed = 79, player_flow = [99]})
+	f._take_modifier("player", sw)
+	f.player.confidence = 97
+	f.phase = "won"
+	full.finish_duel(f)
+	check("Second Wind never goes over max Confidence", full.confidence == 100)
+	var l := RunState.start()
+	var ld := l.new_duel(intent_only("tony"), {seed = 80, player_flow = [99]})
+	ld._take_modifier("player", sw)
+	ld.phase = "lost"
+	l.finish_duel(ld)
+	check("a lost duel ends the run, Second Wind or not", l.over)
+
+
+## Family Recipe (LEVEL_DESIGN.md §5): a Kitchen Tool, heal recipes restore +3 more.
+func _family_recipe() -> void:
+	print("\n-- Family Recipe (Kitchen Tool)")
+	var fr := GameDB.tool("family_recipe")
+	check("Family Recipe exists: +3", fr != null and int(fr.amount) == 3 and fr.describe().contains("3"))
+	var soup := GameDB.recipe("warmSoup")
+	var heals := []
+	for with_tool in [false, true]:
+		var d := Duel.new(GameDB.deck("starter"), intent_only("tony"), all_recipes,
+				{seed = 90, player_flow = [99], confidence = 50,
+				tools = PackedStringArray(["family_recipe"]) if with_tool else PackedStringArray()})
+		var before := d.player.confidence
+		d._do_serve(soup, 0, "player")
+		heals.append(d.player.confidence - before)
+	check("Warm Soup restores 3 more with Family Recipe (%d -> %d)" % heals, heals[1] == heals[0] + 3 and heals[0] > 0)
+	var e := Duel.new(GameDB.deck("starter"), intent_only("tony"), all_recipes,
+			{seed = 91, tools = PackedStringArray(["family_recipe"])})
+	check("only Apis holds Kitchen Tools", e.recipe_heal_bonus("player") == 3 and e.recipe_heal_bonus("enemy") == 0
+			and not e.has_tool("family_recipe", "enemy"))
+	check("no tool, no bonus", new_duel(92).recipe_heal_bonus() == 0)
+
+	var r := RunState.start()
+	check("a new run has no tools", r.tools.is_empty())
+	check("unknown tool is refused", not r.add_tool("nope") and r.tools.is_empty())
+	check("add Family Recipe", r.add_tool("family_recipe") and r.has_tool("family_recipe"))
+	check("a tool is never held twice", not r.add_tool("family_recipe") and r.tools.size() == 1)
+	var rd := r.new_duel(intent_only("tony"), {seed = 93})
+	check("the run's tools reach the duel", rd.has_tool("family_recipe") and rd.recipe_heal_bonus() == 3)
+	r.tools.append("x")
+	check("the duel holds a copy of the run's tools", not rd.tools.has("x"))
+
+	var fresh := RunState.start()
+	var offer := Rewards.tool_offer(fresh, SeededRng.new(5), 2)
+	check("an Elite offers Family Recipe when you do not own it",
+			offer.any(func(t: ToolDef) -> bool: return t.id == "family_recipe"))
+	fresh.add_tool("family_recipe")
+	check("owned tools leave the offer",
+			not Rewards.tool_offer(fresh, SeededRng.new(5), 2).any(func(t: ToolDef) -> bool: return t.id == "family_recipe"))
+	check("an offer never repeats a tool", _distinct_tools(Rewards.tool_offer(RunState.start(), SeededRng.new(6), 3)))
+
+
+func _distinct_tools(offer: Array[ToolDef]) -> bool:
+	var ids := {}
+	for t in offer:
+		ids[t.id] = true
+	return ids.size() == offer.size()

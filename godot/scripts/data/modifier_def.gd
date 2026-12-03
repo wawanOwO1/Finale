@@ -20,6 +20,8 @@ enum Rarity { COMMON, RARE }
 ## Ingredient tag this modifier is built for ("" = any deck). An offer always holds one that
 ## fits the deck's build when one exists (GRAND_DESIGN §5.2 rule 2).
 @export var tag := ""
+## Pays off after the duel, in the run (Second Wind): never offered to rivals.
+@export var run_only := false
 
 
 func is_rare() -> bool:

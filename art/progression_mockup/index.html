@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progression Mockup — Market Street</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a design review at the team's wooden table, plain and exact
+   IDEA: the whole calendar run (GDD §5) as separate screens you click through, like a town you walk around
+   PICTURE: 1920x1080 stage; the street is the fal reference A, every other place is its own room
+   COLOUR and TYPE: Market Street wood + cream paper, gold = clickable/ok, red = rival, grey = locked; Pixelify Sans titles, Rubik text
+   LAYOUT: title, the stage, then a tour bar with caption + Prev/Next/Replay */
+:root{color-scheme:dark;--bg:#24160d;--wood:#3b2414;--wood2:#5a3722;--wood3:#7a4b2a;--paper:#fbf3e2;--mut:#d9c39a;--ink:#1a120d;--gold:#f2b632;--red:#d8342c;--purple:#8a3fb0;--green:#4d9a4a;--blue:#3f78b5;--teal:#2f6f7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--paper);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+h1{font:700 clamp(26px,3.2vw,40px)/1.05 "Pixelify Sans",Rubik,sans-serif;margin:0}
+header p{margin:0;color:var(--mut)}
+.shell{padding:0 max(3vw,14px)}
+#wrap{position:relative;width:100%;aspect-ratio:16/9;background:#120b06;border-radius:10px;overflow:hidden;box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--wood2)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:Rubik,sans-serif;color:var(--paper)}
+#stage img{image-rendering:pixelated}
+.ab{position:absolute}
+.px{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700}
+.ol{color:#fff;text-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 -3px var(--ink),0 3px var(--ink),-2px -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink)}
+.screen{position:absolute;inset:0;animation:fade .28s ease-out}
+@keyframes fade{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+/* ---------- HUD bar (every town screen) */
+.hud{position:absolute;left:24px;right:24px;top:20px;height:74px;display:flex;gap:14px;align-items:center;z-index:20}
+.chip{display:flex;align-items:center;gap:10px;height:66px;padding:0 18px 0 10px;border:4px solid var(--ink);border-radius:12px;background:#2e1d10;box-shadow:0 5px 0 #0009}
+.chip img{width:46px;height:46px}
+.chip b{font:700 34px "Pixelify Sans"}
+.chip small{font:600 19px Rubik;color:var(--mut)}
+.xp{width:200px;height:18px;border:3px solid var(--ink);border-radius:6px;background:#1b120b;overflow:hidden}
+.xp i{display:block;height:100%;background:linear-gradient(#7fd3ff,#3f78b5)}
+.hud .sp{flex:1}
+.deckbtn{cursor:pointer}
+/* ---------- buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 28px;height:78px;border:4px solid var(--ink);border-radius:14px;background:linear-gradient(#ffd46a,#e89b23);color:var(--ink);font:700 34px "Pixelify Sans";box-shadow:0 7px 0 #0009;cursor:pointer;transition:transform .1s,filter .15s;user-select:none}
+.btn:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #0009}
+.btn.red{background:linear-gradient(#ef6a5c,#b8291f);color:#fff}
+.btn.dark{background:linear-gradient(#5a3722,#3b2414);color:var(--paper)}
+.btn.off{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none}
+.door{position:absolute;right:34px;bottom:30px;width:118px;height:118px;border-radius:50%;border:5px solid var(--ink);background:radial-gradient(circle at 40% 35%,#e5634f,#a7261c);box-shadow:0 7px 0 #0009;display:grid;place-items:center;cursor:pointer;z-index:20;transition:transform .12s}
+.door:hover{transform:scale(1.06)}
+.door svg{width:62px;height:62px}
+.door span{position:absolute;bottom:-34px;font:700 22px "Pixelify Sans";white-space:nowrap}
+/* ---------- street */
+.street{position:absolute;inset:0;background:url(img/street.png) center/cover;image-rendering:pixelated}
+.hot{position:absolute;cursor:pointer;border-radius:14px;transition:box-shadow .15s,background .15s}
+.hot:hover{box-shadow:inset 0 0 0 5px var(--gold),0 0 40px 10px #f2b63266;background:#f2b6321a}
+.sign{position:absolute;transform:translate(-50%,-50%);font:700 30px/1 "Pixelify Sans";color:#fff3d2;text-shadow:0 3px 0 #4a2a12,0 -1px 0 #4a2a12;pointer-events:none;white-space:nowrap;letter-spacing:.5px}
+.sign.big{font-size:40px}
+.tag{position:absolute;transform:translateX(-50%);padding:8px 16px;border:4px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font:600 22px Rubik;white-space:nowrap;box-shadow:0 5px 0 #0008;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none}
+.hot:hover .tag{opacity:1;transform:translate(-50%,-6px)}
+.apis-walk{position:absolute;left:880px;top:770px;width:170px;filter:drop-shadow(0 12px 0 #0006)}
+.newbadge{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--red);border:4px solid var(--ink);display:grid;place-items:center;font:700 26px "Pixelify Sans";animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+/* ---------- rooms */
+.room{position:absolute;inset:0;background:
+  linear-gradient(#0000 62%,#00000055 62%,#0000 64%),
+  repeating-linear-gradient(90deg,#5a3722 0 118px,#4f301d 118px 122px,#62402a 122px 240px,#4f301d 240px 244px);}
+.room.arena{background:radial-gradient(ellipse at 50% 18%,#ffd98a55,#0000 55%),linear-gradient(#6b2a22,#3a1512 60%,#24100c)}
+.room.night{background:radial-gradient(ellipse at 50% 30%,#2b4f6b,#0f1b26 70%)}
+.counter{position:absolute;left:0;right:0;top:640px;bottom:0;background:linear-gradient(#a06a3c,#7a4b2a 14px,#6a3f22 70%,#4a2a14);border-top:6px solid var(--ink)}
+.shelf{position:absolute;height:26px;background:linear-gradient(#a06a3c,#6a3f22);border:4px solid var(--ink);border-radius:4px;box-shadow:0 8px 0 #0007}
+.ribbon{position:absolute;left:50%;top:118px;transform:translateX(-50%);padding:10px 46px;background:linear-gradient(#e8483c,#a8261c);border:5px solid var(--ink);border-radius:10px;font:700 46px "Pixelify Sans";color:#fff;box-shadow:0 7px 0 #0009;white-space:nowrap;z-index:5}
+.ribbon small{display:block;font:600 20px Rubik;color:#ffe2c8;text-align:center;margin-top:-2px}
+.bubble{position:absolute;padding:22px 28px;background:#fff;color:var(--ink);border:5px solid var(--ink);border-radius:24px;font:500 30px/1.3 Rubik;box-shadow:0 7px 0 #0008}
+.bubble:after{content:"";position:absolute;left:70px;bottom:-34px;border:18px solid transparent;border-top:24px solid var(--ink)}
+.npc{position:absolute;border:5px solid var(--ink);border-radius:20px 20px 0 0;overflow:hidden}
+.sil{display:grid;place-items:center;font:700 120px "Pixelify Sans";color:#0006}
+/* ---------- cards & price tags */
+.gcard{position:absolute;width:186px;height:258px;image-rendering:pixelated;cursor:pointer;transition:transform .15s,filter .15s;filter:drop-shadow(0 10px 0 #0008)}
+.gcard:hover{transform:translateY(-14px) scale(1.04)}
+.gcard.sold{filter:grayscale(1) brightness(.45) drop-shadow(0 10px 0 #0008);cursor:default;transform:none}
+.price{position:absolute;transform:translateX(-50%);padding:4px 14px;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:10px;font:700 26px "Pixelify Sans";white-space:nowrap;display:flex;gap:6px;align-items:center;box-shadow:0 4px 0 #0008}
+.price img{width:30px;height:30px}
+.price.no{background:#7b6a58;color:#e8d8c0}
+.price.sale{background:var(--gold)}
+.lockpanel{position:absolute;display:grid;place-items:center;text-align:center;border:4px dashed #ffffff55;border-radius:14px;color:#ffffffaa;font:600 22px Rubik}
+.lockpanel img{width:54px;height:54px;opacity:.8}
+/* ---------- posters / boards */
+.poster{position:absolute;border:6px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 10px 0 #0009;cursor:pointer;transition:transform .15s}
+.poster:hover{transform:translateY(-10px) rotate(-.6deg)}
+.poster .tier{position:absolute;left:-6px;right:-6px;top:-6px;height:62px;border:6px solid var(--ink);border-radius:12px 12px 0 0;display:grid;place-items:center;font:700 32px "Pixelify Sans";color:#fff}
+.poster .face{position:absolute;left:30px;right:30px;top:76px;height:250px;border:4px solid var(--ink);border-radius:10px;background:#d9c39a;overflow:hidden;display:grid;place-items:end center}
+.poster .face img{width:100%;height:100%;object-fit:cover;object-position:top}
+.poster h3{position:absolute;left:0;right:0;top:340px;margin:0;text-align:center;font:700 40px "Pixelify Sans"}
+.poster p{position:absolute;left:24px;right:24px;margin:0;text-align:center;font:500 21px/1.35 Rubik;color:#4a3a2a}
+.cu{display:inline-flex;align-items:center;gap:6px;font:600 21px Rubik}
+.cu img{width:34px;height:34px}
+/* ---------- vs */
+.vs-l{position:absolute;inset:0;background:linear-gradient(135deg,#f2a127,#c8401f);clip-path:polygon(0 0,62% 0,38% 100%,0 100%)}
+.vs-r{position:absolute;inset:0;background:linear-gradient(135deg,#7a2a1c,#2a0f0b);clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)}
+.vs-cut{position:absolute;inset:0;background:var(--ink);clip-path:polygon(61.3% 0,62.7% 0,38.7% 100%,37.3% 100%)}
+.vs-t{position:absolute;left:50%;top:400px;transform:translate(-50%,-50%) rotate(-8deg);font:700 190px "Pixelify Sans"}
+.tabs{position:absolute;display:flex;gap:10px}
+.tab{padding:8px 22px;border:4px solid var(--ink);border-radius:10px 10px 0 0;background:linear-gradient(#ffd46a,#e89b23);color:var(--ink);font:700 26px "Pixelify Sans";cursor:pointer}
+.tab.on{background:var(--paper)}
+.tabbox{position:absolute;padding:24px 30px;background:var(--paper);color:var(--ink);border:5px solid var(--ink);border-radius:0 14px 14px 14px;font:500 25px/1.45 Rubik;box-shadow:0 8px 0 #0009}
+/* ---------- results / overlays */
+.dim{position:absolute;inset:0;background:#000a}
+.panel{position:absolute;border:6px solid var(--ink);border-radius:18px;background:linear-gradient(#4a2c18,#2e1a0d);box-shadow:0 12px 0 #000a}
+.bigbar{height:42px;border:4px solid var(--ink);border-radius:10px;background:#1b120b;overflow:hidden;position:relative}
+.bigbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#7fd3ff,#2f62a8);transition:width 1s}
+.bigbar span{position:absolute;inset:0;display:grid;place-items:center;font:700 24px "Pixelify Sans"}
+.mod{position:absolute;width:330px;height:420px;border:5px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);text-align:center;cursor:pointer;box-shadow:0 10px 0 #0009;transition:transform .15s}
+.mod:hover{transform:translateY(-12px)}
+.mod img{width:150px;height:150px;margin-top:40px}
+.mod h3{margin:10px 0 6px;font:700 38px "Pixelify Sans"}
+.mod p{margin:0 24px;font:500 23px/1.35 Rubik;color:#4a3a2a}
+.mod .rar{position:absolute;left:50%;top:-22px;transform:translateX(-50%);padding:2px 16px;border:4px solid var(--ink);border-radius:8px;background:var(--gold);font:700 22px "Pixelify Sans"}
+.bracket{position:absolute;display:flex;align-items:center;gap:0}
+.bnode{width:250px;height:250px;border:5px solid var(--ink);border-radius:16px;background:#2e1d10;display:grid;place-items:center;text-align:center;position:relative;box-shadow:0 8px 0 #0009}
+.bnode.cur{background:var(--paper);color:var(--ink);box-shadow:0 0 0 6px var(--gold),0 8px 0 #0009}
+.bnode.done{background:#1f3a20}
+.bnode.boss{width:300px;height:300px;background:linear-gradient(#6b1712,#2a0907)}
+.bline{width:46px;height:10px;background:var(--ink)}
+.toast{position:absolute;left:50%;top:150px;transform:translateX(-50%);padding:12px 26px;border:4px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font:600 26px Rubik;z-index:40;animation:fade .2s}
+/* ---------- tour bar */
+.tour{display:grid;grid-template-columns:auto 1fr auto;gap:14px 20px;align-items:center;margin:16px 0 8px;padding:16px 20px;background:var(--wood);border:4px solid var(--ink);border-radius:12px}
+.tour .n{font:700 30px "Pixelify Sans";color:var(--gold);white-space:nowrap}
+.tour .cap{font-size:19px;line-height:1.45}
+.tour .cap b{color:var(--gold)}
+.tour .ctl{display:flex;gap:10px}
+.tour button{font:700 20px "Pixelify Sans";padding:10px 18px;border:3px solid var(--ink);border-radius:10px;background:linear-gradient(#ffd46a,#e89b23);color:var(--ink);cursor:pointer}
+.tour button:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+.dots{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:22px;height:10px;border-radius:3px;background:#ffffff26;cursor:pointer}
+.dots i.on{background:var(--gold)}
+.notes{columns:2 380px;gap:28px;color:var(--mut);margin:18px 0 40px}
+.notes h3{color:var(--paper);font:700 22px "Pixelify Sans";margin:0 0 6px;break-after:avoid}
+.notes p{margin:0 0 14px;break-inside:avoid}
+</style></head>
+<body>
+<header><h1>Progression Mockup · Market Street</h1><p>GDD §5 dipecah jadi layar terpisah. Klik bangunan di jalan, atau ikuti tur di bawah.</p></header>
+<div class="shell">
+<div id="wrap"><div id="stage"></div></div>
+<div class="tour">
+  <div class="n" id="tn">1 / 1</div>
+  <div class="cap" id="tc"></div>
+  <div class="ctl"><button id="prev">◀ Prev</button><button id="next">Next ▶</button><button id="replay">↺ Replay</button></div>
+  <div class="dots" id="dots"></div>
+</div>
+<div class="notes">
+  <div><h3>Satu tempat = satu layar</h3><p>Jalan (hub) hanya berisi bangunan yang bisa diklik. Arena, Market, Bookshop, Practice Kitchen dan papan poster masing-masing punya ruangan sendiri dengan tombol pintu merah untuk kembali ke jalan.</p></div>
+  <div><h3>Arena punya lobi sendiri</h3><p>Di dalam The Grand Plate, host turnamen menawarkan Daily Duel atau Championship. Championship terkunci sampai Day 8; pada Day 8 justru Daily Duel yang terkunci.</p></div>
+  <div><h3>Pilih lawan, lalu VS</h3><p>Daily Duel membuka papan 3 poster (Easy / Even / Hard). Setelah memilih, layar VS dengan tab Recipes / Cuisine / Trivia, baru masuk duel.</p></div>
+  <div><h3>Hasil dan level up terpisah</h3><p>Setelah duel: layar hasil (Tips, XP, LEVEL UP), lalu layar pilih modifier kalau naik level, lalu kartu hari berikutnya.</p></div>
+  <div><h3>Angka</h3><p>Semua angka mengikuti GDD §5 (Tony 100 Tips, Easy/Even/Hard 40/70/110, kalah −30%, level 2 di 50 XP). Duelnya sendiri cuma placeholder: tombol Win / Lose.</p></div>
+  <div><h3>Belum final</h3><p>Ruangan selain jalan masih digambar dengan CSS sebagai tata letak. Kalau tata letaknya oke, setiap ruangan dapat gambar fal sendiri seperti jalan.</p></div>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+function fit(){const w=$('#wrap').clientWidth;stage.style.transform=`scale(${w/1920})`}
+addEventListener('resize',fit);fit();
+
+// ---------------------------------------------------------------- data (GDD §5, §6.5)
+const RIVALS={
+  tony:{name:'Tony',title:'Street Noodle Cook',spec:'asian',weak:'french',conf:46,img:'img/tony.png',trivia:'Sold noodles from a cart for 12 years. Serves the moment a recipe is ready.',recipes:['Fried Rice','Skewers','Ramen']},
+  rosa:{name:'Rosa',title:'Taco Truck Queen',spec:'mexican',weak:'asian',conf:48,trivia:'Her truck has a line around the block. Loves to rattle rivals with a stare.',recipes:['Tacos','Quesadilla']},
+  marco:{name:'Marco',title:'Pizza Showman',spec:'italian',weak:'american',conf:50,trivia:'Holds a dish for two turns for the big reveal. Watch his Showtime glow.',recipes:['Arrabbiata','Mushroom Risotto']},
+  elodie:{name:'Élodie',title:'Rival Pâtissière',spec:'french',weak:'mexican',conf:56,trivia:'Studies your weakness hits. Crowded Stations make her smirk.',recipes:['Omelette','Warm Soup']},
+  bruno:{name:'"Iron" Bruno',title:'Butcher-turned-Grill Master',spec:'american',weak:'italian',conf:120,trivia:'Champion of Market Street. Burns your next Serve every two turns.',recipes:['Classic Steak','Burger','Mixed Grill']},
+};
+const CU={asian:'Asian',mexican:'Mexican',italian:'Italian',french:'French',american:'American'};
+const MARKET=[['garlic',56,1],['tortilla',55,1],['onion',51,1],['rice',48,1],['beef',92,2],['flambe',158,3]];
+const MODS=[['hot_pan','Hot Pan','Perfect Serves deal +3 Pressure.','COMMON'],['prep_cook','Prep Cook','Draw 1 more card each turn.','COMMON'],['encore','Encore','Your first Serve each duel counts twice for Hype.','RARE']];
+const DAYLINE={1:'The Grand Plate opens',2:'Market Street wakes up',3:'Smoke over the stalls',4:'Halfway to the Championship',5:'The crowd knows your name',6:'Rivals sharpen their knives',7:'Tomorrow is the Championship',8:'Championship Day'};
+const S={};
+function reset(){Object.assign(S,{day:1,tips:0,level:1,xp:0,maxConf:100,conf:100,deck:10,mods:[],bought:[],scouted:false,removedToday:false,books:['Basics'],round:0,last:null,tab:'recipes',fight:null,screen:'title'})}
+reset();
+const xpNeed=()=>50+25*(S.level-1);
+
+// ---------------------------------------------------------------- helpers
+const ic=(n,s=46)=>`<img src="img/i_${n}.png" style="width:${s}px;height:${s}px">`;
+const cu=c=>`<span class="cu"><img src="img/cu_${c}.png">${CU[c]}</span>`;
+const doorSvg=`<svg viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="18" rx="1" fill="#fbf3e2" stroke="#1a120d" stroke-width="1.6"/><rect x="5" y="3" width="11" height="18" rx="1" fill="#f2b632" opacity=".55"/><circle cx="13" cy="12.5" r="1.1" fill="#1a120d"/><path d="M16 12h5m-2-2.5L21.5 12 19 14.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+const door=(label='Street',to='street')=>`<div class="door" onclick="go('${to}')">${doorSvg}<span class="ol">${label}</span></div>`;
+function face(id,size=''){const r=RIVALS[id];return r.img?`<img src="${r.img}" ${size}>`:`<div class="sil" style="width:100%;height:100%;background:linear-gradient(#c9b48a,#a8906a)"><img src="img/cu_${r.spec}.png" style="width:55%;height:auto;opacity:.85"></div>`}
+function hud(){
+  const pct=Math.round(100*S.xp/xpNeed());
+  const left=8-S.day;
+  return `<div class="hud">
+    <div class="chip">${ic('tips')}<b>${S.tips}</b><small>Tips</small></div>
+    <div class="chip"><b style="color:var(--gold)">Lv ${S.level}</b><div><div class="xp"><i style="width:${pct}%"></i></div><small>${S.xp} / ${xpNeed()} XP</small></div></div>
+    <div class="chip">${ic('confidence')}<b>${S.conf}</b><small>/ ${S.maxConf}</small></div>
+    <div class="sp"></div>
+    <div class="chip"><b>Day ${S.day}</b><small>${left>0?`Championship in ${left}`:'Championship!'}</small></div>
+    <div class="chip deckbtn" onclick="toast('Deck: ${S.deck} cards · Books: ${S.books.join(', ')}')">${ic('book')}<b>${S.deck}</b><small>Deck</small></div>
+  </div>`}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;stage.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function render(){stage.innerHTML=`<div class="screen">${SCREENS[S.screen]()}</div>`}
+function go(s){S.screen=s;render()}
+
+// ---------------------------------------------------------------- screens
+const SCREENS={
+title:()=>`<div class="street" style="filter:brightness(.45) blur(2px)"></div>
+  <div class="ab px ol" style="left:0;right:0;top:220px;text-align:center;font-size:150px;letter-spacing:6px">FINALE</div>
+  <div class="ab" style="left:0;right:0;top:410px;text-align:center;font:600 34px Rubik;color:var(--mut)">The Grand Plate · Market Street</div>
+  <div class="ab" style="left:0;right:0;top:560px;display:flex;flex-direction:column;align-items:center;gap:26px">
+    <div class="btn" style="width:520px" onclick="toast('Continue: Day 3 · Level 2 · 141 Tips')">Continue <small style="font:600 20px Rubik">Day 3 · Lv 2</small></div>
+    <div class="btn dark" style="width:520px" onclick="reset();go('day')">New Run</div>
+  </div>`,
+
+day:()=>`<div class="ab" style="inset:0;background:#000"></div>
+  <div class="ab" style="left:0;right:0;top:400px;text-align:center;font:700 120px 'Pixelify Sans'">Day ${S.day}</div>
+  <div class="ab" style="left:0;right:0;top:560px;text-align:center;font:500 40px Rubik;color:var(--mut)">${DAYLINE[S.day]||''}</div>
+  <div class="ab" style="left:0;right:0;top:820px;text-align:center"><span class="btn dark" onclick="afterDay()">Continue</span></div>`,
+
+street:()=>{
+  const h=(x,y,w,hh,to,tagY,tag)=>`<div class="hot" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px" onclick="go('${to}')"><div class="tag" style="left:50%;top:${tagY}px">${tag}</div></div>`;
+  return `<div class="street"></div>
+  ${h(735,70,580,600,'arena',560,'The Grand Plate · duels &amp; Championship')}
+  ${h(20,140,620,830,'market',700,'Market · cards &amp; Kitchen Tools')}
+  ${h(668,528,290,340,'poster',250,'Notice Board · the Championship')}
+  ${h(1228,300,366,560,'practice',470,'Practice Kitchen · remove a card')}
+  ${h(1604,60,316,910,'books',760,'Bookshop · Recipe Books &amp; Rival Notes')}
+  <div class="sign big" style="left:1022px;top:437px">THE GRAND PLATE</div>
+  <div class="sign" style="left:271px;top:272px;font-size:44px">MARKET</div>
+  <div class="sign" style="left:822px;top:562px;font-size:24px">NOTICE BOARD</div>
+  <div class="sign" style="left:1360px;top:525px;font-size:22px">PRACTICE<br>KITCHEN</div>
+  <div class="sign" style="left:1752px;top:428px;font-size:34px">BOOKS</div>
+  ${S.day>=3&&!S.scouted?`<div class="newbadge" style="left:1880px;top:300px">!</div>`:''}
+  <div class="newbadge" style="left:930px;top:640px">!</div>
+  <img class="apis-walk" src="img/apis.png">
+  ${hud()}`},
+
+arena:()=>{
+  const champ=S.day>=8;
+  return `<div class="room arena"></div>
+  <div class="ab" style="left:0;right:0;top:0;height:300px;background:repeating-linear-gradient(90deg,#8a2a1f 0 80px,#f2b632 80px 92px);clip-path:polygon(0 0,100% 0,100% 60%,0 100%);opacity:.5"></div>
+  <div class="ribbon">The Grand Plate<small>Arena lobby</small></div>
+  <div class="npc" style="left:120px;top:430px;width:430px;height:650px;background:linear-gradient(#d9a066,#8a5a32)"><div class="sil" style="height:100%;font-size:60px;color:#0007;text-align:center;line-height:1.2">HOST<br><span style="font-size:26px;font-family:Rubik">(our own<br>character)</span></div></div>
+  <div class="bubble" style="left:140px;top:230px;width:560px">${champ?'Today is the day, chef. Five rounds, no shopping in between. Ready?':'Welcome back, Apis! A daily duel to earn your Tips, or are you just looking?'}</div>
+  <div class="ab" style="left:900px;top:300px;width:860px;display:grid;grid-template-columns:1fr 1fr;gap:40px">
+    ${choice('pressure','Daily Duel','Pick 1 of 3 rivals. The day ends after the duel.',!champ,"go('board')",champ?'Closed on Championship day':'')}
+    ${choice('crown','Championship','3 qualifiers, Élodie, then "Iron" Bruno.',champ,"go('bracket')",champ?'':`Opens on Day 8 · ${8-S.day} days left`)}
+  </div>
+  ${champ?'':door()}
+  ${hud()}`},
+
+board:()=>{
+  const offers=[['easy','rosa',Math.max(1,S.level-1),40,20,'#4d9a4a'],['even','marco',S.level,70,35,'#3f78b5'],['hard','tony',S.level+1,110,55,'#d8342c']];
+  return `<div class="room"></div>
+  <div class="ab" style="left:110px;right:110px;top:190px;bottom:120px;background:linear-gradient(#8a5a32,#6a3f22);border:8px solid var(--ink);border-radius:18px;box-shadow:inset 0 0 0 8px #a87244,0 14px 0 #000a"></div>
+  <div class="ribbon">Today's Duels<small>The day ends after the duel</small></div>
+  ${offers.map((o,i)=>{const r=RIVALS[o[1]];return `<div class="poster" style="left:${250+i*500}px;top:300px;width:420px;height:620px;transform:rotate(${[-1.5,.8,-.6][i]}deg)" onclick="S.fight={kind:'arena',tier:'${o[0]}',id:'${o[1]}',lvl:${o[2]},tips:${o[3]},xp:${o[4]}};go('vs')">
+    <div class="tier" style="background:${o[5]}">${o[0].toUpperCase()}</div>
+    <div class="face">${face(o[1])}</div>
+    <h3>${r.name} · Lv ${o[2]}</h3>
+    <p style="top:392px">${r.title}</p>
+    <p style="top:440px">${cu(r.spec)} &nbsp; Weak: ${S.scouted&&o[1]==='bruno'?cu(r.weak):'???'}</p>
+    <p style="top:500px;font-weight:700;color:var(--ink)">${ic('tips',30)} +${o[3]} Tips · +${o[4]} XP${o[0]!=='easy'?'<br><span style="font-weight:500;color:#4a3a2a">+ pick a card</span>':''}</p>
+  </div>`}).join('')}
+  ${door('Lobby','arena')}
+  ${hud()}`},
+
+vs:()=>{
+  const f=S.fight,r=RIVALS[f.id];
+  const tabs={recipes:`<b>Seen serving:</b><br>${r.recipes.join(' · ')}`,cuisine:`<b>Specialty:</b> ${cu(r.spec)} <span style="color:#7a5a3a">(your ${CU[r.spec]} dishes hit softer)</span><br><b>Weakness:</b> ${(f.id==='bruno'&&S.scouted)||f.id==='tony'&&S.day>1?cu(r.weak):'??? <span style="color:#7a5a3a">(hit it to find out, or buy Rival Notes)</span>'}`,trivia:r.trivia};
+  return `<div class="vs-l"></div><div class="vs-r"></div><div class="vs-cut"></div>
+  <img class="ab" src="img/apis.png" style="left:60px;top:250px;height:830px;filter:drop-shadow(10px 10px 0 #0008)">
+  <div class="ab" style="right:40px;top:200px;width:620px;height:880px;display:grid;place-items:end center">${r.img?`<img src="${r.img}" style="height:830px;transform:scaleX(-1);filter:drop-shadow(-10px 10px 0 #0008)">`:`<div style="width:560px;height:700px;border-radius:280px 280px 0 0;background:#00000055;display:grid;place-items:center"><img src="img/cu_${r.spec}.png" style="width:240px"></div>`}</div>
+  <div class="ab px ol" style="left:50px;top:40px;font-size:78px">Apis</div><div class="ab px" style="left:56px;top:130px;font-size:34px">Level ${S.level}</div>
+  <div class="ab px ol" style="right:60px;bottom:210px;font-size:84px;color:#ffe14a">${r.name}</div><div class="ab px" style="right:64px;bottom:160px;font-size:34px">${f.kind==='championship'?['Qualifier','Qualifier','Qualifier','Semi-final','FINAL'][S.round-1]:'Level '+f.lvl}</div>
+  <div class="vs-t ol">VS</div>
+  <div class="tabs" style="left:640px;top:600px">${['recipes','cuisine','trivia'].map(t=>`<div class="tab ${S.tab===t?'on':''}" onclick="S.tab='${t}';render()">${t[0].toUpperCase()+t.slice(1)}</div>`).join('')}</div>
+  <div class="tabbox" style="left:640px;top:653px;width:640px;min-height:170px">${tabs[S.tab]}</div>
+  <div class="ab" style="left:770px;top:880px;display:flex;gap:24px"><span class="btn" onclick="go('duel')">Fight!</span>${f.kind==='arena'?`<span class="btn dark" onclick="go('board')">Back</span>`:''}</div>`},
+
+duel:()=>`<img class="ab" src="img/duel.png" style="inset:0;width:100%;height:100%;filter:brightness(.55)">
+  <div class="panel" style="left:560px;top:330px;width:800px;height:380px;text-align:center;padding-top:40px">
+    <div class="px" style="font-size:52px">The duel plays here</div>
+    <div style="font:500 26px Rubik;color:var(--mut);margin:10px 0 40px">(existing Godot duel vs ${RIVALS[S.fight.id].name}; this mockup skips it)</div>
+    <span class="btn" onclick="finish(true)">Win</span> &nbsp; <span class="btn red" onclick="finish(false)">Lose</span>
+  </div>`,
+
+results:()=>{
+  const l=S.last,r=RIVALS[l.id];
+  return `<img class="ab" src="img/duel.png" style="inset:0;width:100%;height:100%;filter:brightness(.4) saturate(.7)">
+  <div class="ab px ol" style="left:0;right:0;top:120px;text-align:center;font-size:72px">${l.won?`Apis beats ${r.name}`:`${r.name} wins`}</div>
+  <img class="ab" src="img/apis.png" style="left:${l.won?760:300}px;top:250px;height:520px;${l.won?'':'filter:grayscale(.8) brightness(.6);transform:rotate(-8deg)'}">
+  <div class="panel" style="left:260px;right:260px;bottom:60px;height:270px;padding:28px 40px;display:grid;grid-template-columns:auto 1fr;gap:12px 22px;align-items:center;font:600 30px Rubik">
+    ${l.tips?`${ic('tips',52)}<div>+${l.tips} Tips${l.kind==='tutorial'?' · a starter purse from The Grand Plate':''}</div>`:''}
+    ${l.lost?`${ic('tips',52)}<div style="color:#ff9a8a">−${l.lost} Tips (lost duel)</div>`:''}
+    <b class="px" style="font-size:40px;color:#7fd3ff">XP</b><div><div class="bigbar"><i style="width:${Math.min(100,100*S.xp/xpNeed())}%"></i><span>+${l.xp} XP · ${S.xp} / ${xpNeed()}</span></div></div>
+    ${l.levelUp?`<div></div><div class="px" style="color:var(--gold);font-size:42px">LEVEL UP! You are level ${S.level}.</div>`:''}
+    ${l.healed?`${ic('confidence',52)}<div>+${l.healed} Confidence before the next round</div>`:''}
+  </div>
+  <div class="ab" style="right:60px;bottom:330px"><span class="btn" onclick="afterResults()">Continue ▶</span></div>`},
+
+levelup:()=>`<div class="room night"></div>
+  <div class="ribbon" style="background:linear-gradient(#ffd46a,#e89b23);color:var(--ink)">Level ${S.level}!<small style="color:#5a3722">+10 max Confidence${S.level===3?' · +1 card drawn per turn':''}${S.level===5?' · +1 Heat':''}</small></div>
+  <div class="ab" style="left:0;right:0;top:290px;text-align:center;font:600 30px Rubik;color:var(--mut)">Pick a run modifier. It is active from turn 1 of every duel this run.</div>
+  ${MODS.map((m,i)=>`<div class="mod" style="left:${330+i*440}px;top:400px" onclick="S.mods.push('${m[1]}');S.levelPending=false;go(S.afterLevel||'day')"><div class="rar" style="${m[3]==='RARE'?'background:#b08ae0':''}">${m[3]}</div><img src="img/m_${m[0]}.png"><h3>${m[1]}</h3><p>${m[2]}</p></div>`).join('')}
+  <div class="ab" style="left:0;right:0;top:880px;text-align:center"><span class="btn dark" onclick="S.levelPending=false;go(S.afterLevel||'day')">Skip</span></div>`,
+
+market:()=>`<div class="room"></div>
+  <div class="ab" style="left:0;right:0;top:0;height:120px;background:repeating-linear-gradient(90deg,#d8342c 0 90px,#fbf3e2 90px 180px);clip-path:polygon(0 0,100% 0,100% 70%,97% 100%,94% 70%,91% 100%,88% 70%,85% 100%,82% 70%,79% 100%,76% 70%,73% 100%,70% 70%,67% 100%,64% 70%,61% 100%,58% 70%,55% 100%,52% 70%,49% 100%,46% 70%,43% 100%,40% 70%,37% 100%,34% 70%,31% 100%,28% 70%,25% 100%,22% 70%,19% 100%,16% 70%,13% 100%,10% 70%,7% 100%,4% 70%,1% 100%,0 70%)"></div>
+  <div class="ribbon">Market<small>Stock refreshes every morning</small></div>
+  <div class="npc" style="left:70px;top:260px;width:300px;height:390px;background:linear-gradient(#c98a5a,#8a5a32)"><div class="sil" style="height:100%;font-size:40px;text-align:center">VENDOR</div></div>
+  <div class="bubble" style="left:60px;top:200px;width:330px;font-size:24px;padding:14px 18px">Fresh today! Better stuff once you level up.</div>
+  <div class="counter"></div>
+  ${MARKET.map((m,i)=>{const sold=S.bought.includes(m[0]);const lock=m[2]>S.level;const x=440+i*240;
+    if(lock)return `<div class="lockpanel" style="left:${x}px;top:350px;width:200px;height:270px">${ic('lock',54)}<div>${m[2]===2?'Uncommon':'Rare'}<br>Level ${m[2]}</div></div>`;
+    return `<img class="gcard ${sold?'sold':''}" src="img/card_${m[0]}.png" style="left:${x+7}px;top:360px" onclick="buy('${m[0]}',${m[1]})"><div class="price ${sold?'no':S.tips<m[1]?'no':''}" style="left:${x+100}px;top:640px">${sold?'SOLD':ic('tips',30)+m[1]}</div>`}).join('')}
+  <div class="shelf" style="left:440px;width:1420px;top:790px"></div>
+  <div class="ab" style="left:440px;top:720px;font:700 28px 'Pixelify Sans'">Kitchen Tools</div>
+  <div class="poster" style="left:440px;top:840px;width:430px;height:150px;padding:18px 20px" onclick="toast('Family Recipe: heal recipes restore +3 (150 Tips)')"><b class="px" style="font-size:30px">Family Recipe</b><div style="font:500 20px Rubik">Heal recipes restore 3 more.</div><div class="price" style="left:340px;top:96px">${ic('tips',30)}150</div></div>
+  <div class="lockpanel" style="left:910px;top:840px;width:430px;height:150px">More tools coming</div>
+  ${door()}${hud()}`,
+
+books:()=>{
+  const bk=[['Grill Master\'s Notes','Classic Steak · Skewers · Mixed Grill · Burger',190,false,'#b8291f'],['Spice Route Journal','Arrabbiata · Hot Wings · Tacos',150,true,'#e0782a'],['Comfort Food Diary','Warm Soup · Mac & Cheese · Risotto · Ramen · Quesadilla',205,false,'#3f78b5']];
+  return `<div class="room" style="filter:hue-rotate(-8deg) brightness(.9)"></div>
+  <div class="ribbon" style="background:linear-gradient(#3f78b5,#244a7a)">Bookshop<small>One book on sale each day</small></div>
+  ${[330,560,790].map(y=>`<div class="shelf" style="left:90px;width:1060px;top:${y}px"></div>`).join('')}
+  ${bk.map((b,i)=>{const own=S.books.includes(b[0].split(' ')[0]);return `<div class="poster" style="left:${130+i*340}px;top:${[200,430,660][i]}px;width:300px;height:130px;background:${own?'#7b6a58':b[4]};color:#fff;padding:14px 18px" onclick="buyBook(${i},${b[2]},${b[3]})"><b class="px" style="font-size:27px">${b[0]}</b><div style="font:500 17px/1.3 Rubik;opacity:.9">${b[1]}</div>${own?'':`<div class="price ${b[3]?'sale':''}" style="left:150px;top:108px">${ic('tips',30)}${b[3]?Math.round(b[2]*.75):b[2]}${b[3]?' SALE':''}</div>`}</div>`}).join('')}
+  <div class="ab" style="left:1240px;top:200px;width:600px;height:640px;background:linear-gradient(#8a5a32,#6a3f22);border:8px solid var(--ink);border-radius:14px;box-shadow:0 12px 0 #000a"></div>
+  <div class="ab px" style="left:1240px;width:600px;top:220px;text-align:center;font-size:40px">Rival Notes</div>
+  ${S.day<3?`<div class="lockpanel" style="left:1300px;top:320px;width:480px;height:440px">${ic('lock',54)}<div>Sold from Day 3</div></div>`:
+  ['bruno','elodie'].map((id,i)=>`<div class="poster" style="left:${1290+i*270}px;top:320px;width:230px;height:400px;transform:rotate(${i?2:-2}deg)" onclick="notes('${id}')"><div class="face" style="left:16px;right:16px;top:16px;height:200px">${face(id)}</div><h3 style="top:226px;font-size:28px">${RIVALS[id].name}</h3><p style="top:276px;font-size:19px">${S.scouted&&id==='bruno'?'Weak: '+CU[RIVALS[id].weak]:'Reveals the weakness'}</p>${S.scouted&&id==='bruno'?'':`<div class="price" style="left:115px;top:340px">${ic('tips',30)}60</div>`}</div>`).join('')}
+  ${door()}${hud()}`},
+
+practice:()=>`<div class="room" style="filter:saturate(.8)"></div>
+  <div class="ribbon" style="background:linear-gradient(#4d9a4a,#2f6a2d)">Practice Kitchen<small>One service per day</small></div>
+  <div class="counter" style="top:560px"></div>
+  ${[['Remove a card','Thin your deck. 50 Tips, +25 each time.',true],['Upgrade a card','+1 Quality or a better effect. 60 Tips.',false],['Master a Recipe','Raise a recipe\'s base effect. 80 Tips.',false]].map((o,i)=>`<div class="poster" style="left:${200+i*540}px;top:320px;width:440px;height:420px;${o[2]?'':'filter:grayscale(1) brightness(.6)'}" onclick="${o[2]?"removeCard()":"toast('Coming soon')"}"><div class="ab" style="left:0;right:0;top:40px;text-align:center">${ic(['buff','composure','book'][i],120)}</div><h3 style="top:190px">${o[0]}</h3><p style="top:250px">${o[1]}</p>${o[2]?`<p style="top:330px;font-weight:700;color:var(--ink)">${S.removedToday?'Done for today':'Click to pick a card'}</p>`:'<p style="top:330px;font-weight:700">Coming soon</p>'}</div>`).join('')}
+  ${door()}${hud()}`,
+
+poster:()=>`<div class="street" style="filter:brightness(.35) blur(3px)"></div>
+  <div class="ab" style="left:560px;top:120px;width:800px;height:880px;background:linear-gradient(#2f8a8a,#1f5f66);border:10px solid var(--ink);border-radius:10px;box-shadow:0 16px 0 #000a;transform:rotate(-1.2deg)">
+    <div class="ab px ol" style="left:0;right:0;top:30px;text-align:center;font-size:64px;color:#ffe14a">THE GRAND PLATE</div>
+    <div class="ab px" style="left:0;right:0;top:110px;text-align:center;font-size:40px">CHAMPIONSHIP · DAY 8</div>
+    <div class="ab" style="left:200px;top:180px;width:400px;height:430px;border:6px solid var(--ink);border-radius:12px;background:linear-gradient(#5a1712,#2a0907);display:grid;place-items:center">${face('bruno')}</div>
+    <div class="ab px ol" style="left:0;right:0;top:630px;text-align:center;font-size:58px">"Iron" Bruno</div>
+    <div class="ab" style="left:0;right:0;top:715px;text-align:center;font:600 30px Rubik">Specialty ${cu('american')} &nbsp; · &nbsp; Weakness ${S.scouted?cu('italian'):'???'}</div>
+    <div class="ab px" style="left:0;right:0;top:785px;text-align:center;font-size:36px;color:#ffe14a">${8-S.day>0?`In ${8-S.day} days`:'TODAY'}</div>
+  </div>
+  <div class="ab" style="left:1420px;top:300px;width:420px;font:500 25px/1.45 Rubik;color:var(--mut)">The poster is the reminder of what you are building for. Rival Notes from the Bookshop fill in the weakness.</div>
+  ${door()}${hud()}`,
+
+bracket:()=>{
+  const ids=['rosa','tony','marco','elodie','bruno'];
+  return `<div class="room arena"></div>
+  <div class="ribbon">Championship<small>Five rounds · no shop in between · +30% Confidence after each win</small></div>
+  <div class="bracket" style="left:70px;top:380px">${ids.map((id,i)=>{const st=i+1<S.round?'done':i+1===S.round?'cur':'';return `${i?'<div class="bline"></div>':''}<div class="bnode ${st} ${id==='bruno'?'boss':''}"><div><div style="width:140px;height:140px;margin:0 auto;border:4px solid var(--ink);border-radius:12px;overflow:hidden;background:#c9b48a">${face(id,'style="width:100%;height:100%;object-fit:cover;object-position:top"')}</div><div class="px" style="font-size:26px;margin-top:8px">${RIVALS[id].name.replace('"Iron" ','')}</div><div style="font:600 18px Rubik">${['Round 1','Round 2','Round 3','Semi-final','FINAL'][i]}</div>${st==='done'?`<div class="ab" style="right:10px;top:10px">${ic('check',44)}</div>`:''}</div></div>`}).join('')}</div>
+  <div class="ab" style="left:0;right:0;top:820px;text-align:center"><span class="btn" onclick="S.fight={kind:'championship',id:'${ids[S.round-1]||'bruno'}',lvl:${S.level}};S.tab='cuisine';go('vs')">Round ${S.round}: ${RIVALS[ids[S.round-1]||'bruno'].name} ▶</span></div>
+  ${hud()}`},
+
+champion:()=>`<div class="room arena"></div>
+  <div class="ab px ol" style="left:0;right:0;top:150px;text-align:center;font-size:110px;color:#ffe14a">CHAMPION!</div>
+  <div class="ab" style="left:0;right:0;top:290px;text-align:center;font:600 36px Rubik">Apis wins The Grand Plate of Market Street</div>
+  <img class="ab" src="img/apis.png" style="left:780px;top:360px;height:500px">
+  <div class="ab" style="left:0;right:0;top:900px;text-align:center"><span class="btn" onclick="reset();go('title')">New run</span></div>`,
+
+runover:()=>`<div class="ab" style="inset:0;background:#120b06"></div>
+  <div class="ab px ol" style="left:0;right:0;top:250px;text-align:center;font-size:100px">Run over</div>
+  <div class="ab" style="left:0;right:0;top:400px;text-align:center;font:500 34px/1.6 Rubik;color:var(--mut)">Knocked out in round ${S.round} of the Championship.<br>Day ${S.day} · Level ${S.level} · ${S.mods.length} run modifiers<br>The save is deleted. Next run starts from zero.</div>
+  <div class="ab" style="left:0;right:0;top:760px;text-align:center"><span class="btn" onclick="reset();go('title')">New run</span></div>`,
+};
+function choice(icon,title,text,open,onclick,lockText){
+  return `<div class="poster" style="position:relative;height:560px;${open?'':'filter:grayscale(1) brightness(.55);cursor:not-allowed'}" onclick="${open?onclick:`toast('${lockText}')`}">
+    <div class="ab" style="left:0;right:0;top:70px;text-align:center">${ic(icon,170)}</div>
+    <h3 style="top:280px;font-size:50px">${title}</h3><p style="top:350px;font-size:24px">${text}</p>
+    ${open?'':`<p style="top:450px;font-weight:700;color:var(--ink)">${ic('lock',34)} ${lockText}</p>`}</div>`}
+
+// ---------------------------------------------------------------- rules (a light copy of Season)
+function afterDay(){
+  if(S.day===1){S.fight={kind:'tutorial',id:'tony',lvl:1,tips:100,xp:35};S.tab='trivia';go('vs')}
+  else if(S.day>=8){S.round=S.round||1;go('arena')}
+  else go('street')}
+function addXp(n){S.xp+=n;let up=false;while(S.xp>=xpNeed()){S.xp-=xpNeed();S.level++;S.maxConf+=10;S.conf+=10;up=true}return up}
+function finish(won){
+  const f=S.fight,l={won,id:f.id,kind:f.kind,tips:0,xp:won?f.xp||35:5,lost:0,healed:0};
+  if(f.kind==='championship'){l.xp=won?70:5}
+  if(won){l.tips=f.tips||(f.kind==='championship'?70:0);S.tips+=l.tips}
+  else if(f.kind!=='championship'){l.lost=Math.floor(S.tips*.3);S.tips-=l.lost}
+  l.levelUp=addXp(l.xp);
+  if(f.kind==='championship'&&won&&S.round<5){l.healed=Math.round(S.maxConf*.3)}
+  S.last=l;go('results')}
+function afterResults(){
+  const l=S.last;
+  let next='day';
+  if(l.kind==='championship'){
+    if(!l.won){go('runover');return}
+    if(S.round>=5){go('champion');return}
+    S.round++;next='bracket'}
+  else{S.day++;S.bought=[];S.removedToday=false;S.conf=S.maxConf;if(S.day===8)S.round=1}
+  if(l.levelUp){S.afterLevel=next;go('levelup')}else go(next)}
+function buy(id,price){if(S.bought.includes(id))return;if(S.tips<price){toast('Not enough Tips');return}S.tips-=price;S.bought.push(id);S.deck++;toast('Bought! Deck: '+S.deck+' cards');render()}
+function buyBook(i,price,sale){const p=sale?Math.round(price*.75):price;const n=['Grill','Spice','Comfort'][i];if(S.books.includes(n))return;if(S.tips<p){toast('Not enough Tips');return}S.tips-=p;S.books.push(n);toast('Book mastered!');render()}
+function notes(id){if(id==='bruno'&&S.scouted)return;if(S.tips<60){toast('Not enough Tips');return}S.tips-=60;if(id==='bruno')S.scouted=true;toast(RIVALS[id].name+' is weak to '+CU[RIVALS[id].weak]+'!');render()}
+function removeCard(){if(S.removedToday){toast('Done for today');return}if(S.tips<50){toast('Not enough Tips');return}S.tips-=50;S.deck--;S.removedToday=true;toast('Removed a Quick Chop. Deck: '+S.deck);render()}
+
+// ---------------------------------------------------------------- tour (snapshots of the run)
+const T=[
+ [()=>{reset();go('title')},'<b>Layar judul.</b> Continue muncul kalau ada save (Day, Level, Tips terlihat). New Run mulai dari nol.'],
+ [()=>{reset();go('day')},'<b>Kartu hari.</b> Layar hitam "Day 1" dengan satu baris flavour, setiap kali hari berganti.'],
+ [()=>{reset();S.fight={kind:'tutorial',id:'tony',lvl:1,tips:100,xp:35};S.tab='trivia';go('vs')},'<b>Layar VS (tutorial).</b> Dua potret dibagi diagonal. Tab <b>Recipes / Cuisine / Trivia</b> berisi info lawan. Tony adalah duel pertama.'],
+ [()=>{reset();S.fight={kind:'tutorial',id:'tony',lvl:1,tips:100,xp:35};go('duel')},'<b>Duel.</b> Ini duel Godot yang sudah ada. Di mockup cukup tombol Win / Lose.'],
+ [()=>{reset();S.fight={kind:'tutorial',id:'tony',lvl:1,tips:100,xp:35};finish(true)},'<b>Layar hasil.</b> Terpisah dari duel: Tips, bar XP, dan LEVEL UP kalau naik level.'],
+ [()=>{reset();S.day=2;S.tips=100;S.xp=35;go('street')},'<b>Jalan Market Street (hub).</b> Isinya hanya bangunan. Arahkan kursor ke bangunan untuk melihat labelnya, klik untuk masuk. Tidak ada panel menu.'],
+ [()=>{reset();S.day=2;S.tips=100;S.xp=35;go('market')},'<b>Market.</b> Ruangan sendiri: penjual, meja dengan kartu berlabel harga, rak Kitchen Tools. Rarity tinggi terkunci sampai level tertentu. Klik kartu untuk membeli.'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;S.xp=10;S.maxConf=110;S.conf=110;go('books')},'<b>Bookshop.</b> Rak Recipe Books (satu diskon per hari) dan papan <b>Rival Notes</b> mulai Day 3 untuk membuka Weakness Bruno dan Élodie.'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;go('practice')},'<b>Practice Kitchen.</b> Hapus kartu (berbayar, sekali sehari). Upgrade dan Master menyusul.'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;go('poster')},'<b>Papan poster.</b> Close-up poster Championship: Bruno, cuisine-nya, hitung mundur hari. Pengingat target yang sedang dibangun.'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;S.xp=10;S.maxConf=110;S.conf=110;go('arena')},'<b>Lobi The Grand Plate.</b> Host turnamen (karakter kita sendiri) menawarkan <b>Daily Duel</b> atau <b>Championship</b>. Championship terkunci sampai Day 8.'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;S.xp=10;S.maxConf=110;S.conf=110;go('board')},'<b>Papan duel harian.</b> 3 poster lawan: Easy / Even / Hard, dengan level, cuisine, dan hadiahnya. Klik poster untuk ke layar VS.'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;S.xp=10;S.maxConf=110;S.conf=110;S.fight={kind:'arena',tier:'hard',id:'tony',lvl:3,tips:110,xp:55};S.tab='cuisine';go('vs')},'<b>VS sebelum duel harian.</b> Tab Cuisine menunjukkan Specialty dan Weakness (??? sampai ditemukan).'],
+ [()=>{reset();S.day=3;S.tips=141;S.level=2;S.xp=10;S.maxConf=110;S.fight={kind:'arena',tier:'hard',id:'tony',lvl:3,tips:110,xp:55};finish(false)},'<b>Kalah di hari bebas.</b> Tips −30%, run tetap jalan, hari tetap berganti.'],
+ [()=>{reset();S.day=4;S.level=3;S.maxConf=120;S.afterLevel='day';go('levelup')},'<b>Level up.</b> Layar sendiri: +10 max Confidence, bonus level (di sini +1 kartu per giliran), pilih 1 dari 3 modifier permanen.'],
+ [()=>{reset();S.day=8;S.round=1;S.tips=230;S.level=4;S.maxConf=130;S.conf=130;go('day')},'<b>Day 8.</b> Kartu hari "Championship Day". Setelah ini langsung ke arena, tidak lewat jalan.'],
+ [()=>{reset();S.day=8;S.round=1;S.tips=230;S.level=4;S.maxConf=130;S.conf=130;go('arena')},'<b>Lobi di Day 8.</b> Sekarang Daily Duel yang tertutup dan Championship terbuka. Tidak ada tombol pintu: tidak bisa belanja lagi.'],
+ [()=>{reset();S.day=8;S.round=4;S.tips=440;S.level=5;S.maxConf=140;S.conf=96;S.scouted=true;go('bracket')},'<b>Bagan Championship.</b> 3 qualifier, Élodie (semi-final), Bruno (final). Confidence terbawa, +30% setelah tiap kemenangan.'],
+ [()=>{reset();S.day=8;S.round=5;S.level=5;S.scouted=true;S.fight={kind:'championship',id:'bruno',lvl:5};S.tab='cuisine';go('vs')},'<b>VS Bruno.</b> Karena Rival Notes sudah dibeli, Weakness-nya terlihat: ini momen "deck-ku siap untuk dia".'],
+ [()=>{reset();S.day=8;S.round=5;go('champion')},'<b>Menang.</b> Layar Champion, save dihapus, New run. Kalau kalah di babak mana pun: layar "Run over".'],
+];
+let ti=0;
+function tour(i){ti=Math.max(0,Math.min(T.length-1,i));T[ti][0]();$('#tn').textContent=`${ti+1} / ${T.length}`;$('#tc').innerHTML=T[ti][1];$('#prev').disabled=ti===0;$('#next').disabled=ti===T.length-1;[...$('#dots').children].forEach((d,k)=>d.classList.toggle('on',k===ti))}
+$('#dots').innerHTML=T.map((_,k)=>`<i onclick="tour(${k})"></i>`).join('');
+$('#prev').onclick=()=>tour(ti-1);$('#next').onclick=()=>tour(ti+1);$('#replay').onclick=()=>tour(0);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')tour(ti+1);if(e.key==='ArrowLeft')tour(ti-1)});
+tour(0);
+</script>
+</body></html>

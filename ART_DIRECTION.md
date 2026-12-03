@@ -65,6 +65,16 @@ Fallback if the depth texture is a problem on Web: an **inverted hull** outline 
 - Character size on screen: ±60–80 px art tall (at 640×360). Big head (1:3), a readable silhouette.
 - Lighting: 1 warm key light + ambient. Hard shadows.
 
+### 2.4 Characters in 2D (3 Dec, placeholder direction)
+- Chefs are **flat 2D**, not 3D models: smooth shapes with an ink outline, one cel shade and one shine, drawn in detail.
+  The Godot pixel pass draws over them, so no hand-made pixel sprites.
+- One part-based rig for every chef: body type, head/jaw, hair, hat, face (eyes, brows, mouth, facial hair, glasses, scar),
+  top, apron, neckwear, tool, extras. Named chefs (Apis, Tony, Rosa, Marco, Élodie, Bruno) are fixed specs.
+- **Grunts** (regular Arena rivals) are rolled from a seed: a cuisine theme picks from the part pools. Their level adds
+  gear (neckwear → towel/mitt + real tool → knife belt/scar → pads/medal + gold trim → aura + guards → steam + shades).
+- Elite = soft purple aura. Final boss Bruno = own `huge` body and a phase-2 look (glowing eyes, steam, flames).
+- Mockup: `art/character_mockup/index.html` (canvas, Prev/Next panels, pixel-filter preview, 🎲 reroll).
+
 ---
 
 ## 3. Palette & typography
@@ -84,6 +94,19 @@ Derived from the current `Pal.gd`, shifted toward the wooden-table feel of ref 1
 
 Ingredient tag colors stay as in `Pal.TAG` (PROTEIN orange, VEGGIE green, etc.) and are used on the **card corners**, like the colored triangles in ref 1.
 
+### 3.1a Value hierarchy (stage)
+Check the game in grayscale: the chefs must be the first thing that reads. Bands (CIE L*):
+
+| Layer | L* | How |
+|---|---|---|
+| HUD frame | 12–18 | dark wood panels |
+| Backdrop / floor | 45–60 | sunset orange (`env.background_color`, `floor_mat`), never cream |
+| Stage platform | 65–72 | muted tan (`stage_mat`), slightly cool from the bluish ambient |
+| Chefs | lights 90+, darks 15–35 | only the chefs (and the Plate) carry both ends of the range; ink hull outline (`Chef.outline_*`) |
+
+Keep big bright areas (counter tops, platform) below the chef's hat value, and keep the
+backdrop a different hue family from the chef's main colors.
+
 ### 3.2 Fonts (all freely licensed, re-check when installed)
 | Use | Candidate | Style |
 |---|---|---|
@@ -94,6 +117,15 @@ Ingredient tag colors stay as in `Pal.TAG` (PROTEIN orange, VEGGIE green, etc.) 
 ---
 
 ## 4. HUD layout (wireframe, to be iterated on the canvas)
+
+> **Current layout: "The Pass" (1 Dec 2026).** Rival on top, Hype as the centre line, the two Stations as
+> cutting boards right above the hand, so a drag is short and straight up. The whole cutting board is
+> the drop target, Serve is a brass bell on the board, the Order Ticket shows only step icons (name and
+> order in its tooltip). Pixel sprites and BG layers in `art/the_pass/` (breakdown: `art/the_pass/ASSETS.md`),
+> positions in `art/the_pass/layout.json`, edited on the canvas
+> [The Pass Layout](https://claude.ai/artifact/Pi5WcL1E8md1TiqtszmPr6). In Godot: `PassLayout` in
+> `duel_ui.tscn` (HUD + front BG layers) and `PassBackdrop` in `main.tscn` (sky, crowd, back counter
+> behind the 3D chefs; `Stage.backdrop_mode` hides the graybox set). The text below is the older v1 layout.
 
 > Editable canvas: [Finale HUD Layout](https://claude.ai/artifact/2LPfQEPSEpKToxQ2iBWAqF). It contains the Duel HUD, HUD Kit, Station Stack, Emotes and 4 announcer screens. That canvas is the main reference, the text wireframe below is only a summary.
 

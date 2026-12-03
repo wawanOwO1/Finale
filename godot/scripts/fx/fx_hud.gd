@@ -55,6 +55,30 @@ func burst(kind: String, at: Vector2, color := Color.WHITE, size := 1.0) -> CPUP
 	return p
 
 
+## Play a pixelfx sprite effect ("hit_spark", "crit_hit", "collect_burst") with its origin on `at`.
+## Nodes are PixelFxSprite children named Pfx<Kind>1, Pfx<Kind>2 (PfxHitSpark1, …), used round robin.
+## One per kind per frame, like burst().
+func pixel(kind: String, at: Vector2, size := 1.0) -> PixelFxSprite:
+	if kind == "" or kind == "none":
+		return null
+	var f := Engine.get_process_frames()
+	var key := "pfx_" + kind
+	if _burst_frame.get(key, -1) == f:
+		return null
+	var base := "Pfx" + kind.to_pascal_case()
+	var i: int = _next.get(key, 0)
+	var p := get_node_or_null("%s%d" % [base, i + 1]) as PixelFxSprite
+	if p == null:
+		p = get_node_or_null("%s1" % base) as PixelFxSprite
+		i = 0
+	if p == null:
+		return null
+	_burst_frame[key] = f
+	_next[key] = (i + 1) % 2
+	p.play_at(at, size)
+	return p
+
+
 ## Slam a manga word (tier 1..3 → size). Two words can overlap; a third reuses the oldest.
 ## Called for every cue, also those without a word (text ""): a stronger cue with no word still
 ## owns its frame, so a Signature does not come with the "CLANG!" of the plain Serve under it.
@@ -115,6 +139,15 @@ func _hide_word(slot: int) -> void:
 	var l := get_node_or_null("Word%d" % (slot + 1)) as Label
 	if l:
 		l.hide()
+
+
+## Pixel-art effect sprites playing right now.
+func live_pixel_fx() -> int:
+	var n := 0
+	for c in get_children():
+		if c is PixelFxSprite and c.visible:
+			n += 1
+	return n
 
 
 ## Particles alive right now (budget check, F3 overlay later).

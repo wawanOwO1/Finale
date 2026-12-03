@@ -1,0 +1,1783 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/town/town_view.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/street.png" id="street"]
+[ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="portrait"]
+
+[sub_resource type="StyleBoxFlat" id="ribbon"]
+content_margin_left = 40.0
+content_margin_right = 40.0
+content_margin_top = 8.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 1
+shadow_offset = Vector2(0, 7)
+
+[sub_resource type="StyleBoxFlat" id="host"]
+bg_color = Color(0.788, 0.541, 0.353, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+
+[sub_resource type="StyleBoxFlat" id="bubble"]
+content_margin_left = 26.0
+content_margin_right = 26.0
+content_margin_top = 18.0
+content_margin_bottom = 18.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="cork"]
+bg_color = Color(0.541, 0.353, 0.196, 1)
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_offset = Vector2(0, 14)
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+content_margin_left = 28.0
+content_margin_right = 28.0
+content_margin_top = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.984, 0.953, 0.886, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="dark"]
+content_margin_left = 40.0
+content_margin_right = 40.0
+content_margin_top = 26.0
+content_margin_bottom = 26.0
+bg_color = Color(0.239, 0.141, 0.075, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="poster"]
+bg_color = Color(0.184, 0.541, 0.541, 1)
+border_width_left = 10
+border_width_top = 10
+border_width_right = 10
+border_width_bottom = 10
+border_color = Color(0.102, 0.071, 0.051, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_offset = Vector2(0, 16)
+
+[node name="Town" type="CanvasLayer"]
+layer = 10
+visible = false
+script = ExtResource("script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.071, 0.043, 0.024, 1)
+
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -960.0
+offset_top = -540.0
+offset_right = 960.0
+offset_bottom = 540.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Title" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Title"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.141, 0.086, 0.051, 1)
+mouse_filter = 2
+
+[node name="TitleStreet" type="TextureRect" parent="Stage/Title"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("street")
+expand_mode = 1
+stretch_mode = 6
+modulate = Color(0.4, 0.36, 0.33, 1)
+mouse_filter = 2
+texture_filter = 1
+
+[node name="Logo" type="Label" parent="Stage/Title"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 190.0
+offset_right = 1920.0
+offset_bottom = 360.0
+text = "FINALE"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 150
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 18
+
+[node name="Tagline" type="Label" parent="Stage/Title"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 380.0
+offset_right = 1920.0
+offset_bottom = 430.0
+text = "The Grand Plate  ·  Market Street"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+
+[node name="ContinueButton" type="Button" parent="Stage/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 700.0
+offset_top = 560.0
+offset_right = 1220.0
+offset_bottom = 656.0
+text = "Continue"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="ContinueInfo" type="Label" parent="Stage/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 700.0
+offset_top = 662.0
+offset_right = 1220.0
+offset_bottom = 698.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 22
+mouse_filter = 2
+
+[node name="NewRunButton" type="Button" parent="Stage/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 700.0
+offset_top = 720.0
+offset_right = 1220.0
+offset_bottom = 816.0
+text = "New Run"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="DayCard" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/DayCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+mouse_filter = 2
+
+[node name="DayTitle" type="Label" parent="Stage/DayCard"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 380.0
+offset_right = 1920.0
+offset_bottom = 530.0
+text = "Day 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 120
+mouse_filter = 2
+
+[node name="DayLine" type="Label" parent="Stage/DayCard"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 540.0
+offset_right = 1920.0
+offset_bottom = 600.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 40
+mouse_filter = 2
+
+[node name="DayContinue" type="Button" parent="Stage/DayCard"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 810.0
+offset_top = 820.0
+offset_right = 1110.0
+offset_bottom = 904.0
+text = "Continue"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Street" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="StreetArt" type="TextureRect" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("street")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+texture_filter = 1
+
+[node name="HotArena" type="Button" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 735.0
+offset_top = 70.0
+offset_right = 1315.0
+offset_bottom = 670.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="HotArenaSign" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 852.0
+offset_top = 412.0
+offset_right = 1192.0
+offset_bottom = 464.0
+text = "THE GRAND PLATE"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
+theme_override_font_sizes/font_size = 38
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 6
+
+[node name="HotArenaTag" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 765.0
+offset_top = 580.0
+offset_right = 1285.0
+offset_bottom = 630.0
+text = "The Grand Plate  ·  duels & Championship"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+
+[node name="HotMarket" type="Button" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 140.0
+offset_right = 640.0
+offset_bottom = 970.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="HotMarketSign" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 116.0
+offset_top = 244.0
+offset_right = 426.0
+offset_bottom = 300.0
+text = "MARKET"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
+theme_override_font_sizes/font_size = 44
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 6
+
+[node name="HotMarketTag" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 70.0
+offset_top = 880.0
+offset_right = 590.0
+offset_bottom = 930.0
+text = "Market  ·  cards & Kitchen Tools"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+
+[node name="HotBoard" type="Button" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 668.0
+offset_top = 528.0
+offset_right = 958.0
+offset_bottom = 868.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="HotBoardSign" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 722.0
+offset_top = 546.0
+offset_right = 922.0
+offset_bottom = 580.0
+text = "NOTICE BOARD"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 6
+
+[node name="HotBoardTag" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 553.0
+offset_top = 778.0
+offset_right = 1073.0
+offset_bottom = 828.0
+text = "Notice Board  ·  the Championship"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+
+[node name="HotPractice" type="Button" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1228.0
+offset_top = 300.0
+offset_right = 1594.0
+offset_bottom = 860.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="HotPracticeSign" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1286.0
+offset_top = 500.0
+offset_right = 1436.0
+offset_bottom = 552.0
+text = "PRACTICE KITCHEN"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
+theme_override_font_sizes/font_size = 20
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 6
+autowrap_mode = 3
+
+[node name="HotPracticeTag" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1151.0
+offset_top = 770.0
+offset_right = 1671.0
+offset_bottom = 820.0
+text = "Practice Kitchen  ·  remove a card"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+
+[node name="HotBooks" type="Button" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1604.0
+offset_top = 60.0
+offset_right = 1920.0
+offset_bottom = 970.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="HotBooksSign" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1640.0
+offset_top = 404.0
+offset_right = 1860.0
+offset_bottom = 452.0
+text = "BOOKS"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
+theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 6
+
+[node name="HotBooksTag" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1502.0
+offset_top = 880.0
+offset_right = 2022.0
+offset_bottom = 930.0
+text = "Bookshop  ·  Recipe Books & Rival Notes"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+
+[node name="StreetBadge" type="Label" parent="Stage/Street"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1846.0
+offset_top = 280.0
+offset_right = 1896.0
+offset_bottom = 330.0
+text = "!"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 8
+
+[node name="Lobby" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Lobby"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.231, 0.086, 0.071, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Lobby"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.847, 0.204, 0.173, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Lobby/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Lobby/Ribbon/RibbonText"]
+layout_mode = 2
+text = "The Grand Plate"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Lobby/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Arena lobby"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="Host" type="Panel" parent="Stage/Lobby"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 430.0
+offset_right = 550.0
+offset_bottom = 1080.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("host")
+
+[node name="HostFace" parent="Stage/Lobby/Host" instance=ExtResource("portrait")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = -60.0
+offset_right = 420.0
+offset_bottom = 640.0
+
+[node name="Bubble" type="PanelContainer" parent="Stage/Lobby"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 140.0
+offset_top = 250.0
+offset_right = 700.0
+offset_bottom = 400.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("bubble")
+
+[node name="BubbleText" type="Label" parent="Stage/Lobby/Bubble"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 30
+
+[node name="LobbyDuel" type="Button" parent="Stage/Lobby"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 880.0
+offset_top = 300.0
+offset_right = 1300.0
+offset_bottom = 860.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="LobbyChampionship" type="Button" parent="Stage/Lobby"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1360.0
+offset_top = 300.0
+offset_right = 1780.0
+offset_bottom = 860.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Board" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Board"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.353, 0.216, 0.133, 1)
+mouse_filter = 2
+
+[node name="Cork" type="Panel" parent="Stage/Board"]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 190.0
+offset_right = 1810.0
+offset_bottom = 960.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cork")
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Board"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.847, 0.204, 0.173, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Board/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Board/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Today's Duels"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Board/Ribbon/RibbonText"]
+layout_mode = 2
+text = "The day ends after the duel"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="BoardPosters" type="HBoxContainer" parent="Stage/Board"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 280.0
+offset_right = 1760.0
+offset_bottom = 920.0
+alignment = 1
+theme_override_constants/separation = 60
+mouse_filter = 2
+
+[node name="Vs" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Vs"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.165, 0.059, 0.043, 1)
+mouse_filter = 2
+
+[node name="VsLeft" type="Polygon2D" parent="Stage/Vs"]
+color = Color(0.949, 0.631, 0.153, 1)
+polygon = PackedVector2Array(0, 0, 1190, 0, 730, 1080, 0, 1080)
+
+[node name="VsCut" type="Line2D" parent="Stage/Vs"]
+points = PackedVector2Array(1190, 0, 730, 1080)
+width = 26.0
+default_color = Color(0.102, 0.071, 0.051, 1)
+
+[node name="VsApis" parent="Stage/Vs" instance=ExtResource("portrait")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 250.0
+offset_right = 740.0
+offset_bottom = 1080.0
+
+[node name="VsRival" type="Control" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1220.0
+offset_top = 230.0
+offset_right = 1880.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="VsApisName" type="Label" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 50.0
+offset_top = 30.0
+offset_right = 750.0
+offset_bottom = 130.0
+text = "Apis"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 80
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 14
+
+[node name="VsApisLevel" type="Label" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 56.0
+offset_top = 124.0
+offset_right = 656.0
+offset_bottom = 174.0
+text = "Level 1"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 8
+
+[node name="VsRivalName" type="Label" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1020.0
+offset_top = 780.0
+offset_right = 1880.0
+offset_bottom = 890.0
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
+theme_override_font_sizes/font_size = 84
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 14
+
+[node name="VsRivalSub" type="Label" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1020.0
+offset_top = 880.0
+offset_right = 1880.0
+offset_bottom = 930.0
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 8
+
+[node name="VsWord" type="Label" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 760.0
+offset_top = 200.0
+offset_right = 1160.0
+offset_bottom = 430.0
+text = "VS"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 190
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 22
+
+[node name="VsTabs" type="HBoxContainer" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 640.0
+offset_top = 590.0
+offset_right = 1280.0
+offset_bottom = 646.0
+alignment = 0
+theme_override_constants/separation = 10
+mouse_filter = 2
+
+[node name="TabRecipes" type="Button" parent="Stage/Vs/VsTabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 56)
+layout_mode = 2
+focus_mode = 0
+text = "Recipes"
+
+[node name="TabCuisine" type="Button" parent="Stage/Vs/VsTabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 56)
+layout_mode = 2
+focus_mode = 0
+text = "Cuisine"
+
+[node name="TabTrivia" type="Button" parent="Stage/Vs/VsTabs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 56)
+layout_mode = 2
+focus_mode = 0
+text = "Trivia"
+
+[node name="VsTabBox" type="PanelContainer" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 640.0
+offset_top = 646.0
+offset_right = 1280.0
+offset_bottom = 836.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("paper")
+
+[node name="VsTabText" type="RichTextLabel" parent="Stage/Vs/VsTabBox"]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/normal_font_size = 26
+theme_override_font_sizes/bold_font_size = 26
+
+[node name="VsFight" type="Button" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 740.0
+offset_top = 880.0
+offset_right = 980.0
+offset_bottom = 970.0
+text = "Fight!"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="VsBack" type="Button" parent="Stage/Vs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1010.0
+offset_top = 880.0
+offset_right = 1210.0
+offset_bottom = 970.0
+text = "Back"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Results" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Results"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09, 0.055, 0.031, 1)
+mouse_filter = 2
+
+[node name="ResultsTitle" type="Label" parent="Stage/Results"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 110.0
+offset_right = 1920.0
+offset_bottom = 220.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 76
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 14
+
+[node name="ResultsFace" parent="Stage/Results" instance=ExtResource("portrait")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 760.0
+offset_top = 230.0
+offset_right = 1160.0
+offset_bottom = 670.0
+
+[node name="ResultsPanel" type="PanelContainer" parent="Stage/Results"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 260.0
+offset_top = 690.0
+offset_right = 1660.0
+offset_bottom = 1010.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("dark")
+
+[node name="ResultsLines" type="VBoxContainer" parent="Stage/Results/ResultsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+mouse_filter = 2
+
+[node name="ResultsContinue" type="Button" parent="Stage/Results"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1460.0
+offset_top = 580.0
+offset_right = 1760.0
+offset_bottom = 670.0
+text = "Continue"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="LevelUp" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/LevelUp"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.059, 0.106, 0.149, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/LevelUp"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.949, 0.714, 0.196, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/LevelUp/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/LevelUp/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Level 2!"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/LevelUp/Ribbon/RibbonText"]
+layout_mode = 2
+text = "+10 max Confidence"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="LevelHint" type="Label" parent="Stage/LevelUp"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 280.0
+offset_right = 1920.0
+offset_bottom = 330.0
+text = "Pick a run modifier. It is active from turn 1 of every duel this run."
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 30
+mouse_filter = 2
+
+[node name="LevelCards" type="HBoxContainer" parent="Stage/LevelUp"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 380.0
+offset_right = 1760.0
+offset_bottom = 840.0
+alignment = 1
+theme_override_constants/separation = 60
+mouse_filter = 2
+
+[node name="LevelSkip" type="Button" parent="Stage/LevelUp"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 860.0
+offset_top = 900.0
+offset_right = 1060.0
+offset_bottom = 980.0
+text = "Skip"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Picker" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Picker"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.141, 0.086, 0.051, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Picker"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.247, 0.471, 0.71, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Picker/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Picker/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Reward"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Picker/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Pick a card for your deck"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="PickerCards" type="HBoxContainer" parent="Stage/Picker"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 300.0
+offset_right = 1880.0
+offset_bottom = 820.0
+alignment = 1
+theme_override_constants/separation = 30
+mouse_filter = 2
+
+[node name="PickerSkip" type="Button" parent="Stage/Picker"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 860.0
+offset_top = 900.0
+offset_right = 1060.0
+offset_bottom = 980.0
+text = "Skip"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Market" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Market"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.353, 0.216, 0.133, 1)
+mouse_filter = 2
+
+[node name="Awning" type="ColorRect" parent="Stage/Market"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 96.0
+color = Color(0.847, 0.204, 0.173, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Market"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.847, 0.204, 0.173, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Market/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Market/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Market"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Market/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Stock refreshes every morning"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="Vendor" type="Panel" parent="Stage/Market"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 300.0
+offset_right = 360.0
+offset_bottom = 660.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("host")
+
+[node name="VendorLabel" type="Label" parent="Stage/Market/Vendor"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 140.0
+offset_right = 300.0
+offset_bottom = 220.0
+text = "VENDOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0, 0, 0, 0.45)
+theme_override_font_sizes/font_size = 40
+mouse_filter = 2
+
+[node name="VendorBubble" type="PanelContainer" parent="Stage/Market"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 180.0
+offset_right = 380.0
+offset_bottom = 280.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("bubble")
+
+[node name="Text" type="Label" parent="Stage/Market/VendorBubble"]
+custom_minimum_size = Vector2(290, 0)
+layout_mode = 2
+text = "Fresh today! Better stuff once you level up."
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="Counter" type="ColorRect" parent="Stage/Market"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 700.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.416, 0.247, 0.133, 1)
+mouse_filter = 2
+
+[node name="MarketCards" type="HBoxContainer" parent="Stage/Market"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 400.0
+offset_top = 250.0
+offset_right = 1880.0
+offset_bottom = 670.0
+alignment = 0
+theme_override_constants/separation = 24
+mouse_filter = 2
+
+[node name="ToolsTitle" type="Label" parent="Stage/Market"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 420.0
+offset_top = 730.0
+offset_right = 1020.0
+offset_bottom = 770.0
+text = "Kitchen Tools"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+mouse_filter = 2
+
+[node name="MarketTools" type="HBoxContainer" parent="Stage/Market"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 420.0
+offset_top = 790.0
+offset_right = 1720.0
+offset_bottom = 960.0
+alignment = 0
+theme_override_constants/separation = 24
+mouse_filter = 2
+
+[node name="Bookshop" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Bookshop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.247, 0.165, 0.118, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Bookshop"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.247, 0.471, 0.71, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Bookshop/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Bookshop/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Bookshop"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Bookshop/Ribbon/RibbonText"]
+layout_mode = 2
+text = "One book on sale each day"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="BookList" type="VBoxContainer" parent="Stage/Bookshop"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 110.0
+offset_top = 260.0
+offset_right = 1150.0
+offset_bottom = 960.0
+alignment = 0
+theme_override_constants/separation = 22
+mouse_filter = 2
+
+[node name="NotesBoard" type="Panel" parent="Stage/Bookshop"]
+layout_mode = 0
+offset_left = 1220.0
+offset_top = 230.0
+offset_right = 1840.0
+offset_bottom = 950.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cork")
+
+[node name="NotesTitle" type="Label" parent="Stage/Bookshop"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1220.0
+offset_top = 250.0
+offset_right = 1840.0
+offset_bottom = 306.0
+text = "Rival Notes"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 40
+mouse_filter = 2
+
+[node name="NotesList" type="HBoxContainer" parent="Stage/Bookshop"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1250.0
+offset_top = 330.0
+offset_right = 1810.0
+offset_bottom = 910.0
+alignment = 1
+theme_override_constants/separation = 30
+mouse_filter = 2
+
+[node name="Practice" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Practice"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.302, 0.208, 0.137, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Practice"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.302, 0.604, 0.29, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Practice/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Practice/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Practice Kitchen"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Practice/Ribbon/RibbonText"]
+layout_mode = 2
+text = "One service per day"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="PCounter" type="ColorRect" parent="Stage/Practice"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 620.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.416, 0.247, 0.133, 1)
+mouse_filter = 2
+
+[node name="PracticeServices" type="HBoxContainer" parent="Stage/Practice"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 300.0
+offset_right = 1760.0
+offset_bottom = 760.0
+alignment = 1
+theme_override_constants/separation = 60
+mouse_filter = 2
+
+[node name="Poster" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="PosterStreet" type="TextureRect" parent="Stage/Poster"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("street")
+expand_mode = 1
+stretch_mode = 6
+modulate = Color(0.3, 0.27, 0.25, 1)
+mouse_filter = 2
+texture_filter = 1
+
+[node name="PosterSheet" type="Panel" parent="Stage/Poster"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 560.0
+offset_top = 110.0
+offset_right = 1360.0
+offset_bottom = 990.0
+mouse_filter = 2
+rotation = -0.02
+theme_override_styles/panel = SubResource("poster")
+
+[node name="PosterTitle" type="Label" parent="Stage/Poster/PosterSheet"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 24.0
+offset_right = 800.0
+offset_bottom = 104.0
+text = "THE GRAND PLATE"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
+theme_override_font_sizes/font_size = 62
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 12
+
+[node name="PosterSub" type="Label" parent="Stage/Poster/PosterSheet"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 104.0
+offset_right = 800.0
+offset_bottom = 154.0
+text = "CHAMPIONSHIP  ·  DAY 8"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 38
+mouse_filter = 2
+
+[node name="PosterFace" type="Control" parent="Stage/Poster/PosterSheet"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 200.0
+offset_top = 170.0
+offset_right = 600.0
+offset_bottom = 600.0
+mouse_filter = 2
+
+[node name="PosterName" type="Label" parent="Stage/Poster/PosterSheet"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 620.0
+offset_right = 800.0
+offset_bottom = 700.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 58
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 12
+
+[node name="PosterCuisine" type="Label" parent="Stage/Poster/PosterSheet"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 706.0
+offset_right = 800.0
+offset_bottom = 756.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+mouse_filter = 2
+
+[node name="PosterWhen" type="Label" parent="Stage/Poster/PosterSheet"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 776.0
+offset_right = 800.0
+offset_bottom = 836.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
+theme_override_font_sizes/font_size = 38
+mouse_filter = 2
+
+[node name="PosterNote" type="Label" parent="Stage/Poster"]
+layout_mode = 0
+offset_left = 1420.0
+offset_top = 300.0
+offset_right = 1860.0
+offset_bottom = 600.0
+text = "The poster reminds you what you are building for. Rival Notes from the Bookshop fill in the weakness."
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 25
+mouse_filter = 2
+autowrap_mode = 3
+
+[node name="Bracket" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/Bracket"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.231, 0.086, 0.071, 1)
+mouse_filter = 2
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Bracket"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 96.0
+offset_right = 1360.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+self_modulate = Color(0.847, 0.204, 0.173, 1)
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Bracket/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Stage/Bracket/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Championship"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 50
+
+[node name="Sub" type="Label" parent="Stage/Bracket/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Five rounds  ·  no shop in between  ·  +30% Confidence after each win"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="BracketRow" type="HBoxContainer" parent="Stage/Bracket"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 360.0
+offset_right = 1880.0
+offset_bottom = 690.0
+alignment = 1
+theme_override_constants/separation = 40
+mouse_filter = 2
+
+[node name="BracketFight" type="Button" parent="Stage/Bracket"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 660.0
+offset_top = 820.0
+offset_right = 1260.0
+offset_bottom = 916.0
+text = "Fight"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="EndScreen" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="Stage/EndScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.071, 0.043, 0.024, 1)
+mouse_filter = 2
+
+[node name="EndTitle" type="Label" parent="Stage/EndScreen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 200.0
+offset_right = 1920.0
+offset_bottom = 340.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
+theme_override_font_sizes/font_size = 110
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 16
+
+[node name="EndLines" type="Label" parent="Stage/EndScreen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 360.0
+offset_top = 400.0
+offset_right = 1560.0
+offset_bottom = 700.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+autowrap_mode = 3
+
+[node name="EndButton" type="Button" parent="Stage/EndScreen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 810.0
+offset_top = 800.0
+offset_right = 1110.0
+offset_bottom = 896.0
+text = "New run"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Hud" type="HBoxContainer" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 1896.0
+offset_bottom = 94.0
+alignment = 0
+theme_override_constants/separation = 14
+mouse_filter = 2
+
+[node name="Door" type="Button" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1768.0
+offset_top = 890.0
+offset_right = 1886.0
+offset_bottom = 1008.0
+text = ""
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="DoorLabel" type="Label" parent="Stage/Door"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -60.0
+offset_top = 118.0
+offset_right = 178.0
+offset_bottom = 158.0
+text = "Street"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/outline_size = 8
+
+[node name="Toast" type="Label" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 560.0
+offset_top = 990.0
+offset_right = 1360.0
+offset_bottom = 1050.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_font_sizes/font_size = 28
+mouse_filter = 2
