@@ -230,8 +230,8 @@ Signature yang menamatkan duel, Finish mulai tepat di impact Signature. Klik unt
 base class `FxCutscene` (`scripts/fx/fx_cutscene.gd`).
 
 **Layar VS** (`%VsIntro` di `duel_ui.tscn`, `scripts/fx/vs_intro.gd`): ±2 s sebelum 3·2·1, layar dibagi diagonal,
-potret 2D dari `assets/portraits/<id>.png`. Potret dirender sekali dari GLB dengan
-`tests/portrait_render.gd` (butuh window; jalankan lagi kalau model berubah). Rival tanpa potret hanya tampil namanya.
+kedua chef digambar oleh rig 2D (`ChefPortrait`, ART_DIRECTION §2.4); grunt memakai look hasil acakannya
+(`next_look`, diisi Main). Rival tanpa look hanya tampil namanya.
 Klik untuk skip.
 
 **Debug & kualitas:** **F3** = overlay (FPS, frame time, draw call, partikel, status FX). **Shift+F3** = FX Quality
