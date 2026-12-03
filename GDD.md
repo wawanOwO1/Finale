@@ -216,7 +216,7 @@ New Run → Intro (story panels, skippable) → Day 1: tutorial duel vs Tony
 - Losing a regular duel is **not** the end of the run (§5.3). Only a Championship loss ends it. There are no checkpoints: a new run starts with a new Apis, the starter deck and 0 Tips.
 
 ### 5.2 Hub: Market Street
-A single screen (one illustrated street, later a 3D diorama shot) with clickable signs. The player returns here after every free-day duel.
+One illustrated street (`assets/ui/town/street.png`, later a 3D diorama shot) with clickable buildings. Every place is **its own screen**, with a round door button back to the street (TownView, `scenes/ui/town/town.tscn`, mocked up in `art/progression_mockup/`). The player returns here after every free-day duel. Screens: title (Continue / New Run), day card, street, Arena lobby → duel board (3 posters) → VS, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
 
 | Place | What it does |
 |---|---|
