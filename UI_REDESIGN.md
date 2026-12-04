@@ -1,7 +1,8 @@
 # FINALE — UI Redesign v2 (Grand Design)
 
-> Status: **direction draft v0.1, 4 Dec 2026**. For iteration with the user before execution.
-> Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit).
+> Status: **direction draft v0.2, 4 Dec 2026**. For iteration with the user before execution.
+> v0.2 adds two candidates the user is still comparing: **duel layout B** (three columns, §4.4) and the **Pure cards** station mode (§4.5). Both have toggles on the mockup's Duel tab (`Layout: A | B`, `Station: Ticket | Pure cards`). Do not build either until the user picks.
+> Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit). Hash shortcuts: `#duel-a-s3`, `#duel-b-p-s3` (`-b` = layout B, `-p` = Pure cards, `-sN` = step). `?t=0.75` freezes the step at that point for screenshots.
 > Supersedes the HUD/layout parts of [ART_DIRECTION.md](ART_DIRECTION.md) §1–§2 and GDD §7 where they conflict. Gameplay rules (GDD §4) do **not** change.
 > Executor: this document is written so that a Sonnet session can implement it phase by phase (§10). Do not start a phase until the user approves the mockup for it.
 
@@ -13,7 +14,7 @@
 2. **Readable.** No text below 20 px at 1920×1080. Tooltips and rival notifications are the first things fixed.
 3. **One visual language.** Every UI asset is vector, drawn from code (StyleBox, `_draw()`, or SVG written by hand/code). Then one pixel post-filter goes over the whole frame. No more AI-generated pixel PNGs mixed with flat UI.
 4. **Head-to-head duel.** Top-down orthographic table: the rival's kitchen on top, yours at the bottom, a divider in the middle. Rival moves are **seen** (a card back flies to a station and flips), not read from text.
-5. **No characters on the table.** The duel uses portraits in diamond badges only. The 3D stage, chef models and the 2D crowd backdrop are not part of the duel screen anymore.
+5. **No characters on the table** (layout A). The duel uses portraits in diamond badges only. The 3D stage, chef models and the 2D crowd backdrop are not part of the duel screen anymore. Layout B (§4.4) brings the existing **2D chef rig** back in two framed boxes (rival stage, player box); still no 3D stage and no crowd.
 
 References given by the user (structure and feel only, nothing copied):
 
@@ -166,6 +167,47 @@ Keep the current card v3 structure (`card_view.tscn`) but rebuild the skin with 
 ### 4.3 What leaves the duel screen
 `BgStallFrame`, `BgStringLights`, `BgTable` (and the 3D `Stage`'s visible role in the duel), the crowd silhouettes, the floating Venue label at the top, the `Rival` PanelContainer at the top (its contents move into the rival panel), `PixelButton` (replaced by the Settings menu + `P` key). The 3D chefs and stage can stay in the project for the VS/cut-in scenes until those are redone.
 
+### 4.4 Layout B: three columns (candidate, compare with A)
+The user's own sketch (video brief, 4 Dec): the rival on the left with our stations under them, our hand as a big flat grid on the right. Same tokens, same components, same safe area as A. Mockup: Duel tab → `Layout: B`.
+
+| Zone | Rect (x, y, w, h) | Contents |
+|---|---|---|
+| Rival box | 64, 48, 796, 480 | Header row: name `T_H2` + title `T_SMALL` MUTED, status chips right-aligned (Composure, statuses, **hand count**). Confidence bar **748×40 full width** at y 116. Stage 764×340 at (80,172): simple flat backdrop (wall + counter, placeholder until replaced) with the rival's 2D rig standing left of centre |
+| Rival pop-up slot | 628, 228, 176, 244 | Inside the stage, right beside the rig. Empty and invisible when idle (no outline) |
+| Station panel | 64, 560, 796, 472 | **Info strip** 764×72 at (80,576), four cells split by 2 px rules: **Heat** (3 pips) · **Deck** · **Discard** · **Composure**. Label 18 MUTED, value 26. All "my resources" live here and nowhere else. Then two stations 374×352 at (80,664) and (470,664) |
+| Station (B) | 374×352 | Label "Station N" 20 blue, stack area at (16,58) 342 wide, **Serve button inside the station** 342×80 at (16,248): bell icon + "Serve" 30 + Heat cost badge. Disabled (`#4a3c33`) when the station is empty or Heat = 0 |
+| Deck panel | 892, 48, 964, 984 | Hand grid + player Confidence bar + side strip, split by a 2 px rule at x 1500 |
+| Hand grid | 924, 112, 560, 764 | **3×3 grid** of 176×244 cards, gap 16 (step 192 × 260). Hand stays **5 cards**: fill row-major, the 4 unused cells are **completely empty** (no outline, no hint). Same draw/discard/rotation logic as today; only the arrangement changes from fan to grid |
+| Player Confidence | 924, 908, 560, 40 | Bar, value centred. Fallback if space gets tight: number only ("88 / 100") |
+| Side strip | 1516, 48, 324, 984 | Pause button Ø64 top-right (only system button in the duel). **Tooltip slot** 324×440 at y 152. Turn label ("Turn 3" / "Tony's turn") 22 MUTED at y 604. End Turn 292×88 at y 628. Player box 292×272 at y 744: 2D rig + name plate "APIS" |
+
+Behaviour that differs from A:
+- **Rival has no visible stations and no visible hand.** Every rival draw/place shows as a card that **rises from the bottom edge of the stage** into the pop-up slot (frame-in, clipped by the stage, 0.5 s ease), stays readable, then sinks back. Hand count chip updates. When the rival serves, a **dish card** rises in the slot, then flies across to the player box; damage number on the player's bar, player rig shakes.
+- **Hover** lifts the card 12 px with a gold rim, no scaling (the grid must not shift). The tooltip **always** appears in the fixed tooltip slot, never beside the card.
+- **Drag** takes the card out of its grid cell (the cell becomes empty) and drops it on a station.
+- **Serve** button belongs to its station; the dish flies from the station to the rival rig, damage on the rival bar, rival rig shakes.
+- **Turn banner** is a full-width strip 96 high centred at y 540 (layout B has no pass).
+- **Rival bubble** comes out of the rival rig inside the rival box (§6.3 rules otherwise unchanged).
+- Characters: reuse the existing 2D chef rig (`chef_portrait.tscn` / chef rig scenes), no new character art. Polish later only swaps the rig.
+
+### 4.5 Station modes: Ticket vs Pure cards (candidate, compare)
+Applies to both layouts. Mockup: Duel tab → `Station: Ticket | Pure cards`.
+
+**Ticket** = §4.1 as written (Order Ticket beside the stack).
+
+**Pure cards** = the station shows **only the ingredient cards**, nothing else:
+- No ticket, no dish name, no progress pips, no right/wrong marks. Cards sit side by side as full 120×164 station cards, step `min(128, (area_w − 120)/(n − 1))` (area 444 in A, 342 in B). Cards in a wrong order look **normal**: the signal is simply that nothing transforms.
+- **Free-form recipes** (user decision, option a): a station has no target. Whatever known recipe the stack completes is the dish. The engine already works this way: `RecipeMatch.ticket()` picks the closest known recipe and `RecipeMatch.in_order()` defines Perfect Order, so this mode is a presentation change, not a rules change (except combo break, below).
+- **Hand hints stay**: a hand card that continues a known recipe on a station (`RecipeMatch.accepts_next`) gets a green glow (`#5fd068`, blur 30) and a badge Ø32 with the station number (① ②), drawn on the dark strip of the card's art window at (26 + 36·i, 146). Empty stations do not light anything (too noisy).
+- **Transform** when the stack completes a recipe in order:
+  1. Lift (0–20 %): all station cards rise 30 px toward the camera, scale ×1.12, gold glow.
+  2. Merge (20–40 %): cards slide to the stack centre.
+  3. Transform + hover (40–85 %): flash/burst, the cards become **one dish card** (120×164, gold frame, dish name, vector dish art, ★ total Quality) at ×1.18, bobbing ±6 px, glow pulsing. First time this recipe is ever made (`Almanac.discover_recipe` returns true): pill **"NEW RECIPE!"** above the card.
+  4. Settle (85–100 %): back down to ×1.0 in the station. It waits there; **Serve stays manual**.
+  - Durations: first discovery ≈ 2.2 s total; already known ≈ 0.6 s (same beats compressed, no hover hold, no pill). Never blocks input; other stations stay playable. `@export` on the station view.
+- **Toppings / combo break** (user decision): a finished dish still accepts cards. A card that **fits** the dish (rule to be defined, see §11.8) adds a bonus. A card that does **not** fit breaks it: the dish card shakes red (0.3 s), bursts back into the raw cards plus the new one, and a red pill **"COMBO BREAK!"** pops over the station centre (fades after ~1 s). **Rules change:** today anything after the last step is *Garnish* and never breaks Perfect (`RecipeMatch.in_order`). This needs a GDD update and a balance check before UI work.
+- **Rival uses the same pattern**: in layout B the rival's cards pop up one by one beside the rig and transform into the dish card the same way before the serve.
+
 ---
 
 ## 5. Components (mockup **Components** tab)
@@ -281,9 +323,15 @@ Each phase: implement → run the listed tests → screenshots via `tests/ui_dri
 - Accept: game runs unchanged except font/theme; `P` toggles the new filter; `tests/sim.gd`, `fx_check.gd`, `audio_check.gd` pass.
 
 **Phase 2 — Duel layout**
+- **Gate:** the user picks layout A (§4) or B (§4.4), and Ticket or Pure cards (§4.5). Build only the picked ones; the zone list below is for A. For B use the §4.4 table: `RivalBox` (with `%RivalStage`, `%PopUpSlot`), `StationPanel` (`%InfoStrip`, two station scenes with their own Serve button), `DeckPanel` (`%HandGrid` GridContainer 3 columns, `%PlayerBar`, `%TooltipSlot`, `%EndTurn`, `%PlayerBox`).
 - Restructure `duel_ui.tscn` into the zones of §4 under a `SafeArea` MarginContainer: `RivalPanel`, `RivalHand`, `RivalStations`, `Pass` (with `%CenterSlot`, empty), `PlayerStations`, `PlayerPanel`, `Hand`, `SystemCol`, `PilesCol`. Remove the pass backdrop nodes and hide the 3D stage during duels.
 - Station tray scene (`scenes/ui/station_tray.tscn`, used 4×) with ticket, stack (strips + top card), bell, clear.
 - Accept: `ui_drive.gd` screenshots show all zones inside the safe rect; `hit_probe.gd` passes at all its window sizes; no Label under 17 px (add a check in `ui_drive.gd` that walks the tree).
+
+**Phase 2b — Pure cards stations (only if picked)**
+- First update GDD for combo break (§4.5, §11.8) and add the rule in `RecipeMatch` with a `tests/sim.gd` case (finished dish + fitting topping = bonus, non-fitting = Perfect lost).
+- Station view without ticket; dish-card transform driven by a `Duel` signal when `in_order` becomes true; first-discovery length from `Almanac.discover_recipe`; hand glow + station badges from `RecipeMatch.accepts_next`.
+- Accept: `ui_drive.gd` captures mid-transform (pill visible), settled dish card, and a combo break; `sim.gd` passes.
 
 **Phase 3 — Rival visibility + motion**
 - `RivalHand` shows backs = rival hand size; rival plays animate fly + flip (§6.1.6); rival serve mirrors player serve; damage numbers spawn on the bar that is hit; banner in the pass.
@@ -311,3 +359,7 @@ Each phase: implement → run the listed tests → screenshots via `tests/ui_dri
 3. **Pixel factor** default ×2 or ×3?
 4. Show the rival's **deck/discard counts** (top-right), or only the hand count?
 5. Town title block: plain text or a slim red ribbon?
+6. **Layout A or B?** (compare on the mockup; B is kept only if it reads better).
+7. **Ticket or Pure cards?**
+8. **Toppings:** which cards count as fitting a finished dish (recipe-listed optional tags? same cuisine? anything with a matching tag?) and what bonus they give (Quality +N, a status, Hype?). The mockup only shows the breaking case so far.
+9. Pure cards removes the visible recipe list: check that first-time players still find recipes (hand glow + Almanac). Worth one playtest before locking.
