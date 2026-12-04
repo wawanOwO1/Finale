@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finale UI v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: art director's review board, direct and practical
+   IDEA: the duel table seen straight from above, the way the player will see it
+   PICTURE: the playable canvas mockup is the page; every tab is a game-styled canvas
+   COLOUR and TYPE: warm charcoal table, cream cards, gold/tomato/teal accents; Pixelify Sans
+   LAYOUT: tabs on top, one big 16:9 canvas, Prev/Next controls and a caption under it */
+:root{color-scheme:dark;--bg:#15100d;--panel:#221a15;--line:#3d2e25;--ink:#f3e7d3;--muted:#b9a48c;--gold:#f2b632;--red:#d8342c;--teal:#2f8f8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:"Pixelify Sans",system-ui,sans-serif}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;color:var(--gold)}
+header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:8px max(4vw,16px)}
+nav a{font-family:"Pixelify Sans",sans-serif;font-size:18px;color:var(--ink);text-decoration:none;padding:10px 16px;border-radius:10px;background:var(--panel);border:2px solid var(--line);min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{background:var(--gold);color:#1a120d;border-color:#a8741c}
+main{padding:8px max(4vw,16px) 48px;max-width:1500px;margin:0 auto}
+section{display:none}section.on{display:block}
+.fig{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.flowwrap{overflow-x:auto;border-radius:12px;border:2px solid var(--line)}
+.flowwrap canvas{display:block;width:100%;min-width:1100px;aspect-ratio:2400/1360}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+button{font:600 17px "Pixelify Sans",sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid #a8741c;background:var(--gold);color:#1a120d;cursor:pointer}
+button.g{background:var(--panel);color:var(--ink);border-color:var(--line)}
+button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:#1d5c59}
+button:focus-visible,nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.step{font-family:"Pixelify Sans",sans-serif;font-size:20px;color:var(--gold);margin-inline-end:auto}
+.cap{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:16px 20px;font-size:17px;max-width:none}
+.cap b{color:var(--gold)}
+.note{color:var(--muted);font-size:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.sev{font-family:"Pixelify Sans",sans-serif;padding:2px 8px;border-radius:6px;white-space:nowrap;font-size:14px}
+.s1{background:var(--red);color:#fff}.s2{background:var(--gold);color:#1a120d}.s3{background:#3d2e25;color:var(--ink)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Finale UI v2</h1>
+    <p>Arah layout dan aset baru: duel top-down head-to-head, UI vektor dari kanvas lalu dilapisi filter pixel. Ini mockup untuk iterasi, belum diterapkan ke scene.</p>
+  </div>
+  <div class="bar" style="margin:0">
+    <span class="note" style="margin:0">Filter pixel:</span>
+    <button class="g" data-pf="1">Off</button><button class="g" data-pf="2">×2</button><button class="g" data-pf="3">×3</button>
+  </div>
+</header>
+<nav id="tabs">
+  <a href="#duel">1 · Duel</a><a href="#parts">2 · Komponen</a><a href="#street">3 · Street</a><a href="#flow">4 · Screen flow</a><a href="#audit">5 · Audit</a>
+</nav>
+<main>
+  <section id="s-duel">
+    <div class="fig"><canvas id="cv-duel" width="1920" height="1080"></canvas></div>
+    <div class="bar">
+      <span class="step" id="stepno">Langkah 1 / 8</span>
+      <button class="g" id="safe" aria-pressed="false">Safe area &amp; grid</button>
+      <button class="g" id="prev">◀ Prev</button><button class="g" id="replay">Replay</button><button id="next">Next ▶</button>
+    </div>
+    <div class="cap" id="cap"></div>
+  </section>
+  <section id="s-parts">
+    <div class="fig"><canvas id="cv-parts" width="1920" height="1080"></canvas></div>
+    <div class="cap" style="margin-top:14px"><b>Kit komponen.</b> Bentuk dasarnya mengikuti referensi HUD ketiga: slab gelap dengan bevel tipis, badge diamond, tombol bulat bercincin, chip angka. Bedanya, warna dan bahannya tetap hangat (dapur, kayu, kertas). Semua digambar sebagai vektor. Angka kecil abu-abu di bawah tiap elemen adalah ukurannya pada resolusi desain 1920×1080.</div>
+  </section>
+  <section id="s-street">
+    <div class="fig"><canvas id="cv-street" width="1920" height="1080"></canvas></div>
+    <div class="cap" style="margin-top:14px"><b>Street v2: tampak depan, tanpa titik hilang.</b> Bangunan berjajar di satu garis tanah, seperti panggung atau game side-scroller. Papan nama sejajar layar, jadi teks horizontal tidak lagi bertabrakan dengan perspektif. Bangunan yang di-hover diberi outline emas dan chip keterangan. Top bar memakai satu template yang sama di semua screen kota: tinggi 56, jarak 16, di dalam safe area.</div>
+  </section>
+  <section id="s-flow">
+    <div class="flowwrap"><canvas id="cv-flow" width="2400" height="1360"></canvas></div>
+    <div class="cap" style="margin-top:14px"><b>Screen flow.</b> Panah tegas = jalur utama. Panah putus-putus = kembali ke screen sebelumnya. Panah emas = jalur Championship (Day 8). Kotak kecil di kanan Duel adalah overlay di dalam duel, bukan screen terpisah. Semua nama screen sama dengan node di <code>town.tscn</code>.</div>
+  </section>
+  <section id="s-audit">
+    <div class="cap" style="margin-bottom:14px"><b>Audit, 4 Des 2026.</b> Diambil dari screenshot <code>ui_drive</code> dan <code>season_drive</code> (1600×900) serta pembacaan <code>duel_ui.tscn</code>, <code>town.tscn</code>, <code>pal.gd</code>, dan <code>ui_theme.tres</code>. Kritis = harus beres sebelum aset baru dibuat. Penting = masuk dalam rework. Polish = boleh belakangan.</div>
+    <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Level</th><th>Area</th><th>Masalah sekarang</th><th>Arah perbaikan</th></tr></thead><tbody id="audit"></tbody></table></div>
+  </section>
+</main>
+<script>
+{
+const W=1920,H=1080,F='"Pixelify Sans",system-ui,sans-serif',A='600 20px system-ui,sans-serif';
+const P={table:'#2a201b',plank:'#231a16',band:'#17110e',slab:'#2e231d',slab2:'#3a2c24',line:'#5c4231',rimDk:'#140e0b',cream:'#f6ead2',paper:'#efe0c2',ink:'#1a120d',muted:'#c9b8a3',red:'#d8342c',redDk:'#8f1f1a',gold:'#f2b632',goldDk:'#a8741c',teal:'#2f8f8a',tealDk:'#1d5c59',green:'#4d9a4a',blue:'#3f7fae',body:'#241d19',guide:'#5fd4ff'};
+const TY={VEGGIE:'#4d9a4a',CARB:'#d9932b',PROTEIN:'#c2452d',DAIRY:'#d8b84a',SPICE:'#d8342c',SAUCE:'#8a4b2a',TECH:'#3f7fae'};
+const CARDS={tomato:{n:'Tomato',c:0,t:'VEGGIE',q:1,fx:'Quality'},egg:{n:'Egg',c:0,t:'PROTEIN',q:1,fx:'Quality'},bread:{n:'Bread',c:0,t:'CARB',q:1,fx:'Quality'},beef:{n:'Beef',c:1,t:'PROTEIN',q:2,fx:'Key: Steak'},cheese:{n:'Cheese',c:1,t:'DAIRY',q:2,fx:'Quality'},onion:{n:'Onion',c:0,t:'VEGGIE',q:1,fx:'Rival Flustered 1'},chop:{n:'Quick Chop',c:1,t:'TECH',q:0,fx:'6 Pressure'},chicken:{n:'Chicken',c:1,t:'PROTEIN',q:1,fx:'Quality'},chili:{n:'Chili',c:0,t:'SPICE',q:1,fx:'Rival Spicy 1'}};
+let g, pf=2, safeOn=false;
+const ez=t=>t<0?0:t>1?1:t<.5?2*t*t:1-(-2*t+2)**2/2, L=(a,b,t)=>a+(b-a)*t, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+function T(s,x,y,sz,col,al='left',wt=600,bl='alphabetic'){g.font=`${wt} ${sz}px ${F}`;g.fillStyle=col;g.textAlign=al;g.textBaseline=bl;g.fillText(s,x,y)}
+function TW(s,sz,wt=600){g.font=`${wt} ${sz}px ${F}`;return g.measureText(s).width}
+function wrap(s,x,y,w,sz,lh,col,wt=500){let line='',yy=y;for(const wd of s.split(' ')){const t=line?line+' '+wd:wd;if(TW(t,sz,wt)>w&&line){T(line,x,yy,sz,col,'left',wt);line=wd;yy+=lh}else line=t}if(line)T(line,x,yy,sz,col,'left',wt);return yy}
+function note(s,x,y,al='center',col='#8f7d6b'){g.font=A;g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';g.fillText(s,x,y)}
+function slab(x,y,w,h,o={}){const r=o.r??12;g.save();rr(x,y+6,w,h,r);g.fillStyle='rgba(0,0,0,.45)';g.fill();rr(x,y,w,h,r);g.fillStyle=o.fill||P.slab;g.fill();g.clip();g.fillStyle='rgba(255,230,190,.08)';g.fillRect(x,y,w,4);g.restore();rr(x+1.5,y+1.5,w-3,h-3,r);g.lineWidth=3;g.strokeStyle=o.rim||P.line;g.stroke()}
+function dia(cx,cy,s,fill,rim,lw=5){g.beginPath();g.moveTo(cx,cy-s);g.lineTo(cx+s,cy);g.lineTo(cx,cy+s);g.lineTo(cx-s,cy);g.closePath();g.fillStyle=fill;g.fill();if(rim){g.lineWidth=lw;g.strokeStyle=rim;g.stroke()}}
+function circ(cx,cy,r,fill,rim,lw=4){g.beginPath();g.arc(cx,cy,r,0,7);if(fill){g.fillStyle=fill;g.fill()}if(rim){g.lineWidth=lw;g.strokeStyle=rim;g.stroke()}}
+function bar(x,y,w,h,f,col,label){f=cl(f,0,1);rr(x,y,w,h,h/2);g.fillStyle='#120c09';g.fill();if(f>.02){rr(x+3,y+3,(w-6)*f,h-6,(h-6)/2);g.fillStyle=col;g.fill();g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x+h/2,y+5,Math.max(0,(w-6)*f-h),3)}rr(x,y,w,h,h/2);g.lineWidth=3;g.strokeStyle=P.rimDk;g.stroke();if(label)T(label,x+w/2,y+h/2+1,h-8,P.cream,'center',700,'middle')}
+function seg(x,y,w,h,n,on,col){const gap=4,sw=(w-gap*(n-1))/n;for(let i=0;i<n;i++){rr(x+i*(sw+gap),y,sw,h,4);g.fillStyle=i<on?col:'#120c09';g.fill();g.lineWidth=2;g.strokeStyle=P.rimDk;g.stroke()}}
+function btn(x,y,w,h,label,kind='primary',state='normal'){let [f,d,tc]={primary:[P.gold,P.goldDk,P.ink],danger:[P.red,P.redDk,P.cream],ghost:[P.slab2,P.rimDk,P.cream],teal:[P.teal,P.tealDk,P.cream]}[kind];if(state==='disabled'){f='#4a3c33';d='#2c221c';tc='#8a7a6c'}const py=state==='pressed'?5:0;rr(x,y+6,w,h,10);g.fillStyle=d;g.fill();rr(x,y+py,w,h,10);g.fillStyle=f;g.fill();if(state==='hover'){g.lineWidth=4;g.strokeStyle=P.cream;g.stroke()}g.fillStyle='rgba(255,255,255,.22)';g.fillRect(x+10,y+py+5,w-20,3);T(label,x+w/2,y+py+h/2+2,Math.min(32,Math.round(h*.4)),tc,'center',700,'middle')}
+function ic(n,cx,cy,s,col=P.cream){g.save();g.translate(cx,cy);g.scale(s/32,s/32);g.fillStyle=col;g.strokeStyle=col;g.lineWidth=4;g.lineJoin='round';g.lineCap='round';
+ if(n==='gear'){g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?16:12;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill();circ(0,0,5,P.slab)}
+ else if(n==='book'){g.fillRect(-14,-14,13,28);g.fillRect(1,-14,13,28);g.fillStyle=P.slab;g.fillRect(-1,-14,2,28)}
+ else if(n==='heart'){g.beginPath();g.moveTo(0,14);g.bezierCurveTo(-22,0,-12,-18,0,-6);g.bezierCurveTo(12,-18,22,0,0,14);g.fill()}
+ else if(n==='shield'){g.beginPath();g.moveTo(0,-15);g.lineTo(13,-9);g.lineTo(11,5);g.lineTo(0,15);g.lineTo(-11,5);g.lineTo(-13,-9);g.closePath();g.fill()}
+ else if(n==='flame'){g.beginPath();g.moveTo(0,-16);g.bezierCurveTo(14,-2,14,14,0,15);g.bezierCurveTo(-14,14,-12,0,-4,-6);g.bezierCurveTo(-2,0,2,2,0,-16);g.fill()}
+ else if(n==='star'){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?7:15;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill()}
+ else if(n==='bell'){g.beginPath();g.arc(0,4,13,Math.PI,0);g.fill();g.fillRect(-16,4,32,5);circ(0,-11,3,col)}
+ else if(n==='check'){g.beginPath();g.moveTo(-11,1);g.lineTo(-3,9);g.lineTo(12,-9);g.lineWidth=6;g.stroke()}
+ else if(n==='arrow'){g.beginPath();g.moveTo(-12,0);g.lineTo(10,0);g.moveTo(2,-9);g.lineTo(11,0);g.lineTo(2,9);g.lineWidth=6;g.stroke()}
+ else if(n==='pause'){g.fillRect(-10,-12,7,24);g.fillRect(3,-12,7,24)}
+ else if(n==='deck'){g.fillRect(-12,-15,22,28);g.fillStyle=P.slab;g.fillRect(-8,-11,14,20);g.fillStyle=col;g.fillRect(-6,-9,10,16)}
+ else if(n==='bin'){g.fillRect(-11,-8,22,22);g.fillRect(-14,-13,28,4);g.fillStyle=P.slab;g.fillRect(-5,-4,3,14);g.fillRect(2,-4,3,14)}
+ else if(n==='lock'){g.fillRect(-11,-2,22,16);g.beginPath();g.arc(0,-3,8,Math.PI,0);g.stroke()}
+ else if(n==='spiral'){g.beginPath();for(let a=0;a<12;a+=.3)g.lineTo(Math.cos(a)*a*1.2,Math.sin(a)*a*1.2);g.lineWidth=3;g.stroke()}
+ g.restore()}
+function art(n,cx,cy,s){g.save();g.translate(cx,cy);g.scale(s/40,s/40);const o=P.rimDk;g.lineWidth=3;g.strokeStyle=o;
+ const blob=(f)=>{g.fillStyle=f;g.fill();g.stroke()};
+ if(n==='tomato'){g.beginPath();g.arc(0,4,26,0,7);blob('#d8342c');g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4:11;g.lineTo(Math.cos(a)*r,Math.sin(a)*r-20)}blob('#4d9a4a');g.fillStyle='rgba(255,255,255,.35)';g.fillRect(-14,-6,6,8)}
+ else if(n==='egg'){g.beginPath();g.ellipse(0,4,20,26,0,0,7);blob('#f1d7a8');g.fillStyle='rgba(255,255,255,.5)';g.fillRect(-10,-12,5,8)}
+ else if(n==='bread'){g.beginPath();g.ellipse(0,0,30,18,-.25,0,7);blob('#d9932b');g.beginPath();for(let i=-1;i<2;i++){g.moveTo(i*12-5,-6);g.lineTo(i*12+5,8)}g.strokeStyle='#8a4b2a';g.stroke()}
+ else if(n==='beef'){g.beginPath();g.ellipse(0,0,28,20,.2,0,7);blob('#c2452d');g.beginPath();g.ellipse(-4,-2,14,8,.2,0,7);g.strokeStyle='#f6ead2';g.lineWidth=4;g.stroke()}
+ else if(n==='cheese'){g.beginPath();g.moveTo(-28,14);g.lineTo(26,14);g.lineTo(26,-6);g.lineTo(-10,-20);g.closePath();blob('#f2c94c');circ(6,2,5,'#d8a93a');circ(-10,6,3,'#d8a93a')}
+ else if(n==='onion'){g.beginPath();g.arc(0,4,24,0,7);blob('#9b4fb3');g.strokeStyle='#e8c7f0';g.lineWidth=2;for(const r of[8,15])g.beginPath(),g.arc(0,4,r,0,7),g.stroke()}
+ else if(n==='chicken'){g.beginPath();g.ellipse(-6,-4,20,16,-.6,0,7);blob('#c98a4b');g.beginPath();g.moveTo(8,8);g.lineTo(22,22);g.lineWidth=7;g.strokeStyle='#f6ead2';g.stroke();circ(24,24,5,'#f6ead2')}
+ else if(n==='chili'){g.beginPath();g.moveTo(-22,-16);g.quadraticCurveTo(10,-10,20,22);g.quadraticCurveTo(-2,4,-26,-8);g.closePath();blob('#d8342c');g.beginPath();g.moveTo(-24,-12);g.lineTo(-30,-22);g.lineWidth=6;g.strokeStyle='#4d9a4a';g.stroke()}
+ else if(n==='chop'){g.beginPath();g.moveTo(-26,10);g.lineTo(14,-22);g.lineTo(22,-14);g.lineTo(-18,18);g.closePath();blob('#cfd6dc');g.beginPath();g.moveTo(14,-22);g.lineTo(26,-30);g.lineWidth=8;g.strokeStyle='#8a4b2a';g.stroke()}
+ else if(n==='dish'){g.beginPath();g.ellipse(0,10,34,14,0,0,7);blob('#f6ead2');g.beginPath();g.ellipse(0,0,22,14,0,Math.PI,0);g.lineTo(22,6);g.lineTo(-22,6);blob('#d9932b');g.fillStyle='#4d9a4a';g.fillRect(-23,1,46,4);g.fillStyle='#c2452d';g.fillRect(-21,-2,42,4)}
+ g.restore()}
+// ---------- cards
+function card(x,y,c,o={}){const col=TY[c.t],s=o.s||1;g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);g.scale(s,s);
+ rr(0,8,176,244,14);g.fillStyle='rgba(0,0,0,.5)';g.fill();rr(0,0,176,244,14);g.fillStyle=col;g.fill();if(o.glow){g.lineWidth=6;g.strokeStyle=P.gold;g.stroke()}
+ rr(6,6,164,232,10);g.fillStyle=P.body;g.fill();rr(10,10,156,42,8);g.fillStyle=P.cream;g.fill();
+ const nsz=TW(c.n,24)>104?20:24;T(c.n,54,39,nsz,P.ink,'left',700);
+ rr(10,58,156,104,6);g.fillStyle=col;g.fill();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(10,130,156,32);art(c.t==='TECH'?'chop':o.a,88,108,44);dia(148,76,13,P.cream,P.rimDk,3);g.fillStyle=col;dia(148,76,7,col);
+ circ(26,30,22,P.teal,P.cream,4);T(String(c.c),26,32,28,P.cream,'center',700,'middle');
+ if(c.t==='TECH'){T(c.fx,88,206,24,P.gold,'center',700,'middle')}else{ic('star',72,192,28,P.gold);T(String(c.q),100,194,36,P.gold,'center',700,'middle');T(c.fx,88,226,TW(c.fx,20)>150?17:20,P.cream,'center',600,'middle')}
+ g.restore()}
+function mini(x,y,id,o={}){const c=CARDS[id],col=TY[c.t];g.save();g.translate(x,y);if(o.sx!=null){g.translate(60,0);g.scale(o.sx,1);g.translate(-60,0)}
+ rr(0,6,120,164,10);g.fillStyle='rgba(0,0,0,.45)';g.fill();rr(0,0,120,164,10);g.fillStyle=col;g.fill();if(o.top){g.lineWidth=5;g.strokeStyle=P.gold;g.stroke()}
+ rr(5,5,110,154,7);g.fillStyle=P.body;g.fill();rr(8,8,104,32,6);g.fillStyle=P.cream;g.fill();T(c.n,60,25,TW(c.n,20)>96?17:20,P.ink,'center',700,'middle');
+ rr(8,44,104,74,5);g.fillStyle=col;g.fill();art(id,60,81,34);ic('star',42,140,22,P.gold);T(String(c.q),70,141,28,P.gold,'center',700,'middle');g.restore()}
+function strip(x,y,id){const c=CARDS[id],col=TY[c.t];rr(x,y+6,120,164,10);g.fillStyle='rgba(0,0,0,.35)';g.fill();rr(x,y,120,164,10);g.fillStyle=col;g.fill();rr(x+5,y+5,110,154,7);g.fillStyle=P.body;g.fill();rr(x+6,y+8,40,40,6);g.fillStyle=col;g.fill();art(id,x+26,y+28,22);T(String(c.q),x+26,y+70,22,P.gold,'center',700,'middle');ic('star',x+26,y+96,16,P.gold)}
+function back(x,y,w=76,h=104,rot=0,sx=1){g.save();g.translate(x+w/2,y+h/2);g.rotate(rot);g.scale(sx,1);rr(-w/2,-h/2+5,w,h,8);g.fillStyle='rgba(0,0,0,.45)';g.fill();rr(-w/2,-h/2,w,h,8);g.fillStyle=P.redDk;g.fill();g.lineWidth=4;g.strokeStyle=P.gold;g.stroke();rr(-w/2+8,-h/2+8,w-16,h-16,5);g.lineWidth=2;g.strokeStyle='rgba(242,182,50,.55)';g.stroke();dia(0,0,Math.min(w,h)*.22,P.red,P.gold,3);ic('flame',0,1,Math.min(w,h)*.2,P.gold);g.restore()}
+function ticket(x,y,name,steps,done,o={}){g.save();g.translate(x,y);rr(0,4,136,184,6);g.fillStyle='rgba(0,0,0,.35)';g.fill();rr(0,0,136,184,6);g.fillStyle=P.paper;g.fill();g.fillStyle=P.red;g.fillRect(0,0,136,8);T(name,68,30,20,P.ink,'center',700,'middle');g.fillStyle='rgba(26,18,13,.25)';g.fillRect(10,46,116,2);
+ steps.forEach((id,i)=>{const yy=56+i*30;rr(14,yy,26,26,5);g.fillStyle=TY[CARDS[id].t];g.fill();art(id,27,yy+13,16);T(CARDS[id].n,48,yy+14,17,i<done?'#8a7a6c':P.ink,'left',600,'middle');if(i<done){ic('check',120,yy+13,18,P.green)}else if(i===done&&o.blink){rr(10,yy-3,120,32,6);g.lineWidth=3;g.strokeStyle=P.gold;g.stroke()}});
+ if(o.stamp){g.save();g.translate(68,120);g.rotate(-.25);g.globalAlpha=o.stamp;rr(-50,-20,100,40,6);g.lineWidth=5;g.strokeStyle=P.red;g.stroke();T('PERFECT',0,2,22,P.red,'center',700,'middle');g.restore()}g.restore()}
+function portrait(cx,cy,who,s=64){dia(cx,cy,s,who==='p'?'#2c5f84':'#7a1f1a',P.gold,6);g.save();g.beginPath();g.moveTo(cx,cy-s+6);g.lineTo(cx+s-6,cy);g.lineTo(cx,cy+s-6);g.lineTo(cx-s+6,cy);g.closePath();g.clip();circ(cx,cy+12,s*.42,'#f0c9a0',P.rimDk,3);
+ if(who==='p'){rr(cx-s*.42,cy-s*.62,s*.84,s*.4,12);g.fillStyle=P.cream;g.fill();g.stroke();g.fillStyle=P.red;g.fillRect(cx-s*.42,cy-s*.26,s*.84,7)}else{circ(cx,cy-s*.42,s*.2,P.rimDk);g.fillStyle=P.red;g.fillRect(cx-s*.45,cy-s*.2,s*.9,8)}
+ g.fillStyle=P.rimDk;g.fillRect(cx-12,cy+8,6,7);g.fillRect(cx+6,cy+8,6,7);g.restore()}
+function chip(x,y,icn,val,col){rr(x,y,72,40,8);g.fillStyle=P.band;g.fill();g.lineWidth=2;g.strokeStyle=col;g.stroke();ic(icn,x+20,y+20,22,col);T(String(val),x+50,y+21,24,P.cream,'center',700,'middle')}
+// ---------- layout
+const LX=64,RX=1576,CX0=376,CX1=1544,PASS=[416,488],RST=176,PST=512,HY=788;
+const STX=[376,984],STW=560,STH=216;
+function stationPos(side,i,k,n){const x=STX[i],y=side==='p'?PST:RST,sw=Math.min(44,n>1?176/(n-1):44);return{x:x+168+k*sw,y:y+26,last:k===n-1,sw}}
+function handPos(n,i){const w=176,gap=12,tot=n*w+(n-1)*gap;return{x:960-tot/2+i*(w+gap),y:HY}}
+function base(s){const st={rHand:5,rHP:54,pHP:100,heat:3,hype:6,hand:['tomato','egg','chop','onion','cheese'],ps:[['bread','beef'],['egg']],rs:[['chicken'],[]],pt:[['Sandwich',['bread','beef','cheese','bread']],['Omelette',['egg','cheese','onion']]],rt:[['Hot Wings',['chicken','chili','tomato']],['???',[]]],hover:-1};
+ if(s>2){st.hand=['tomato','egg','chop','onion'];st.ps[0].push('cheese');st.heat=2}
+ if(s>3){st.ps[0]=[];st.rHP=36;st.heat=1;st.hype=8}
+ if(s>4){st.hand=[]}
+ if(s>5){st.rs[0].push('chili');st.rHand=4}
+ if(s>7){st.rs[0]=[];st.pHP=88}
+ return st}
+function table(){g.fillStyle=P.table;g.fillRect(0,0,W,H);for(let y=0;y<H;y+=90){g.fillStyle=P.plank;g.fillRect(0,y,W,3);for(let x=(y*7)%300;x<W;x+=420)g.fillRect(x,y+3,3,87)}const v=g.createRadialGradient(960,540,300,960,540,1150);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=v;g.fillRect(0,0,W,H)}
+function pass(o={}){g.fillStyle=P.band;g.fillRect(LX,PASS[0],W-2*LX,PASS[1]-PASS[0]);g.fillStyle=P.goldDk;g.fillRect(LX,PASS[0],W-2*LX,3);g.fillRect(LX,PASS[1]-3,W-2*LX,3);
+ if(!o.banner){g.setLineDash([10,8]);rr(800,426,320,52,8);g.lineWidth=2;g.strokeStyle='#6e5240';g.stroke();g.setLineDash([]);T('Center slot (TBD)',960,453,20,'#8f7d6b','center',500,'middle')}
+ T('Tony',CX0+8,PASS[0]+24,18,'#c97a6c','left',600,'middle');T('You',CX0+8,PASS[1]-18,18,'#7fb2d6','left',600,'middle')}
+function station(side,i,st,o={}){const x=STX[i],y=side==='p'?PST:RST;slab(x,y,STW,STH,{fill:'#33261f',rim:side==='p'?'#3d6f8f':'#8a3a2f'});
+ const t=(side==='p'?st.pt:st.rt)[i],stack=(side==='p'?st.ps:st.rs)[i];
+ if(t[1].length)ticket(x+16,y+16,t[0],t[1],o.done??stack.length,{blink:side==='p',stamp:o.stamp});else{rr(x+16,y+16,136,184,6);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#6e5240';g.stroke();g.setLineDash([]);T('No recipe',x+84,y+108,18,'#8f7d6b','center',500,'middle')}
+ if(!stack.length&&!o.hide){rr(x+168,y+26,120,164,10);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#6e5240';g.stroke();g.setLineDash([]);T(side==='p'?'Drop here':'Empty',x+228,y+108,18,'#8f7d6b','center',500,'middle')}
+ if(!o.hide)stack.forEach((id,k)=>{const p=stationPos(side,i,k,stack.length);if(p.last)mini(p.x,p.y,id,{top:side==='p'});else strip(p.x,p.y,id)});
+ const bx=x+STW-56,by=y+STH/2-14;circ(bx,by+5,34,P.rimDk);circ(bx,by+(o.press?5:0),34,side==='p'?(st.heat>0?P.gold:'#4a3c33'):'#6b4a32',P.rimDk,3);ic('bell',bx,by+(o.press?5:0),32,P.ink);T('Serve',bx,y+STH-30,20,P.cream,'center',600,'middle');rr(bx+16,by-44,30,28,6);g.fillStyle=P.red;g.fill();T('1',bx+31,by-29,18,P.cream,'center',700,'middle')}
+function rivalPanel(st,o={}){slab(LX,48,280,344);portrait(204,132,'r',64);T('TONY',204,232,30,P.cream,'center',700,'middle');T('Street Noodle Cook',204,260,18,P.muted,'center',500,'middle');bar(84,280,240,32,(o.hp??st.rHP)/54,P.red,`${Math.round(o.hp??st.rHP)} / 54`);chip(84,328,'shield',0,P.blue);chip(168,328,'spiral',1,'#e07b28');chip(252,328,'flame',st.rHand,P.gold)}
+function playerPanel(st,o={}){slab(LX,512,280,520);portrait(204,600,'p',64);T('APIS',204,700,30,P.cream,'center',700,'middle');bar(84,720,240,32,(o.hp??st.pHP)/100,P.green,`${Math.round(o.hp??st.pHP)} / 100`);
+ T('Heat',84,790,20,P.muted,'left',600,'middle');for(let i=0;i<3;i++){circ(206+i*48,790,20,i<st.heat?P.red:'#120c09',P.rimDk,3);ic('flame',206+i*48,791,22,i<st.heat?P.gold:'#3a2c24')}
+ T('Composure',84,844,20,P.muted,'left',600,'middle');chip(252,824,'shield',4,P.blue);
+ T('Hype',84,892,20,P.muted,'left',600,'middle');seg(84,908,240,22,10,st.hype,P.gold);
+ T('Chef’s Flow',84,964,20,P.muted,'left',600,'middle');for(let i=0;i<3;i++)dia(244+i*30,964,11,i<1?P.teal:'#120c09',P.rimDk,3);
+ T('Modifiers: none',84,1004,18,'#8f7d6b','left',500,'middle')}
+function rightCol(st){[1664,1760].forEach((x,i)=>{circ(x+32,80,32,P.slab,P.line,3);ic(i?'gear':'book',x+32,80,30)});
+ back(RX+104,150,56,76);T('Deck 9',RX+176,176,18,P.muted,'left',600,'middle');T('Discard 3',RX+176,204,18,P.muted,'left',600,'middle');
+ [['deck',19,'Draw'],['bin',st.hand.length?0:5,'Discard']].forEach(([n,v,l],i)=>{const x=RX+16+i*136;slab(x,760,112,140,{fill:P.slab2});ic(n,x+56,812,44);T(l,x+56,870,20,P.cream,'center',600,'middle');circ(x+100,768,20,P.teal,P.cream,3);T(String(v),x+100,769,20,P.cream,'center',700,'middle')});
+ btn(RX,944,280,88,'End Turn',st.hand.length?'danger':'ghost',st.hand.length?'normal':'disabled')}
+function rivalHand(n,skip=-1){const step=52,w=76,tot=(n-1)*step+w;for(let i=0;i<n;i++){if(i===skip)continue;const x=960-tot/2+i*step,rot=(i-(n-1)/2)*.06;back(x,48+Math.abs(i-(n-1)/2)*6,w,104,rot)}}
+function hand(st,o={}){const n=st.hand.length;st.hand.forEach((id,i)=>{if(i===o.skip)return;const p=handPos(n,i),hv=i===st.hover;card(p.x+(hv?-7:0),p.y-(hv?48:0)+(o.dy||0),CARDS[id],{a:id,s:hv?1.08:1,glow:hv})})}
+function tooltip(x,y,w,title,sub,body,kw){const lines=[];let h=20+34+28+12;g.font=`500 22px ${F}`;const est=(s)=>Math.ceil(TW(s,22,500)/(w-40))+1;h+=est(body)*30;kw.forEach(k=>h+=18+30+est(k[1])*30);
+ slab(x,y,w,h,{fill:'#241a14',rim:P.gold});let yy=y+44;T(title,x+20,yy,30,P.gold,'left',700);yy+=28;T(sub,x+20,yy,18,P.muted,'left',600);yy+=34;yy=wrap(body,x+20,yy,w-40,22,30,P.cream)+12;
+ kw.forEach(([k,d])=>{g.fillStyle='rgba(242,182,50,.25)';g.fillRect(x+20,yy,w-40,2);yy+=34;T(k,x+20,yy,24,P.gold,'left',700);yy+=30;yy=wrap(d,x+20,yy,w-40,22,30,P.cream)+8});return h}
+function bubble(x,y,w,h,ax,ay,title,body,a=1){g.save();g.globalAlpha=a;g.beginPath();g.moveTo(x+40,y+h);g.lineTo(ax,ay);g.lineTo(x+80,y+h);g.fillStyle=P.cream;g.fill();rr(x,y,w,h,14);g.fillStyle=P.cream;g.fill();g.lineWidth=4;g.strokeStyle=P.rimDk;g.stroke();
+ circ(x+44,y+h/2,28,P.red,P.rimDk,3);ic('flame',x+44,y+h/2,28,P.gold);T(title,x+88,y+40,26,P.ink,'left',700);T(body,x+88,y+74,22,'#6b4a32','left',600);g.restore()}
+function banner(t,text,col){const k=t<.2?ez(t/.2):t>.8?1-ez((t-.8)/.2):1;g.save();g.globalAlpha=k;g.fillStyle=col;g.fillRect(LX,PASS[0]-10,W-2*LX,PASS[1]-PASS[0]+20);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(LX,PASS[1]+4,W-2*LX,6);T(text,960+(1-k)*-200,452,52,P.cream,'center',700,'middle');g.restore()}
+function num(x,y,s,col,t){if(t<=0||t>=1)return;g.save();g.globalAlpha=t>.7?1-(t-.7)/.3:1;T(s,x,y-ez(t)*40,56,col,'center',700,'middle');g.lineWidth=4;g.strokeStyle=P.rimDk;g.strokeText(s,x,y-ez(t)*40);g.fillText(s,x,y-ez(t)*40);g.restore()}
+function guides(){g.save();g.strokeStyle=P.guide;g.lineWidth=2;g.setLineDash([12,8]);g.strokeRect(64,48,1792,984);g.setLineDash([]);g.globalAlpha=.12;g.fillStyle=P.guide;g.fillRect(0,0,W,48);g.fillRect(0,1032,W,48);g.fillRect(0,48,64,984);g.fillRect(1856,48,64,984);g.globalAlpha=1;
+ const z=[[LX,48,280,344,'Rival panel 280×344'],[LX,512,280,520,'Player panel 280×520'],[CX0,48,1168,112,'Rival hand (card backs)'],[CX0,RST,1168,STH,'Rival stations ×2'],[LX,PASS[0],1792,72,'The pass: divider · banners · center slot'],[CX0,PST,1168,STH,'Player stations ×2'],[CX0,760,1168,272,'Hand 176×244'],[RX,48,280,344,'System + rival piles'],[RX,760,280,272,'Piles + End Turn']];
+ z.forEach(([x,y,w,h,l])=>{g.strokeRect(x,y,w,h);g.font=A;const tw=g.measureText(l).width+16;g.fillStyle='rgba(10,30,40,.85)';g.fillRect(x+6,y+6,tw,30);g.fillStyle=P.guide;g.textAlign='left';g.textBaseline='middle';g.fillText(l,x+14,y+22)});
+ g.font=A;g.fillStyle=P.guide;g.textAlign='center';g.fillText('safe area 64 / 48 px',960,30);g.fillText('gutter 32',360,170);g.restore()}
+// ---------- duel steps
+const STEPS=[
+ ['Layout baru: top-down, head-to-head','Seluruh meja dilihat lurus dari atas, tanpa perspektif. <b>Atas = dapur Tony</b> (kartu tertutup di tangannya, 2 station). <b>Bawah = dapurmu</b>. Garis tengah ("the pass") memisahkan keduanya dan menjadi tempat banner giliran. Slot tengahnya sengaja dikosongkan dulu. Semua elemen ada di dalam safe area 64/48 px, jadi tidak ada yang mepet ke pojok. Nyalakan <b>Safe area &amp; grid</b> untuk melihat zonanya.'],
+ ['Hover kartu → tooltip besar','Kartu yang di-hover naik 48 px dan membesar 8%. Tooltip berupa <b>satu panel</b>: judul 30 px, isi 22 px, keyword di bawah garis tipis. Penempatannya di samping kartu dengan jarak 16 px. Kalau tidak muat di kanan, pindah ke kiri (seperti di sini). Tooltip tidak pernah menutupi kartu yang di-hover atau keluar dari safe area.'],
+ ['Drag ke Station','Kartu ditarik ke station. Begitu mendarat, kartu itu menjadi <b>kartu teratas</b> (bingkai emas, penuh). Kartu yang lebih lama menyusut jadi strip 44 px berisi ikon dan Quality. Order Ticket mencentang langkahnya, dan langkah berikutnya diberi outline emas. Heat berkurang 1.'],
+ ['Serve','Bel ditekan. Kartu-kartu di station menyatu jadi satu hidangan, hidangan meluncur ke garis tengah, lalu angka damage muncul <b>tepat di HP bar rival</b>, bukan di tengah kerumunan. Stempel PERFECT muncul di ticket.'],
+ ['Giliran Tony','Banner giliran memenuhi garis tengah, jadi tidak menutupi kartu siapa pun. Tangan pemain dibuang ke tumpukan Discard.'],
+ ['Tony memainkan kartu (terlihat, bukan teks)','Satu kartu tertutup terangkat dari tangan Tony, meluncur ke station-nya, lalu <b>dibalik</b> dan isinya terlihat. Jumlah kartu di tangan Tony berkurang (5 → 4) dan chip di panelnya ikut berubah. Pemain membaca langkah rival dari visual, persis seperti referensi kedua.'],
+ ['Notifikasi rival','Notifikasi selalu keluar dari <b>sumbernya</b>: bubble dari potret Tony, lebar 400 px, judul 26 px, isi 22 px, tampil 2,5 detik, maksimal 2 dalam antrean. Ini menggantikan chip HOME/WEAK 12 px dan bubble "..." yang sekarang.'],
+ ['Tony Serve → damage ke kamu','Sama seperti Serve pemain, tapi arahnya ke bawah: hidangan meluncur ke potret Apis, lalu angka damage muncul di HP bar Apis. Satu pola animasi untuk kedua sisi, jadi pemain cepat belajar membacanya.']];
+let step=0,t0=0,anim=0;const DUR=[0,.9,1.4,2.2,1.8,2,1.4,2.2];
+function drawDuel(s,tt){const st=base(s);table();pass({banner:s===4&&tt<1});rivalHand(s===5?5:st.rHand,s===5?4:-1);
+ if(s===5){st.rHand=tt>=.6?4:5;if(tt>=1)st.rs[0]=['chicken','chili']}
+ rivalPanel(st,{hp:s===3?L(54,36,ez((tt-.75)/.25)):st.rHP});
+ const rOpts=[{},{}],pOpts=[{},{}];
+ if(s===7){rOpts[0].press=tt>.05&&tt<.25;if(tt>.2)rOpts[0].hide=true}
+ if(s===3){pOpts[0].press=tt>.05&&tt<.25;if(tt>.2)pOpts[0].hide=true;pOpts[0].done=3;pOpts[0].stamp=ez((tt-.2)/.2);st.ps[0]=['bread','beef','cheese']}
+ if(s===2&&tt<1){st.ps[0]=['bread','beef']}
+ for(const i of[0,1]){station('r',i,st,rOpts[i]);station('p',i,st,pOpts[i])}
+ playerPanel(st,{hp:s===7?L(100,88,ez((tt-.75)/.25)):st.pHP});rightCol(st);
+ // hand
+ if(s===1)st.hover=4;
+ if(s===2){if(tt<1){st.hand=['tomato','egg','chop','onion','cheese'];hand(st,{skip:4});const a=handPos(5,4),b=stationPos('p',0,2,3),k=ez(tt);card(L(a.x,b.x,k),L(a.y,b.y,k),CARDS.cheese,{a:'cheese',s:L(1,120/176,k),glow:true})}else hand(st)}
+ else if(s===4){if(tt<.6){st.hand=['tomato','egg','chop','onion'];hand(st,{dy:ez(tt/.6)*300})}}
+ else hand(st);
+ if(s===1){const p=handPos(5,4);tooltip(p.x-16-420,470,420,'Cheese','Ingredient · DAIRY · Cost 1','Drag onto a Station. Follow the Order Ticket to cook a Perfect dish.',[['Quality 2','When you Serve, the Station’s total Quality is added to the dish.']])}
+ if(s===3||s===7){const side=s===3?'p':'r',sx=STX[0]+300,sy=(side==='p'?PST:RST)+108,tx=side==='p'?204:204,ty=side==='p'?296:664,k=ez((tt-.25)/.45);
+  if(tt>.2&&tt<.8){const x=k<.5?L(sx,960,k*2):L(960,tx,(k-.5)*2),y=k<.5?L(sy,452,k*2):L(452,ty,(k-.5)*2);circ(x,y+6,46,'rgba(0,0,0,.4)');circ(x,y,46,P.slab,P.gold,4);art('dish',x,y,58)}
+  num(side==='p'?204:204,side==='p'?296:736,side==='p'?'-18':'-12',side==='p'?P.gold:P.red,(tt-.72)/.28);if(s===3&&tt>.72&&tt<1)T('PERFECT ×1.5',960,452,30,P.gold,'center',700,'middle')}
+ if(s===4&&tt<1)banner(tt,'TONY’S TURN',P.red);
+ if(s===5){const n=5,tot=(n-1)*52+76,ax=960-tot/2+4*52,ay=48,b=stationPos('r',0,1,2),k=ez(tt/.6),flip=cl((tt-.55)/.35,0,1);
+  if(tt<.6||flip===0)back(L(ax,b.x+22,k),L(ay,b.y+30,k),L(76,76,k),104,L(.12,0,k));
+  if(flip>0){const sx=Math.abs(Math.cos(flip*Math.PI));if(flip<.5)back(b.x+22,b.y+30,76,104,0,sx);else{st.rs[0]=['chicken','chili'];strip(stationPos('r',0,0,2).x,b.y,'chicken');mini(b.x,b.y,'chili',{sx})}}
+  if(tt>=1){}}
+ if(s===6)bubble(376,56,400,104,320,140,'Next: Hot Wings','12 Pressure · next turn',ez(tt/.3));
+ if(safeOn||s===0)guides()}
+// ---------- parts sheet
+function drawParts(){g.fillStyle='#1f1814';g.fillRect(0,0,W,H);const head=(s,x,y,w)=>{T(s,x+w/2,y,26,P.muted,'center',500,'middle');g.fillStyle='#4a382c';g.fillRect(x,y,w/2-TW(s,26,500)/2-16,2);g.fillRect(x+w/2+TW(s,26,500)/2+16,y,w/2-TW(s,26,500)/2-16,2)};
+ head('HUD elements',64,72,880);portrait(140,190,'p',64);note('Portrait 128',140,290);portrait(300,190,'r',64);note('Rival',300,290);
+ bar(400,140,300,32,.72,P.green,'72 / 100');note('Confidence bar 300×32',550,200);bar(400,226,300,32,.4,P.red,'22 / 54');note('Rival bar',550,286);
+ seg(740,140,200,22,10,6,P.gold);note('Hype 10 seg',840,190);for(let i=0;i<3;i++){circ(770+i*48,240,20,i<2?P.red:'#120c09',P.rimDk,3);ic('flame',770+i*48,241,22,i<2?P.gold:'#3a2c24')}note('Heat pips 40',840,290);
+ [['shield',4,P.blue],['spiral',1,'#e07b28'],['flame',5,P.gold],['star',2,P.gold]].forEach(([n,v,c],i)=>chip(84+i*88,330,n,v,c));note('Status chip 72×40 · number 24 px',250,400);
+ for(let i=0;i<3;i++)dia(520+i*36,350,13,i<1?P.teal:'#120c09',P.rimDk,3);note('Flow pips',556,400);
+ [[P.gold,'!'],[P.blue,'i'],[P.red,'!']].forEach(([c,s],i)=>{dia(700+i*80,350,28,'#1a120d',c,4);T(s,700+i*80,352,30,c,'center',700,'middle')});note('Alert diamonds 56',780,400);
+ head('Buttons',64,460,880);btn(84,500,240,72,'End Turn','danger');note('Danger · normal',204,606);btn(352,500,240,72,'Continue','primary','hover');note('Primary · hover',472,606);btn(620,500,240,72,'Skip','ghost','pressed');note('Ghost · pressed',740,606);
+ btn(84,640,240,72,'Locked','primary','disabled');note('Disabled',204,746);[['gear','normal'],['book','hover'],['pause','normal'],['arrow','disabled']].forEach(([n,s],i)=>{const x=410+i*110;circ(x,676,36,s==='disabled'?'#2c221c':P.slab,s==='hover'?P.gold:P.line,4);ic(n,x,676,32,s==='disabled'?'#6b5a4c':P.cream)});note('Icon button 72 · normal / hover / disabled',575,746);
+ circ(160,830,38,P.rimDk);circ(160,824,38,P.gold,P.rimDk,3);ic('bell',160,824,34,P.ink);rr(186,846,30,28,6);g.fillStyle=P.red;g.fill();T('1',201,861,18,P.cream,'center',700,'middle');note('Serve bell 76 + cost',160,900);
+ rr(300,800,280,52,10);g.fillStyle=P.band;g.fill();g.lineWidth=3;g.strokeStyle=P.gold;g.stroke();ic('flame',330,826,24,P.gold);T('Rival Spicy 1',356,827,22,P.cream,'left',600,'middle');note('Keyword tag 22 px',440,900);
+ btn(620,800,240,60,'Street','teal');note('Back / nav',740,900);
+ head('Cards',1000,72,856);card(1020,110,CARDS.tomato,{a:'tomato'});note('Hand card 176×244',1108,390);card(1220,110,CARDS.chop,{a:'chop'});note('Technique',1308,390);mini(1420,150,'beef',{top:true});note('Station top 120×164',1480,350);strip(1560,150,'bread');note('Strip',1620,350);back(1700,150,120,164);note('Back',1760,350);
+ ticket(1020,430,'Sandwich',['bread','beef','cheese','bread'],2,{blink:true});note('Order ticket 112×184',1076,650);
+ head('Panels',1180,430,676);tooltip(1180,470,380,'Bread','Ingredient · CARB · Cost 0','Drag onto a Station.',[['Quality 1','Serve adds total Quality.']]);note('Tooltip 380–440 · pad 20',1370,1000);
+ bubble(1590,470,280,104,1620,600,'Smug','Tony grins');note('Rival bubble',1730,640);
+ slab(1590,690,266,200,{fill:'#241a14',rim:P.gold});g.fillStyle=P.red;rr(1590,690,266,52,12);g.fill();T('Pick a modifier',1723,717,24,P.cream,'center',700,'middle');T('Modal header 52',1723,800,20,P.muted,'center',500,'middle');T('body 22 / pad 24',1723,840,20,P.muted,'center',500,'middle')}
+// ---------- street v2
+function drawStreet(){const sky=g.createLinearGradient(0,0,0,700);sky.addColorStop(0,'#f2b98a');sky.addColorStop(1,'#f7dcb0');g.fillStyle=sky;g.fillRect(0,0,W,H);g.fillStyle='#e9c79a';g.fillRect(0,560,W,160);
+ for(let i=0;i<14;i++){g.fillStyle='rgba(200,140,100,.35)';rr(i*150-40,470-((i*53)%90),130,300,6);g.fill()}
+ g.fillStyle='#8a6a50';g.fillRect(0,860,W,220);g.fillStyle='#7a5c44';for(let x=0;x<W;x+=120)g.fillRect(x,860,4,220);g.fillStyle='#5c4231';g.fillRect(0,856,W,8);
+ const sign=(cx,y,s,hov)=>{const w=TW(s,30,700)+48;rr(cx-w/2,y,w,56,8);g.fillStyle=hov?P.gold:'#6b4a32';g.fill();g.lineWidth=4;g.strokeStyle=P.rimDk;g.stroke();T(s,cx,y+30,30,hov?P.ink:P.cream,'center',700,'middle')};
+ const house=(x,w,h,wall,roof,label,hov,extra)=>{const y=860-h;if(hov){rr(x-10,y-50,w+20,h+56,10);g.lineWidth=8;g.strokeStyle=P.gold;g.stroke()}g.fillStyle=wall;g.fillRect(x,y,w,h);g.lineWidth=4;g.strokeStyle=P.rimDk;g.strokeRect(x,y,w,h);g.beginPath();g.moveTo(x-20,y);g.lineTo(x+w/2,y-44);g.lineTo(x+w+20,y);g.closePath();g.fillStyle=roof;g.fill();g.stroke();
+  for(let i=0;i<2;i++){rr(x+30+i*(w-110),y+110,50,60,4);g.fillStyle='#f7d77a';g.fill();g.stroke()}rr(x+w/2-40,860-150,80,150,6);g.fillStyle='#5c3a22';g.fill();g.stroke();extra&&extra(x,y,w,h);sign(x+w/2,y+20,label,hov)};
+ house(110,320,420,'#e8d2b0','#c2452d','Market',true,(x,y,w)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?P.cream:P.red;g.fillRect(x+i*w/8,y+180,w/8,40)}for(let i=0;i<5;i++)art(['tomato','bread','cheese','onion','beef'][i],x+40+i*60,y+300,30)});
+ house(520,220,300,'#b98a5c','#6b4a32','Notice Board',false,(x,y)=>{rr(x+40,y+100,140,120,4);g.fillStyle=P.cream;g.fill()});
+ house(800,360,560,'#f6ead2','#f2b632','The Grand Plate',false,(x,y,w)=>{g.beginPath();g.arc(x+w/2,y-40,120,Math.PI,0);g.fillStyle=P.gold;g.fill();g.stroke();for(let i=0;i<4;i++){g.fillStyle=P.red;g.fillRect(x+30+i*90,y+90,20,300)}});
+ house(1220,260,340,'#c98a5c','#8f1f1a','Practice',false);house(1540,300,440,'#e0c39a','#3f7fae','Books',false,(x,y)=>{for(let i=0;i<6;i++){g.fillStyle=TY[Object.keys(TY)[i]];g.fillRect(x+60+i*30,y+250,22,50)}});
+ rr(110,890,560,64,10);g.fillStyle='rgba(26,18,13,.92)';g.fill();g.lineWidth=3;g.strokeStyle=P.gold;g.stroke();T('Market',134,922,26,P.gold,'left',700,'middle');T('Buy ingredients · stock refreshes daily',250,922,22,P.cream,'left',500,'middle');
+ const chips=[['heart','100 / 100'],['star','Lv 1 · 35/50'],['flame','100 Tips']];let x=64;chips.forEach(([n,s])=>{const w=TW(s,24)+76;slab(x,48,w,56,{fill:'#241a14'});ic(n,x+30,76,26,P.gold);T(s,x+54,77,24,P.cream,'left',600,'middle');x+=w+16});
+ const rc=[['deck','10 Deck'],['book','Day 2 · Final in 6']];x=1856;rc.forEach(([n,s])=>{const w=TW(s,24)+76;x-=w;slab(x,48,w,56,{fill:'#241a14'});ic(n,x+30,76,26,P.gold);T(s,x+54,77,24,P.cream,'left',600,'middle');x-=16});
+ if(safeOn){g.save();g.strokeStyle=P.guide;g.lineWidth=2;g.setLineDash([12,8]);g.strokeRect(64,48,1792,984);g.restore()}}
+// ---------- flow
+const FW=2400,FH=1360,NW=220,NH=124;
+const N={title:[60,80,'Title','title'],day:[360,80,'Day card','day'],street:[660,80,'Street (hub)','street'],lobby:[960,80,'Arena lobby','lobby'],board:[1260,80,'Duel board','board'],vs:[1560,80,'VS','vs'],duel:[1860,80,'Duel','duel'],
+ market:[360,420,'Market','shop'],notice:[600,420,'Notice board','notice'],books:[840,420,'Bookshop','shop'],practice:[1080,420,'Practice','practice'],
+ results:[1860,520,'Results','results'],level:[1560,520,'Level up','level'],pick:[1260,520,'Card pick','pick'],
+ bracket:[960,880,'Bracket','bracket'],cvs:[1260,880,'VS → Duel','duel'],cres:[1560,880,'Results','results'],end:[1860,880,'Ending','end']};
+function sketch(k,x,y,w,h){const cx=x+w/2,cy=y+h/2;g.save();rr(x,y,w,h,6);g.clip();g.fillStyle=k==='vs'?P.blue:'#2a201b';g.fillRect(x,y,w,h);
+ const top=()=>{g.fillStyle='#120c09';g.fillRect(x,y,w,14);for(let i=0;i<3;i++){g.fillStyle='#4a382c';g.fillRect(x+6+i*30,y+3,26,8)}};
+ if(k==='title'){T('FINALE',cx,cy,30,P.gold,'center',700,'middle');rr(cx-40,cy+20,80,16,4);g.fillStyle=P.gold;g.fill()}
+ else if(k==='day'){T('DAY 2',cx,cy,34,P.cream,'center',700,'middle')}
+ else if(k==='street'){top();g.fillStyle='#e9c79a';g.fillRect(x,y+14,w,h);[[10,50,'#c2452d'],[70,36,'#6b4a32'],[100,70,P.gold],[160,40,'#8f1f1a'],[190,54,P.blue]].forEach(([dx,hh,c])=>{g.fillStyle=c;g.fillRect(x+dx,y+h-24-hh,40,hh)});g.fillStyle='#8a6a50';g.fillRect(x,y+h-24,w,24)}
+ else if(k==='duel'){g.fillStyle='#17110e';g.fillRect(x,cy-4,w,8);[[cy-40],[cy+14]].forEach(([yy])=>{for(let i=0;i<2;i++){g.fillStyle='#33261f';g.fillRect(x+40+i*80,yy,70,26)}});for(let i=0;i<5;i++){g.fillStyle=P.cream;g.fillRect(x+50+i*24,y+h-20,20,20);g.fillStyle=P.redDk;g.fillRect(x+70+i*16,y+2,14,16)}g.fillStyle=P.slab2;g.fillRect(x+4,y+4,30,h-8)}
+ else if(k==='shop'||k==='practice'||k==='notice'){top();for(let i=0;i<4;i++){g.fillStyle=k==='notice'?P.paper:TY[Object.keys(TY)[i]];g.fillRect(x+22+i*46,cy-14,36,48)}}
+ else if(k==='lobby'){top();rr(x+20,y+30,70,80,6);g.fillStyle=P.cream;g.fill();rr(x+120,y+30,70,80,6);g.fillStyle='#6b5a4c';g.fill();ic('lock',x+155,y+70,26,P.ink)}
+ else if(k==='board'||k==='pick'){top();[P.green,P.blue,P.red].forEach((c,i)=>{g.fillStyle=P.cream;g.fillRect(x+16+i*66,y+26,58,86);g.fillStyle=k==='board'?c:TY[Object.keys(TY)[i]];g.fillRect(x+16+i*66,y+26,58,16)})}
+ else if(k==='vs'){g.fillStyle=P.red;g.beginPath();g.moveTo(cx+10,y);g.lineTo(x+w,y);g.lineTo(x+w,y+h);g.lineTo(cx-10,y+h);g.fill();T('VS',cx,cy,34,P.gold,'center',700,'middle')}
+ else if(k==='results'){T('WIN',cx,y+40,28,P.gold,'center',700,'middle');bar(x+30,y+70,w-60,20,.6,P.blue)}
+ else if(k==='level'){ic('star',cx,cy-6,56,P.gold);T('Lv 2',cx,y+h-18,20,P.cream,'center',700,'middle')}
+ else if(k==='bracket'){g.strokeStyle=P.gold;g.lineWidth=3;for(let i=0;i<4;i++){g.strokeRect(x+20,y+16+i*26,50,18)}g.beginPath();g.moveTo(x+70,y+25);g.lineTo(x+110,y+25);g.lineTo(x+110,y+77);g.lineTo(x+70,y+77);g.moveTo(x+110,y+51);g.lineTo(x+150,y+51);g.stroke();g.strokeRect(x+150,y+42,50,18)}
+ else if(k==='end'){ic('star',cx,cy,64,P.gold)}
+ g.restore()}
+function node(id){const[x,y,l,k]=N[id];slab(x,y,NW,NH+44,{fill:'#241a14',rim:k==='duel'?P.gold:P.line});sketch(k,x+8,y+8,NW-16,NH-16);T(l,x+NW/2,y+NH+20,22,P.cream,'center',700,'middle')}
+const port=(id,side)=>{const[x,y]=N[id],h=NH+44;return side==='r'?[x+NW,y+h/2]:side==='l'?[x,y+h/2]:side==='b'?[x+NW/2,y+h]:[x+NW/2,y]};
+function arrow(pts,o={}){g.save();g.strokeStyle=o.col||P.cream;g.fillStyle=o.col||P.cream;g.lineWidth=4;if(o.dash)g.setLineDash([12,9]);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();g.setLineDash([]);const[a,b]=[pts[pts.length-2],pts[pts.length-1]],ang=Math.atan2(b[1]-a[1],b[0]-a[0]);g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-18*Math.cos(ang-.45),b[1]-18*Math.sin(ang-.45));g.lineTo(b[0]-18*Math.cos(ang+.45),b[1]-18*Math.sin(ang+.45));g.fill();
+ if(o.label){const m=o.at||[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2-24];g.font=`600 18px ${F}`;const w=g.measureText(o.label).width+16;g.fillStyle='#15100d';g.fillRect(m[0]-w/2,m[1]-14,w,28);T(o.label,m[0],m[1]+1,18,o.col||P.muted,'center',600,'middle')}g.restore()}
+function drawFlow(){g.fillStyle='#15100d';g.fillRect(0,0,FW,FH);g.strokeStyle='#221a15';g.lineWidth=1;for(let x=0;x<FW;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,FH);g.stroke()}for(let y=0;y<FH;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(FW,y);g.stroke()}
+ T('Main run (Day 1–7)',60,50,28,P.gold,'left',700,'middle');T('Championship (Day 8)',60,850,28,P.gold,'left',700,'middle');
+ const h=NH+44,R=(id)=>port(id,'r'),Lf=(id)=>port(id,'l');
+ arrow([R('title'),Lf('day')],{label:'Start'});arrow([R('day'),Lf('street')]);arrow([R('street'),Lf('lobby')],{label:'Arena'});arrow([R('lobby'),Lf('board')],{label:'Daily'});arrow([R('board'),Lf('vs')],{label:'Pick'});arrow([R('vs'),Lf('duel')],{label:'Fight'});
+ arrow([[N.vs[0]+NW/2,N.vs[1]+h],[N.vs[0]+NW/2,N.vs[1]+h+30],[N.board[0]+NW/2,N.board[1]+h+30],[N.board[0]+NW/2,N.board[1]+h+4]],{dash:true,label:'Back',col:P.muted});
+ const sb=port('street','b');['market','notice','books','practice'].forEach((id,i)=>{const t=port(id,'t');arrow([[sb[0]-30+i*20,sb[1]],[sb[0]-30+i*20,330],[t[0],330],[t[0],t[1]]],{});arrow([[t[0]+24,t[1]],[t[0]+24,354],[sb[0]-30+i*20+8,354]],{dash:true,col:P.muted})});
+ T('each place returns to Street',740,395,18,P.muted,'center',600,'middle');
+ arrow([port('duel','b'),port('results','t')],{label:'end',at:[1970,420]});arrow([Lf('results'),R('level')],{label:'Level'});arrow([Lf('level'),R('pick')]);
+ const pb=port('pick','b');arrow([pb,[pb[0],760],[N.day[0]+NW/2,760],port('day','b')],{label:'next day',at:[800,760]});
+ arrow([[N.results[0]+NW/2+40,N.results[1]],[N.results[0]+NW/2+40,N.results[1]-40],[N.pick[0]+NW/2,N.results[1]-40],[N.pick[0]+NW/2,N.pick[1]]],{dash:true,col:P.muted,label:'no level-up',at:[1640,480]});
+ [['Flow pick'],['Almanac (pause)'],['Signature cut-in']].forEach(([l],i)=>{const x=2110,y=60+i*92;slab(x,y,240,72,{fill:'#241a14',rim:'#6e5240'});T(l,x+120,y+38,20,P.muted,'center',600,'middle');arrow([[N.duel[0]+NW,N.duel[1]+40+i*40],[x,y+36]],{dash:true,col:'#6e5240'})});
+ const lb=port('lobby','b');arrow([[lb[0]+60,lb[1]],[lb[0]+60,300],[2380,300],[2380,820],[N.bracket[0]+NW/2,820],port('bracket','t')],{col:P.gold,label:'Day 8: Championship',at:[2240,820]});
+ arrow([R('bracket'),Lf('cvs')],{col:P.gold});arrow([R('cvs'),Lf('cres')],{col:P.gold});arrow([R('cres'),Lf('end')],{col:P.gold,label:'Done'});
+ const cb=port('cres','b');arrow([cb,[cb[0],1150],[N.bracket[0]+NW/2,1150],port('bracket','b')],{col:P.gold,dash:true,label:'next round (3 qualifiers → Élodie → Bruno)',at:[1260,1150]});
+ const eb=port('end','b');arrow([eb,[eb[0],1250],[N.title[0]+NW/2,1250],port('title','b')],{label:'New Run',at:[1000,1250]});
+ Object.keys(N).forEach(node);
+}
+// ---------- compose + pixel filter
+const off=document.createElement('canvas'),sm=document.createElement('canvas');
+function present(cv,draw,w=W,h=H,usePf=true){off.width=w;off.height=h;g=off.getContext('2d');g.setTransform(1,0,0,1,0,0);draw();const out=cv.getContext('2d');const f=usePf?pf:1;
+ if(f>1){sm.width=w/f;sm.height=h/f;const s=sm.getContext('2d');s.imageSmoothingEnabled=true;s.drawImage(off,0,0,sm.width,sm.height);out.imageSmoothingEnabled=false;out.drawImage(sm,0,0,w,h)}else{out.imageSmoothingEnabled=true;out.drawImage(off,0,0)}}
+const cvD=document.getElementById('cv-duel'),cap=document.getElementById('cap'),stepno=document.getElementById('stepno');
+function frame(now){const d=DUR[step]*1000,tt=d?cl((now-t0)/d,0,1):1;present(cvD,()=>drawDuel(step,tt));if(tt<1)anim=requestAnimationFrame(frame);else anim=0}
+function go(s){step=(s+STEPS.length)%STEPS.length;stepno.textContent=`Langkah ${step+1} / ${STEPS.length} · ${STEPS[step][0]}`;cap.innerHTML=STEPS[step][1];t0=performance.now();cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
+document.getElementById('next').onclick=()=>go(step+1);document.getElementById('prev').onclick=()=>go(step-1);document.getElementById('replay').onclick=()=>go(step);
+const sb=document.getElementById('safe');sb.onclick=()=>{safeOn=!safeOn;sb.setAttribute('aria-pressed',safeOn);redraw()};
+document.addEventListener('keydown',e=>{if(!document.getElementById('s-duel').classList.contains('on'))return;if(e.key==='ArrowRight')go(step+1);if(e.key==='ArrowLeft')go(step-1)});
+function redraw(){const v=view();if(v==='duel')go(step);if(v==='parts')present(document.getElementById('cv-parts'),drawParts);if(v==='street')present(document.getElementById('cv-street'),drawStreet);if(v==='flow')present(document.getElementById('cv-flow'),drawFlow,FW,FH,false)}
+document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{pf=+b.dataset.pf;try{localStorage.setItem('finale-pf',pf)}catch(e){}markPf();redraw()});
+function markPf(){document.querySelectorAll('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pf===pf))}
+try{const v=+localStorage.getItem('finale-pf');if(v)pf=v}catch(e){}markPf();
+const VIEWS=['duel','parts','street','flow','audit'];const view=()=>{const h=location.hash.slice(1),m=h.match(/^duel-s(\d)$/);if(m){step=cl(+m[1]-1,0,STEPS.length-1);return 'duel'}return VIEWS.includes(h)?h:'duel'};
+function route(){const v=view();VIEWS.forEach(x=>document.getElementById('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));redraw()}
+window.addEventListener('hashchange',route);
+// ---------- audit data
+const AUD=[
+[1,'Duel · layout','Dapur rival tidak terlihat. Station dan tangan Tony tidak pernah muncul di layar. Saat giliran rival, pemain hanya melihat bubble "..." dan banner (7b_rival_acting).','Layout head-to-head: tangan Tony berupa kartu tertutup di atas, 2 station-nya terlihat, setiap kartu yang dimainkan meluncur lalu dibalik.'],
+[1,'Duel · komposisi','Backdrop diorama (kerumunan, panci, lampu) memakan sekitar 40% atas layar tanpa informasi gameplay. Area main terhimpit di bawah: tangan menutupi station dan tooltip menutupi bel Serve.','Meja flat top-down memenuhi layar. Zona tetap: rival 48–392, pass 416–488, pemain 512–1032.'],
+[1,'Teks · ukuran','Theme default 17 px. Banyak label 12–14 px: chip HOME/WEAK, "NO RECIPE MATCHED", isi kartu modifier, label almanac, tag COST/QUALITY, tombol Clear. Di jendela 1600×900 ukuran nyatanya cuma 10–12 px, dan setelah filter pixel hancur.','Skala tipe baru: 52 / 36 / 30 / 24 / 22 / 20. Tidak ada teks di bawah 20 px pada 1080p. Satu font pixel (Pixelify Sans, OFL).'],
+[1,'Tooltip','3 panel terpisah ditumpuk (Ingredient / Quality / Flustered) yang saling tabrak dengan "CLANG!", "Improvised Dish", dan hint "Drag a card to play it" (6_served). Tidak ada aturan penempatan.','Satu panel tooltip, lebar 380–440, padding 20, keyword dipisah garis. Posisi di samping kartu, pindah sisi kalau tidak muat, di-clamp ke safe area. Hint dan toast lain disembunyikan saat tooltip tampil.'],
+[1,'Gaya visual','Empat bahasa visual bercampur: PNG pixel generated (meja, bel, bingkai potret, street), UI flat dari kode (header merah, tombol kotak), ikon SVG putih, dan rig chef 2D kartun.','Satu pipeline: semua UI vektor (StyleBox + SVG yang digambar dari kode), lalu satu post-filter pixel di atas semuanya.'],
+[1,'Safe area','Badge "A" ±24 px dari kiri, END ±20 px dari kanan, tombol grid/almanac menempel di pojok kanan atas (0 px), top bar kota 20 px. Tiap screen memakai margin berbeda.','Safe area global 64 px kiri/kanan dan 48 px atas/bawah. Semua anchor dihitung dari safe area, bukan dari tepi layar.'],
+[2,'Aset generated','Bel, api Heat, frame HP, segmen Hype, kertas Order Ticket, dan papan talenan terbaca jelek di ukuran HUD. Ticket hampir selalu kosong tapi memakan ruang besar. Ikon Draw dan Discard sama-sama kotak teal dengan siluet mirip.','Buat ulang sebagai vektor (lihat tab Komponen). Ikon Draw dan Discard dibedakan bentuknya, angka di badge bulat 40 px.'],
+[2,'Station','Kartu lama di stack hanya berupa ribbon nama 12 px. Tombol Clear abu-abu kecil. Order Ticket tidak menunjukkan langkah berikutnya dengan jelas.','Kartu teratas 120×164 dengan nama 20 px. Kartu lama jadi strip 44 px (ikon + Quality). Ticket memakai baris ikon + nama 17 px, centang hijau, dan outline emas untuk langkah berikutnya.'],
+[2,'HUD rival','Diamond "T", HP bar kecil, chip HOME/WEAK 12 px dengan ikon "?", deret titik Flow kecil. Angka damage "-6" muncul di tengah kerumunan, jauh dari HP bar.','Panel rival 280×344: potret 128, nama 30, bar 240×32, chip status 72×40. Angka damage selalu muncul di bar yang terkena.'],
+[2,'Tangan','Kartu terpotong tepi bawah, nama kartu tertutup kartu sebelahnya, tangan menutupi station.','5 kartu 176×244 berjarak 12 px dan tidak saling menimpa. Baru mulai overlap di atas 6 kartu. Kartu berada di dalam safe area bawah.'],
+[2,'Screen kota','Market: placeholder VENDOR kosong, area kosong besar. Lobby: potret terpotong tepi bawah. Results: separuh panel bawah kosong, tombol Continue mengambang di kanan dan tidak sejajar apa pun. Chip top bar beda tinggi dan beda jarak.','Satu template screen: top bar 56, judul screen 52, konten di grid 12 kolom (gutter 32), tombol utama selalu kanan-bawah di safe area.'],
+[2,'Tombol','Lima gaya: bulat merah (Street/END), kuning flat (Continue), coklat flat (New Run), merah kotak (Close), teks bulat (VS). State hover/pressed/disabled tidak konsisten.','Tiga jenis saja: Primary (emas), Danger (merah), Ghost (slab), plus Icon 72. Semua punya bibir bawah 6 px, hover = outline krem, pressed = turun 5 px.'],
+[2,'Street','Background pixel berperspektif dengan titik hilang di tengah, sementara papan nama dan label horizontal. Hasilnya miring dan bertabrakan. Hit area tidak terlihat dan tidak ada efek hover.','Tampak depan flat (tab Street). Papan nama sejajar layar, hover = outline emas + chip keterangan di bawah.'],
+[3,'Modal','"Pick a modifier": subjudul 14 px, isi kartu 14 px, ilustrasi bagus tapi teksnya terlalu kecil.','Modal standar: header 52, isi 22, padding 24, kartu pilihan 280 lebar.'],
+[3,'Almanac','Tag COST/PROTEIN/QUALITY ±11 px, panel kanan kosong 70%, label tile 12 px.','Grid tile 120 dengan label 20 px, panel detail diisi kartu besar + teks 22 px.'],
+[3,'Banner','"TONY’S TURN" merah di atas band coklat transparan, miring, kontras rendah, dan menutupi station.','Banner mengisi garis tengah (the pass), warna solid merah/biru, teks krem 52 px, tidak miring.']];
+document.getElementById('audit').innerHTML=AUD.map(([s,a,p,f],i)=>`<tr><td>${i+1}</td><td><span class="sev s${s}">${['','Kritis','Penting','Polish'][s]}</span></td><td>${a}</td><td>${p}</td><td>${f}</td></tr>`).join('');
+const start=()=>{route()};
+if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load(`700 30px ${F}`),document.fonts.load(`500 22px ${F}`)]).then(start,start)}else start();
+}
+</script>
+</body>
+</html>

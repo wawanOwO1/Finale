@@ -1,0 +1,313 @@
+# FINALE — UI Redesign v2 (Grand Design)
+
+> Status: **direction draft v0.1, 4 Dec 2026**. For iteration with the user before execution.
+> Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit).
+> Supersedes the HUD/layout parts of [ART_DIRECTION.md](ART_DIRECTION.md) §1–§2 and GDD §7 where they conflict. Gameplay rules (GDD §4) do **not** change.
+> Executor: this document is written so that a Sonnet session can implement it phase by phase (§10). Do not start a phase until the user approves the mockup for it.
+
+---
+
+## 0. Goals
+
+1. **Tidy above all.** One spacing scale, one safe area, one type scale, one button family. Nothing touches a screen edge.
+2. **Readable.** No text below 20 px at 1920×1080. Tooltips and rival notifications are the first things fixed.
+3. **One visual language.** Every UI asset is vector, drawn from code (StyleBox, `_draw()`, or SVG written by hand/code). Then one pixel post-filter goes over the whole frame. No more AI-generated pixel PNGs mixed with flat UI.
+4. **Head-to-head duel.** Top-down orthographic table: the rival's kitchen on top, yours at the bottom, a divider in the middle. Rival moves are **seen** (a card back flies to a station and flips), not read from text.
+5. **No characters on the table.** The duel uses portraits in diamond badges only. The 3D stage, chef models and the 2D crowd backdrop are not part of the duel screen anymore.
+
+References given by the user (structure and feel only, nothing copied):
+
+| Ref | Taken | Not taken |
+|---|---|---|
+| 1 — portrait mobile card battler with two mirrored grids | Flat top-down board, rival half on top / player half at the bottom, a horizontal ribbon in the middle, portraits in corner badges, energy gems | Its characters, art, frames, portrait orientation, its grid of 9 |
+| 2 — medieval 3×3 card duel | Rival hand visible as **card backs** with a count, rival portrait at the top, played cards readable on the board, clean flat table | Its card frames, its grid, its rules |
+| 3 — HUD/icon sheet | Shape language: dark slabs with thin bevels, diamond alert badges, round ringed icon buttons, square item tiles, labeled bars | Its icons, its grunge texture, its grey palette |
+
+---
+
+## 1. Audit summary (what is wrong today)
+
+Captured from `tests/ui_drive.gd` and `tests/season_drive.gd` at 1600×900, plus `duel_ui.tscn`, `town.tscn`, `pal.gd`, `ui_theme.tres`. Full table with directions is in the mockup's **Audit** tab.
+
+**Critical**
+- C1. **Rival kitchen is invisible.** `RivalKitchen` exists in `duel_ui.tscn` but the player never sees the rival's stations or hand; during the rival turn the only feedback is a `...` bubble and a banner.
+- C2. **Composition.** The pass backdrop (crowd, pots, string lights: `assets/ui/pass/bg/*`) uses the top ~40% of the screen for zero gameplay information. The hand overlaps the stations; tooltips overlap the bells.
+- C3. **Text too small.** Theme default is 17 px; many labels are 12–14 px (HOME/WEAK chips, "NO RECIPE MATCHED", modifier card text, almanac tags, Clear button). At the 1600×900 window that is 10–12 px real, and illegible after pixelation.
+- C4. **Tooltips.** Up to three separate keyword panels stack and collide with "CLANG!", the "Improvised Dish" toast and the "Drag a card to play it" hint. There is no placement rule.
+- C5. **Four art languages at once:** generated pixel PNGs (table, bells, frames, street), flat code UI (red header banners, flat buttons), white SVG icons, cartoon 2D chef rigs.
+- C6. **No safe area.** The player badge sits ~24 px from the left edge, END ~20 px from the right, the grid/almanac buttons touch the top-right corner, the town top bar is at 20 px. Every screen uses different margins.
+
+**Important**
+- I1. Generated HUD pieces read badly at HUD size (bell, heat flame, hp frame, hype segments, order-ticket paper, cutting boards). Draw and Discard piles share one silhouette.
+- I2. Station stack: old cards are 12 px name ribbons; Clear is a tiny grey button; the ticket's next step is not obvious.
+- I3. Rival HUD cluster: small diamond + small bar + 12 px chips with "?" icons; damage numbers spawn in the crowd, far from the bar they hit.
+- I4. Hand: cards are cut by the bottom edge, names hidden by neighbours.
+- I5. Town screens: empty "VENDOR" placeholder, cropped lobby portrait, half-empty results panel, a floating Continue button, top-bar chips of different heights and gaps.
+- I6. Five button styles with inconsistent states.
+- I7. Street: perspective background with a centre vanishing point plus horizontal labels, so the signs look skewed; no hover affordance.
+
+**Polish**
+- P1. Flow pick modal text 14 px. P2. Almanac tags ~11 px and an empty detail pane. P3. "TONY'S TURN" banner is tilted, low contrast, and covers the stations.
+
+---
+
+## 2. Design tokens
+
+All numbers are at the **design resolution 1920×1080** (`project.godot` already uses `canvas_items` stretch + `expand`). Put the tokens in **one place**: extend `scripts/ui/pal.gd` (colors) and add `scripts/ui/tokens.gd` (`class_name Tok`, constants only) for spacing/type/sizes. Theme values go into a new `assets/ui_theme_v2.tres`.
+
+### 2.1 Safe area and grid
+| Token | Value |
+|---|---|
+| `SAFE_X` | 64 (left and right) |
+| `SAFE_Y` | 48 (top and bottom) |
+| Safe rect | x 64…1856, y 48…1032 (1792×984) |
+| Gutter | 32 between columns and zones |
+| Side columns | 280 wide (left: portraits/panels, right: system/piles/End Turn) |
+| Centre column | x 376…1544 (1168 wide) |
+
+Every Control is anchored to a `SafeArea` MarginContainer (or computes from `Tok.SAFE_*`), never to the raw viewport edge. On ultrawide windows (`expand`) the safe rect grows with the viewport; side columns stay pinned to the safe edges and the centre column stays centred.
+
+### 2.2 Spacing scale
+`4 · 8 · 12 · 16 · 24 · 32 · 48 · 64`. Panel padding: 20 (tooltip), 24 (modal), 16 (station tray). Gaps between siblings: 12 (cards in hand), 16 (chips, top bar), 32 (zones).
+
+### 2.3 Type scale (one family)
+Font: **Pixelify Sans** (Google Fonts, SIL OFL 1.1: bundle the `.ttf` in `assets/fonts/` together with `OFL.txt`). Weights used: 500, 600, 700. `subpixel_positioning = 0`, antialiasing on (the post-filter does the pixel look).
+
+| Token | px | Use |
+|---|---|---|
+| `T_DISPLAY` | 52 | Turn banner, big announcer words (announcer keeps its own bigger sizes) |
+| `T_H1` | 36 | Damage numbers (56 for floaters), screen titles in town |
+| `T_H2` | 30 | Portrait names, tooltip title |
+| `T_H3` | 24 | Card names (hand), keyword titles, chip numbers, buttons (32 for 88-tall buttons) |
+| `T_BODY` | 22 | Tooltip body, notification body, modal body |
+| `T_SMALL` | 20 | Labels, card effect line, station card name, Serve label |
+| `T_MIN` | 20 | **Hard floor.** Exceptions only on cards where space forces 17–18 (ticket step names, long effect lines). Add a debug check that warns on any Label below 17. |
+
+### 2.4 Colors (extend `Pal`)
+Warm charcoal table, cream cards, three accents. Keep the existing `Pal.TAG` type colors.
+
+| Token | Hex | Use |
+|---|---|---|
+| `TABLE` | `#2a201b` | Duel background |
+| `TABLE_LINE` | `#231a16` | Plank lines |
+| `PASS` | `#17110e` | Divider band, chip backs |
+| `SLAB` | `#2e231d` | Panels |
+| `SLAB_2` | `#3a2c24` | Secondary slabs, ghost buttons |
+| `SLAB_LINE` | `#5c4231` | Panel rim |
+| `RIM_DARK` | `#140e0b` | Outlines, button lips, bar wells |
+| `CREAM` | `#f6ead2` | Text on dark, card banners |
+| `PAPER` | `#efe0c2` | Order ticket |
+| `INK` | `#1a120d` | Text on light |
+| `MUTED` | `#c9b8a3` | Secondary text |
+| `GOLD` / `GOLD_DARK` | `#f2b632` / `#a8741c` | Primary buttons, highlights, tooltip rim, "next step" |
+| `RED` / `RED_DARK` | `#d8342c` / `#8f1f1a` | Danger, rival side, damage to rival, card back |
+| `TEAL` / `TEAL_DARK` | `#2f8f8a` / `#1d5c59` | Cost gems, counts, nav buttons |
+| `BLUE` | `#3f7fae` | Composure, player side tint |
+| `GREEN` | `#4d9a4a` | Player Confidence bar, checks |
+| Side tint | player rim `#3d6f8f`, rival rim `#8a3a2f` | Station trays |
+
+### 2.5 Shape and depth
+- Corner radius: 12 panels, 10 buttons/cards, 6 small chips/ticket.
+- Rim: 3 px (`SLAB_LINE` or side tint). Outline on art: 3 px `RIM_DARK`.
+- Elevation: one drop shadow only, offset (0, 6), black 45%, no blur. Buttons get a 6 px "lip" in their dark tone instead of a shadow; pressed = content moves down 5 px.
+- Top light edge: 4 px of `rgba(255,230,190,.08)` along the top inside of every slab.
+
+---
+
+## 3. Render pipeline: vector first, pixel filter on top
+
+```
+CanvasLayer  0  Table + all duel/town UI (vectors, fonts)        ← filtered
+CanvasLayer  5  PixelPost: full-screen ColorRect, screen-reading shader
+CanvasLayer 10  Overlay text: tooltips, toasts, modals, announcer ← NOT filtered (optional, see below)
+```
+
+- **PixelPost** is a new node in `scenes/main.tscn` (not spawned from code): `CanvasLayer` (layer 5) → `BackBufferCopy` (full screen) → `ColorRect` (full rect, `mouse_filter = IGNORE`) with `assets/shaders/ui_pixelate.gdshader` (new, `canvas_item`): sample `SCREEN_TEXTURE` at a grid of `pixel_size` (snap UV to cell centre), optional `color_levels` posterize, optional `vignette` and mild `barrel` distortion (lens). All `@export`/uniforms visible in the Inspector, default `pixel_size = 2`, `color_levels = 0 (off)`, `barrel = 0.0`, `vignette = 0.25`.
+- Factor **2** (960×540 grid) is the default: text at 20 px stays readable. Factor 3 is the "chunky" option for screenshots/trailers. The mockup's Filter buttons (Off/×2/×3) show the difference.
+- **Overlay text layer** (layer 10) is above the filter so long text is always crisp. Because it uses the same pixel font, the style still matches. If the user prefers everything filtered, set the overlay layer to 1: no other change is needed.
+- The `P` key keeps toggling the filter (today it toggles `stage.pixel_post`).
+- The old 3D `stage.tscn` pixel post stays only for cut-ins that still use 3D (if any remain); the duel no longer renders the 3D stage behind the HUD.
+
+How vectors are made:
+- **Panels, buttons, chips, bars, tickets:** `StyleBoxFlat` (corner radius, border, shadow) in `ui_theme_v2.tres`, plus small `@tool` Controls with `_draw()` for shapes StyleBox cannot do (diamond badge, segmented bar, bell button). `scripts/ui/hud/*` (`DiamondBadge`, `HpBar`, `SegBar`, `HudPanel`) are the starting point: restyle them with the tokens, do not replace them.
+- **Icons and food art:** SVG files written by code/hand in a flat style (3 px dark outline, 2–3 flat fills, one light highlight), stored in `assets/vector/icons/` and `assets/vector/food/`. Import as textures at 2× their display size (`svg/scale = 2`). They replace `assets/pixel/icons/*`, `assets/pixel/card_art/*`, `assets/pixel/dishes/*` and the white `assets/icons/*.svg` (one icon set only).
+- **Card back, portrait frames:** drawn in `_draw()` or SVG, no PNG.
+
+---
+
+## 4. Duel screen layout (1920×1080)
+
+Seen straight from above; no perspective anywhere. See the mockup **Duel** tab, step 1 with "Safe area & grid" on.
+
+| Zone | Rect (x, y, w, h) | Contents |
+|---|---|---|
+| Rival panel | 64, 48, 280, 344 | Diamond portrait 128 (centre 204,132) · name `T_H2` · title `T_SMALL` MUTED · Confidence bar 240×32 · status chips row (72×40 each, gap 12): Composure, statuses, **hand count** |
+| Rival hand | 376, 48, 1168, 112 | Card backs 76×104, overlap step 52, slight fan (±0.06 rad), centred at x 960 |
+| System + rival piles | 1576, 48, 280, 344 | Almanac + Settings icon buttons 64 (right-aligned) · rival deck/discard back 56×76 with "Deck N / Discard N" `T_SMALL` |
+| Rival stations | 376, 176, 1168, 216 | Two station trays 560×216, gap 48 |
+| **The pass** (divider) | 64, 416, 1792, 72 | Dark band with 3 px gold lines top/bottom. Turn banner lives here. Centre slot 320×52 **reserved, empty** (user will decide: score, round, timer…). Small side labels "Tony" / "You" |
+| Player panel | 64, 512, 280, 520 | Portrait 128 · name · Confidence bar · Heat pips (3 × 40) · Composure chip · Hype (10 segments, 240×22) · Chef's Flow pips · modifiers row |
+| Player stations | 376, 512, 1168, 216 | Same trays as the rival, blue rim |
+| Hand | 376, 760, 1168, 272 | Cards 176×244, gap 12, top at y 788, centred. 6+ cards start to overlap (step shrinks to fit 1168). Never below y 1032 |
+| Piles + End Turn | 1576, 760, 280, 272 | Draw 112×140 and Discard 112×140 slabs (different icons: deck vs bin) with count badges 40 · End Turn 280×88 Danger button at y 944 |
+
+### 4.1 Station tray (560×216)
+- Tray slab, padding 16, rim in side tint.
+- **Order Ticket** 136×184 at (16,16): red top strip, dish name `T_SMALL` 700, divider, up to 5 step rows (30 px each: 26 px type-colored icon tile + name 17 px), done = green check + muted name, next step = gold outline (player side only). Off-track = "???"; complete = PERFECT / COOKED stamp (rotated −0.25 rad, red, 22 px).
+- **Stack** from x 168: older cards as **strips** (44 px visible slice of a 120×164 card: type-colored icon tile + Quality), the newest card fully visible as **station card** 120×164 (name 20 px, art, ★ Quality 28 px, gold frame when it can be dragged). Strip step = `min(44, 176/(n-1))` so 6–7 cards still fit.
+- **Serve bell** button Ø68 at (tray right − 56, centre − 14), cost badge (30×28, red, "1") on its top-right, label "Serve" `T_SMALL` below. Disabled look when Heat = 0 or already served this turn.
+- **Clear**: becomes an icon button (bin, Ø44) under the ticket's bottom-right, `T_SMALL` tooltip "Clear (uses the move)". No more grey text button.
+- Empty station: dashed 120×164 outline with "Drop here" (player) / "Empty" (rival).
+- The rival tray is **not rotated**; all text stays upright.
+
+### 4.2 Hand cards (176×244)
+Keep the current card v3 structure (`card_view.tscn`) but rebuild the skin with vectors: type-colored rim 6 px, dark body, cream name banner (24 px, 20 px if the name is wide), cost gem Ø44 teal with 28 px number, art window 156×104 in type color with the vector food art, type diamond, ★ Quality 36 px, effect line 20 px (17 px floor for long lines). Technique cards show the effect in gold 24 px instead of Quality. Signature card: gold rim + subtle shimmer.
+
+### 4.3 What leaves the duel screen
+`BgStallFrame`, `BgStringLights`, `BgTable` (and the 3D `Stage`'s visible role in the duel), the crowd silhouettes, the floating Venue label at the top, the `Rival` PanelContainer at the top (its contents move into the rival panel), `PixelButton` (replaced by the Settings menu + `P` key). The 3D chefs and stage can stay in the project for the VS/cut-in scenes until those are redone.
+
+---
+
+## 5. Components (mockup **Components** tab)
+
+| Component | Size | States / rules |
+|---|---|---|
+| Portrait badge | diamond, half-diagonal 64 (128) | player blue fill, rival red fill, gold 6 px rim. Inside: the 2D rig portrait (`chef_portrait.tscn`) clipped to the diamond |
+| Confidence bar | 240×32 (300×32 in sheets) | well `#120c09`, fill GREEN (player) / RED (rival), value text centred `T_SMALL`-ish 24, 3 px `RIM_DARK` outline, damage = white flash + shake 4 px |
+| Hype bar | 10 segments, 240×22, gap 4 | GOLD on, well off. Full → whole bar pulses |
+| Heat pips | Ø40 × 3, gap 8 | on: red disc + gold flame; off: well + dark flame |
+| Status chip | 72×40 | `PASS` back, 2 px colored rim, icon 22 left, number 24 right. Hover → tooltip |
+| Alert diamond | 56 | dark fill, colored rim + glyph (gold "!", blue "i", red "!") for intents/warnings |
+| Button Primary / Danger / Ghost / Teal | h 60–88, w ≥ 200 | lip 6 px; hover = 4 px cream outline; pressed = −5 px lip; disabled = `#4a3c33` + muted text. Label 24–32 px 700 |
+| Icon button | Ø64–72 | `SLAB` fill, 4 px rim (`SLAB_LINE`, GOLD on hover), icon 32 |
+| Keyword tag | h 52 | `PASS` fill, GOLD rim, icon + 22 px text |
+| Tooltip | w 380–440 | see §6.2 |
+| Rival bubble | 400×104 | CREAM fill, 4 px `RIM_DARK` outline, tail toward the portrait, red icon disc Ø56, title 26, body 22 |
+| Modal | w ≥ 720 | slab with GOLD rim, header 52 in RED with title 24–30, body 22, padding 24, primary button bottom-right |
+| Card back | 76×104 (rival hand), 120×164 (station flip), 56×76 (pile) | RED_DARK, gold rim + inner rule, diamond emblem with flame |
+
+---
+
+## 6. Interaction and motion
+
+### 6.1 Turn flow on screen (mockup steps 2–8)
+1. **Your turn:** banner "YOUR TURN" (blue) fills the pass for 0.8 s, then the hand deals in.
+2. **Hover:** card rises 48 px, scales ×1.08, gold outline; tooltip after 0.15 s.
+3. **Drag → drop on a station:** the card shrinks into the 120×164 station card; the previous top becomes a strip; ticket step gets its check; Heat pip goes out.
+4. **Serve:** bell press (5 px down), station cards collapse into a dish token (Ø92, vector dish art) at the tray centre, token flies to the pass centre, then to the **target's bar**; the damage number (56 px) spawns on that bar; bar flashes; PERFECT / COOKED stamp on the ticket.
+5. **Rival turn:** banner "TONY'S TURN" (red) in the pass; your hand slides down into Discard.
+6. **Rival plays a card:** one back lifts from the rival hand (rival hand count chip −1), flies to the target station (0.35 s ease-in-out), **flips** (scale.x 1 → 0 → 1, 0.25 s) into the station card. Techniques flip above the pass, show for 0.6 s, then fly to the rival discard.
+7. **Rival notifications:** bubble out of the rival portrait (see 6.3).
+8. **Rival serve:** same animation as 4, mirrored downward to the player's bar.
+
+Hold-click / Space speeds up rival animations ×3 (keep the existing behaviour). All durations are `@export` on `TurnDirector`/the duel UI.
+
+### 6.2 Tooltip rules
+- **One** panel per hover (replace the 3 stacked panels). Title 30 GOLD, subtitle 18 MUTED ("Ingredient · DAIRY · Cost 1"), body 22 CREAM, then each keyword: 2 px divider, keyword 24 GOLD, text 22. Max 3 keywords; more → last line "+N more in the Almanac (Tab)".
+- Width 380–440, padding 20, line height 30.
+- Placement: beside the hovered element, gap 16, preferred side right; if it would leave the safe rect, flip left; if neither side fits, place above. Clamp to the safe rect. Never cover the hovered card.
+- While a tooltip is visible, hide the "Drag a card to play it" hint and delay new toasts.
+- Lives on the overlay text layer (§3).
+
+### 6.3 Notifications (toasts)
+- Always spawn **from their source**: rival intent/emote → bubble from the rival portrait (anchor: right edge of the rival panel, y 56…160, x 376…776, so it never covers the rival hand at x ≥ 818); recipe results ("Improvised Dish", "Perfect") → above the station that produced them, inside its tray; system messages → centre of the pass, replacing the reserved slot for 1.5 s.
+- 2.5 s on screen, max 2 queued per source, fade 0.15 s.
+- The current HOME/WEAK chips become status chips in the rival panel with proper tooltips ("Home cuisine: Asian", "Weak to: ???").
+
+---
+
+## 7. Town screens
+
+### 7.1 Shared screen template
+- **Top bar** inside the safe area: chips h 56, gap 16, `SLAB` fill, icon 26 GOLD + text 24. Left group: Confidence, Level/XP, Tips. Right group: Day + Championship countdown, Deck. Same on every town screen.
+- **Title block** under the top bar (y 128): screen title 52 + subtitle 22, centred, no red slab banner (or a slim RED ribbon 64 tall if the user wants color).
+- **Content** on a 12-column grid inside the safe rect (column 120, gutter 32).
+- **Primary action** always bottom-right in the safe area (280×88), **Back/Street** always bottom-left (Teal, 240×72). No floating buttons.
+- Speech bubbles use the rival bubble component.
+
+### 7.2 Street (hub), mockup **Street** tab
+- Flat front elevation, no vanishing point: sky band, a row of building façades standing on one ground line at y 860, cobbles as a flat band below.
+- Buildings left → right: **Market**, **Notice Board**, **The Grand Plate** (Arena, tallest, centre), **Practice**, **Books**. Each sign is a horizontal plaque on the façade (30 px 700).
+- Hover: 8 px GOLD outline around the building + an info chip under it on the ground band ("Market · Buy ingredients · stock refreshes daily"). Click = enter.
+- Drawn as vectors (`_draw()` per building or SVG per façade) → replaces `assets/ui/town/street.png`. Title screen reuses the same street, dimmed, with the logo.
+
+### 7.3 Other town screens (apply the template)
+Market (cards in a row on a counter, price tags 24 px, vendor bubble, locked slot), Bookshop, Practice, Notice Board (poster), Arena lobby (Daily Duel / Championship cards), Duel board (3 rival cards: Easy/Even/Hard header strip), VS (keep the split, crop the chefs inside the safe area), Results (centred column: title, chef, rewards list, XP bar, Continue bottom-right), Level up, Card pick, Bracket, Ending.
+
+---
+
+## 8. Screen flow (mockup **Screen flow** tab)
+
+```
+Title ──Start──▶ Day card ──▶ Street (hub) ──Arena──▶ Arena lobby ──Daily──▶ Duel board ──Pick──▶ VS ──Fight──▶ Duel
+                    ▲            │  ▲                    │                       ▲  (Back)          │
+                    │            ▼  │ (back)             │ Day 8                 └──────────────────┘
+                    │   Market · Notice board · Bookshop · Practice                                     ▼
+                    │                                    ▼                                          Results
+                    │                                 Bracket ──▶ VS → Duel ──▶ Results ──Done──▶ Ending ──New Run──▶ Title
+                    │                                    ▲                          │
+                    │                                    └──── next round ──────────┘
+                    └──── next day ──── Card pick ◀── Level up ◀── Results (Level up only if XP is full)
+```
+In-duel overlays (not screens): Flow pick, Almanac (pause), Signature cut-in, announcer. Node names match `scenes/ui/town/town.tscn` (`%Title, %DayCard, %Street, %Lobby, %Board, %Vs, %Results, %LevelUp, %Picker, %Market, %Bookshop, %Practice, %Poster, %Bracket, %EndScreen`).
+
+---
+
+## 9. Asset list: keep / redo / remove
+
+| Asset (today) | Decision | Replacement |
+|---|---|---|
+| `assets/ui/pass/bg/*` (sky, crowd, stall frame, string lights, table, back counter) | **Remove from the duel** | Flat table (`TABLE` + plank lines + vignette) drawn in `_draw()` |
+| `assets/ui/pass/ui/*` (bells, end buttons, heat, hp frame/fill, hype parts, order ticket, piles, portrait frames, rival tray, station board, stamps, emote bubble, chips) | **Redo as vectors** | Components in §5 |
+| `assets/ui/town/street.png` | **Redo** | Flat street façades (§7.2) |
+| `assets/pixel/icons/*`, `assets/icons/*.svg` | **Merge + redo** | One SVG icon set in `assets/vector/icons/` |
+| `assets/pixel/card_art/*`, `assets/pixel/dishes/*`, `assets/ingredients/*` | **Redo** | Vector food art in `assets/vector/food/` (19 ingredients + 15 dishes + cloche/plate/burnt) |
+| `assets/pixel/cards/*` (frames, backs) | **Redo** | Card skin from StyleBox/_draw (§4.2), card back (§5) |
+| `assets/pixel/cuisine/*`, `assets/pixel/modifiers/*` | **Redo later (phase 5)** | Vector badges in the same style |
+| `assets/fx/pixelfx/*` | **Keep** (VFX is out of scope) | — |
+| 2D chef rig (`chef_rig_2d.gd`, portraits) | **Keep**, framed in the diamond badge | — |
+| 3D chefs, `stage.tscn` | **Keep in project**, not shown in the duel | — |
+
+---
+
+## 10. Execution phases (for Sonnet)
+
+Each phase: implement → run the listed tests → screenshots via `tests/ui_drive.gd` / `tests/season_drive.gd` → commit on the worktree branch → merge into `main` (see CLAUDE.md) → tell the user to save/close open scenes first. **New systems are nodes in scenes** (`main.tscn`, `duel_ui.tscn`, `town.tscn`) with `@export` tuning; nothing new is spawned from code except per-card/per-chip instances that already work that way.
+
+**Phase 1 — Foundations (no visible layout change yet)**
+- Add `assets/fonts/PixelifySans-*.ttf` + `OFL.txt`; `assets/ui_theme_v2.tres` with the font, default size 22, StyleBoxes for Panel/Button variants (`theme_type_variation`: `BtnPrimary`, `BtnDanger`, `BtnGhost`, `BtnTeal`, `IconButton`, `Slab`, `Tooltip`, `Chip`).
+- `scripts/ui/tokens.gd` (`class_name Tok`): safe area, spacing, type sizes, component sizes from §2/§4/§5. Extend `Pal` with §2.4.
+- `PixelPost` node in `main.tscn` + `ui_pixelate.gdshader` (§3); hook the `P` key to it.
+- Accept: game runs unchanged except font/theme; `P` toggles the new filter; `tests/sim.gd`, `fx_check.gd`, `audio_check.gd` pass.
+
+**Phase 2 — Duel layout**
+- Restructure `duel_ui.tscn` into the zones of §4 under a `SafeArea` MarginContainer: `RivalPanel`, `RivalHand`, `RivalStations`, `Pass` (with `%CenterSlot`, empty), `PlayerStations`, `PlayerPanel`, `Hand`, `SystemCol`, `PilesCol`. Remove the pass backdrop nodes and hide the 3D stage during duels.
+- Station tray scene (`scenes/ui/station_tray.tscn`, used 4×) with ticket, stack (strips + top card), bell, clear.
+- Accept: `ui_drive.gd` screenshots show all zones inside the safe rect; `hit_probe.gd` passes at all its window sizes; no Label under 17 px (add a check in `ui_drive.gd` that walks the tree).
+
+**Phase 3 — Rival visibility + motion**
+- `RivalHand` shows backs = rival hand size; rival plays animate fly + flip (§6.1.6); rival serve mirrors player serve; damage numbers spawn on the bar that is hit; banner in the pass.
+- Accept: `ui_drive.gd` gets a step that captures mid-flip and post-flip; rival turn pacing test still within its bounds (it currently fails at 8.3 s > 8 s: fix or retune while here).
+
+**Phase 4 — Tooltip + notifications**
+- Single tooltip panel with the placement rules (§6.2) on the overlay layer; toasts from sources (§6.3); HOME/WEAK chips → status chips.
+- Accept: `ui_drive.gd` hover screenshots at the leftmost and rightmost hand card show the tooltip flipping sides and staying in the safe rect; no overlap with the hint.
+
+**Phase 5 — Vector asset pass**
+- Icon set + food art + card skin + card back + portrait badge + piles + buttons; delete the replaced PNGs (§9) once nothing references them (`grep -r "res://assets/pixel"`).
+- Accept: no `assets/ui/pass/` or `assets/pixel/` references remain in the duel; screenshot review with the user at filter Off/×2/×3.
+
+**Phase 6 — Town screens**
+- Shared template (top bar, title block, button positions) on all `town.tscn` screens; flat Street (§7.2); results/lobby/market fixes.
+- Accept: `season_drive.gd` screenshots, every screen inside the safe rect, top bar identical everywhere.
+
+**Phase 7 — Polish**: modals, almanac sizes, VS crop, announcer contrast.
+
+---
+
+## 11. Open questions for the user
+1. **Centre slot** in the pass: score, round counter, turn timer, or rival HP? (Reserved and empty for now.)
+2. **Overlay text layer** filtered or crisp? (Default: crisp, same pixel font.)
+3. **Pixel factor** default ×2 or ×3?
+4. Show the rival's **deck/discard counts** (top-right), or only the hand count?
+5. Town title block: plain text or a slim red ribbon?
