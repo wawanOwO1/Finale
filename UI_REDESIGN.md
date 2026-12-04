@@ -199,12 +199,15 @@ Applies to both layouts. Mockup: Duel tab → `Station: Ticket | Pure cards`.
 - No ticket, no dish name, no progress pips, no right/wrong marks. Cards sit side by side as full 120×164 station cards, step `min(128, (area_w − 120)/(n − 1))` (area 444 in A, 342 in B). Cards in a wrong order look **normal**: the signal is simply that nothing transforms.
 - **Free-form recipes** (user decision, option a): a station has no target. Whatever known recipe the stack completes is the dish. The engine already works this way: `RecipeMatch.ticket()` picks the closest known recipe and `RecipeMatch.in_order()` defines Perfect Order, so this mode is a presentation change, not a rules change (except combo break, below).
 - **Hand hints stay**: a hand card that continues a known recipe on a station (`RecipeMatch.accepts_next`) gets a green glow (`#5fd068`, blur 30) and a badge Ø32 with the station number (① ②), drawn on the dark strip of the card's art window at (26 + 36·i, 146). Empty stations do not light anything (too noisy).
-- **Transform** when the stack completes a recipe in order:
-  1. Lift (0–20 %): all station cards rise 30 px toward the camera, scale ×1.12, gold glow.
-  2. Merge (20–40 %): cards slide to the stack centre.
-  3. Transform + hover (40–85 %): flash/burst, the cards become **one dish card** (120×164, gold frame, dish name, vector dish art, ★ total Quality) at ×1.18, bobbing ±6 px, glow pulsing. First time this recipe is ever made (`Almanac.discover_recipe` returns true): pill **"NEW RECIPE!"** above the card.
-  4. Settle (85–100 %): back down to ×1.0 in the station. It waits there; **Serve stays manual**.
-  - Durations: first discovery ≈ 2.2 s total; already known ≈ 0.6 s (same beats compressed, no hover hold, no pill). Never blocks input; other stations stay playable. `@export` on the station view.
+- **Transform** when the stack completes a recipe in order. Beats follow the user's reference GIF (card reveal with NEW). Fractions are of the first-discovery length (≈ 3.9 s):
+  1. **Charge** (0–8 %): a gold light runs around each station card's rim (dash trace, 14 px glow) and a white sheen sweeps across it.
+  2. **Lift + merge** (8–18 %): cards rise toward the camera (×1.15) and slide to the stack centre, fading into **one gold card back**.
+  3. **Flip with smear** (18–24 %): scale.x 1 → 0 → 1 while growing to ×1.5, with a gold light wedge trailing behind; the face is the **dish card** (120×164, gold frame, dish name, vector dish art, ★ total Quality).
+  4. **Sheen + burst** (24–36 %): diagonal sheen over the face, 18 radial rays (rotating slowly), square gold sparks flying out.
+  5. **NEW hold** (26–85 %, first discovery only, `Almanac.discover_recipe` returned true): the rest of the screen dims to 45 %, a warm halo stays behind the card, pill **NEW!** above it, and a **recipe panel** 320×196 slides in beside it: "NEW RECIPE", dish name 30, ★ Quality, the ingredient order as icon tiles with arrows, "Saved to the Almanac". Click skips to the settle.
+  6. **Settle** (85–100 %): dim and panel fade, the card shrinks back to ×1 into the station and waits; **Serve stays manual**.
+  - Known recipe: beats 1, 3 and 4 only, ≈ 0.6 s, no dim, no panel. Never blocks input outside the first-discovery hold. Durations `@export` on the station view.
+  - Art direction: same beats as the reference, but **warm gold** and simple vector shapes (rays, rings, square sparks), no purple, no particle soup, so it stays readable under the pixel filter.
 - **Toppings / combo break** (user decision): a finished dish still accepts cards. A card that **fits** the dish (rule to be defined, see §11.8) adds a bonus. A card that does **not** fit breaks it: the dish card shakes red (0.3 s), bursts back into the raw cards plus the new one, and a red pill **"COMBO BREAK!"** pops over the station centre (fades after ~1 s). **Rules change:** today anything after the last step is *Garnish* and never breaks Perfect (`RecipeMatch.in_order`). This needs a GDD update and a balance check before UI work.
 - **Rival uses the same pattern**: in layout B the rival's cards pop up one by one beside the rig and transform into the dish card the same way before the serve.
 
@@ -243,6 +246,16 @@ Applies to both layouts. Mockup: Duel tab → `Station: Ticket | Pure cards`.
 8. **Rival serve:** same animation as 4, mirrored downward to the player's bar.
 
 Hold-click / Space speeds up rival animations ×3 (keep the existing behaviour). All durations are `@export` on `TurnDirector`/the duel UI.
+
+### 6.1b Chef's Flow modifier pick (mockup step "Chef's Flow → pilih modifier")
+Opens ≈ 1.2 s after a Perfect Serve that fills Chef's Flow (`FlowPick`, MODIFIERS.md §4). Beats follow the user's reference video (pick 1 of 3); total intro ≈ 1.8 s:
+1. Screen dims to 78 % (0.3 s); a slow-turning gold sunburst (22 rays, low alpha) and a halo appear at (960, 300).
+2. One glowing gold card back pops at the centre, then three backs deal out to x 660 / 960 / 1260 (centres), stagger 0.1 s, 0.25 s ease each. Card 240×330, y 360.
+3. The glow cools down over 0.7 s; title "CHEF'S FLOW" (22 GOLD) + "Pick 1 modifier" (40 CREAM) fade in above.
+4. **Reveal all three at once by a top-down dissolve** (0.35 s, a bright line travels down the card). Deliberately not a flip, so a modifier pick never looks like a recipe reveal.
+5. Face: rarity rim (Common cream-grey, Rare TEAL), icon disc Ø96, name 28, text 20 MUTED, rarity pill. **Rare** gets a pulsing teal diamond badge on the top-right corner.
+6. Hover: lift 16 px + gold rim; pill "Click to pick" under the hovered card.
+7. Pick: the chosen card shrinks and flies to the player's modifier list (A: player panel modifiers row; B: player box), the other two sink 80 px and fade; dim fades out (0.5 s). Input stays locked while the overlay is open (already enforced in code).
 
 ### 6.2 Tooltip rules
 - **One** panel per hover (replace the 3 stacked panels). Title 30 GOLD, subtitle 18 MUTED ("Ingredient · DAIRY · Cost 1"), body 22 CREAM, then each keyword: 2 px divider, keyword 24 GOLD, text 22. Max 3 keywords; more → last line "+N more in the Almanac (Tab)".
