@@ -66,6 +66,7 @@ th{color:var(--muted);font-weight:600}
   <section id="s-duel">
     <div class="fig"><canvas id="cv-duel" width="1920" height="1080"></canvas></div>
     <div class="bar">
+      <span class="note" style="margin:0">Layout:</span><button class="g" data-lay="A">A · top-down</button><button class="g" data-lay="B">B · tiga kolom</button>
       <span class="step" id="stepno">Langkah 1 / 8</span>
       <button class="g" id="safe" aria-pressed="false">Safe area &amp; grid</button>
       <button class="g" id="prev">◀ Prev</button><button class="g" id="replay">Replay</button><button id="next">Next ▶</button>
@@ -95,7 +96,7 @@ const W=1920,H=1080,F='"Pixelify Sans",system-ui,sans-serif',A='600 20px system-
 const P={table:'#2a201b',plank:'#231a16',band:'#17110e',slab:'#2e231d',slab2:'#3a2c24',line:'#5c4231',rimDk:'#140e0b',cream:'#f6ead2',paper:'#efe0c2',ink:'#1a120d',muted:'#c9b8a3',red:'#d8342c',redDk:'#8f1f1a',gold:'#f2b632',goldDk:'#a8741c',teal:'#2f8f8a',tealDk:'#1d5c59',green:'#4d9a4a',blue:'#3f7fae',body:'#241d19',guide:'#5fd4ff'};
 const TY={VEGGIE:'#4d9a4a',CARB:'#d9932b',PROTEIN:'#c2452d',DAIRY:'#d8b84a',SPICE:'#d8342c',SAUCE:'#8a4b2a',TECH:'#3f7fae'};
 const CARDS={tomato:{n:'Tomato',c:0,t:'VEGGIE',q:1,fx:'Quality'},egg:{n:'Egg',c:0,t:'PROTEIN',q:1,fx:'Quality'},bread:{n:'Bread',c:0,t:'CARB',q:1,fx:'Quality'},beef:{n:'Beef',c:1,t:'PROTEIN',q:2,fx:'Key: Steak'},cheese:{n:'Cheese',c:1,t:'DAIRY',q:2,fx:'Quality'},onion:{n:'Onion',c:0,t:'VEGGIE',q:1,fx:'Rival Flustered 1'},chop:{n:'Quick Chop',c:1,t:'TECH',q:0,fx:'6 Pressure'},chicken:{n:'Chicken',c:1,t:'PROTEIN',q:1,fx:'Quality'},chili:{n:'Chili',c:0,t:'SPICE',q:1,fx:'Rival Spicy 1'}};
-let g, pf=2, safeOn=false;
+let g, pf=2, safeOn=false, lay='A';
 const ez=t=>t<0?0:t>1?1:t<.5?2*t*t:1-(-2*t+2)**2/2, L=(a,b,t)=>a+(b-a)*t, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 function T(s,x,y,sz,col,al='left',wt=600,bl='alphabetic'){g.font=`${wt} ${sz}px ${F}`;g.fillStyle=col;g.textAlign=al;g.textBaseline=bl;g.fillText(s,x,y)}
@@ -241,6 +242,86 @@ function drawDuel(s,tt){const st=base(s);table();pass({banner:s===4&&tt<1});riva
   if(tt>=1){}}
  if(s===6)bubble(376,56,400,104,320,140,'Next: Hot Wings','12 Pressure · next turn',ez(tt/.3));
  if(safeOn||s===0)guides()}
+// ---------- layout B: three columns (rival box + station panel | hand grid + side strip)
+const BE={x:64,y:48,w:796,h:480},BS={x:64,y:560,w:796,h:472},BD={x:892,y:48,w:964,h:984},BG={x:924,y:112},BR={x:1516,w:324};
+const BST=[{x:80,y:664},{x:470,y:664}],BSW=374,BSH=352,BREV={x:628,y:228};
+const BPP={cx:1678,cy:872};
+function gridPos(i){return{x:BG.x+(i%3)*192,y:BG.y+Math.floor(i/3)*260}}
+function stationPosB(i,k,n){const s=BST[i],sw=Math.min(44,n>1?70/(n-1):44);return{x:s.x+168+k*sw,y:s.y+58,last:k===n-1,sw}}
+function bust(cx,cy,who,s=1){const skin='#f0c9a0',coat=who==='p'?'#2c5f84':'#7a1f1a';g.save();g.translate(cx,cy);g.scale(s,s);
+ rr(-118,40,236,150,48);g.fillStyle=coat;g.fill();g.lineWidth=5;g.strokeStyle=P.rimDk;g.stroke();
+ g.fillStyle=P.cream;g.beginPath();g.moveTo(-34,40);g.lineTo(0,92);g.lineTo(34,40);g.closePath();g.fill();g.stroke();
+ rr(-22,18,44,34,8);g.fillStyle=skin;g.fill();g.stroke();circ(0,-20,58,skin,P.rimDk,5);
+ if(who==='p'){rr(-58,-118,116,64,22);g.fillStyle=P.cream;g.fill();g.stroke();g.fillStyle=P.red;g.fillRect(-58,-62,116,10)}else{circ(0,-90,26,P.rimDk);g.fillStyle=P.red;g.fillRect(-62,-62,124,14)}
+ g.fillStyle=P.rimDk;g.fillRect(-24,-20,10,12);g.fillRect(14,-20,10,12);g.fillRect(-14,12,28,5);g.restore()}
+function rivalBox(st,o={}){slab(BE.x,BE.y,BE.w,BE.h);
+ T('TONY',88,84,30,P.cream,'left',700,'middle');T('Street Noodle Cook',88+TW('TONY',30,700)+16,86,18,P.muted,'left',500,'middle');
+ chip(604,64,'shield',0,P.blue);chip(684,64,'spiral',1,'#e07b28');chip(764,64,'flame',st.rHand,P.gold);
+ bar(88,116,748,40,(o.hp??st.rHP)/54,P.red,`${Math.round(o.hp??st.rHP)} / 54`);
+ g.save();rr(80,172,764,340,8);g.clip();const sky=g.createLinearGradient(0,172,0,512);sky.addColorStop(0,'#4a3226');sky.addColorStop(1,'#2a1d17');g.fillStyle=sky;g.fillRect(80,172,764,340);
+ g.fillStyle='rgba(255,230,190,.05)';for(let x=80;x<844;x+=64)g.fillRect(x,172,2,268);g.fillStyle='#5c4231';g.fillRect(80,440,764,8);g.fillStyle='#3a2a20';g.fillRect(80,448,764,64);
+ bust(300+(o.shake||0),372,'r',1.05);g.restore();rr(80,172,764,340,8);g.lineWidth=3;g.strokeStyle=P.rimDk;g.stroke()}
+function revealCard(id,t,o={}){// frame-in: rises from the bottom edge of the stage, right beside Tony
+ if(t<=0)return;const k=ez(cl(t,0,1)),y=L(512,BREV.y,k);g.save();rr(80,172,764,340,8);g.clip();if(o.dish){const cx=BREV.x+88,cy=y+122;rr(BREV.x,y,176,244,14);g.fillStyle=P.gold;g.fill();rr(BREV.x+6,y+6,164,232,10);g.fillStyle=P.body;g.fill();rr(BREV.x+10,y+10,156,42,8);g.fillStyle=P.cream;g.fill();T('Hot Wings',cx,y+32,24,P.ink,'center',700,'middle');circ(cx,cy,52,P.slab,P.gold,4);art('dish',cx,cy,64);T('12 Pressure',cx,y+214,22,P.gold,'center',700,'middle')}else card(BREV.x,y,CARDS[id],{a:id});g.restore()}
+function infoStrip(st){rr(80,576,764,72,10);g.fillStyle=P.band;g.fill();g.lineWidth=2;g.strokeStyle=P.line;g.stroke();
+ const cells=[['Heat',()=>{for(let i=0;i<3;i++){circ(122+i*44,622,17,i<st.heat?P.red:'#120c09',P.rimDk,3);ic('flame',122+i*44,623,19,i<st.heat?P.gold:'#3a2c24')}}],
+  ['Deck',()=>{ic('deck',300,622,26);T(String(st.deck),328,623,26,P.cream,'left',700,'middle')}],
+  ['Discard',()=>{ic('bin',490,622,26);T(String(st.disc),518,623,26,P.cream,'left',700,'middle')}],
+  ['Composure',()=>{ic('shield',680,622,26,P.blue);T('4',708,623,26,P.cream,'left',700,'middle')}]];
+ cells.forEach(([l,f],i)=>{const x=80+i*191;if(i){g.fillStyle=P.line;g.fillRect(x,586,2,52)}T(l,x+(i?24:28),596,18,P.muted,'left',600,'middle');f()})}
+function serveBtn(x,y,w,h,on,press){const f=on?P.gold:'#4a3c33',d=on?P.goldDk:'#2c221c',tc=on?P.ink:'#8a7a6c',py=press?5:0;rr(x,y+6,w,h,10);g.fillStyle=d;g.fill();rr(x,y+py,w,h,10);g.fillStyle=f;g.fill();g.fillStyle='rgba(255,255,255,.22)';g.fillRect(x+10,y+py+5,w-20,3);
+ ic('bell',x+w/2-62,y+py+h/2,34,tc);T('Serve',x+w/2+16,y+py+h/2+2,30,tc,'center',700,'middle');rr(x+w-64,y+py+h/2-16,48,32,6);g.fillStyle=on?P.red:'#3a2c24';g.fill();ic('flame',x+w-50,y+py+h/2,16,P.gold);T('1',x+w-30,y+py+h/2+1,18,P.cream,'center',700,'middle')}
+function stationB(i,st,o={}){const s=BST[i];rr(s.x,s.y,BSW,BSH,10);g.fillStyle='#33261f';g.fill();g.lineWidth=3;g.strokeStyle='#3d6f8f';g.stroke();
+ T(`Station ${i+1}`,s.x+16,s.y+26,20,'#7fb2d6','left',700,'middle');
+ const t=st.pt[i],stack=st.ps[i];ticket(s.x+16,s.y+48,t[0],t[1],o.done??stack.length,{blink:true,stamp:o.stamp});
+ if(!stack.length&&!o.hide){rr(s.x+168,s.y+58,120,164,10);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#6e5240';g.stroke();g.setLineDash([]);T('Drop here',s.x+228,s.y+140,18,'#8f7d6b','center',500,'middle')}
+ if(!o.hide)stack.forEach((id,k)=>{const p=stationPosB(i,k,stack.length);if(p.last)mini(p.x,p.y,id,{top:true});else strip(p.x,p.y,id)});
+ serveBtn(s.x+16,s.y+248,BSW-32,80,st.heat>0&&stack.length>0,o.press)}
+function stationPanel(st,o=[{},{}]){slab(BS.x,BS.y,BS.w,BS.h);infoStrip(st);stationB(0,st,o[0]);stationB(1,st,o[1])}
+function deckPanel(st,o={}){slab(BD.x,BD.y,BD.w,BD.h);g.fillStyle=P.line;g.fillRect(BR.x-16,BD.y+24,2,BD.h-48);
+ circ(1800,104,32,P.slab2,P.line,3);ic('pause',1800,104,28);
+ bar(BG.x,908,560,40,(o.hp??st.pHP)/100,P.green,`${Math.round(o.hp??st.pHP)} / 100`);
+ T(st.turn,BPP.cx,604,22,P.muted,'center',600,'middle');btn(BR.x+16,628,BR.w-32,88,'End Turn',st.hand.length?'danger':'ghost',st.hand.length?'normal':'disabled');
+ rr(BR.x+16,744,BR.w-32,272,10);g.fillStyle='#1d2a33';g.fill();g.save();rr(BR.x+16,744,BR.w-32,272,10);g.clip();bust(BPP.cx+(o.shake||0),906,'p',.78);g.fillStyle='rgba(10,8,6,.75)';g.fillRect(BR.x+16,968,BR.w-32,48);g.restore();rr(BR.x+16,744,BR.w-32,272,10);g.lineWidth=3;g.strokeStyle='#3d6f8f';g.stroke();T('APIS',BPP.cx,993,26,P.cream,'center',700,'middle')}
+function handGrid(st,o={}){st.hand.forEach((id,i)=>{if(i===o.skip)return;const p=gridPos(i),hv=i===st.hover;card(p.x,p.y-(hv?12:0)+(o.dy||0),CARDS[id],{a:id,glow:hv})})}
+function guidesB(){g.save();g.strokeStyle=P.guide;g.lineWidth=2;g.setLineDash([12,8]);g.strokeRect(64,48,1792,984);g.setLineDash([]);g.globalAlpha=.12;g.fillStyle=P.guide;g.fillRect(0,0,W,48);g.fillRect(0,1032,W,48);g.fillRect(0,48,64,984);g.fillRect(1856,48,64,984);g.globalAlpha=1;
+ const z=[[BE.x,BE.y,BE.w,BE.h,'Rival box 796×480'],[80,172,764,340,'Stage: rival rig + pop-up slot'],[BREV.x,BREV.y,176,244,'Pop-up'],[BS.x,BS.y,BS.w,BS.h,'Station panel 796×472'],[80,576,764,72,'Info strip: Heat · Deck · Discard · Composure'],[BST[0].x,BST[0].y,BSW,BSH,'Station 1'],[BST[1].x,BST[1].y,BSW,BSH,'Station 2'],[BD.x,BD.y,BD.w,BD.h,'Deck panel 964×984'],[BG.x,BG.y,560,764,'Hand grid 3×3 (5 used)'],[BG.x,908,560,40,'Player HP'],[BR.x,152,BR.w,440,'Tooltip slot'],[BR.x+16,628,BR.w-32,88,'End Turn'],[BR.x+16,744,BR.w-32,272,'Player rig']];
+ z.forEach(([x,y,w,h,l])=>{g.strokeRect(x,y,w,h);g.font=A;const tw=g.measureText(l).width+16;g.fillStyle='rgba(10,30,40,.85)';g.fillRect(x+6,y+6,tw,30);g.fillStyle=P.guide;g.textAlign='left';g.textBaseline='middle';g.fillText(l,x+14,y+22)});
+ g.font=A;g.fillStyle=P.guide;g.textAlign='center';g.fillText('safe area 64 / 48 px',960,30);g.fillText('gutter 32',876,544);g.restore()}
+function bannerB(t,text,col){const k=t<.2?ez(t/.2):t>.8?1-ez((t-.8)/.2):1;g.save();g.globalAlpha=k;g.fillStyle=col;g.fillRect(0,492,W,96);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,588,W,6);T(text,960+(1-k)*-200,542,56,P.cream,'center',700,'middle');g.restore()}
+const STEPS_B=[
+ ['Layout B: tiga kolom','Kiri atas = <b>kotak Tony</b>: nama, HP bar lebar penuh, chip status, dan panggung tempat rig chef berdiri. Kiri bawah = <b>panel station kita</b>: satu strip info (Heat · Deck · Discard · Composure) lalu 2 station, masing-masing dengan ticket, tumpukan kartu, dan tombol Serve sendiri. Kanan = <b>panel deck</b>: tangan sebagai grid 3×3 yang flat, HP bar Apis di bawahnya, dan strip samping untuk pause, tooltip, End Turn, dan rig Apis. Tangan tetap 5 kartu, jadi 4 slot grid sisanya <b>benar-benar kosong</b>, tanpa outline atau hint.'],
+ ['Hover kartu → tooltip di slot tetap','Kartu yang di-hover naik 12 px dan diberi bingkai emas, tanpa membesar, supaya grid tidak bergeser. Tooltip selalu muncul di <b>tempat yang sama</b>, yaitu strip kanan di atas End Turn. Jadi tooltip tidak pernah menutupi grid dan pemain tidak perlu mencarinya.'],
+ ['Drag dari grid ke station','Kartu benar-benar diambil dari grid dan ditaruh ke slot station. Slot grid yang ditinggalkan langsung kosong. Di station, kartu itu menjadi kartu teratas, ticket mencentang langkahnya, dan pip Heat di strip info berkurang 1.'],
+ ['Serve','Tombol Serve ada <b>di dalam station-nya sendiri</b>, jadi tidak ada keraguan station mana yang dimasak. Hidangan terbang ke Tony, lalu damage muncul tepat di HP bar Tony.'],
+ ['Giliran Tony','Banner melintang di tengah layar sebentar. Kartu di grid dibuang ke Discard (angka di strip info naik). Grid baru diisi ulang secara acak saat giliranmu kembali.'],
+ ['Tony memainkan kartu: pop-up dari bawah','Tony tidak punya station yang terlihat dan tangannya tidak ditampilkan. Setiap dia mengambil atau menaruh kartu, kartunya <b>naik dari bawah</b> (frame-in) persis di samping karakternya, lalu terlihat isinya. Chip jumlah kartu di tangannya berkurang 5 → 4.'],
+ ['Notifikasi rival','Kartu yang tadi muncul turun lagi ke bawah, lalu bubble keluar dari karakter Tony di dalam kotaknya sendiri: judul 26 px, isi 22 px. Semua info tentang Tony selalu ada di kotak Tony.'],
+ ['Tony Serve → menyerang kamu','Kartu <b>dish</b> naik di pop-up slot, lalu terbang menyeberang ke rig Apis di kanan bawah. Damage muncul di HP bar Apis di bawah grid, dan rig Apis bergetar.']];
+const DUR_B=[0,.9,1.4,2.2,1.8,1.6,1.4,2.6];
+function drawDuelB(s,tt){const st=base(s);st.deck=9;st.disc=3;st.turn='Turn 3';
+ if(s>=4){st.disc=8;st.turn='Tony’s turn'}if(s===4&&tt<.6)st.disc=3;
+ table();
+ let rHP=st.rHP;if(s===3)rHP=L(54,36,ez((tt-.75)/.25));
+ const shR=s===3&&tt>.72&&tt<.9?Math.sin(tt*90)*8:0,shP=s===7&&tt>.8&&tt<.96?Math.sin(tt*90)*8:0;
+ if(s===5)st.rHand=tt>=.5?4:5;if(s===7)st.rHand=3;
+ rivalBox(st,{hp:rHP,shake:shR});
+ const so=[{},{}];if(s===3){so[0].press=tt>.05&&tt<.25;if(tt>.2)so[0].hide=true;so[0].done=3;so[0].stamp=ez((tt-.2)/.2);st.ps[0]=['bread','beef','cheese']}
+ if(s===2&&tt<1){st.ps[0]=['bread','beef']}
+ stationPanel(st,so);
+ deckPanel(st,{hp:s===7?L(100,88,ez((tt-.8)/.2)):st.pHP,shake:shP});
+ if(s===1)st.hover=4;
+ if(s===2){st.hand=['tomato','egg','chop','onion','cheese'];handGrid(st,{skip:4});if(tt<1){const a=gridPos(4),b=stationPosB(0,2,3),k=ez(tt);card(L(a.x,b.x,k),L(a.y,b.y,k),CARDS.cheese,{a:'cheese',s:L(1,120/176,k),glow:true})}}
+ else if(s===4){if(tt<.6){st.hand=['tomato','egg','chop','onion'];g.save();g.globalAlpha=1-tt/.6;handGrid(st,{dy:ez(tt/.6)*60});g.restore()}}
+ else if(s<4)handGrid(st);
+ if(s===1)tooltip(BR.x,152,BR.w,'Cheese','Ingredient · DAIRY · Cost 1','Drag onto a Station. Follow the Order Ticket to cook a Perfect dish.',[['Quality 2','Adds 2 to the dish when you Serve.']]);
+ if(s===3){const sx=BST[0].x+228,sy=BST[0].y+140,tx=300,ty=330,k=ez((tt-.25)/.45);if(tt>.2&&tt<.75){const x=L(sx,tx,k),y=L(sy,ty,k)-Math.sin(k*Math.PI)*120;circ(x,y+6,46,'rgba(0,0,0,.4)');circ(x,y,46,P.slab,P.gold,4);art('dish',x,y,58)}num(462,136,'-18',P.gold,(tt-.72)/.28)}
+ if(s===4&&tt<1)bannerB(tt,'TONY’S TURN',P.red);
+ if(s===5)revealCard('chili',tt/.5);
+ if(s===6){revealCard('chili',1-tt/.35);bubble(440,196,400,104,380,300,'Next: Hot Wings','12 Pressure · next turn',ez(tt/.3))}
+ if(s===7){if(tt<.35)revealCard(null,tt/.3,{dish:true});else if(tt<.8){const k=ez((tt-.35)/.45),x=L(BREV.x+88,BPP.cx,k),y=L(BREV.y+122,BPP.cy,k)-Math.sin(k*Math.PI)*160;g.save();g.translate(x,y);g.rotate(k*.6);rr(-88,-122,176,244,14);g.fillStyle=P.gold;g.fill();rr(-82,-116,164,232,10);g.fillStyle=P.body;g.fill();circ(0,0,52,P.slab,P.gold,4);art('dish',0,0,64);g.restore()}
+  num(BG.x+280,900,'-12',P.red,(tt-.8)/.2)}
+ if(safeOn||s===0)guidesB()}
 // ---------- parts sheet
 function drawParts(){g.fillStyle='#1f1814';g.fillRect(0,0,W,H);const head=(s,x,y,w)=>{T(s,x+w/2,y,26,P.muted,'center',500,'middle');g.fillStyle='#4a382c';g.fillRect(x,y,w/2-TW(s,26,500)/2-16,2);g.fillRect(x+w/2+TW(s,26,500)/2+16,y,w/2-TW(s,26,500)/2-16,2)};
  head('HUD elements',64,72,880);portrait(140,190,'p',64);note('Portrait 128',140,290);portrait(300,190,'r',64);note('Rival',300,290);
@@ -321,8 +402,8 @@ const off=document.createElement('canvas'),sm=document.createElement('canvas');
 function present(cv,draw,w=W,h=H,usePf=true){off.width=w;off.height=h;g=off.getContext('2d');g.setTransform(1,0,0,1,0,0);draw();const out=cv.getContext('2d');const f=usePf?pf:1;
  if(f>1){sm.width=w/f;sm.height=h/f;const s=sm.getContext('2d');s.imageSmoothingEnabled=true;s.drawImage(off,0,0,sm.width,sm.height);out.imageSmoothingEnabled=false;out.drawImage(sm,0,0,w,h)}else{out.imageSmoothingEnabled=true;out.drawImage(off,0,0)}}
 const cvD=document.getElementById('cv-duel'),cap=document.getElementById('cap'),stepno=document.getElementById('stepno');
-function frame(now){const d=DUR[step]*1000,tt=d?cl((now-t0)/d,0,1):1;present(cvD,()=>drawDuel(step,tt));if(tt<1)anim=requestAnimationFrame(frame);else anim=0}
-function go(s){step=(s+STEPS.length)%STEPS.length;stepno.textContent=`Langkah ${step+1} / ${STEPS.length} · ${STEPS[step][0]}`;cap.innerHTML=STEPS[step][1];t0=performance.now();cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
+function frame(now){const d=(lay==='B'?DUR_B:DUR)[step]*1000,tt=d?cl((now-t0)/d,0,1):1;present(cvD,()=>(lay==='B'?drawDuelB:drawDuel)(step,tt));if(tt<1)anim=requestAnimationFrame(frame);else anim=0}
+function go(s){const SS=lay==='B'?STEPS_B:STEPS;step=(s+SS.length)%SS.length;stepno.textContent=`Langkah ${step+1} / ${SS.length} · ${SS[step][0]}`;cap.innerHTML=SS[step][1];t0=performance.now();cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
 document.getElementById('next').onclick=()=>go(step+1);document.getElementById('prev').onclick=()=>go(step-1);document.getElementById('replay').onclick=()=>go(step);
 const sb=document.getElementById('safe');sb.onclick=()=>{safeOn=!safeOn;sb.setAttribute('aria-pressed',safeOn);redraw()};
 document.addEventListener('keydown',e=>{if(!document.getElementById('s-duel').classList.contains('on'))return;if(e.key==='ArrowRight')go(step+1);if(e.key==='ArrowLeft')go(step-1)});
@@ -330,8 +411,11 @@ function redraw(){const v=view();if(v==='duel')go(step);if(v==='parts')present(d
 document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{pf=+b.dataset.pf;try{localStorage.setItem('finale-pf',pf)}catch(e){}markPf();redraw()});
 function markPf(){document.querySelectorAll('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pf===pf))}
 try{const v=+localStorage.getItem('finale-pf');if(v)pf=v}catch(e){}markPf();
-const VIEWS=['duel','parts','street','flow','audit'];const view=()=>{const h=location.hash.slice(1),m=h.match(/^duel-s(\d)$/);if(m){step=cl(+m[1]-1,0,STEPS.length-1);return 'duel'}return VIEWS.includes(h)?h:'duel'};
-function route(){const v=view();VIEWS.forEach(x=>document.getElementById('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));redraw()}
+function markLay(){document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===lay))}
+try{const v=localStorage.getItem('finale-lay');if(v==='A'||v==='B')lay=v}catch(e){}
+document.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{lay=b.dataset.lay;try{localStorage.setItem('finale-lay',lay)}catch(e){}markLay();go(step)});
+const VIEWS=['duel','parts','street','flow','audit'];const view=()=>{const h=location.hash.slice(1),m=h.match(/^duel(-[ab])?(?:-s(\d))?$/);if(m){if(m[1])lay=m[1][1].toUpperCase();if(m[2])step=cl(+m[2]-1,0,STEPS.length-1);return 'duel'}return VIEWS.includes(h)?h:'duel'};
+function route(){const v=view();markLay();VIEWS.forEach(x=>document.getElementById('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));redraw()}
 window.addEventListener('hashchange',route);
 // ---------- audit data
 const AUD=[
