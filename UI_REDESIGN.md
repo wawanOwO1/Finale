@@ -1,8 +1,8 @@
 # FINALE — UI Redesign v2 (Grand Design)
 
 > Status: **v1.0, approved for execution, 6 Dec 2026.**
-> **Decisions (user, 6 Dec):** duel **layout B** (three columns, §4.4) and **Pure cards** stations (§4.5). Toppings fit by **same cuisine** (§4.5, §11.8). Layout A (§4, §4.1–§4.3) and Ticket mode stay in this doc and the mockup as reference only: do not build them. Execute §10 in order.
-> Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit). Hash shortcuts: `#duel-a-s3`, `#duel-b-p-s3` (`-b` = layout B, `-p` = Pure cards, `-sN` = step). `?t=0.75` freezes the step at that point for screenshots.
+> **Decisions (user, 6 Dec):** **Pure cards** stations (§4.5), toppings fit by **same cuisine** (§4.5, §11.8). Layout: **B** (§4.4) was picked, then the user asked for **layout C** (§4.6, zoned kitchen) to compare. **Hold Phases 2–6 until the user picks B or C**; Phase 1 can start. Layout A (§4.1–§4.3) and Ticket mode are reference only.
+> Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit). Hash shortcuts: `#duel-a-s3`, `#duel-b-p-s3`, `#duel-c-s3` (`-b`/`-c` = layout B/C, `-p` = Pure cards, `-sN` = step). `?t=0.75` freezes the step at that point for screenshots.
 > Supersedes the HUD/layout parts of [ART_DIRECTION.md](ART_DIRECTION.md) §1–§2 and GDD §7 where they conflict. Gameplay rules (GDD §4) do **not** change.
 > Executor: this document is written so that a Sonnet session can implement it phase by phase (§10). Do not start a phase until the user approves the mockup for it.
 
@@ -211,6 +211,40 @@ Applies to both layouts. Mockup: Duel tab → `Station: Ticket | Pure cards`.
 - **Toppings / combo break** (user decision): a finished dish still accepts cards. A card that **fits** the dish adds a bonus. **Fit rule (decided):** same cuisine. Ingredient cards carry no cuisine field; cuisine lives on `RecipeDef`. So a topping fits when it satisfies a requirement (`RecipeMatch.fits`) of at least one known recipe whose `cuisine` equals the finished dish's cuisine. HOME dishes accept HOME-recipe ingredients. Bonus: **Quality +1 per fitting topping** (`@export` cap, default +2). Show it as a small gold "+1" on the dish card. A card that does **not** fit breaks it: the dish card shakes red (0.3 s), bursts back into the raw cards plus the new one, and a red pill **"COMBO BREAK!"** pops over the station centre (fades after ~1 s). **Rules change:** today anything after the last step is *Garnish* and never breaks Perfect (`RecipeMatch.in_order`). This needs a GDD update and a balance check before UI work.
 - **Rival uses the same pattern**: in layout B the rival's cards pop up one by one beside the rig and transform into the dish card the same way before the serve.
 
+### 4.6 Layout C: top-down with one zoned kitchen (candidate, compare with B)
+User idea (6 Dec): the station works like a real kitchen. Cooked ingredients go on the stove, raw ones on the cutting board. Mockup: Duel tab → `Layout: C` (hash `#duel-c-sN`). Steps: overview, hover, drag, **wrong zone** (branch), combo break (branch), serve, modifier pick, rival turn, rival play, notification, rival serve.
+
+User decisions:
+- **One kitchen, one dish** per side (replaces the 2 stations).
+- **Two zones**: **Stove** = cooked (PROTEIN, FAT, SAUCE). **Board** = raw prep (VEGGIE, CARB, DAIRY, SPICE). TECH cards have no zone.
+- **Zones replace order**: Perfect Order is gone. A dish is Perfect when all its ingredients sit in their own zone.
+- **Wrong zone is allowed, with a penalty**: the dish still forms but is not Perfect (no Perfect multiplier).
+- Stations are always Pure cards in C (no ticket).
+
+Layout (1920×1080; same table, pass, rival panel, player panel and right column as A):
+
+| Zone | Rect (x, y, w, h) | Contents |
+|---|---|---|
+| Rival kitchen | 376, 176, 1168, 216 | Same as the player kitchen, rival rim `#8a3a2f`. Rival cards are visible, so the zones hint at the rival's next dish |
+| Player kitchen | 376, 512, 1168, 216 | Slab, blue rim. Stove zone, Board zone, Serve bell (centre x 1488) with Heat cost badge |
+| Stove zone | 392, +12, 456, 192 | Dark steel `#26292c`, three faint burner rings under the card slots. Label column 52 wide: flame disc + vertical "STOVE" 18. Cards from x 448, area 392 wide (3 cards at 128 step) |
+| Board zone | 864, +12, 560, 192 | Wood `#b98a5a` with grain lines. Label column: knife disc + vertical "BOARD" 18. Cards from x 920, area 496 wide (4 cards) |
+| Dish spot | 796, +26, 120, 164 | Where the finished dish card rests, over the zone split, until Serve |
+
+Behaviour:
+- **Zone badge on every ingredient card** (hand and drag): disc Ø34 at the card's (26, 146), flame on dark for Stove, knife on cream for Board. This is how the player learns where things go; the Almanac shows the same badges.
+- **Hand hint**: a card that would complete or continue a known recipe with what is already in the kitchen (unordered subset match) gets the green glow from §4.5.
+- **Drag**: the card's own zone gets a green glowing rim, the other zone an orange dashed rim (allowed, penalty). Empty zones show a dashed slot "Cook" / "Prep".
+- **Dish forms** when the kitchen holds exactly one known recipe's ingredients (any order, any zone split). In the right zones: the full §4.5 transform, cards lifting from both zones into the dish spot. The recipe panel shows ingredient tiles joined by **+** with small zone badges instead of order arrows.
+- **Wrong zone**: the card lands normally, gets a red ✕ disc (top-right) and a short red pill "Wrong zone". When the dish forms, it plays a short version (cards slide together, grey burst, dish card with a **grey frame**) and an orange pill **"COOKED · no Perfect"**.
+- **Combo break / toppings**: as in §4.5. On a break, every card returns to the zone it was placed in.
+- **Rival play**: the card back flies to the right zone of the rival kitchen and flips there.
+
+Rules impact (if C is picked):
+- `RecipeMatch.in_order` is replaced by a zone check. Each card gets a zone from its tag (a mapping table in one place, `@export` on a resource), and `Duel` stores a zone per placed card.
+- Two stations become one kitchen. This roughly halves parallel dishes, so Heat, hand size and rival pacing need a balance pass (`run_balance.gd`).
+- The GDD needs the zone rule written before any UI work. Phase 2 (combo rules) grows to include it.
+
 ---
 
 ## 5. Components (mockup **Components** tab)
@@ -393,7 +427,7 @@ Pure cards needs one rules change. Do it first so the UI phases build on tested 
 3. **Pixel factor** default ×2 or ×3?
 4. Show the rival's **deck/discard counts** (top-right), or only the hand count?
 5. Town title block: plain text or a slim red ribbon?
-6. ~~Layout A or B?~~ **Answered: B.**
+6. ~~Layout A or B?~~ **Answered: B.** Now **B or C?** (§4.6). C changes rules: zones replace order, one kitchen instead of two stations.
 7. ~~Ticket or Pure cards?~~ **Answered: Pure cards.**
 8. ~~Toppings?~~ **Answered: same cuisine**, Quality +1 each (§4.5). Revisit the bonus after the Phase 2b balance run.
 9. Pure cards removes the visible recipe list: check that first-time players still find recipes (hand glow + Almanac). Worth one playtest before locking.
