@@ -1,7 +1,7 @@
 # FINALE — UI Redesign v2 (Grand Design)
 
-> Status: **direction draft v0.2, 4 Dec 2026**. For iteration with the user before execution.
-> v0.2 adds two candidates the user is still comparing: **duel layout B** (three columns, §4.4) and the **Pure cards** station mode (§4.5). Both have toggles on the mockup's Duel tab (`Layout: A | B`, `Station: Ticket | Pure cards`). Do not build either until the user picks.
+> Status: **v1.0, approved for execution, 6 Dec 2026.**
+> **Decisions (user, 6 Dec):** duel **layout B** (three columns, §4.4) and **Pure cards** stations (§4.5). Toppings fit by **same cuisine** (§4.5, §11.8). Layout A (§4, §4.1–§4.3) and Ticket mode stay in this doc and the mockup as reference only: do not build them. Execute §10 in order.
 > Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit). Hash shortcuts: `#duel-a-s3`, `#duel-b-p-s3` (`-b` = layout B, `-p` = Pure cards, `-sN` = step). `?t=0.75` freezes the step at that point for screenshots.
 > Supersedes the HUD/layout parts of [ART_DIRECTION.md](ART_DIRECTION.md) §1–§2 and GDD §7 where they conflict. Gameplay rules (GDD §4) do **not** change.
 > Executor: this document is written so that a Sonnet session can implement it phase by phase (§10). Do not start a phase until the user approves the mockup for it.
@@ -208,7 +208,7 @@ Applies to both layouts. Mockup: Duel tab → `Station: Ticket | Pure cards`.
   6. **Settle** (85–100 %): dim and panel fade, the card shrinks back to ×1 into the station and waits; **Serve stays manual**.
   - Known recipe: beats 1, 3 and 4 only, ≈ 0.6 s, no dim, no panel. Never blocks input outside the first-discovery hold. Durations `@export` on the station view.
   - Art direction: same beats as the reference, but **warm gold** and simple vector shapes (rays, rings, square sparks), no purple, no particle soup, so it stays readable under the pixel filter.
-- **Toppings / combo break** (user decision): a finished dish still accepts cards. A card that **fits** the dish (rule to be defined, see §11.8) adds a bonus. A card that does **not** fit breaks it: the dish card shakes red (0.3 s), bursts back into the raw cards plus the new one, and a red pill **"COMBO BREAK!"** pops over the station centre (fades after ~1 s). **Rules change:** today anything after the last step is *Garnish* and never breaks Perfect (`RecipeMatch.in_order`). This needs a GDD update and a balance check before UI work.
+- **Toppings / combo break** (user decision): a finished dish still accepts cards. A card that **fits** the dish adds a bonus. **Fit rule (decided):** same cuisine. Ingredient cards carry no cuisine field; cuisine lives on `RecipeDef`. So a topping fits when it satisfies a requirement (`RecipeMatch.fits`) of at least one known recipe whose `cuisine` equals the finished dish's cuisine. HOME dishes accept HOME-recipe ingredients. Bonus: **Quality +1 per fitting topping** (`@export` cap, default +2). Show it as a small gold "+1" on the dish card. A card that does **not** fit breaks it: the dish card shakes red (0.3 s), bursts back into the raw cards plus the new one, and a red pill **"COMBO BREAK!"** pops over the station centre (fades after ~1 s). **Rules change:** today anything after the last step is *Garnish* and never breaks Perfect (`RecipeMatch.in_order`). This needs a GDD update and a balance check before UI work.
 - **Rival uses the same pattern**: in layout B the rival's cards pop up one by one beside the rig and transform into the dish card the same way before the serve.
 
 ---
@@ -327,7 +327,7 @@ In-duel overlays (not screens): Flow pick, Almanac (pause), Signature cut-in, an
 
 ## 10. Execution phases (for Sonnet)
 
-Each phase: implement → run the listed tests → screenshots via `tests/ui_drive.gd` / `tests/season_drive.gd` → commit on the worktree branch → merge into `main` (see CLAUDE.md) → tell the user to save/close open scenes first. **New systems are nodes in scenes** (`main.tscn`, `duel_ui.tscn`, `town.tscn`) with `@export` tuning; nothing new is spawned from code except per-card/per-chip instances that already work that way.
+Order matters: 1 → 2 → 3 → 4 → 5 → 6, then 7–10. Phase 2 is pure logic and may run in parallel with Phase 1. Each phase: implement → run the listed tests → screenshots via `tests/ui_drive.gd` / `tests/season_drive.gd` → commit on the worktree branch → merge into `main` (see CLAUDE.md) → tell the user to save/close open scenes first. **New systems are nodes in scenes** (`main.tscn`, `duel_ui.tscn`, `town.tscn`) with `@export` tuning; nothing new is spawned from code except per-card/per-chip instances that already work that way.
 
 **Phase 1 — Foundations (no visible layout change yet)**
 - Add `assets/fonts/PixelifySans-*.ttf` + `OFL.txt`; `assets/ui_theme_v2.tres` with the font, default size 22, StyleBoxes for Panel/Button variants (`theme_type_variation`: `BtnPrimary`, `BtnDanger`, `BtnGhost`, `BtnTeal`, `IconButton`, `Slab`, `Tooltip`, `Chip`).
@@ -335,34 +335,55 @@ Each phase: implement → run the listed tests → screenshots via `tests/ui_dri
 - `PixelPost` node in `main.tscn` + `ui_pixelate.gdshader` (§3); hook the `P` key to it.
 - Accept: game runs unchanged except font/theme; `P` toggles the new filter; `tests/sim.gd`, `fx_check.gd`, `audio_check.gd` pass.
 
-**Phase 2 — Duel layout**
-- **Gate:** the user picks layout A (§4) or B (§4.4), and Ticket or Pure cards (§4.5). Build only the picked ones; the zone list below is for A. For B use the §4.4 table: `RivalBox` (with `%RivalStage`, `%PopUpSlot`), `StationPanel` (`%InfoStrip`, two station scenes with their own Serve button), `DeckPanel` (`%HandGrid` GridContainer 3 columns, `%PlayerBar`, `%TooltipSlot`, `%EndTurn`, `%PlayerBox`).
-- Restructure `duel_ui.tscn` into the zones of §4 under a `SafeArea` MarginContainer: `RivalPanel`, `RivalHand`, `RivalStations`, `Pass` (with `%CenterSlot`, empty), `PlayerStations`, `PlayerPanel`, `Hand`, `SystemCol`, `PilesCol`. Remove the pass backdrop nodes and hide the 3D stage during duels.
-- Station tray scene (`scenes/ui/station_tray.tscn`, used 4×) with ticket, stack (strips + top card), bell, clear.
-- Accept: `ui_drive.gd` screenshots show all zones inside the safe rect; `hit_probe.gd` passes at all its window sizes; no Label under 17 px (add a check in `ui_drive.gd` that walks the tree).
+**Phase 2 — Combo rules (logic only, no UI)**
+Pure cards needs one rules change. Do it first so the UI phases build on tested logic.
+- GDD §4 update: a finished dish still accepts cards. A topping that fits (same cuisine, §4.5) gives Quality +1 (cap `@export`, default +2). A topping that does not fit is a **combo break**: the dish is gone and the plate is scored as raw cards, so Perfect is lost.
+- `RecipeMatch`: add `topping_fits(known, dish, card)` and `combo_state(known, stack)` → `raw | dish | broken`. Change the Garnish rule in `in_order` (line 61). Make `ticket()` report the state.
+- `Duel`: add signals `dish_formed(side, station, recipe, first)` (first = `Almanac.discover_recipe` returned true) and `combo_broken(side, station, card)`. The UI listens to these only.
+- `RivalAI`: do not play non-fitting toppings on its own finished dishes.
+- Accept: new `tests/sim.gd` cases (fitting topping = +1, cap, non-fitting = broken + Perfect lost, rival never self-breaks). `tests/run_balance.gd` win rates are within ±5 % of before; report the numbers to the user.
 
-**Phase 2b — Pure cards stations (only if picked)**
-- First update GDD for combo break (§4.5, §11.8) and add the rule in `RecipeMatch` with a `tests/sim.gd` case (finished dish + fitting topping = bonus, non-fitting = Perfect lost).
-- Station view without ticket; dish-card transform driven by a `Duel` signal when `in_order` becomes true; first-discovery length from `Almanac.discover_recipe`; hand glow + station badges from `RecipeMatch.accepts_next`.
-- Accept: `ui_drive.gd` captures mid-transform (pill visible), settled dish card, and a combo break; `sim.gd` passes.
+**Phase 3 — Duel layout B (§4.4)**
+- Keep the file names `duel_ui.tscn` / `duel_ui.gd` and every public method or `%Name` the tests use (`ui_drive`, `course_drive`, `season_drive`, `gimmick_drive`, `chef_drive`, `fx_drive`, `hit_probe`, `fx_check`, `gameplay_demo`): grep the tests first and list them. Rebuild the node tree inside. Do not fork a second duel scene.
+- Tree under a `SafeArea` MarginContainer:
+  - `RivalBox`: header, `%RivalBar`, `%RivalStage` with the 2D rig and `%PopUpSlot`.
+  - `StationPanel`: `%InfoStrip` (Heat, Deck, Discard, Composure) and 2× `station_view.tscn`.
+  - `DeckPanel`: `%HandGrid` (GridContainer, 3 columns, 5 cards, empty cells stay empty), `%PlayerBar`, `%TooltipSlot`, `%TurnLabel`, `%EndTurn`, `%PlayerBox` with the rig, and the pause button.
+- New scene `scenes/ui/station_view.tscn` (used 2×): stack area and its own Serve button with a Heat cost badge. Build Pure cards only: no ticket.
+- Remove the pass backdrop nodes and the rival station nodes from the duel. Hide the 3D stage during duels. Bring back the 2D rig via `chef_portrait.tscn` / `chef_rig_2d.gd`.
+- Hover lifts the card 12 px with no scaling. Drag empties the grid cell.
+- Accept: `ui_drive.gd` screenshots show every zone inside the safe rect and match the mockup `#duel-b-p-s1`…`s7`. `hit_probe.gd` passes at all window sizes. No Label under 17 px (add a tree-walk check in `ui_drive.gd`). All drive tests listed above still pass.
 
-**Phase 3 — Rival visibility + motion**
-- `RivalHand` shows backs = rival hand size; rival plays animate fly + flip (§6.1.6); rival serve mirrors player serve; damage numbers spawn on the bar that is hit; banner in the pass.
-- Accept: `ui_drive.gd` gets a step that captures mid-flip and post-flip; rival turn pacing test still within its bounds (it currently fails at 8.3 s > 8 s: fix or retune while here).
+**Phase 4 — Pure cards station view + transform (§4.5)**
+- `station_view`: cards side by side at step `min(128, (342 − 120)/(n − 1))`, no marks.
+- Transform on `dish_formed`. Run all six beats for a first discovery (≈ 3.9 s, click skips) and beats 1, 3, 4 for a known recipe (≈ 0.6 s). Put the dim and the recipe panel on an overlay CanvasLayer node in `duel_ui.tscn` (`%ComboOverlay`). Every duration is `@export`.
+- On `combo_broken`: the dish shakes red, bursts back into the cards, and shows the "COMBO BREAK!" pill.
+- Hand glow: green glow and station badges ① ② on hand cards where `RecipeMatch.accepts_next` is true. Empty stations light nothing.
+- Accept: `ui_drive.gd` captures the hand glow, mid-transform (NEW pill and panel visible), the settled dish card, a fitting topping (+1) and a combo break.
 
-**Phase 4 — Tooltip + notifications**
-- Single tooltip panel with the placement rules (§6.2) on the overlay layer; toasts from sources (§6.3); HOME/WEAK chips → status chips.
-- Accept: `ui_drive.gd` hover screenshots at the leftmost and rightmost hand card show the tooltip flipping sides and staying in the safe rect; no overlap with the hint.
+**Phase 5 — Rival in layout B**
+- Every rival play is a card rising from the bottom of `%RivalStage` into `%PopUpSlot` (0.5 s, clipped), readable for a moment, then it sinks. The hand count chip updates.
+- The rival's dish forms with the same transform (known-recipe length). On serve, the dish card flies to `%PlayerBox`, the damage number lands on `%PlayerBar` and the player rig shakes. The player's serve mirrors this toward the rival rig.
+- The bubble comes out of the rival rig. The turn banner is a full-width strip at y 540.
+- Accept: `ui_drive.gd` step captures a mid-rise and a dish fly. Fix the rival turn pacing (8.3 s against an 8 s limit) or retune it.
 
-**Phase 5 — Vector asset pass**
+**Phase 6 — Chef's Flow modifier pick (§6.1b)**
+- Restyle the existing `FlowPick` overlay and `flow_pick_card.tscn`: dim, sunburst, deal 1 → 3, glow cool-down, top-down dissolve (a shader on the card), the Rare diamond pulse, hover "Click to pick", and the chosen card flying to `%PlayerBox`. The offer logic in `Duel._make_offer` does not change.
+- Accept: `ui_drive.gd` captures dealt backs, mid-dissolve, hover and the pick flight. `sim.gd` passes.
+
+**Phase 7 — Tooltip + notifications**
+- Layout B: one tooltip panel that always fills `%TooltipSlot` (no placement logic). Toasts from sources (§6.3); HOME/WEAK chips → status chips in the rival header.
+- Accept: `ui_drive.gd` hover screenshots on grid cells 1 and 5 show the same slot, the text fits at 18 px and nothing overlaps.
+
+**Phase 8 — Vector asset pass**
 - Icon set + food art + card skin + card back + portrait badge + piles + buttons; delete the replaced PNGs (§9) once nothing references them (`grep -r "res://assets/pixel"`).
 - Accept: no `assets/ui/pass/` or `assets/pixel/` references remain in the duel; screenshot review with the user at filter Off/×2/×3.
 
-**Phase 6 — Town screens**
+**Phase 9 — Town screens**
 - Shared template (top bar, title block, button positions) on all `town.tscn` screens; flat Street (§7.2); results/lobby/market fixes.
 - Accept: `season_drive.gd` screenshots, every screen inside the safe rect, top bar identical everywhere.
 
-**Phase 7 — Polish**: modals, almanac sizes, VS crop, announcer contrast.
+**Phase 10 — Polish**: modals, almanac sizes, VS crop, announcer contrast.
 
 ---
 
@@ -372,7 +393,7 @@ Each phase: implement → run the listed tests → screenshots via `tests/ui_dri
 3. **Pixel factor** default ×2 or ×3?
 4. Show the rival's **deck/discard counts** (top-right), or only the hand count?
 5. Town title block: plain text or a slim red ribbon?
-6. **Layout A or B?** (compare on the mockup; B is kept only if it reads better).
-7. **Ticket or Pure cards?**
-8. **Toppings:** which cards count as fitting a finished dish (recipe-listed optional tags? same cuisine? anything with a matching tag?) and what bonus they give (Quality +N, a status, Hype?). The mockup only shows the breaking case so far.
+6. ~~Layout A or B?~~ **Answered: B.**
+7. ~~Ticket or Pure cards?~~ **Answered: Pure cards.**
+8. ~~Toppings?~~ **Answered: same cuisine**, Quality +1 each (§4.5). Revisit the bonus after the Phase 2b balance run.
 9. Pure cards removes the visible recipe list: check that first-time players still find recipes (hand glow + Almanac). Worth one playtest before locking.
