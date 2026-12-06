@@ -1,0 +1,161 @@
+# FINALE — Combo Stack (Grand Design v3)
+
+> Status: **direction draft v0.1, 6 Dec 2026**. For review with the user before any code.
+> Replaces the 2-station model of GDD §4.2–§4.4 and the station parts of [UI_REDESIGN.md](UI_REDESIGN.md) §4–§4.6 once approved. Turn order, Heat, hand, Confidence, Composure, Hype and Chef's Flow stay as in the GDD unless this doc says otherwise.
+> Numbers marked *(guess)* are first guesses to be tuned in `tests/sim.gd` and `tests/run_balance.gd`.
+
+---
+
+## 0. The pitch
+
+**One long Counter. Stack as far as you dare. Serve for Base × Mult.**
+
+The feeling we want is greed: the satisfying, slightly reckless pleasure of a combo that keeps growing (the Balatro feeling), but with cooking. The player keeps adding ingredients to a single Counter across turns. Recipes found inside the stack become **dishes**. Dishes that touch, share a card, or come from the same cuisine multiply each other. One big Serve can end a duel. Holding too long burns the food, and the rival tries to knock the stack over.
+
+User decisions (6 Dec):
+1. Scoring uses a **multiplier** (Base × Mult).
+2. The stack **persists across turns**.
+3. Greed has a price from **both** an Overcook meter and rival disruption.
+4. The rival plays **short** dishes; only the player builds long combos.
+5. Layout stays **top-down**. No timer. Turn order stays as today.
+
+---
+
+## 1. Rules
+
+### 1.1 The Counter
+- Each side has **one Counter** (replaces the 2 Stations). No hard card limit; the practical limit is Overcook (§1.4).
+- Ingredients are added to the **right end** only. Order matters, as today.
+- The stack stays on the Counter when the turn ends.
+- **Serve** (1 Heat, once per turn) scores the whole Counter, deals the damage, and clears it.
+- **Clear** (free, once per turn) discards the whole Counter. The move-top-card action is gone (only one Counter).
+
+### 1.2 Dishes inside the stack
+- After every card placed, the Counter is scanned for **dishes**: every **contiguous run of cards that matches a known recipe in its exact order** (today's Perfect Order rule, `RecipeMatch.in_order`, applied to a window instead of the whole station).
+- Dishes may **overlap by one card**: the last card of one dish can be the first card of the next. This shared card is a **Link**.
+- Cards that are in no dish are **filler**: they still add their Quality to Base.
+- The old Cooked (wrong order), Garnish and Improvised results, and the Pure-cards combo break, are **removed**. A wrong-order card is just filler.
+
+### 1.3 Scoring (on Serve)
+```
+Base = Σ Quality of every card on the Counter
+     + Σ base value of every dish (today's recipe Pressure number)
+Mult = 1
+     + Σ dish Mult (new per-recipe field)
+     + 1 per Link
+     × 1.5 per Chain pair (two adjacent dishes of the same cuisine)
+     × modifier and Signature multipliers
+Damage = round(Base × Mult)   → goes through Composure, then Confidence, as today
+```
+- Recipe side effects (Composure, Spicy, draw, heal) fire **once per dish**, in stack order, before the damage.
+- **Dish Mult** *(guess)*: 2-card recipes +1, 3-card +2, 4-card +3, 5-card +4.
+- **HOME** is neutral: it never breaks a chain and never forms one by itself. A *Fusion* modifier can widen the chain rule (§2).
+
+**Worked example** (all ingredients exist today):
+
+| Stack | Bread · Beef · Tomato · Bread · Butter · Egg · Onion |
+|---|---|
+| Dishes | **Sandwich** (cards 1–4) · **Toast** (4–5, Bread → FAT) · **Omelette** (5–7, FAT → Egg → VEGGIE) |
+| Links | Bread (card 4), Butter (card 5) = 2 Links |
+| Base | Quality 8 + dish bases 12 + 6 + 10 = **36** |
+| Mult | 1 + (3 + 1 + 2) + 2 Links = 9. No Chain (HOME, HOME, FRENCH) → **×9** |
+| Damage | 36 × 9 = **324** |
+
+The same Sandwich served alone: Base 5 + 12 = 17, Mult 1 + 3 = 4, damage **68**. Seven cards hit about **5× harder** than four. That superlinear curve is the whole point: every extra card is tempting.
+
+### 1.4 Overcook (greed meter, player only)
+- The Counter has an **Overcook** meter, cap **12** *(guess)*.
+- +1 per card placed. +2 at the start of each of your turns while the Counter is not empty (food sitting on the heat).
+- At or over the cap the Counter is **On Fire**. You may keep stacking this turn, but if it is still On Fire when you End Turn, it **burns**: the Counter is cleared, no damage, and you lose 5 Confidence *(guess)*.
+- Serve and Clear reset Overcook to 0.
+- In the worked example: 7 cards over 3 turns = 7 + 2 + 2 = 11. One card short of the cap, so the player has to decide.
+
+### 1.5 Rival disruption
+The rival keeps its short dishes (2–4 cards, Serve often, today's damage scale against your Confidence 100). It also gets **disruption intents**, **telegraphed one turn ahead** in its bubble so you can Serve before they land:
+
+| Intent | Effect |
+|---|---|
+| **Knock** | Removes the top 1–2 cards of your Counter |
+| **Splash** | +3 Overcook on your Counter |
+| **Heckle** | Your next Serve gets no Chain bonus |
+
+- The rival **reacts to greed**: the longer your Counter (≥ 6 cards *(guess)*), the more likely its next intent is a disruption.
+- Answers the player can draft: a *Lid* technique (blocks the next disruption), Composure-based tools, modifiers that raise the Overcook cap.
+
+### 1.6 Health and pacing
+- Your Confidence stays at **100**; the rival's short dishes keep today's damage numbers.
+- **Rival HP is rescaled** to the new damage range, like Balatro's blind targets *(guess)*: Easy 300 · Even 500 · Hard 800 · Championship rounds 1 000 → 2 000. Target duel length: **6–8 player turns**, **2–3 Serves**.
+- Fast pace without a timer: most ingredients cost 0–1 Heat, Heat stays 3, hand stays 5. Animations get quicker as a combo resolves, and hold-click fast-forwards (as today).
+
+### 1.7 Meters that stay
+- **Hype**: + each dish's Hype on Serve. **Signature Dish** = the next Serve gets Mult ×2 plus the cut-in.
+- **Chef's Flow**: +1 per Perfect dish served (a 3-dish Serve gives +3). At most **one** modifier pick per Serve.
+
+---
+
+## 2. Weird builds (modifiers as jokers)
+
+Modifiers and Kitchen Tools become the rule-benders that make each run different. Existing modifiers get rewritten for Base × Mult; new ones are added. First list:
+
+| Name | Effect | Build it pushes |
+|---|---|---|
+| **Hot Pan** (rewrite) | Every PROTEIN +3 Base | Meat-heavy stacks |
+| **Encore** (rewrite) | The first dish in the stack scores twice | Strong openers |
+| **Bread Basket** | Bread matches any CARB step | Sandwich ↔ Toast ↔ Burger loops |
+| **Spice Rack** | Every SPICE ×1.1 Mult | Long spicy tails |
+| **Mirror Plate** | Recipes also count in reverse order | Palindrome stacks |
+| **Fusion** | Chain also counts between cuisines that share a tag | Cross-cuisine combos |
+| **Leftovers** | After a Serve, the last card stays on the Counter | Chain the next combo |
+| **Slow Cooker** | No Overcook from holding between turns | Very long, slow builds |
+| **Bigger Pan** | Overcook cap +4 | Greed |
+| **Plating Pro** (rewrite) | Filler cards give ×2 Quality | Messy stacks still pay |
+
+Rules for new modifiers: each one changes **one** term of the formula (Base, Mult, Link, Chain, Overcook, matching), so the score preview stays readable.
+
+---
+
+## 3. Screen (top-down, to mockup as layout D)
+
+- **Same frame as layout A**: rival on top, the pass in the middle, you at the bottom, panels left, piles and End Turn right.
+- **Your Counter** spans the full middle width (x 376–1544). Cards overlap more as the stack grows (the newest card is fully visible, older ones show their name strip, as in GDD §4.3).
+- **Dish brackets**: a gold bracket over each dish's cards with the dish name. Link cards get a small chain icon where two brackets meet. Chain pairs get a ×1.5 tag between their brackets.
+- **Overcook meter** on the Counter's right end, next to Serve: segmented bar, turns orange near the cap and burns red when On Fire (flames on the Counter edge).
+- **Centre slot = live score.** It finally gets its job: `Base × Mult = Damage` preview, updating as you place cards. Hovering a hand card previews what it would add (green +N, red ×N). This preview is what makes experimenting fun.
+- **Rival Counter** stays small (short dishes). Its intent bubble shows the disruption icon (fist = Knock, droplet = Splash, megaphone = Heckle).
+
+### 3.1 Serve animation (the payoff)
+1. Bell press. The Counter lifts slightly.
+2. Cards light up left to right; each pops its **+Quality** into Base (blue number in the centre slot).
+3. Each dish bracket flashes and adds **+Mult** (red). Links ding. Chain tags slam **×1.5**.
+4. Modifiers that trigger wiggle in the player panel with their own pop.
+5. `Base × Mult` slams into the damage number, which flies to the rival's bar. Screen shake scales with the number.
+6. Each step speeds up the longer the combo is (the 10th card resolves faster than the 1st). Hold-click = ×3.
+
+---
+
+## 4. Impact on the code and docs
+
+| Area | Change |
+|---|---|
+| `RecipeMatch` | New `find_dishes(known, stack)` → windows `{recipe, from, to}` with one-card overlap; `links`, `chains`. Old `ticket()` / garnish logic retires |
+| `RecipeDef` | New `@export var mult := 0` |
+| `Duel` | One Counter per side; `score(side)` returns `{base, mult, damage, dishes, links, chains}` (used by Serve **and** the live preview); Overcook; burn; disruption intents; Flow per dish |
+| `RivalAI` | Short dishes as today + disruption intents weighted by your Counter length |
+| Modifiers | Rewrites + new list (§2); MODIFIERS.md updated |
+| Balance | `sim.gd` cases for the worked example, overlap, burn, each intent. `run_balance.gd` sets rival HP so duels last 6–8 turns |
+| UI | Mockup layout D first (this doc §3), then the UI_REDESIGN phases are rewritten around it |
+| GDD | §4.2–§4.5 rewritten once this doc is approved |
+
+## 5. Order of work
+1. **This doc**: user review.
+2. **Mockup layout D** (Counter, brackets, live score, Overcook, the Serve count-up) **and** a scoring prototype in `sim.gd` (pure logic, no UI). These two can run in parallel.
+3. Tune the numbers marked *(guess)* from the sim.
+4. Rewrite GDD §4 and UI_REDESIGN §10 phases, then implement in Godot.
+UI_REDESIGN Phase 1 (font, theme, pixel filter) is independent and can start any time.
+
+## 6. Open questions
+1. **Overlap**: only one shared card between two dishes, or any overlap? (Draft: one.)
+2. **Burn penalty**: lose the Counter only, or also Confidence? (Draft: both, −5.)
+3. Should **filler** have a downside (e.g. +1 Overcook extra), or stay harmless?
+4. Does the rival ever get a **mini-combo** (2 dishes) late in the Championship, or always single dishes?
+5. **Signature Dish**: Mult ×2 on the next Serve (draft), or a free extra Serve?

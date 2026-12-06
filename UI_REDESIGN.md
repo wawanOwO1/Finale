@@ -1,7 +1,7 @@
 # FINALE — UI Redesign v2 (Grand Design)
 
 > Status: **v1.0, approved for execution, 6 Dec 2026.**
-> **Decisions (user, 6 Dec):** **Pure cards** stations (§4.5), toppings fit by **same cuisine** (§4.5, §11.8). Layout: **B** (§4.4) was picked, then the user asked for **layout C** (§4.6, zoned kitchen) to compare. **Hold Phases 2–6 until the user picks B or C**; Phase 1 can start. Layout A (§4.1–§4.3) and Ticket mode are reference only.
+> **Direction change (user, 6 Dec):** the duel moves to the **Combo Stack** model ([COMBO_STACK.md](COMBO_STACK.md)): top-down, one long Counter, Base × Mult scoring. Layouts B (§4.4) and C (§4.6) and the station modes (§4.5) are **superseded** and stay as reference only. **Hold Phases 2–6**; they get rewritten around mockup layout D (COMBO_STACK §3). Phase 1 can start.
 > Visual reference: [`art/ui_redesign/finale_ui_v2.html`](art/ui_redesign/finale_ui_v2.html) (open in a browser; tabs: Duel, Components, Street, Screen flow, Audit). Hash shortcuts: `#duel-a-s3`, `#duel-b-p-s3`, `#duel-c-s3` (`-b`/`-c` = layout B/C, `-p` = Pure cards, `-sN` = step). `?t=0.75` freezes the step at that point for screenshots.
 > Supersedes the HUD/layout parts of [ART_DIRECTION.md](ART_DIRECTION.md) §1–§2 and GDD §7 where they conflict. Gameplay rules (GDD §4) do **not** change.
 > Executor: this document is written so that a Sonnet session can implement it phase by phase (§10). Do not start a phase until the user approves the mockup for it.
