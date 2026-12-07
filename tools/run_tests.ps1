@@ -4,8 +4,8 @@
 
 .DESCRIPTION
   Headless tests run first, then the window drives (they open a game window; leave the mouse alone).
-  Each test writes its full output to <OutDir>\<name>.log. Pass/fail comes from the exit code; a
-  GDScript parse error also counts as a fail (Godot can exit 0 after one).
+  Each test writes its full output to <OutDir>\<name>.log. A test fails on a non-zero exit code, a
+  "FAIL" check line, or any GDScript parse/script error (Godot can exit 0 after one).
 
   Not run here: balance.gd, run_balance.gd and combo_balance.gd (measurements, not pass/fail),
   gameplay_demo.gd (video recorder) and glb_render.gd (renders model sheets).
@@ -98,7 +98,9 @@ foreach ($t in $tests) {
     $parse = $text -match "Parse Error"
     $scriptErrors = ([regex]::Matches([string]$text, "SCRIPT ERROR")).Count
     if ($timedOut) { $status = "TIMEOUT" }
-    elseif ($p.ExitCode -ne 0 -or $parse) { $status = "FAIL" }
+    # A GDScript runtime error aborts the test script, and Godot can still exit 0 afterwards;
+    # so a "FAIL" check line or any SCRIPT ERROR also counts as a fail.
+    elseif ($p.ExitCode -ne 0 -or $parse -or $scriptErrors -gt 0 -or $text -match "(?m)^FAIL") { $status = "FAIL" }
     else { $status = "PASS" }
     $secs = [math]::Round($sw.Elapsed.TotalSeconds)
     Write-Host (" {0} ({1} s)" -f $status, $secs)

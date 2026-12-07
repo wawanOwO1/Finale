@@ -16,8 +16,9 @@ func _initialize() -> void:
 	# One duel straight away, not the Course Path.
 	main.use_course = false
 	main.dev_deck = true
-	# Tony must survive the 330-damage worked example below (the default single-duel HP is lower).
-	main.rival_hp_mult = 8.0
+	# Tony must survive the 330-damage worked example below with room for a random hand's extra damage
+	# (at 8.0 he was left on ~100 and a lucky hand sometimes ended the duel before End Turn).
+	main.rival_hp_mult = 11.0
 	# Fresh Almanac each run, never the player's own save.
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = out_dir.path_join("almanac_test.save")
@@ -148,8 +149,16 @@ func _initialize() -> void:
 				duel.served_this_turn and duel.stack(0).is_empty() and rival_before - duel.enemy.confidence >= 300)
 	duel.kitchen("player").flow = 0
 	await _wait(0.6)
+	# The Serve count-up and dish reveal keep the HUD locked a while; End Turn only works after.
+	await _until(func() -> bool: return not ui._locked(), 6.0)
 	# Turn sequence (GRAND_DESIGN §1): RIVAL'S TURN banner → paced steps → YOUR TURN banner.
-	await _click(ui.get_node("%EndTurn").get_global_rect().get_center())
+	var et: Control = ui.get_node("%EndTurn")
+	await _move(et.get_global_rect().get_center())
+	var hov := root.gui_get_hovered_control()
+	print("  diag before End Turn: phase=%s turn=%d locked=%s busy=%s announcer=%s disabled=%s hovered=%s rival=%d" % [
+			duel.phase, duel.turn, ui._locked(), ui._busy, ui._announcer.visible, et.disabled,
+			hov.get_path() if hov else "null", duel.enemy.confidence])
+	await _click(et.get_global_rect().get_center())
 	await _wait(0.4)
 	_check("end turn hands over to the rival", duel.phase == "enemy" and duel.turn == 1)
 	_check("input is locked on the rival turn", ui._locked() and ui.get_node("%EndTurn").disabled)
@@ -197,12 +206,17 @@ func _initialize() -> void:
 	await _wait_served(duel)
 	await _wait(1.0)
 	_check("the pick waits for the dish reveal", not ui.get_node("%FlowPick").visible)
-	await _wait(0.9)
 	var pick: Control = ui.get_node("%FlowPick")
+	await _until(func() -> bool: return pick.visible, 6.0)
 	var cards := ui.get_node("%FlowChoices").get_children()
 	_check("Chef's Flow opens a pick of 3", pick.visible and cards.size() == 3)
 	_check("input is locked while picking", ui._locked() and not duel.end_turn().ok)
 	_shot("7e_flow_pick")
+	if pk.offer.size() < 2 or cards.size() < 2:
+		print("ABORT: no Chef's Flow pick to click (offer %d, cards %d)" % [pk.offer.size(), cards.size()])
+		failures += 1
+		quit(1)
+		return
 	var chosen: String = pk.offer[1].id
 	await _click((cards[1] as Control).get_global_rect().get_center())
 	await _wait(0.3)
@@ -308,6 +322,13 @@ func _inst(duel: Duel, ids: Array) -> Array[CardInstance]:
 
 
 ## Waits for a Serve to land (the layout D count-up plays first).
+## Waits until `cond` is true or `timeout` seconds pass (state-based, so slow machines do not fail).
+func _until(cond: Callable, timeout: float) -> void:
+	var t := Time.get_ticks_msec()
+	while not cond.call() and Time.get_ticks_msec() - t < timeout * 1000.0:
+		await _wait(0.05)
+
+
 func _wait_served(duel: Duel) -> void:
 	var t := Time.get_ticks_msec()
 	while not duel.served_this_turn and Time.get_ticks_msec() - t < 8000:
