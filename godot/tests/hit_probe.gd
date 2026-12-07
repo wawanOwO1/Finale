@@ -25,6 +25,11 @@ func _initialize() -> void:
 	while ui.get_node("%VsIntro").visible:
 		await _wait(0.05)
 	await _wait(5.0)  # 3·2·1 FIGHT! intro
+	# Then the "YOUR TURN" banner. The Announcer is a full-screen click blocker while it plays
+	# (on purpose), so probing before it closes reports it as covering End Turn.
+	var t0 := Time.get_ticks_msec()
+	while (ui._announcer.visible or main.duel.phase != "player") and Time.get_ticks_msec() - t0 < 8000:
+		await _wait(0.05)
 	# Give station 1 a card so its Serve / Clear buttons exist.
 	var c := CardInstance.new(90000, GameDB.card("bread"))
 	main.duel.stack(0).append(c)
@@ -61,7 +66,7 @@ func _probe(b: Control) -> void:
 			await _move(p)
 			var h := root.gui_get_hovered_control()
 			if h != b and (h == null or not b.is_ancestor_of(h)):
-				misses.append("%s→%s" % [p.round(), h.name if h else "null"])
+				misses.append("%s→%s" % [p.round(), _who(h)])
 	failures += misses.size()
 	print("%s  %s rect=%s  %s" % ["PASS" if misses.is_empty() else "FAIL", b.name, b.get_global_rect(),
 			"" if misses.is_empty() else str(misses)])
@@ -95,3 +100,13 @@ func _click(p: Vector2) -> void:
 		e.global_position = e.position
 		root.push_input(e, false)
 		await process_frame
+
+
+## Name of the control that took the hover: its path under DuelUI plus its class, so a
+## code-spawned `@Control@N` can be traced back to its parent.
+func _who(h: Control) -> String:
+	if h == null:
+		return "null"
+	var p := str(h.get_path()).replace("/root/Main/DuelUI/", "")
+	var s: Script = h.get_script()
+	return "%s (%s%s) rect=%s" % [p, h.get_class(), " " + s.resource_path.get_file() if s else "", h.get_global_rect()]
