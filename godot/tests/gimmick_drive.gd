@@ -13,6 +13,7 @@ var ui: DuelUI
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(out_dir)
 	main = load("res://scenes/main.tscn").instantiate()
 	main.use_course = false
 	main.enemy_id = "marco"

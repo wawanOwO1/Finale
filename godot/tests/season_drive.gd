@@ -16,6 +16,8 @@ var save_path := ""
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	# The run save lives in out_dir: a missing folder would make every save fail silently.
+	DirAccess.make_dir_recursive_absolute(out_dir)
 	save_path = out_dir.path_join("season_drive_run.save")
 	DirAccess.remove_absolute(save_path)
 	await _boot()

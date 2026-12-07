@@ -11,6 +11,7 @@ var failures := 0
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(out_dir)
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	# One duel straight away, not the Course Path.
 	main.use_course = false

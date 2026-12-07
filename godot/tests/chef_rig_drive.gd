@@ -10,6 +10,7 @@ var out_dir := ""
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(out_dir)
 	var bg := ColorRect.new()
 	bg.color = Color("#e98a3c")
 	bg.size = Vector2(1600, 900)
