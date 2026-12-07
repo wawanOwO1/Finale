@@ -16,6 +16,10 @@ run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Audio="*res://scripts/audio/audio.gd"
+
 [display]
 
 window/size/viewport_width=1920
@@ -27,8 +31,6 @@ window/stretch/aspect="expand"
 
 [editor]
 
-; Godot 4.7.2's text→binary conversion on export drops RecipeDef.requires (PackedStringArray),
-; so every recipe needed nothing in the web build. Ship the .tres files as text instead.
 export/convert_text_resources_to_binary=false
 
 [gui]
@@ -40,7 +42,3 @@ theme/custom="res://assets/ui_theme.tres"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-
-[autoload]
-
-Audio="*res://scripts/audio/audio.gd"

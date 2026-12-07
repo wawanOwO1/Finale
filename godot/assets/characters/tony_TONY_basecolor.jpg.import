@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b23v40nkva2ln"
-path="res://.godot/imported/tony_TONY_basecolor.jpg-65b06a911cf7c2065e6e2ca99da6b886.ctex"
+path.s3tc="res://.godot/imported/tony_TONY_basecolor.jpg-65b06a911cf7c2065e6e2ca99da6b886.s3tc.ctex"
+path.etc2="res://.godot/imported/tony_TONY_basecolor.jpg-65b06a911cf7c2065e6e2ca99da6b886.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b593d4b2c688db6c5cd5d078ee337fae"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/tony_TONY_basecolor.jpg"
-dest_files=["res://.godot/imported/tony_TONY_basecolor.jpg-65b06a911cf7c2065e6e2ca99da6b886.ctex"]
+dest_files=["res://.godot/imported/tony_TONY_basecolor.jpg-65b06a911cf7c2065e6e2ca99da6b886.s3tc.ctex", "res://.godot/imported/tony_TONY_basecolor.jpg-65b06a911cf7c2065e6e2ca99da6b886.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
