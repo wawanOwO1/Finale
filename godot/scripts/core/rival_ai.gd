@@ -199,10 +199,35 @@ static func _combo_place_score(d: Duel, c: CardInstance, side: String, p: AiProf
 	var score: float = (after - now) * p.w_attack * 0.5 + 1.0 - c.def.cost * 0.8
 	score += _effects_value(d, c.def.effects, 0, 1.0, side, p).value
 	score -= _reserve_penalty(d, c.def.cost, side)
+	# A longer recipe pays only on its last step: value being on its path (like _place_score), so
+	# 3-4 step dishes get built and not only the 2-step ones that pay at once.
+	if after <= now:
+		score += _combo_path_value(k, c) * 0.6
 	# Past the cap it only burns unless it is served this turn.
 	if k.overcook + 1 >= d.overcook_cap and k.served_this_turn:
 		score -= 20.0
 	return score
+
+
+## Best recipe path `c` continues (or starts) at the Counter's tail: longer and fillable from the
+## hand = better; 0 when it continues none.
+static func _combo_path_value(k: Kitchen, c: CardInstance) -> float:
+	var st := k.stack(0)
+	var best := 0.0
+	for r in k.recipes:
+		var n := r.requires.size()
+		for s in range(maxi(0, st.size() - n + 1), st.size() + 1):
+			var after: Array[CardInstance] = st.slice(s)
+			after.append(c)
+			if after.size() >= n or not RecipeMatch.is_prefix(r, after):
+				continue
+			var rest := r.requires.slice(after.size())
+			var fill := _fillable(rest, k.hand, c)
+			var v := 1.5 + after.size() + fill * 1.5
+			if fill == rest.size():
+				v += 3.0 + r.power() * 0.2
+			best = maxf(best, v)
+	return best
 
 
 ## Serve the Counter now, or keep building it?
@@ -213,19 +238,22 @@ static func _combo_serve_score(d: Duel, side: String, p: AiProfile) -> float:
 		return LETHAL + sv.value
 	var score: float = sv.value * 0.1 + 2.0
 	var size := k.stack(0).size()
+	# Place first, serve last: a card in hand that still grows the hit this turn goes on before
+	# the Serve, even when the Counter must be served this turn (it resets Overcook anyway).
+	if size < k.station_size:
+		for c in k.hand:
+			if c.def.is_ingredient() and d.can_play(c.uid, 0, side).ok and c.def.cost <= k.fighter.heat - Duel.SERVE_COST:
+				if d.combo_score(side, c).hit > sv.pressure:
+					return score - 10.0
 	# It would burn at End Turn, or the rival is about to knock it over: cash in.
 	if d.on_fire(side) or k.overcook + d.hold_overcook >= d.overcook_cap or d.rival_intent == "knock":
 		return score + 50.0
 	if size >= COMBO_GREED:
 		return score + 20.0
-	# Place first, serve last: a card in hand that still grows the hit is worth waiting for.
-	for c in k.hand:
-		if c.def.is_ingredient() and d.can_play(c.uid, 0, side).ok and c.def.cost <= k.fighter.heat - Duel.SERVE_COST:
-			if d.combo_score(side, c).hit > sv.pressure:
-				return score - 10.0
 	# Nothing left to add this turn: hold for next turn while next turn's cards still fit
-	# under the cap (+hold, +a Splash, +about 3 cards), else serve.
-	var next_oc := k.overcook + d.hold_overcook + 3 + (d.splash_overcook if d.rival_intent == "splash" else 0)
+	# under the cap (+hold, +a Splash, + the cards still missing to COMBO_GREED, at most 3), else serve.
+	var next_oc := k.overcook + d.hold_overcook + mini(3, COMBO_GREED - size) \
+			+ (d.splash_overcook if d.rival_intent == "splash" else 0)
 	if size < COMBO_GREED and next_oc < d.overcook_cap:
 		return score - 10.0
 	return score + 8.0

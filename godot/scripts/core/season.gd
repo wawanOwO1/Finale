@@ -29,10 +29,14 @@ var level_confidence := 10
 var draw_level := 3
 var heat_level := 5
 ## Regular rivals: Confidence × (1 + this × (level − 1)), +1 kitchen card per level above 1.
-var rival_confidence_per_level := 0.12
+var rival_confidence_per_level := 0.15
 ## Rival HP v2 (GDD §4.1): base Confidence × this per tier, before the level scaling. The Combo
-## Stack hits far harder than the old stations. 1 = the old numbers (SeasonDirector sets 5/8/11).
+## Stack hits far harder than the old stations. 1 = the old numbers (SeasonDirector sets 3.5/4.5/6, elite 9, boss 4.5).
 var tier_hp := {easy = 1.0, even = 1.0, hard = 1.0}
+## The boss already has a much bigger base Confidence, so it gets its own multiplier instead of its tier's.
+var boss_hp := 1.0
+## Same for the Championship elite (round 4).
+var elite_hp := 1.0
 ## Regulars at this level or higher start the duel with one random Flow modifier.
 var rival_modifier_level := 3
 var championship_heal := 0.3
@@ -210,7 +214,12 @@ func rival(fight: Dictionary) -> Dictionary:
 	var e: EnemyDef = base.duplicate()
 	# The Day 1 tutorial is played at Easy HP.
 	var tier: String = "easy" if fight.get("kind") == "tutorial" else fight.get("tier", "even")
-	e.confidence = roundi(base.confidence * float(tier_hp.get(tier, 1.0)) * (1.0 + rival_confidence_per_level * (lvl - 1)))
+	var hp_mult := float(tier_hp.get(tier, 1.0))
+	if fight.get("enemy") == boss:
+		hp_mult = boss_hp
+	elif fight.get("enemy") == elite:
+		hp_mult = elite_hp
+	e.confidence = roundi(base.confidence * hp_mult * (1.0 + rival_confidence_per_level * (lvl - 1)))
 	e.tips = reward_tips(fight)
 	var deck: Array[CardDef] = []
 	if base.deck:

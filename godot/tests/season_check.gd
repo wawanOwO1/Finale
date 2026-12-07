@@ -73,7 +73,7 @@ func _arena_and_rivals() -> void:
 	_check("same day + seed = same offers", s.arena_offers() == offers)
 	var base := GameDB.enemy("rosa")
 	var r := s.rival({kind = "arena", tier = "hard", enemy = "rosa", level = 4})
-	_check("level 4 rival has more Confidence", r.enemy.confidence == roundi(base.confidence * 1.36))
+	_check("level 4 rival has more Confidence", r.enemy.confidence == roundi(base.confidence * (1.0 + 3 * s.rival_confidence_per_level)))
 	_check("level 4 rival has 3 extra cards", r.deck.size() == base.deck.cards.size() + 3)
 	_check("level 3+ regular starts with a Flow modifier", r.modifiers.size() == 1)
 	_check("the base EnemyDef is not changed", GameDB.enemy("rosa").confidence == base.confidence)

@@ -441,9 +441,10 @@ func _combo_stack() -> void:
 	# Bot Apis plays whole duels on the Counter; cards are conserved and every duel ends.
 	var Bots := preload("res://tests/balance_runner.gd")
 	for id in ["tony", "rosa", "marco", "elodie", "bruno"]:
-		var hp := {tony = 5.0, rosa = 8.0, marco = 8.0, elodie = 11.0, bruno = 11.0}
+		# Calendar HP (SeasonDirector): tutorial Easy, Even, Even, elite, boss. See tests/combo_balance.gd.
+		var hp := {tony = 3.5, rosa = 4.5, marco = 4.5, elodie = 9.0, bruno = 4.5}
 		var r: Dictionary = Bots.run(GameDB.enemy(id), "smart", 60, {combo = true, rival_hp_mult = hp[id]})
-		print("      combo smart vs %s (HP x%d): %d%% wins, %.1f turns, %.0f Confidence left" % [
+		print("      combo smart vs %s (HP x%.1f): %d%% wins, %.1f turns, %.0f Confidence left" % [
 				id, hp[id], r.win_pct, r.turns, r.conf_left])
 		# Tuning is open (COMBO_STACK §6.7); this only guards against stalled duels.
 		check("combo: smart bot duels vs %s end in < 25 turns" % id, r.turns < 25.0, str(r.turns))

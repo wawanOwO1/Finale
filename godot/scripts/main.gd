@@ -36,7 +36,7 @@ extends Node
 @export var combo_stack := true
 ## Rival Confidence × this outside the calendar (single duel, Course). The calendar uses the
 ## SeasonDirector's per-tier HP instead.
-@export_range(0.5, 30.0, 0.5) var rival_hp_mult := 8.0
+@export_range(0.5, 30.0, 0.5) var rival_hp_mult := 4.5
 ## Overcook at which the Counter is On Fire (End Turn burns it).
 @export_range(4, 30) var overcook_cap := Duel.OVERCOOK_CAP
 ## Overcook added at turn start while the Counter holds cards.

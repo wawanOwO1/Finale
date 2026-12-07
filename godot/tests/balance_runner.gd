@@ -17,7 +17,9 @@ static func run(enemy: EnemyDef, bot: String, n: int, opts: Dictionary) -> Dicti
 	var enemy_turns := 0
 	var max_acts := 0
 	var flow := [0, 0]
-	var serves := {perfect = 0, all = 0}
+	var serves := {perfect = 0, all = 0, player = 0}
+	var dealt := 0
+	var taken := 0
 	for s in range(1, n + 1):
 		var o := opts.duplicate()
 		o.seed = s
@@ -38,7 +40,9 @@ static func run(enemy: EnemyDef, bot: String, n: int, opts: Dictionary) -> Dicti
 		d.dish_revealed.connect(func(side: String, recipe: RecipeDef, perfect: bool, _sig: bool, _b: bool) -> void:
 			if side == "enemy":
 				acts.n += 1
-			elif recipe:
+			else:
+				serves.player += 1
+			if side != "enemy" and recipe:
 				serves.all += 1
 				if perfect:
 					serves.perfect += 1)
@@ -64,6 +68,8 @@ static func run(enemy: EnemyDef, bot: String, n: int, opts: Dictionary) -> Dicti
 			wins += 1
 			conf_left += d.player.confidence
 		turns += d.turn
+		dealt += d.enemy.max_confidence - d.enemy.confidence
+		taken += d.player.max_confidence - d.player.confidence
 		if d.turn >= 5 and d.turn <= 8:
 			in_range += 1
 	return {
@@ -76,6 +82,10 @@ static func run(enemy: EnemyDef, bot: String, n: int, opts: Dictionary) -> Dicti
 		flow_player = float(flow[0]) / n,
 		flow_enemy = float(flow[1]) / n,
 		perfect_pct = roundi(100.0 * serves.perfect / maxi(1, serves.all)),
+		serves = float(serves.player) / n,
+		## Damage per player turn: dealt to the rival, taken from it.
+		dealt_per_turn = float(dealt) / maxi(1, turns),
+		taken_per_turn = float(taken) / maxi(1, turns),
 	}
 
 

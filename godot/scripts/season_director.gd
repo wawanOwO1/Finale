@@ -44,11 +44,16 @@ extends Node
 ## Level that adds +1 Heat per turn.
 @export_range(2, 20) var heat_level := 5
 ## Regular rivals: Confidence × (1 + this × (level − 1)).
-@export_range(0.0, 0.5, 0.01) var rival_confidence_per_level := 0.12
+@export_range(0.0, 0.5, 0.01) var rival_confidence_per_level := 0.15
 ## Rival HP v2 (GDD §4.1): base Confidence × this per Arena tier (the tutorial uses Easy).
-@export_range(0.5, 30.0, 0.5) var easy_hp := 5.0
-@export_range(0.5, 30.0, 0.5) var even_hp := 8.0
-@export_range(0.5, 30.0, 0.5) var hard_hp := 11.0
+## Tuned with tests/combo_balance.gd (7 Dec): duels last 6-9 player turns at every stage of a run.
+@export_range(0.5, 30.0, 0.5) var easy_hp := 3.5
+@export_range(0.5, 30.0, 0.5) var even_hp := 4.5
+@export_range(0.5, 30.0, 0.5) var hard_hp := 6.0
+## The boss (Championship final) uses this instead of hard_hp: its base Confidence is already ~2.5× a grunt's.
+@export_range(0.5, 30.0, 0.25) var boss_hp := 4.5
+## The Championship elite (round 4) uses this instead of hard_hp.
+@export_range(0.5, 30.0, 0.25) var elite_hp := 9.0
 ## Regulars at this level or higher start with one random Flow modifier.
 @export_range(1, 20) var rival_modifier_level := 3
 
@@ -134,6 +139,8 @@ func _tuned(s: Season) -> Season:
 	s.heat_level = heat_level
 	s.rival_confidence_per_level = rival_confidence_per_level
 	s.tier_hp = {easy = easy_hp, even = even_hp, hard = hard_hp}
+	s.boss_hp = boss_hp
+	s.elite_hp = elite_hp
 	s.rival_modifier_level = rival_modifier_level
 	s.championship_heal = championship_heal
 	s.card_prices = card_prices

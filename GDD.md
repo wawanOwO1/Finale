@@ -60,7 +60,7 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 | **Pressure** (Damage) | Reduces the opponent's Composure first, then Confidence. |
 | **Overcook** (Apis only) | Greed meter of the Counter, cap **12** (§4.4). |
 
-**Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: **Easy 250 · Even 400 · Hard 600 · Championship 800 → 1 500**. In the code: the rival's base Confidence × `tier_hp` (Easy 5 · Even 8 · Hard 11, on the Season node) before the per-level scaling; the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` on `Main`.
+**Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: sized so a duel lasts **6–9 player turns** at every stage of a run (tuned 7 Dec with `tests/combo_balance.gd`): roughly **Easy 180 · Even 225 → 330 · Hard 360 → 450 · Élodie 500 · Bruno 600**. In the code: the rival's base Confidence × the SeasonDirector's `easy_hp` 3.5 · `even_hp` 4.5 · `hard_hp` 6 (the Championship elite `elite_hp` 9, the boss `boss_hp` 4.5, since its base is already ~2.5× a grunt's), then × (1 + 0.15 per level above 1); the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` 4.5 on `Main`.
 
 ### 4.2 Player turn
 Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN** banner → rival drafting (animated) → loop until someone gives up. Timing and architecture details are in [GRAND_DESIGN.md §1](GRAND_DESIGN.md).

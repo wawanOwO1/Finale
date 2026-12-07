@@ -16,6 +16,8 @@ func _initialize() -> void:
 	# One duel straight away, not the Course Path.
 	main.use_course = false
 	main.dev_deck = true
+	# Tony must survive the 330-damage worked example below (the default single-duel HP is lower).
+	main.rival_hp_mult = 8.0
 	# Fresh Almanac each run, never the player's own save.
 	var keeper: AlmanacKeeper = main.get_node("AlmanacKeeper")
 	keeper.save_path = out_dir.path_join("almanac_test.save")

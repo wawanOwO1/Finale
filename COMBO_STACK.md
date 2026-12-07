@@ -84,7 +84,7 @@ The rival keeps its short dishes (2–4 cards, Serve often, today's damage scale
 
 ### 1.6 Health and pacing
 - Your Confidence stays at **100**; the rival's short dishes keep today's damage numbers.
-- **Rival HP is rescaled** to the new damage range, like Balatro's blind targets. First guess was Easy 300 · Even 500 · Hard 800 · Championship 1 000 → 2 000; the sim (§1.8) says that is too high without modifiers. **Proposed now** *(guess v2)*: Easy 250 · Even 400 · Hard 600 · Championship 800 → 1 500. Target duel length: **6–8 player turns**, **2–3 Serves**.
+- **Rival HP is rescaled** to the new damage range, like Balatro's blind targets. First guess was Easy 300 · Even 500 · Hard 800 · Championship 1 000 → 2 000; the sim (§1.8) says that is too high without modifiers. Guess v2 was Easy 250 · Even 400 · Hard 600 · Championship 800 → 1 500. **Tuned v3 (7 Dec, `tests/combo_balance.gd`)**: tier multipliers Easy 3.5 · Even 4.5 · Hard 6 on the rival's base Confidence, elite 9, boss 4.5, +15 % per rival level → about Easy 180 · Even 225 → 330 · Hard 360 → 450 · Élodie 500 · Bruno 600. Target duel length: **6–8 player turns**, **2–3 Serves**.
 - Fast pace without a timer: most ingredients cost 0–1 Heat, Heat stays 3, hand stays 5. Animations get quicker as a combo resolves, and hold-click fast-forwards (as today).
 
 ### 1.7 Meters that stay
@@ -171,6 +171,7 @@ Rules for new modifiers: each one changes **one** term of the formula (Base, Mul
 3. Tune the numbers marked *(guess)* from the sim.
 4. ~~Rewrite GDD §4 and implement in Godot.~~ Done 7 Dec: GDD §4 rewritten; `Duel` combo mode (opt `combo`, on by default through `Main.combo_stack`), `RecipeMatch.find_dishes`, Overcook/burn, rival intents, HP v2 (`SeasonDirector` easy/even/hard_hp, `Main.rival_hp_mult`), bot Apis in `RivalAI`, a functional Counter HUD in `duel_ui.tscn` (Counter, ComboScore, OvercookBox, CounterBell, CounterClear, RivalIntentBubble). Tests: `tests/sim.gd` "Combo Stack", `tests/ui_drive.gd`. Still to do: the full layout-D visual pass and the Serve count-up animation (UI_REDESIGN §10), tuning (§6.7).
    - First bot numbers (starter deck, 60 duels, smart bot): Tony ×5 100 % wins in 9.5 turns; Rosa ×8 75 % / 12 turns; Marco ×8 22 %; Élodie ×11 47 % / 18 turns; Bruno ×11 0 %. The starter deck alone is too weak for ×8–11; the bot is also simple. Re-check with run decks before changing HP.
+   - **Tuning pass (7 Dec)**: `tests/combo_balance.gd` plays the calendar's fights with the game's rival scaling, Apis at the fight's level (Confidence, hand, Heat, one run modifier per level-up) and a deck for each stage (starter; + Grill buys; + Comfort buys). The bot was serving at 5–6 cards (it over-counted next turn's Overcook and served before placing its last useful card); fixed in `RivalAI._combo_serve_score`, it now serves 7–8 cards (avg hit 37 → 58). Result with the v3 HP (smart bot, 60 duels/row): Tony 100 % / 6.2 turns · L1 Easy 100 % / 6.4 · L1 Even 93 % / 7.3 · L2 Hard 95 % / 9.3 · L3 Even 80 % / 6.2 · L4 Hard 98 % / 7.3 · Champ L4 Even 93 % / 6.9 · Élodie 100 % / 7.3 · Bruno 67 % / 8.3. Turns hit the target everywhere; win rates on Hard and Élodie stay high because their damage is low (4–5 a turn), which HP cannot fix (next lever: rival damage). A deck of old-style techniques without duplicate ingredients halves combo damage: buying cards that feed your books matters.
 UI_REDESIGN Phase 1 (font, theme, pixel filter) is independent and can start any time.
 
 ## 6. Open questions
@@ -180,4 +181,4 @@ UI_REDESIGN Phase 1 (font, theme, pixel filter) is independent and can start any
 4. Does the rival ever get a **mini-combo** (2 dishes) late in the Championship, or always single dishes?
 5. **Signature Dish**: Mult ×2 on the next Serve (draft), or a free extra Serve?
 6. **Rewards** (from §1.8 point 4): bias card offers toward ingredients of known recipes, add a deck-thinning option, or both?
-7. **Rival HP v2** (§1.6): accept 250 / 400 / 600 / 800 → 1 500 as the starting point?
+7. ~~**Rival HP v2** (§1.6)~~ Tuned to v3 on 7 Dec (§1.6, §6.7).
