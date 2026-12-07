@@ -19,8 +19,17 @@ var hand: Array[CardInstance] = []
 var discard: Array[CardInstance] = []
 ## Cards removed from this duel (played Signature Dish).
 var exhausted: Array[CardInstance] = []
-## Duel.STATIONS stacks of CardInstance, first placed first. Each entry is an Array[CardInstance].
+## Stacks of CardInstance, first placed first. Each entry is an Array[CardInstance].
+## Duel.STATIONS stations of Duel.STATION_SIZE, or one Counter of Duel.COUNTER_SIZE (combo).
 var stations: Array = []
+## Combo Stack (GDD §4.3): this side cooks on one long Counter scored Base × Mult (Apis only).
+var combo := false
+## Cards one station holds.
+var station_size := Duel.STATION_SIZE
+## Overcook (GDD §4.4): greed meter of the Counter. Combo only.
+var overcook := 0
+## Heckle intent (GDD §4.9): the next Serve gets no Chain bonus.
+var heckled := false
 ## Station of the last Serve (UI places the dish banner over it).
 var last_served_station := 0
 
@@ -73,11 +82,14 @@ func mod(id: String) -> int:
 	return modifiers.get(id, 0)
 
 
-func _init(side_: String, fighter_: Duel.Fighter, rng_: SeededRng) -> void:
+func _init(side_: String, fighter_: Duel.Fighter, rng_: SeededRng, combo_ := false) -> void:
 	side = side_
 	fighter = fighter_
 	rng = rng_
-	for i in Duel.STATIONS:
+	combo = combo_
+	if combo:
+		station_size = Duel.COUNTER_SIZE
+	for i in (1 if combo else Duel.STATIONS):
 		var s: Array[CardInstance] = []
 		stations.append(s)
 

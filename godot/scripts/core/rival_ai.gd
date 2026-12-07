@@ -26,16 +26,19 @@ static func choose(d: Duel, side := "enemy", prof: AiProfile = null) -> Dictiona
 	var p := prof if prof else profile(d)
 	var k := d.kitchen(side)
 	var pick := {best = {kind = "end", score = p.end_threshold}, ties = 1, rng = k.ai_rng}
+	var n := k.stations.size()
 	for c in k.hand:
 		if c.def.is_ingredient():
-			for s in Duel.STATIONS:
+			for s in n:
 				if d.can_play(c.uid, s, side).ok:
-					_consider(pick, {kind = "place", uid = c.uid, station = s, score = _place_score(d, c, s, side, p)})
+					var v := _combo_place_score(d, c, side, p) if k.combo else _place_score(d, c, s, side, p)
+					_consider(pick, {kind = "place", uid = c.uid, station = s, score = v})
 		elif d.can_play(c.uid, -1, side).ok:
 			_consider(pick, {kind = "technique", uid = c.uid, score = _technique_score(d, c, side, p)})
-	for s in Duel.STATIONS:
+	for s in n:
 		if d.can_serve(s, side).ok:
-			_consider(pick, {kind = "serve", station = s, score = _serve_score(d, s, side, p)})
+			var v := _combo_serve_score(d, side, p) if k.combo else _serve_score(d, s, side, p)
+			_consider(pick, {kind = "serve", station = s, score = v})
 	return pick.best
 
 
@@ -67,6 +70,11 @@ static func profile(d: Duel) -> AiProfile:
 static func serve_preview(d: Duel, stack: Array[CardInstance], side := "enemy", prof: AiProfile = null) -> Dictionary:
 	var p := prof if prof else profile(d)
 	var k := d.kitchen(side)
+	if k.combo:
+		var sc := d.combo_score(side)
+		var foe_c := d.fighter(Duel._other(side))
+		return {value = sc.hit * p.w_attack, pressure = sc.hit, lethal = sc.hit - foe_c.composure >= foe_c.confidence,
+				recipe = Duel.headline_dish(sc.dishes), perfect = not sc.dishes.is_empty()}
 	var recipe := RecipeMatch.best_dish(k.recipes, stack)
 	var perfect := recipe != null and RecipeMatch.in_order(recipe, stack)
 	var mult := d.perfect_mult(side) if perfect else 1.0
@@ -87,7 +95,7 @@ static func serve_preview(d: Duel, stack: Array[CardInstance], side := "enemy", 
 		out.value += extra * p.w_attack
 		out.lethal = out.pressure - foe.composure >= foe.confidence
 	# Marco's Showtime: serving a stack he held long enough lands a flat bonus.
-	for s in Duel.STATIONS:
+	for s in k.stations.size():
 		if is_same(k.stack(s), stack) and d.showtime_ready(s, side):
 			var bonus := d.pressure_from(side, d.enemy_def.showtime_bonus)
 			var rival := d.fighter(Duel._other(side))
@@ -143,7 +151,7 @@ static func _technique_score(d: Duel, c: CardInstance, side: String, p: AiProfil
 		if k.served_this_turn:
 			return -1.0
 		var best := 0.0
-		for s in Duel.STATIONS:
+		for s in k.stations.size():
 			if not k.stack(s).is_empty():
 				best = maxf(best, serve_preview(d, k.stack(s), side, p).value)
 		return best - 1.0
@@ -172,9 +180,55 @@ static func _serve_score(d: Duel, s: int, side: String, p: AiProfile) -> float:
 	# Patient chefs hold an out-of-order dish, unless they are in trouble.
 	var me := d.fighter(side)
 	var low := me.confidence <= me.max_confidence * 0.4
-	if not sv.perfect and not low and st.size() < Duel.STATION_SIZE:
+	if not sv.perfect and not low and st.size() < k.station_size:
 		score -= p.w_patience * 12.0
 	return score
+
+
+# ---------------------------------------------------------------- Combo Stack (bot Apis)
+
+## Counter cards worth holding before a Serve, unless something forces it sooner.
+const COMBO_GREED := 7
+
+
+## One more card on the Counter: what it adds to the hit, minus Overcook risk.
+static func _combo_place_score(d: Duel, c: CardInstance, side: String, p: AiProfile) -> float:
+	var k := d.kitchen(side)
+	var now: int = d.combo_score(side).hit
+	var after: int = d.combo_score(side, c).hit
+	var score: float = (after - now) * p.w_attack * 0.5 + 1.0 - c.def.cost * 0.8
+	score += _effects_value(d, c.def.effects, 0, 1.0, side, p).value
+	score -= _reserve_penalty(d, c.def.cost, side)
+	# Past the cap it only burns unless it is served this turn.
+	if k.overcook + 1 >= d.overcook_cap and k.served_this_turn:
+		score -= 20.0
+	return score
+
+
+## Serve the Counter now, or keep building it?
+static func _combo_serve_score(d: Duel, side: String, p: AiProfile) -> float:
+	var k := d.kitchen(side)
+	var sv := serve_preview(d, k.stack(0), side, p)
+	if sv.lethal:
+		return LETHAL + sv.value
+	var score: float = sv.value * 0.1 + 2.0
+	var size := k.stack(0).size()
+	# It would burn at End Turn, or the rival is about to knock it over: cash in.
+	if d.on_fire(side) or k.overcook + d.hold_overcook >= d.overcook_cap or d.rival_intent == "knock":
+		return score + 50.0
+	if size >= COMBO_GREED:
+		return score + 20.0
+	# Place first, serve last: a card in hand that still grows the hit is worth waiting for.
+	for c in k.hand:
+		if c.def.is_ingredient() and d.can_play(c.uid, 0, side).ok and c.def.cost <= k.fighter.heat - Duel.SERVE_COST:
+			if d.combo_score(side, c).hit > sv.pressure:
+				return score - 10.0
+	# Nothing left to add this turn: hold for next turn while next turn's cards still fit
+	# under the cap (+hold, +a Splash, +about 3 cards), else serve.
+	var next_oc := k.overcook + d.hold_overcook + 3 + (d.splash_overcook if d.rival_intent == "splash" else 0)
+	if size < COMBO_GREED and next_oc < d.overcook_cap:
+		return score - 10.0
+	return score + 8.0
 
 
 ## Value of effects `side` would apply: { value, pressure, lethal }.
@@ -229,7 +283,9 @@ static func _reserve_penalty(d: Duel, cost: int, side: String) -> float:
 	var k := d.kitchen(side)
 	if cost <= 0 or k.served_this_turn or k.fighter.heat - cost >= Duel.SERVE_COST:
 		return 0.0
-	for s in Duel.STATIONS:
+	for s in k.stations.size():
+		if k.combo and k.stack(s).size() >= 3:
+			return 6.0
 		if RecipeMatch.best_dish(k.recipes, k.stack(s)) != null:
 			return 6.0
 	return 0.0

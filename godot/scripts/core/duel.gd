@@ -44,6 +44,17 @@ signal cards_drawn(side: String, count: int)
 ## A rival gimmick fired (LEVEL_DESIGN.md §3): "showtime" (Marco's held stack, amount = bonus),
 ## "crowded" (Élodie Rattles you), "flare" (Bruno Burns you), "phase2" (Bruno gets serious).
 signal gimmick(kind: String, amount: int)
+## Combo Stack (GDD §4.5): a Counter Serve was scored. `score` is combo_score()'s Dictionary.
+## Emitted right before dish_revealed (so the dish banner can show the formula), before the effects land.
+signal combo_scored(side: String, score: Dictionary)
+## Overcook reached the cap (GDD §4.4): the Counter is On Fire until it is served or cleared.
+signal counter_on_fire(side: String)
+## End Turn while On Fire: `cards` went to the discard pile and `side` lost `penalty` Confidence.
+signal counter_burned(side: String, cards: int, penalty: int)
+## The rival telegraphed a disruption for its next turn (GDD §4.9): "knock" | "splash" | "heckle".
+signal intent_telegraphed(kind: String)
+## The telegraphed disruption landed at the start of the rival's turn. amount 0 = it missed.
+signal disruption(kind: String, amount: int)
 signal changed
 
 ## Apis's starting Confidence (GDD §4.1). Tuned in phase G with tests/balance.gd.
@@ -76,6 +87,18 @@ const WEAKNESS_BONUS := 6
 const SPECIALTY_PENALTY := 6
 const WEAKNESS_HYPE := 10
 const STUMPED_HEAT := 1
+## Combo Stack defaults (GDD §4.3–4.5, §4.9); Main's Inspector overrides them through the duel opts.
+const COUNTER_SIZE := 12
+const OVERCOOK_CAP := 12
+const HOLD_OVERCOOK := 2
+const BURN_PENALTY := 5
+const CHAIN_MULT := 1.5
+const KNOCK_CARDS := 2
+const SPLASH_OVERCOOK := 3
+const INTENT_CHANCE := 0.25
+const INTENT_GREEDY_CHANCE := 0.6
+const INTENT_GREEDY_AT := 6
+const INTENTS: PackedStringArray = ["knock", "splash", "heckle"]
 
 ## Signature Dish (GDD §4.5): appears in hand when Hype is full, once per duel.
 static var SIGNATURE_CARD: CardDef = _make_signature_card()
@@ -165,6 +188,18 @@ var _phase2 := false
 ## Rival gimmicks: turn starts each rival Station's stack has survived (Showtime), rival turns so far (flare).
 var held_turns: Array[int] = [0, 0]
 var rival_turns := 0
+## Combo Stack tunables (opts or the defaults above).
+var overcook_cap := OVERCOOK_CAP
+var hold_overcook := HOLD_OVERCOOK
+var burn_penalty := BURN_PENALTY
+var knock_cards := KNOCK_CARDS
+var splash_overcook := SPLASH_OVERCOOK
+var intent_chance := INTENT_CHANCE
+var intent_greedy_chance := INTENT_GREEDY_CHANCE
+var intent_greedy_at := INTENT_GREEDY_AT
+## The disruption the rival telegraphed for its next turn ("" = none). Public: the HUD shows it.
+var rival_intent := ""
+var _intent_rng: SeededRng
 
 var _intent_index := 0
 ## Rival turn: actions still to play this turn, and whether its start / end already ran.
@@ -180,7 +215,10 @@ var _next_uid := 0
 ## opts: { confidence, max_confidence, hype, seed, player_flow: PackedInt32Array,
 ##         enemy_deck: Array[CardDef], enemy_recipes: Array[RecipeDef], reputation: String,
 ##         tools: PackedStringArray (Apis's Kitchen Tools), weakness_bonus, specialty_penalty, weakness_hype, stumped_heat,
-##         player_hand_size, player_max_heat, player_modifiers / enemy_modifiers: {id: stacks} } — all optional. A drafting rival (EnemyDef with a
+##         player_hand_size, player_max_heat, player_modifiers / enemy_modifiers: {id: stacks},
+##         combo (Apis cooks on one Counter, GDD §4.3; default false = the old two stations),
+##         rival_hp_mult (rival Confidence × this), overcook_cap, hold_overcook, burn_penalty,
+##         knock_cards, splash_overcook, intent_chance, intent_greedy_chance, intent_greedy_at } — all optional. A drafting rival (EnemyDef with a
 ## deck and an AI profile) brings its own deck, books, Heat and hand size; enemy_deck /
 ## enemy_recipes override them (tests).
 func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef], opts := {}) -> void:
@@ -188,8 +226,19 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	var max_conf: int = opts.get("max_confidence", PLAYER_CONFIDENCE)
 	player = Fighter.new(opts.get("confidence", max_conf), max_conf)
 	enemy_def = enemy_def_
-	enemy = Fighter.new(enemy_def.confidence, enemy_def.confidence)
+	# Combo Stack hits far harder, so rivals get far more Confidence (GDD §4.1, HP v2).
+	var rival_conf := maxi(1, roundi(enemy_def.confidence * float(opts.get("rival_hp_mult", 1.0))))
+	enemy = Fighter.new(rival_conf, rival_conf)
 	duel_seed = rng_seed
+	overcook_cap = opts.get("overcook_cap", OVERCOOK_CAP)
+	hold_overcook = opts.get("hold_overcook", HOLD_OVERCOOK)
+	burn_penalty = opts.get("burn_penalty", BURN_PENALTY)
+	knock_cards = opts.get("knock_cards", KNOCK_CARDS)
+	splash_overcook = opts.get("splash_overcook", SPLASH_OVERCOOK)
+	intent_chance = opts.get("intent_chance", INTENT_CHANCE)
+	intent_greedy_chance = opts.get("intent_greedy_chance", INTENT_GREEDY_CHANCE)
+	intent_greedy_at = opts.get("intent_greedy_at", INTENT_GREEDY_AT)
+	_intent_rng = SeededRng.stream(rng_seed, "intents")
 	weakness_bonus = opts.get("weakness_bonus", WEAKNESS_BONUS)
 	specialty_penalty = opts.get("specialty_penalty", SPECIALTY_PENALTY)
 	weakness_hype = opts.get("weakness_hype", WEAKNESS_HYPE)
@@ -197,7 +246,7 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	rival_pressure = opts.get("rival_pressure", 1.0)
 	reputation = opts.get("reputation", "")
 	tools = PackedStringArray(opts.get("tools", PackedStringArray()))
-	kitchens.player =Kitchen.new("player", player, SeededRng.new(rng_seed))
+	kitchens.player = Kitchen.new("player", player, SeededRng.new(rng_seed), bool(opts.get("combo", false)))
 	kitchens.enemy = Kitchen.new("enemy", enemy, SeededRng.new(rng_seed ^ ENEMY_RNG_SALT))
 	kitchens.player.ai_rng = SeededRng.stream(rng_seed, "ai_player")
 	kitchens.enemy.ai_rng = SeededRng.stream(rng_seed, "ai_enemy")
@@ -283,17 +332,34 @@ func ingredient_count(side := "player") -> int:
 ## else an empty station, else any station with room. -1 = all full.
 func auto_station(card: CardInstance, side := "player") -> int:
 	var k := kitchen(side)
-	for i in STATIONS:
+	var n := k.stations.size()
+	for i in n:
 		var st := k.stack(i)
-		if not st.is_empty() and st.size() < STATION_SIZE and RecipeMatch.accepts_next(k.recipes, st, card):
+		if not st.is_empty() and st.size() < k.station_size and RecipeMatch.accepts_next(k.recipes, st, card):
 			return i
-	for i in STATIONS:
+	for i in n:
 		if k.stack(i).is_empty():
 			return i
-	for i in STATIONS:
-		if k.stack(i).size() < STATION_SIZE:
+	for i in n:
+		if k.stack(i).size() < k.station_size:
 			return i
 	return -1
+
+
+## Stations `side` cooks on (1 = the combo Counter, else STATIONS).
+func station_count(side := "player") -> int:
+	return kitchen(side).stations.size()
+
+
+## Combo Stack (GDD §4.3): does `side` cook on one Counter scored Base × Mult?
+func combo(side := "player") -> bool:
+	return kitchen(side).combo
+
+
+## Overcook reached the cap: End Turn now burns the Counter (GDD §4.4).
+func on_fire(side := "player") -> bool:
+	var k := kitchen(side)
+	return k.combo and k.overcook >= overcook_cap and not k.stack(0).is_empty()
 
 
 ## Pressure after statuses: (base + attacker Focus) × 0.75 if attacker Flustered
@@ -407,7 +473,9 @@ func can_play(uid: int, station := -1, side := "player") -> Dictionary:
 		return _fail("Not enough Heat.")
 	if card.def.is_ingredient():
 		var s := station if station >= 0 else auto_station(card, side)
-		if s < 0 or s >= STATIONS or k.stack(s).size() >= STATION_SIZE:
+		if s < 0 or s >= k.stations.size() or k.stack(s).size() >= k.station_size:
+			if k.combo:
+				return _fail("The Counter is full.")
 			return _fail("That station is full." if station >= 0 else "Every station is full.")
 	return _ok()
 
@@ -420,8 +488,8 @@ func can_serve(station := 0, side := "player") -> Dictionary:
 	var k := kitchen(side)
 	if k.served_this_turn:
 		return _fail("Already served this turn.")
-	if station < 0 or station >= STATIONS or k.stack(station).is_empty():
-		return _fail("That station is empty.")
+	if station < 0 or station >= k.stations.size() or k.stack(station).is_empty():
+		return _fail("The Counter is empty." if k.combo else "That station is empty.")
 	if k.fighter.heat < SERVE_COST:
 		return _fail("Not enough Heat.")
 	return _ok()
@@ -434,13 +502,15 @@ func can_move(from: int, to: int, side := "player") -> Dictionary:
 	if not kitchen(side).offer.is_empty():
 		return _fail(PICK_FIRST)
 	var k := kitchen(side)
+	if k.combo:
+		return _fail("Cards on the Counter stay where they are.")
 	if not _move_left(k):
 		return _fail("Already moved a card this turn.")
-	if from == to or from < 0 or to < 0 or from >= STATIONS or to >= STATIONS:
+	if from == to or from < 0 or to < 0 or from >= k.stations.size() or to >= k.stations.size():
 		return _fail("Pick another station.")
 	if k.stack(from).is_empty():
 		return _fail("That station is empty.")
-	if k.stack(to).size() >= STATION_SIZE:
+	if k.stack(to).size() >= k.station_size:
 		return _fail("That station is full.")
 	return _ok()
 
@@ -468,15 +538,19 @@ func clear_station(station: int, side := "player") -> Dictionary:
 		return _fail(PICK_FIRST)
 	var k := kitchen(side)
 	if not _move_left(k):
-		return _fail("Already moved a card this turn.")
-	if station < 0 or station >= STATIONS or k.stack(station).is_empty():
-		return _fail("That station is empty.")
+		return _fail("Already cleared this turn." if k.combo else "Already moved a card this turn.")
+	if station < 0 or station >= k.stations.size() or k.stack(station).is_empty():
+		return _fail("The Counter is empty." if k.combo else "That station is empty.")
 	k.discard.append_array(k.stack(station))
 	k.stack(station).clear()
 	_use_move(k)
 	if side == "enemy":
 		held_turns[station] = 0
-	_say("Station %d cleared." % (station + 1))
+	if k.combo:
+		k.overcook = 0
+		_say("Counter cleared.")
+	else:
+		_say("Station %d cleared." % (station + 1))
 	changed.emit()
 	return _ok()
 
@@ -492,7 +566,11 @@ func play(uid: int, station := -1, side := "player") -> Dictionary:
 	if card.def.is_ingredient():
 		var s := station if station >= 0 else auto_station(card, side)
 		k.stack(s).append(card)
-		_say("%s goes on station %d." % [card.def.name, s + 1])
+		if k.combo:
+			_say("%s goes on the Counter." % card.def.name)
+			_add_overcook(side, 1)
+		else:
+			_say("%s goes on station %d." % [card.def.name, s + 1])
 	else:
 		(k.exhausted if card.def.exhaust else k.discard).append(card)
 		_say("%s uses %s." % [chef_name(side), card.def.name])
@@ -516,6 +594,8 @@ func serve(station := 0, side := "player") -> Dictionary:
 	var result := can_serve(station, side)
 	if not result.ok:
 		return result
+	if combo(side):
+		return _do_combo_serve(side)
 	return _do_serve(RecipeMatch.best_dish(kitchen(side).recipes, stack(station, side)), station, side)
 
 
@@ -524,6 +604,8 @@ func serve_as(recipe_id: String, station := 0, side := "player") -> Dictionary:
 	var result := can_serve(station, side)
 	if not result.ok:
 		return result
+	if combo(side):
+		return _do_combo_serve(side)
 	var recipe: RecipeDef = null
 	if recipe_id != "":
 		for r: RecipeDef in recipe_check(station, side).ready:
@@ -546,6 +628,11 @@ func end_turn() -> Dictionary:
 	if not kitchens.player.offer.is_empty():
 		return _fail(PICK_FIRST)
 	_end_turn_cleanup("player")
+	if on_fire("player"):
+		_burn_counter("player")
+		if over():
+			changed.emit()
+			return _ok()
 	phase = "enemy"
 	_enemy_started = false
 	_enemy_ended = false
@@ -566,6 +653,7 @@ func begin_enemy_turn() -> void:
 	_start_turn("enemy")
 	if over():
 		return
+	_apply_rival_intent()
 	var it := intent()
 	if it:
 		_say("%s: %s!" % [enemy_def.name, it.label])
@@ -609,6 +697,7 @@ func enemy_step() -> Dictionary:
 			enemy_acted.emit(it)
 		_intent_index += 1
 		_end_turn_cleanup("enemy")
+		_roll_rival_intent()
 		changed.emit()
 		return {kind = "end"}
 	var a: Dictionary = _enemy_queue.pop_front()
@@ -729,6 +818,194 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 	return _ok()
 
 
+# ---------------------------------------------------------------- Combo Stack (GDD §4.3–4.5)
+
+## What serving `side`'s Counter would do right now (plus `extra` laid on its right end, for
+## drag previews and the AI). Pure, changes nothing:
+## { base, mult, damage (Base × Mult, before statuses), hit (what the rival would lose:
+##   statuses, cuisine, Hot Pan), quality, dishes: Array of {recipe, from, to},
+##   links: PackedInt32Array (shared card indices), chains, filler: PackedInt32Array,
+##   cuisine: flat Pressure from cuisine reactions, heckled, cards }.
+func combo_score(side := "player", extra: CardInstance = null) -> Dictionary:
+	var k := kitchen(side)
+	var st: Array[CardInstance] = k.stack(0).duplicate()
+	if extra:
+		st.append(extra)
+	var found := RecipeMatch.find_dishes(k.recipes, st, CHAIN_MULT)
+	var quality := RecipeMatch.plate_quality(st)
+	if mods(side, "plating_pro") > 0:
+		var x := int(GameDB.modifier("plating_pro").amount) - 1
+		for i in found.filler:
+			quality += st[i].def.quality * x
+	var base: int = quality + found.base
+	var mult := float(found.add)
+	var chains: int = 0 if k.heckled else found.chains
+	mult *= pow(CHAIN_MULT, chains)
+	if k.signature_armed:
+		mult *= 2.0
+	if k.fighter.stacks("burnt") > 0:
+		mult *= 0.5
+	if mods(side, "encore") > 0:
+		mult *= pow(1.0 + GameDB.modifier("encore").amount, mods(side, "encore"))
+	var damage := roundi(base * mult)
+	var flat := 0
+	for d: Dictionary in found.dishes:
+		flat += cuisine_pressure(cuisine_reaction(d.recipe, side))
+	var hit := 0
+	if not st.is_empty():
+		hit = maxi(0, pressure_from(side, damage) + flat)
+		if serve_bonus(side) > 0:
+			hit += pressure_from(side, serve_bonus(side))
+	return {base = base, mult = mult, damage = damage, hit = hit, quality = quality,
+			dishes = found.dishes, links = found.links, chains = chains, filler = found.filler,
+			cuisine = flat, heckled = k.heckled, cards = st.size()}
+
+
+## The dish a Counter Serve is named after: the one with the most steps (ties: the first).
+static func headline_dish(dishes: Array) -> RecipeDef:
+	var best: RecipeDef = null
+	for d: Dictionary in dishes:
+		if best == null or d.recipe.requires.size() > best.requires.size():
+			best = d.recipe
+	return best
+
+
+func _do_combo_serve(side: String) -> Dictionary:
+	var k := kitchen(side)
+	var sc := combo_score(side)
+	var served: Array[CardInstance] = k.stack(0).duplicate()
+	var target := fighter(_other(side))
+	var target_before := target.confidence + target.composure
+	k.fighter.heat -= SERVE_COST
+	k.served_this_turn = true
+	k.last_served_station = 0
+	k.stack(0).clear()
+	k.overcook = 0
+	k.heckled = false
+	var signature := k.signature_armed
+	k.signature_armed = false
+	var burnt := k.fighter.stacks("burnt") > 0
+	if burnt:
+		_add_status(side, "burnt", -1)
+		_say("Burnt! This Serve is halved.")
+	var dishes: Array = sc.dishes
+	var headline := headline_dish(dishes)
+	if signature:
+		signature_served.emit(side, headline.name if headline else "Combo")
+	combo_scored.emit(side, sc)
+	dish_revealed.emit(side, headline, headline != null, signature, burnt)
+	var names := PackedStringArray()
+	for d: Dictionary in dishes:
+		names.append(d.recipe.name)
+	if names.is_empty():
+		_say("SERVE! No dish, just %d ingredients: %d × %.1f" % [served.size(), sc.base, sc.mult])
+	else:
+		_say("SERVE! %s: %d × %.1f = %d" % [" + ".join(names), sc.base, sc.mult, sc.damage])
+	# Cuisine (GDD §4.11): every dish reacts on its own; already summed into sc.cuisine.
+	var weak := false
+	for d: Dictionary in dishes:
+		var r: RecipeDef = d.recipe
+		var reaction := cuisine_reaction(r, side)
+		if reaction != "":
+			cuisine_reacted.emit(side, r, reaction)
+			weak = weak or reaction == "weak"
+		if r.cuisine != RecipeDef.HOME and side == "player":
+			cuisine_serves[r.cuisine] = cuisine_serves.get(r.cuisine, 0) + 1
+	# Each dish's other effects fire once, in Counter order; its Pressure number is the dish base.
+	for d: Dictionary in dishes:
+		var rest: Array[EffectDef] = []
+		for e: EffectDef in d.recipe.effects:
+			if e.kind != EffectDef.Kind.PRESSURE:
+				rest.append(e)
+		_apply_effects(rest, 0, 1.0, side, 0, recipe_heal_bonus(side))
+	if not over():
+		_deal_pressure(_other(side), maxi(0, pressure_from(side, sc.damage) + sc.cuisine))
+	if signature:
+		k.hype = 0
+	else:
+		for d: Dictionary in dishes:
+			_add_hype(d.recipe.hype, side)
+	if weak and not over():
+		_hit_weakness(side)
+	if serve_bonus(side) > 0 and not over():
+		_deal_pressure(_other(side), pressure_from(side, serve_bonus(side)))
+	if mods(side, "crowd_favorite") > 0:
+		_add_hype(int(GameDB.modifier("crowd_favorite").amount) * mods(side, "crowd_favorite"), side)
+	if not dishes.is_empty() and mods(side, "extra_burner") > 0:
+		k.burner_next = true
+	k.discard.append_array(served)
+	var dealt := target_before - (target.confidence + target.composure)
+	dish_served.emit(side, headline, dealt, sc.quality, served.size())
+	# Chef's Flow: +1 per dish, at most one pick per Serve.
+	for _d in dishes:
+		if over() or _gain_flow(side):
+			break
+	changed.emit()
+	return _ok()
+
+
+func _add_overcook(side: String, amount: int) -> void:
+	var k := kitchen(side)
+	var was := k.overcook
+	k.overcook += amount
+	if was < overcook_cap and k.overcook >= overcook_cap and not k.stack(0).is_empty():
+		_say("The Counter is ON FIRE! Serve or Clear it, or it burns.")
+		counter_on_fire.emit(side)
+
+
+## End Turn while On Fire: the Counter burns (no damage) and the chef loses burn_penalty.
+func _burn_counter(side: String) -> void:
+	var k := kitchen(side)
+	var n := k.stack(0).size()
+	k.discard.append_array(k.stack(0))
+	k.stack(0).clear()
+	k.overcook = 0
+	_say("The Counter burns! %d cards lost." % n)
+	counter_burned.emit(side, n, burn_penalty)
+	_lose_confidence(side, burn_penalty, "burn")
+
+
+## End of a drafting rival's turn: maybe telegraph a disruption for its next one (GDD §4.9).
+## Its own RNG stream, so it never shifts a shuffle or an AI choice.
+func _roll_rival_intent() -> void:
+	rival_intent = ""
+	if not combo("player") or not drafting() or over():
+		return
+	var greedy: bool = kitchen("player").stack(0).size() >= intent_greedy_at
+	if _intent_rng.next() >= (intent_greedy_chance if greedy else intent_chance):
+		return
+	rival_intent = INTENTS[_intent_rng.index(INTENTS.size())]
+	_say("%s is planning a %s!" % [enemy_def.name, rival_intent.capitalize()])
+	intent_telegraphed.emit(rival_intent)
+
+
+func _apply_rival_intent() -> void:
+	var kind := rival_intent
+	rival_intent = ""
+	if kind == "":
+		return
+	var k := kitchen("player")
+	var amount := 0
+	match kind:
+		"knock":
+			amount = mini(knock_cards, k.stack(0).size())
+			for _i in amount:
+				k.discard.append(k.stack(0).pop_back())
+			_say("%s knocks %d cards off your Counter!" % [enemy_def.name, amount] if amount > 0 else "Knock missed.")
+		"splash":
+			if not k.stack(0).is_empty():
+				amount = splash_overcook
+				_say("%s splashes your Counter: +%d Overcook!" % [enemy_def.name, amount])
+				_add_overcook("player", amount)
+			else:
+				_say("Splash missed.")
+		"heckle":
+			amount = 1
+			k.heckled = true
+			_say("%s heckles you: no Chain on your next Serve." % enemy_def.name)
+	disruption.emit(kind, amount)
+
+
 ## After a weakness Serve: the crowd loves it, the rival is Stumped (never stacks), and a rival
 ## that studies weaknesses may now have learned it.
 func _hit_weakness(side: String) -> void:
@@ -775,6 +1052,9 @@ func _rival_turn_gimmicks() -> void:
 	for s in STATIONS:
 		held_turns[s] = held_turns[s] + 1 if not k.stack(s).is_empty() else 0
 	var n := enemy_def.crowded_station
+	# The Counter is built to be long, so it counts as crowded at twice the station limit.
+	if combo("player"):
+		n *= 2
 	if n > 0 and kitchen("player").stations.any(func(st: Array) -> bool: return st.size() >= n):
 		_say("%s frowns at your crowded Station. Rattled!" % enemy_def.name)
 		_add_status("player", "rattled", enemy_def.crowded_rattled)
@@ -816,7 +1096,10 @@ func _start_turn(side: String) -> void:
 	_tick_spicy(side)
 	if over():
 		return
-	k.fighter.heat = k.max_heat + (enemy_def.phase2_heat if side == "enemy" and _phase2 else 0)
+	# Food left on the Counter keeps cooking (GDD §4.4).
+	if k.combo and not k.stack(0).is_empty():
+		_add_overcook(side, hold_overcook)
+	k.fighter.heat =k.max_heat + (enemy_def.phase2_heat if side == "enemy" and _phase2 else 0)
 	if side == "enemy":
 		_rival_turn_gimmicks()
 		if over():
@@ -1041,8 +1324,8 @@ func _mise_en_place(side: String) -> void:
 static func _placeable(c: CardInstance, k: Kitchen) -> bool:
 	if c.def.cost > k.fighter.heat:
 		return false
-	for s in STATIONS:
-		if k.stack(s).size() < STATION_SIZE:
+	for s in k.stations.size():
+		if k.stack(s).size() < k.station_size:
 			return true
 	return false
 
@@ -1191,16 +1474,17 @@ func pick_modifier(id: String, side := "player") -> Dictionary:
 	return _fail("That modifier is not on offer.")
 
 
-func _gain_flow(side: String) -> void:
+## Returns true when the meter filled and an offer was made.
+func _gain_flow(side: String) -> bool:
 	var k := kitchen(side)
 	k.flow += 1
 	if k.flow < k.flow_threshold():
-		return
+		return false
 	k.flow = 0
 	k.flow_level += 1
 	var choices := _make_offer(side)
 	if choices.is_empty():
-		return
+		return false
 	_say("Chef's Flow! %s is on a roll." % chef_name(side))
 	if side == "player":
 		k.offer = choices
@@ -1208,6 +1492,7 @@ func _gain_flow(side: String) -> void:
 	else:
 		flow_offer.emit(side, choices)
 		_take_modifier(side, RivalAI.pick_modifier(self, choices, side))
+	return true
 
 
 func _take_modifier(side: String, m: ModifierDef) -> void:
@@ -1230,6 +1515,9 @@ func _make_offer(side: String) -> Array[ModifierDef]:
 		if not m.stackable and k.mod(m.id) > 0:
 			continue
 		if m.run_only and side == "enemy":
+			continue
+		# Nothing to move on the Counter (GDD §4.7).
+		if m.id == "free_move" and k.combo:
 			continue
 		# Never offer a modifier made for a tag this deck does not use.
 		if m.tag != "" and not build.has(m.tag):

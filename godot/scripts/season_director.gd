@@ -45,6 +45,10 @@ extends Node
 @export_range(2, 20) var heat_level := 5
 ## Regular rivals: Confidence × (1 + this × (level − 1)).
 @export_range(0.0, 0.5, 0.01) var rival_confidence_per_level := 0.12
+## Rival HP v2 (GDD §4.1): base Confidence × this per Arena tier (the tutorial uses Easy).
+@export_range(0.5, 30.0, 0.5) var easy_hp := 5.0
+@export_range(0.5, 30.0, 0.5) var even_hp := 8.0
+@export_range(0.5, 30.0, 0.5) var hard_hp := 11.0
 ## Regulars at this level or higher start with one random Flow modifier.
 @export_range(1, 20) var rival_modifier_level := 3
 
@@ -129,6 +133,7 @@ func _tuned(s: Season) -> Season:
 	s.draw_level = draw_level
 	s.heat_level = heat_level
 	s.rival_confidence_per_level = rival_confidence_per_level
+	s.tier_hp = {easy = easy_hp, even = even_hp, hard = hard_hp}
 	s.rival_modifier_level = rival_modifier_level
 	s.championship_heal = championship_heal
 	s.card_prices = card_prices

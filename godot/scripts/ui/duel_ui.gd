@@ -151,6 +151,8 @@ func _ready() -> void:
 	%Almanac.closed.connect(_refresh_almanac_dot)
 	%Bell1.pressed.connect(_serve.bind(0))
 	%Bell2.pressed.connect(_serve.bind(1))
+	%CounterBell.pressed.connect(_serve.bind(0))
+	%CounterClear.pressed.connect(func() -> void: if not _locked(): _report(duel.clear_station(0)))
 	_build_static()
 	for n in [%Cookbook, %Overlay, %Toast, %DishBanner, %CutIn, %Tooltip, %FlowPick]:
 		n.hide()
@@ -207,6 +209,12 @@ func bind(d: Duel) -> void:
 	d.gimmick.connect(_on_gimmick)
 	d.flow_offer.connect(_on_flow_offer)
 	d.modifier_gained.connect(_on_modifier_gained)
+	d.combo_scored.connect(_on_combo_scored)
+	d.counter_on_fire.connect(func(_side: String) -> void: _toast("The Counter is ON FIRE! Serve or Clear it."))
+	d.counter_burned.connect(func(_side: String, cards: int, penalty: int) -> void:
+		_toast("The Counter burns! %d cards lost, -%d Confidence." % [cards, penalty]))
+	d.intent_telegraphed.connect(func(kind: String) -> void: _bump(%RivalIntentBubble, 1.2))
+	d.disruption.connect(_on_disruption)
 	%FlowPick.hide()
 	d.confidence_lost.connect(func(target: String, amount: int, source: String) -> void:
 		if source == "pressure" and amount >= slam_number_at:
@@ -319,6 +327,8 @@ func hp_bar(target: String) -> HpBar:
 
 ## The Serve bell of a station (0 or 1).
 func serve_button(station: int) -> BaseButton:
+	if duel and duel.combo():
+		return %CounterBell
 	return %Bell1 if station == 0 else %Bell2
 
 
@@ -493,6 +503,11 @@ func _build_static() -> void:
 	mat.shader = sh
 	%CutInRays.material = mat
 	%CutInSfx.add_theme_font_override("font", Ui.italic_font())
+	# Combo Stack HUD (GDD §4.3–4.9): the nodes live in duel_ui.tscn, the pixel skin is set here.
+	%ComboScore.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Color(Pal.HUD_INK, 0.82), Pal.GOLD, 0.15, 0.3), 0.8, 0.2))
+	%RivalIntentBubble.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Pal.PAPER, Pal.RED, 0.2, 0.4), 0.5, 0.3))
+	Ui.style_button(%CounterClear, Pal.HUD_EMPTY, Pal.HUD_MUTED, 0.75, 0.4, 0.2)
+	_square_button(%CounterClear, Pal.HUD_EMPTY)
 
 ## Square pixel look on top of Ui.style_button (keeps its colors and font).
 func _square_button(b: Button, bg: Color) -> void:
@@ -570,8 +585,9 @@ func _refresh() -> void:
 	# Hand
 	_rebuild_hand(live)
 
-	# Stations: solitaire stacks with an Order Ticket each (ART_DIRECTION §6).
+	# Stations: solitaire stacks with an Order Ticket each (ART_DIRECTION §6), or the one Counter.
 	_refresh_stations()
+	_refresh_combo_hud()
 	_placed_uid = -1
 	%EndTurn.disabled = not live
 	if d.player.confidence > d.player.max_confidence * 0.3:
@@ -719,6 +735,16 @@ func _rival_back(bg: Color, border: Color, index: int) -> Panel:
 
 func _refresh_stations() -> void:
 	_cols.clear()
+	var combo := duel.combo()
+	# Combo Stack: one Counter across both boards; the tickets, slots and bells are the old layout.
+	for n: Control in [%Ticket1, %Ticket2, %StationsRow, %Bell1, %Bell2]:
+		n.visible = not combo
+	for n: Control in [%Counter, %ComboScore, %OvercookBox, %CounterBell]:
+		n.visible = combo
+	if combo:
+		_refresh_counter()
+		_highlight_stations(-1)
+		return
 	for i in Duel.STATIONS:
 		var slot := _station_slot(i)
 		for c in slot.get_children():
@@ -732,6 +758,163 @@ func _refresh_stations() -> void:
 		_fill_ticket(i, duel.ticket(i))
 		_refresh_bell(i)
 	_highlight_stations(-1)
+
+
+# ---------------------------------------------------------------- Combo Stack Counter (GDD §4.3)
+
+## Bracket colors for dishes on the Counter, in order.
+## The last Counter Serve's score (combo_scored comes right before dish_revealed).
+var _last_combo := {}
+const DISH_COLORS: Array[Color] =[Color("#e8b54a"), Color("#5fb0d8"), Color("#e0705a"), Color("#7ac36a"), Color("#b98ad6")]
+
+
+## Left edge of card `k` of `n` on the Counter (local to %Counter). Cards sit side by side and
+## overlap once the row would not fit; the newest is always fully visible.
+func _counter_x(k: int, n: int) -> float:
+	var w := Pal.em(CARD_W_EM)
+	var step := w + Pal.em(0.35)
+	if n > 1:
+		step = minf(step, (%Counter.size.x - w) / float(n - 1))
+	return k * step
+
+
+## One card row on the Counter with a bracket under each dish (name, +Mult, Links in gold).
+func _refresh_counter() -> void:
+	var holder: Control = %Counter
+	for c in holder.get_children():
+		holder.remove_child(c)
+		c.queue_free()
+	var st := duel.stack(0)
+	var n := st.size()
+	var w := Pal.em(CARD_W_EM)
+	var h := Pal.em(CARD_H_EM)
+	if n == 0:
+		var ph := HudKit.Dashed.new()
+		var hint := Ui.label("Drop ingredients here", 1.0, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
+		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+		ph.add_child(hint)
+		ph.position = Vector2.ZERO
+		ph.size = Vector2(w, h)
+		holder.add_child(ph)
+	var sc := duel.combo_score()
+	var links := {}
+	for i in sc.links:
+		links[i] = true
+	for k in n:
+		var card := _stack_card(st[k], k == n - 1 or _counter_x(k + 1, n) - _counter_x(k, n) >= w)
+		card.position = Vector2(_counter_x(k, n), 0)
+		card.size = Vector2(w, h)
+		holder.add_child(card)
+		if links.has(k):
+			# A Link: this card is the last step of one dish and the first of the next.
+			var link := Ui.outlined("LINK +1", 0.7, Pal.GOLD, 0.1)
+			link.position = Vector2(_counter_x(k, n) + Pal.em(0.3), -Pal.em(1.3))
+			holder.add_child(link)
+		if st[k].uid == _placed_uid:
+			card.pivot_offset = Vector2(card.size.x / 2.0, card.size.y)
+			card.scale = land_squash
+			create_tween().tween_property(card, "scale", Vector2.ONE, land_spring_time).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	# Dish brackets under the cards.
+	var dishes: Array = sc.dishes
+	for di in dishes.size():
+		var dish: Dictionary = dishes[di]
+		var r: RecipeDef = dish.recipe
+		var x0 := _counter_x(dish.from, n)
+		var x1 := _counter_x(dish.to, n) + (w if dish.to == n - 1 else minf(w, _counter_x(dish.to + 1, n) - _counter_x(dish.to, n)))
+		var color := DISH_COLORS[di % DISH_COLORS.size()]
+		var bar := Ui.panel(Ui.box(Color(color, 0.92), Pal.HUD_INK, 0.1, 0.25, 0.0),
+				Ui.label("%s +%d" % [r.name, r.combo_mult()], 0.75, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
+		bar.position = Vector2(x0 + 2, h + Pal.em(0.3) + (di % 2) * Pal.em(1.35))
+		bar.size = Vector2(maxf(Pal.em(3.0), x1 - x0 - 4), Pal.em(1.25))
+		bar.clip_contents = true
+		var reaction := duel.cuisine_reaction(r)
+		_tip(bar, r.name, "Base +%d · Mult +%d · %s%s" % [r.combo_base(), r.combo_mult(), RecipeDef.cuisine_name(r.cuisine),
+				"\n" + _cuisine_line(reaction) if reaction != "" else ""], "book")
+		holder.add_child(bar)
+	var frame := PanelContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	frame.set_meta("holder", holder)
+	frame.set_meta("station", 0)
+	# _cols holds the Counter's frame so the old helpers (serve_rect, highlights) find it.
+	holder.add_child(frame)
+	holder.move_child(frame, 0)
+	frame.position = Vector2.ZERO
+	frame.size = holder.size
+	_cols.append(frame)
+
+
+## Live score (Base × Mult = damage), dish list, Overcook meter, Clear, bell and the rival's intent.
+func _refresh_combo_hud() -> void:
+	var d := duel
+	%RivalIntentBubble.visible = d.combo() and d.rival_intent != "" and not d.over()
+	if %RivalIntentBubble.visible:
+		var what: String = {knock = "KNOCK! -%d cards" % d.knock_cards, splash = "SPLASH! +%d Overcook" % d.splash_overcook,
+				heckle = "HECKLE! No Chain"}.get(d.rival_intent, d.rival_intent)
+		%RivalIntentText.text = what
+		_tip(%RivalIntentBubble, "Next rival turn", "%s plans to %s. Serve first to dodge it." % [d.enemy_def.name,
+				{knock = "knock the top %d cards off your Counter" % d.knock_cards,
+				splash = "splash your Counter (+%d Overcook)" % d.splash_overcook,
+				heckle = "heckle you: your next Serve gets no Chain bonus"}.get(d.rival_intent, d.rival_intent)], "taunt")
+	%CounterClear.visible = d.combo() and d.phase == "player" and not d.stack(0).is_empty()
+	if not d.combo():
+		return
+	var k := d.kitchen("player")
+	_refresh_bell(0)
+	%CounterClear.disabled = k.moved_this_turn
+	_tip(%CounterClear, "Clear the Counter", "Throw every card on it into the discard pile and reset Overcook. Free, once per turn.", "discard")
+	var sc := d.combo_score()
+	%ComboScoreText.text = "%d × %s = %d" % [sc.base, _mult_text(sc.mult), sc.hit] if sc.cards > 0 else "Build a combo"
+	var parts := PackedStringArray()
+	for dish: Dictionary in sc.dishes:
+		parts.append(dish.recipe.name)
+	var extra := PackedStringArray()
+	if sc.links.size() > 0:
+		extra.append("%d Link%s" % [sc.links.size(), "s" if sc.links.size() > 1 else ""])
+	if sc.chains > 0:
+		extra.append("%d Chain" % sc.chains)
+	if k.heckled:
+		extra.append("Heckled")
+	if k.signature_armed:
+		extra.append("Signature x2")
+	%ComboDishes.text = (" + ".join(parts) if not parts.is_empty() else ("No dish yet" if sc.cards > 0 else "Ingredients in recipe order make dishes")) \
+			+ (" · " + " · ".join(extra) if not extra.is_empty() else "")
+	_tip(%ComboScore, "Combo", "Base = Quality of every card + each dish's base.\nMult = 1 + each dish's Mult + 1 per Link, ×1.5 per Chain.\nDamage = Base × Mult (after statuses and cuisine).", "serve")
+	%OvercookBar.max_value = d.overcook_cap
+	%OvercookBar.value = mini(k.overcook, d.overcook_cap)
+	var fire := d.on_fire()
+	%OvercookText.text = "ON FIRE!" if fire else "OVERCOOK %d/%d" % [k.overcook, d.overcook_cap]
+	%OvercookBar.modulate = Color(1.4, 0.5, 0.3) if fire else Color.WHITE.lerp(Color(1.3, 0.7, 0.4), float(k.overcook) / d.overcook_cap)
+	_tip(%OvercookBox, "Overcook", "+1 per card, +%d at the start of your turn while the Counter holds cards. At %d the Counter is On Fire: End Turn burns it (-%d Confidence). Serve or Clear resets it." % [
+			d.hold_overcook, d.overcook_cap, d.burn_penalty], "heat")
+
+
+static func _mult_text(m: float) -> String:
+	return str(roundi(m)) if is_equal_approx(m, roundf(m)) else "%.2f" % m
+
+
+## A Counter Serve: the formula slams over the board.
+func _on_combo_scored(side: String, sc: Dictionary) -> void:
+	if side != "player":
+		return
+	_last_combo = sc
+	var at: Vector2 = %ComboScore.get_global_rect().get_center()
+	_float(at + Vector2(0, -Pal.em(2.0)), "%d × %s" % [sc.base, _mult_text(sc.mult)], Pal.GOLD, 2.0, "serve")
+
+
+func _on_disruption(kind: String, amount: int) -> void:
+	if amount == 0:
+		_toast("%s missed!" % kind.capitalize())
+		return
+	match kind:
+		"knock":
+			_toast("%s knocks %d cards off your Counter!" % [duel.enemy_def.name, amount])
+		"splash":
+			_toast("%s splashes your Counter: +%d Overcook!" % [duel.enemy_def.name, amount])
+		"heckle":
+			_toast("%s heckles you: no Chain on your next Serve." % duel.enemy_def.name)
+	_bump(%Board, 1.04)
 
 
 func _station_slot(i: int) -> Control:
@@ -1053,13 +1236,15 @@ func _stack_card(c: CardInstance, top: bool) -> PanelContainer:
 	var p := Ui.panel(rim_box, face)
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	_tip(p, c.def.name, "%s · Quality %d%s" % [", ".join(c.def.tags), c.def.quality,
-			"\nDrag onto another station to move it (once per turn)." if top else ""], tag)
+			"\nDrag onto another station to move it (once per turn)." if top and not duel.combo() else ""], tag)
 	return p
 
 
 ## Station under the cursor, or -1. The whole cutting board (ticket and bell included) is the
 ## drop target, so the hand only has to reach the board, not the stack itself.
 func _station_at(m: Vector2) -> int:
+	if duel and duel.combo():
+		return 0 if %Board.get_global_rect().grow(Pal.em(0.6)).has_point(m) else -1
 	for i in _cols.size():
 		if is_instance_valid(_cols[i]) and _station_board(i).get_global_rect().grow(Pal.em(0.6)).has_point(m):
 			return i
@@ -1068,6 +1253,8 @@ func _station_at(m: Vector2) -> int:
 
 ## Where the next card of a station lands (global rect).
 func _next_card_rect(i: int) -> Rect2:
+	if duel.combo():
+		return _counter_card_rect(duel.stack(0).size(), duel.stack(0).size() + 1)
 	var holder: Control = _cols[i].get_meta("holder")
 	var n := duel.stack(i).size()
 	var r := holder.get_global_rect()
@@ -1080,10 +1267,20 @@ func _top_card_rect(i: int) -> Rect2:
 	var n := duel.stack(i).size()
 	if n == 0 or i >= _cols.size() or not is_instance_valid(_cols[i]):
 		return Rect2()
+	if duel.combo():
+		return _counter_card_rect(n - 1, n)
 	var holder: Control = _cols[i].get_meta("holder")
 	var r := holder.get_global_rect()
 	var s := holder.get_global_transform().get_scale().x
 	return Rect2(r.position + Vector2(0, Pal.em(BAND_EM) * (n - 1) * s), Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM)) * s)
+
+
+## Card `k` of a Counter holding `n` cards (global rect).
+func _counter_card_rect(k: int, n: int) -> Rect2:
+	var holder: Control = %Counter
+	var s := holder.get_global_transform().get_scale().x
+	var p := holder.get_global_rect().position + Vector2(_counter_x(k, n) * s, 0)
+	return Rect2(p, Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM)) * s)
 
 
 ## While dragging an ingredient: gold = starts or continues a recipe, orange = off path, grey = full
@@ -1101,8 +1298,13 @@ func _highlight_stations(over: int, card: CardInstance = null) -> void:
 			continue
 		var st := duel.stack(i)
 		var color := Pal.GOLD
-		if st.size() >= Duel.STATION_SIZE:
+		if st.size() >= duel.kitchen("player").station_size:
 			color = Color(Pal.INK, 0.5)
+		elif duel.combo():
+			# Gold when the card makes or grows a dish, orange when it is only filler.
+			if duel.combo_score("player", card).dishes.size() <= duel.combo_score().dishes.size() \
+					and not RecipeMatch.tail_accepts(duel.recipes, st, card):
+				color = Pal.ORANGE
 		elif not RecipeMatch.accepts_next(duel.recipes, st, card):
 			color = Pal.ORANGE
 		var on := i == over
@@ -1121,7 +1323,7 @@ func _serve(i: int) -> void:
 func _best_station() -> int:
 	var best := -1
 	var best_key := [-1, -1]
-	for i in Duel.STATIONS:
+	for i in duel.station_count():
 		if not duel.can_serve(i).ok:
 			continue
 		var tk := duel.ticket(i)
@@ -1368,6 +1570,14 @@ func _aim(m: Vector2, card: CardInstance) -> Dictionary:
 				aim.text = check.reason
 				return aim
 			aim.kind = "station"
+			if duel.combo():
+				# Live preview of what this card adds to the combo (GDD §4.5).
+				var now := duel.combo_score()
+				var then := duel.combo_score("player", card)
+				aim.mood = TargetArrow.Mood.OK if then.dishes.size() > now.dishes.size() \
+						or RecipeMatch.tail_accepts(duel.recipes, duel.stack(0), card) else TargetArrow.Mood.ALT
+				aim.text = "%d × %s = %d  (+%d)" % [then.base, _mult_text(then.mult), then.hit, then.hit - now.hit]
+				return aim
 			var next: Array[CardInstance] = duel.stack(over).duplicate()
 			next.append(card)
 			var tk := RecipeMatch.ticket(duel.recipes, next)
@@ -1471,6 +1681,17 @@ func _land(aim: Dictionary) -> void:
 	# The rebuilt station column is laid out on the next frame.
 	await get_tree().process_frame
 	var fxl: DropFx = %DropFx
+	if aim.kind == "station" and duel.combo():
+		var dishes: Array = duel.combo_score().dishes
+		var last_dish_ends: bool = not dishes.is_empty() and dishes.back().to == duel.stack(0).size() - 1
+		fxl.burst(_top_card_rect(0), Pal.GOLD if last_dish_ends else Pal.ORANGE, dish_ready_burst if last_dish_ends else 1.0)
+		_bump(%ComboScore, 1.12 if last_dish_ends else 1.04)
+		if last_dish_ends:
+			var r: RecipeDef = dishes.back().recipe
+			var rect := _top_card_rect(0)
+			_float(Vector2(rect.get_center().x, rect.position.y - Pal.em(1.5)), "%s! +%d MULT" % [r.name.to_upper(), r.combo_mult()],
+					Pal.GOLD, 1.5, "serve")
+		return
 	if aim.kind == "station":
 		var i: int = aim.station
 		var tk := duel.ticket(i)
@@ -1506,7 +1727,10 @@ func _station_drag_input(event: InputEvent) -> bool:
 	if _sdrag.is_empty():
 		if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed or _locked() or not _drag.is_empty():
 			return false
-		for i in Duel.STATIONS:
+		# Cards on the Counter never move (GDD §4.2).
+		if duel.combo():
+			return false
+		for i in duel.station_count():
 			if _top_card_rect(i).has_point(m):
 				get_viewport().set_input_as_handled()
 				_sdrag = {from = i, start = m, started = false, ghost = null, off = Vector2.ZERO}
@@ -1747,15 +1971,30 @@ func _show_dish(side: String, recipe: RecipeDef, perfect: bool, signature: bool,
 	%DishName.text = recipe.name if recipe else "Improvised Dish"
 	for c in %DishTags.get_children():
 		c.queue_free()
-	if perfect:
+	var combo_serve := not rival and duel.combo()
+	if combo_serve:
+		# Combo Stack: every dish on the Counter, the formula is the headline (GDD §4.5).
+		var sc := _last_combo
+		var names := PackedStringArray()
+		for dd: Dictionary in sc.get("dishes", []):
+			names.append(dd.recipe.name)
+		%DishKicker.text = "COMBO SERVED" if not names.is_empty() else "NO DISH, JUST INGREDIENTS"
+		%DishName.text = " + ".join(names) if not names.is_empty() else "%d ingredients" % sc.get("cards", 0)
+		%DishTags.add_child(_dish_tag("serve", "%d × %s = %d" % [sc.get("base", 0), _mult_text(sc.get("mult", 1.0)), sc.get("damage", 0)],
+				Pal.GOLD, Pal.INK))
+		if sc.get("links", []).size() > 0:
+			%DishTags.add_child(_dish_tag("", "%d Link" % sc.links.size(), Color(1, 1, 1, 0.13), Pal.CREAM))
+		if sc.get("chains", 0) > 0:
+			%DishTags.add_child(_dish_tag("", "Chain x%s" % _mult_text(pow(Duel.CHAIN_MULT, sc.chains)), Pal.ORANGE, Pal.INK))
+	if perfect and not combo_serve:
 		%DishTags.add_child(_dish_tag("check", "Perfect Order x%s" % Duel.PERFECT_ORDER_MULT, Pal.GOLD, Pal.INK))
 	if signature:
 		%DishTags.add_child(_dish_tag("crown", "Signature x2", Pal.GOLD, Pal.INK))
 	if burnt:
 		%DishTags.add_child(_dish_tag("burnt", "Burnt -50%", Pal.RED, Color.WHITE))
-	if recipe and not perfect:
+	if recipe and not perfect and not combo_serve:
 		%DishTags.add_child(_dish_tag("", "Out of order", Color(1, 1, 1, 0.13), Pal.CREAM))
-	match duel.cuisine_reaction(recipe, side) if recipe else "":
+	match duel.cuisine_reaction(recipe, side) if recipe and not combo_serve else "":
 		"weak":
 			%DishTags.add_child(_dish_tag("", "Weakness +%d" % duel.weakness_bonus, Pal.GREEN, Pal.CREAM))
 		"home":

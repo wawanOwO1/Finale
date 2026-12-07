@@ -788,6 +788,125 @@ texture_disabled = ExtResource("p_bell_idle")
 ignore_texture_size = true
 stretch_mode = 5
 
+[node name="Counter" type="Control" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 40.0
+offset_right = 1140.0
+offset_bottom = 284.0
+mouse_filter = 2
+
+[node name="ComboScore" type="PanelContainer" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 340.0
+offset_top = -150.0
+offset_right = 956.0
+offset_bottom = -62.0
+mouse_filter = 1
+
+[node name="ComboScoreBox" type="VBoxContainer" parent="Root/PassLayout/Board/ComboScore"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="ComboScoreText" type="Label" parent="Root/PassLayout/Board/ComboScore/ComboScoreBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.06, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 34
+text = "0 × 1 = 0"
+horizontal_alignment = 1
+
+[node name="ComboDishes" type="Label" parent="Root/PassLayout/Board/ComboScore/ComboScoreBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.06, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
+text = "No dish yet"
+horizontal_alignment = 1
+
+[node name="OvercookBox" type="HBoxContainer" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 204.0
+offset_right = 520.0
+offset_bottom = 234.0
+mouse_filter = 1
+theme_override_constants/separation = 8
+
+[node name="OvercookText" type="Label" parent="Root/PassLayout/Board/OvercookBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.06, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
+text = "OVERCOOK 0/12"
+
+[node name="OvercookBar" type="ProgressBar" parent="Root/PassLayout/Board/OvercookBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 12.0
+show_percentage = false
+
+[node name="CounterClear" type="Button" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 262.0
+offset_right = 1283.0
+offset_bottom = 298.0
+text = "Clear"
+
+[node name="CounterBell" type="TextureButton" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 130.0
+offset_right = 1283.0
+offset_bottom = 257.0
+texture_normal = ExtResource("p_bell_idle")
+texture_disabled = ExtResource("p_bell_idle")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="RivalIntentBubble" type="PanelContainer" parent="Root/PassLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 1110.0
+offset_top = 34.0
+offset_right = 1330.0
+offset_bottom = 108.0
+mouse_filter = 1
+
+[node name="RivalIntentText" type="Label" parent="Root/PassLayout/RivalIntentBubble"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.08, 0.06, 1)
+theme_override_font_sizes/font_size = 18
+text = "KNOCK!"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
 [node name="PlayerPortraitFrame" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0

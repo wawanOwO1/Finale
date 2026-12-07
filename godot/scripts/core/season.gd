@@ -30,6 +30,9 @@ var draw_level := 3
 var heat_level := 5
 ## Regular rivals: Confidence × (1 + this × (level − 1)), +1 kitchen card per level above 1.
 var rival_confidence_per_level := 0.12
+## Rival HP v2 (GDD §4.1): base Confidence × this per tier, before the level scaling. The Combo
+## Stack hits far harder than the old stations. 1 = the old numbers (SeasonDirector sets 5/8/11).
+var tier_hp := {easy = 1.0, even = 1.0, hard = 1.0}
 ## Regulars at this level or higher start the duel with one random Flow modifier.
 var rival_modifier_level := 3
 var championship_heal := 0.3
@@ -205,7 +208,9 @@ func rival(fight: Dictionary) -> Dictionary:
 	var base := enemy_def(fight)
 	var lvl: int = fight.get("level", 1)
 	var e: EnemyDef = base.duplicate()
-	e.confidence = roundi(base.confidence * (1.0 + rival_confidence_per_level * (lvl - 1)))
+	# The Day 1 tutorial is played at Easy HP.
+	var tier: String = "easy" if fight.get("kind") == "tutorial" else fight.get("tier", "even")
+	e.confidence = roundi(base.confidence * float(tier_hp.get(tier, 1.0)) * (1.0 + rival_confidence_per_level * (lvl - 1)))
 	e.tips = reward_tips(fight)
 	var deck: Array[CardDef] = []
 	if base.deck:

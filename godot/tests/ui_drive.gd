@@ -70,23 +70,23 @@ func _initialize() -> void:
 	_shot("3_hover")
 	_crop("3a_hover", Rect2(0.25, 0.45, 0.5, 0.55))
 
-	# Drag the first playable ingredient onto station 2.
+	# Combo Stack (GDD §4.3): one Counter, no tickets, a live score and the Overcook meter.
+	_check("combo: the Counter, score and Overcook meter show; the tickets are gone",
+			duel.combo() and ui.get_node("%Counter").visible and ui.get_node("%ComboScore").visible
+			and ui.get_node("%OvercookBox").visible and not ui.get_node("%Ticket1").visible)
+	# Drag the first playable ingredient onto the Counter.
 	var ing: CardView = null
 	for v: CardView in ui._views:
 		if v.card.def.is_ingredient() and duel.can_play(v.card.uid).ok:
 			ing = v
 			break
 	if ing:
-		var before := duel.stack(1).size()
-		await _drag(_card_point(ing), ui._cols[1].get_global_rect().get_center(), "4_dragging_ingredient")
+		var before := duel.stack(0).size()
+		await _drag(_card_point(ing), ui.get_node("%Counter").get_global_rect().get_center(), "4_dragging_ingredient")
 		await _wait(0.5)
-		_check("ingredient dragged onto station 2 lands there", duel.stack(1).size() == before + 1)
-		# Move it to station 1 by dragging the top card.
-		var before0 := duel.stack(0).size()
-		var top: Rect2 = ui._top_card_rect(1)
-		await _drag(top.get_center(), ui._cols[0].get_global_rect().get_center(), "4b_moving_top_card")
-		await _wait(0.4)
-		_check("top card dragged to station 1 moves there", duel.stack(0).size() == before0 + 1 and duel.moved_this_turn)
+		_check("ingredient dragged onto the Counter lands there (+1 Overcook) [%d -> %d cards, oc %d, %s]" % [
+				before, duel.stack(0).size(), duel.kitchen("player").overcook, duel.log_lines[-1] if duel.log_lines.size() else ""],
+				duel.stack(0).size() == before + 1 and duel.kitchen("player").overcook == before + 1)
 	# Drag a technique up into the play zone.
 	var tech: CardView = null
 	for v: CardView in ui._views:
@@ -105,29 +105,36 @@ func _initialize() -> void:
 		await _wait(0.2)
 		_check("plain click does not play a card", duel.hand.size() == n)
 	# Serve
-	# Fill station 1 with a known dish to show the ticket, then serve it with its button.
-	duel.stations[0] = _inst(duel, ["bread", "beef", "cheese"])
-	# Cuisine (GDD §4.11): an Omelette on station 2 is French, Tony's weakness → WEAK! chip.
-	duel.stations[1] = _inst(duel, ["butter", "egg", "tomato"])
+	# The worked example (GDD §4.5): Sandwich + Toast + Omelette, 2 Links, 36 × 9.
+	duel.stations[0] = _inst(duel, ["bread", "beef", "tomato", "bread", "butter", "egg", "onion"])
+	duel.rival_intent = "knock"
 	duel.changed.emit()
 	await _wait(0.3)
-	_shot("5b_stations")
-	_crop("5c_stations", Rect2(0.0, 0.15, 0.5, 0.75))
-	var chips := ui.get_node("%StationsRow").find_children("*", "Label", true, false) \
-			.filter(func(l: Label) -> bool: return l.text.begins_with("WEAK!"))
-	_check("Omelette ticket vs Tony shows the WEAK! chip", chips.size() == 1)
+	_shot("5b_counter")
+	_crop("5c_counter", Rect2(0.1, 0.35, 0.8, 0.45))
+	var dishes_text: String = ui.get_node("%ComboDishes").text
+	_check("combo: the dish list names all three dishes (%s)" % dishes_text,
+			"Sandwich" in dishes_text and "Toast" in dishes_text and "Omelette" in dishes_text and "2 Links" in dishes_text)
+	_check("combo: the live score reads 36 × 9 (%s)" % ui.get_node("%ComboScoreText").text,
+			ui.get_node("%ComboScoreText").text.begins_with("36 × 9 = "))
+	_check("combo: the rival's Knock intent shows", ui.get_node("%RivalIntentBubble").visible
+			and "KNOCK" in ui.get_node("%RivalIntentText").text)
+	duel.rival_intent = ""
 	var badge := ui.get_node("%RivalCuisine").find_children("*", "Label", true, false) \
 			.map(func(l: Label) -> String: return l.text)
 	_check("rival badge: HOME + WEAK emblems before discovery (%s)" % str(badge), badge == ["HOME", "WEAK"])
-	duel.stations[1].clear()
-	duel.changed.emit()
-	await _wait(0.1)
+	# 3 dishes = +3 Flow: keep this Serve from opening a pick (the Flow test below opens one).
+	duel.kitchen("player").flow = -10
 	if duel.can_serve(0).ok:
+		var rival_before := duel.enemy.confidence
 		await _click(_serve_button(ui, 0).get_global_rect().get_center())
 		await _wait(0.35)
 		_shot("6_served")
 		_crop("6a_served", Rect2(0.0, 0.1, 0.75, 0.45))
-		_check("serve button serves", duel.served_this_turn)
+		_check("the bell serves the whole Counter (%d damage, heat %d, locked %s)" % [rival_before - duel.enemy.confidence,
+				duel.player.heat, ui._locked()],
+				duel.served_this_turn and duel.stack(0).is_empty() and rival_before - duel.enemy.confidence >= 300)
+	duel.kitchen("player").flow = 0
 	await _wait(0.6)
 	# Turn sequence (GRAND_DESIGN §1): RIVAL'S TURN banner → paced steps → YOUR TURN banner.
 	await _click(ui.get_node("%EndTurn").get_global_rect().get_center())

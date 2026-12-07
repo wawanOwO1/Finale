@@ -1,6 +1,6 @@
 # GDD — *FINALE* (working title) · Jam Version
 
-> **29 Nov 2026: duel rework in progress.** The turn-based Station Stack duel in §4 is being replaced by a **realtime card battler** (8-card deck, Hype regen, Signature Dish / Dish / Cooking Ingredient). Grand Design v2: [REALTIME_DUEL.md](REALTIME_DUEL.md). Prototype: `prototype/realtime/`. §4 stays until the Godot port lands.
+> **7 Dec 2026: Combo Stack.** §4 now describes Grand Design v3 ([COMBO_STACK.md](COMBO_STACK.md)): one long Counter, dishes found inside it, Base × Mult scoring, Overcook and rival disruption. The 29 Nov realtime idea ([REALTIME_DUEL.md](REALTIME_DUEL.md)) is shelved. The last two-Station build is tagged `v0.9-two-stations` in git.
 
 > OpenGame Game Jam #1 · Track: **05 Strategy** (deck-builder) + sponsors **fal**, **ElevenLabs** · Solo
 > Upload deadline: **18 Dec 2026, 23:59 PT** (≈ 19 Dec 14:59 WIB) · First upload target: **14 Dec**
@@ -14,10 +14,10 @@
 
 ## 1. Overview
 
-An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef with one week to get ready for the city's cooking Championship: fight daily duels in the arena, spend your Tips in town, then survive Championship day. Stack ingredients on a **Station**, complete recipes, and make your opponent lose **Confidence** until they give up.
+An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef with one week to get ready for the city's cooking Championship: fight daily duels in the arena, spend your Tips in town, then survive Championship day. Stack ingredients on one long **Counter**, chain recipes into combos, and make your opponent lose **Confidence** until they give up.
 
 **Design pillars**
-1. **Recipes are combos, and order matters.** Ingredients you play stack on a **Station** like solitaire. An exact match with a recipe's order gives **Perfect Order** (×1.5); the right ingredients in the wrong order is still **Cooked** (×1).
+1. **Recipes are combos, and greed pays.** Ingredients go on the **Counter** in order; every run of cards that matches a recipe becomes a dish, and dishes that touch multiply each other (**Base × Mult**). Hold longer for a bigger Serve, but the food can burn and the rival can knock it over.
 2. **Two layers of deckbuilding.** Deck = the ingredients and techniques you own. **Recipe Book** = what you can cook from them. Both are built during a run.
 3. **The opponent plays by the same rules.** The rival has their own deck, hand, Heat and 2 Stations. Their cards are face-down, and nothing is rigged (see §4.9).
 4. **Over the top, anime style.** Dramatic reactions, cut-ins, auras, an awestruck crowd. Every recipe Serve must *feel* like a moment.
@@ -47,7 +47,9 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 
 **Status (3 Dec):** the code still runs the older **Course Path** graybox ([LEVEL_DESIGN.md §2](LEVEL_DESIGN.md)): Tony → Rosa/Marco → … → Bruno, with Tips and card rewards ("Learn their kitchen") from duels, an Elite book/tool drop and Practice Kitchen Rest. It will be replaced by the hub + calendar of §5; the pieces that carry over are `RunState`, Tips, card rewards, Kitchen Tools and the rival gimmicks. Turning off `Use Course` on the `Main` node goes back to a single duel (`Enemy Id`, `Dev Deck`, `Start Hype`).
 
-## 4. Duel mechanics ✅
+## 4. Duel mechanics: Combo Stack (rewritten 7 Dec 2026)
+
+> **Grand Design v3** ([COMBO_STACK.md](COMBO_STACK.md)). Apis cooks on **one long Counter** and scores **Base × Mult**; the rival keeps short dishes on its two small stations. For the player, the old 2-Station / Order Ticket / Perfect · Cooked · Garnish · Improvised rules are gone. UI target: mockup layout D in `art/ui_redesign/finale_ui_v2.html`.
 
 ### 4.1 Stats
 | Stat | Function |
@@ -56,65 +58,82 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 | **Composure** (Block) | Absorbs Pressure. Reset at the start of its owner's turn. |
 | **Heat** (Energy) | **3** per turn. Cost of cards and Serve. |
 | **Pressure** (Damage) | Reduces the opponent's Composure first, then Confidence. |
+| **Overcook** (Apis only) | Greed meter of the Counter, cap **12** (§4.4). |
+
+**Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: **Easy 250 · Even 400 · Hard 600 · Championship 800 → 1 500**. In the code: the rival's base Confidence × `tier_hp` (Easy 5 · Even 8 · Hard 11, on the Season node) before the per-level scaling; the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` on `Main`.
 
 ### 4.2 Player turn
 Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN** banner → rival drafting (animated) → loop until someone gives up. Timing and architecture details are in [GRAND_DESIGN.md §1](GRAND_DESIGN.md).
 
-1. Composure → 0, Heat → 3, draw **5** cards.
+1. Composure → 0, Heat → 3, draw **5** cards. If the Counter holds cards it gains **+2 Overcook** (food sitting on the heat).
 2. Play cards (by **dragging**):
-   - **Ingredient** → drag onto one of the **2 Stations**. Some have a small immediate effect.
-   - **Technique** → drag up and out of the hand. Immediate effect (Pressure, Composure, draw) or modifies ingredients.
-3. **Serve** (a button per Station, **1 Heat**, once per turn): everything on that Station is served. The Station is empty again.
-4. Optional, free: **move the top card** to the other Station (once per turn) or **Clear** a Station (discard the whole stack, using the same move allowance).
-5. End Turn (`E`): the hand is discarded. **Stations stay** into the next turn.
+   - **Ingredient** → drag onto the **Counter**. It goes on the **right end** (order matters). +1 Overcook.
+   - **Technique** → drag up and out of the hand. Immediate effect (Pressure, Composure, draw).
+3. **Serve** (the bell, **1 Heat**, once per turn): the whole Counter is scored (§4.5), the damage lands, the Counter is empty again and Overcook → 0.
+4. Optional, free, once per turn: **Clear** the Counter (discard it all, Overcook → 0). There is no move action any more.
+5. End Turn (`E`): the hand is discarded. **The Counter stays** into the next turn, unless it is **On Fire** (§4.4).
 
-> Stations that persist between turns are the core decision: Serve now for a small result, or hold for a big recipe while absorbing the opponent's pressure? You can prepare two dishes at once.
+> The core decision: Serve now, or add one more card for a bigger multiplier while Overcook rises and the rival threatens to knock the stack over (§4.9).
 
-### 4.3 Station Stack
-- **2 Stations** per side (down from 3, decided 23 Nov after playtesting), maximum **6** cards per Station (**7** with *Bigger Plate*).
-- Ingredients stack downward like solitaire. Older cards show only a name ribbon + tag icon, the newest card is fully visible (gold frame = can be taken). Only the top card can be dragged.
-- An **Order Ticket** above each Station shows the **most likely recipe**, its ingredient order, and the next step (blinking). Off track → grey "???". Recipe complete → **PERFECT!** / **COOKED** stamp. The ticket may give hints, so the Recipe Book is not locked during duels.
-
-### 4.4 Recipe matching (tags + order)
-| Result | Condition | Effect |
-|---|---|---|
-| **Perfect** | Stack = the recipe's exact order, from the first card | Recipe effect **×1.5** |
-| **Cooked** | All recipe ingredients present, different order | Recipe effect ×1.0 |
-| **Garnish** | Extra ingredients after the recipe is complete | +1 Quality per ingredient (max +2) |
-| **Improvised** | Matches no recipe | Pressure = 2 × number of ingredients |
+### 4.3 The Counter and dishes
+- One Counter for Apis, at most **12** cards (`Duel.COUNTER_SIZE`, a layout limit; Overcook is the real one). Cards lie left to right, the newest fully visible.
+- After every card the Counter is scanned for **dishes**: every **contiguous run of cards that matches a known recipe in its exact order** (`RecipeMatch.find_dishes`). Each recipe step asks for a tag (`FAT`) or a **key ingredient** (`card:beef`); the source of truth is `godot/data/recipes/*.tres`.
+- Two dishes may **share one card** (the last card of one is the first of the next): a **Link**. More overlap is not allowed. When several splits are possible, the one with the most damage counts.
+- Cards in no dish are **filler**: they only add their Quality to Base. A wrong-order card is just filler, never an error.
+- Two dishes that touch (Linked or neighbours) and share a non-HOME cuisine form a **Chain** pair.
 
 | Tag | Example ingredients |
 |---|---|
 | `PROTEIN` | Egg, Chicken, Beef, Fish |
-| `CARB` | Rice, Bread, Pasta |
+| `CARB` | Rice, Bread, Pasta, Noodles, Tortilla |
 | `VEGGIE` | Tomato, Onion, Mushroom |
-| `FAT` | Butter, Olive Oil |
-| `DAIRY` | Cheese, Milk, Cream |
-| `SPICE` | Chili, Garlic, Pepper |
+| `FAT` | Butter |
+| `DAIRY` | Cheese |
+| `SPICE` | Chili, Garlic |
 | `SAUCE` | Stock, Tomato Sauce, Soy Sauce |
 
-- A recipe asks for a tag (`FAT`) or a **key ingredient** (`card:beef`) at each step. The full order of every recipe is in [ART_DIRECTION.md §6.4](ART_DIRECTION.md); the final source of truth is `godot/data/recipes/*.tres`.
-- If more than one recipe matches, the UI shows the matching ones and the ones that are **one step short** in real time.
+### 4.4 Overcook, burning and Clear
+- **+1** per card placed, **+2** at the start of Apis's turn while the Counter holds cards. Cap **12** (`overcook_cap` on `Main`).
+- At or over the cap the Counter is **On Fire**. You may keep playing this turn, but **End Turn while On Fire burns it**: the Counter goes to the discard pile, no damage, and Apis loses **5 Confidence** (`burn_penalty`).
+- Serve and Clear reset Overcook to 0. In practice a Counter tops out at about **8 cards** (`tests/combo_sim.gd`).
 
-### 4.5 Quality & Hype
-- Each ingredient has **Quality** 1–3. Upgrades and certain techniques raise it.
-- **Recipe effect = (base value + total Quality on the Station) × Perfect multiplier.**
-- **Hype Meter** (audience): every recipe has its own Hype value (Omelette 25, Sandwich 30, Burger 40, etc.), plus some from certain cards. When full (100), the **Signature Dish** unlocks.
+### 4.5 Scoring (on Serve)
+```
+Base = Σ Quality of every card on the Counter   (Plating Pro: filler ×2)
+     + Σ dish base (the recipe's Pressure value)
+Mult = 1 + Σ dish Mult (recipe steps − 1: 2-card +1 … 5-card +4) + 1 per Link
+     × 1.5 per Chain pair (none while Heckled)
+     × 2 Signature Dish · × 0.5 Burnt · × 1.25 per Encore
+Damage = round(Base × Mult) → Focus / Flustered / Rattled → ± cuisine (§4.11) → Composure, then Confidence
+```
+- The **live score** (Base × Mult = damage) sits in the centre of the pass and updates as cards land; dragging a card over the Counter previews what it would add.
+- Each dish's **other effects** (Composure, statuses, draw, heal) fire **once per dish**, in Counter order, before the damage. The recipe's Pressure number is the dish base, not a separate hit.
+- A Counter with no dish still deals its Quality (Base × 1).
+- Worked example (COMBO_STACK §1.3): Bread · Beef · Tomato · Bread · Butter · Egg · Onion = Sandwich + Toast + Omelette with 2 Links → 36 × 9 = **324**.
 
-### 4.6 Signature Dish — the anime moment
-- A special MC card that appears in hand when Hype is full, once per duel. **Apis only**: the rival's Hype is just an audience meter.
-- Effect: Serve a Station with **×2** effect, then a **cinematic cut-in**: chef close-up, aura, speed lines, a big SFX word, opponent and crowd reactions. ✅ effect, ⏳ cinematic cut-in.
-- This is the "money shot" for GIFs, the trailer and the judges' impression.
+### 4.6 Hype & Signature Dish — the anime moment
+- **Hype Meter** (audience): every dish served adds its recipe's Hype (Omelette 25, Sandwich 30, Burger 40, …), plus some cards. When full (100) the **Signature Dish** card appears in hand, once per duel, **Apis only**.
+- Playing it arms the next Serve with **Mult ×2**, then the **cinematic cut-in** (chef close-up, aura, speed lines, a big SFX word, rival and crowd reactions). This is the "money shot" for GIFs, the trailer and the judges.
 
 ### 4.7 Chef's Flow & Modifiers ✅
-- Every **Perfect Order** Serve = +1 Flow. The player's threshold is **1 → 2 → 3** (then stays at 3); when reached, pick **1 of 3 modifiers**.
-- Per duel: Flow and modifiers reset at the start of the next duel, and they stack. The rival also gets modifiers (higher thresholds for early rivals).
-- 11 modifiers (Hot Pan, Steady Hands, Encore, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Second Wind, Free Move, Mise Master, Plating Pro). List and offer rules: [GRAND_DESIGN.md §5](GRAND_DESIGN.md), [MODIFIERS.md](MODIFIERS.md).
+- **+1 Flow per dish** in a Serve (a 3-dish Serve gives +3), but **at most one modifier pick per Serve**. The player's threshold is **1 → 2 → 3** (then stays at 3); when reached, pick **1 of 3 modifiers**. The rival still earns Flow from Perfect Serves.
+- Per duel: Flow and modifiers reset at the start of the next duel, and they stack. The rival also gets modifiers (higher thresholds for early rivals). Offer rules: [GRAND_DESIGN.md §5](GRAND_DESIGN.md), [MODIFIERS.md](MODIFIERS.md).
+- What changed for Apis's Combo Stack (each modifier touches one term of the formula, so the preview stays readable):
+
+| Modifier | For Apis now |
+|---|---|
+| Encore | Mult ×1.25 per stack (rivals: Perfect multiplier +0.25 as before) |
+| Plating Pro | Filler cards give ×2 Quality |
+| Free Move | Not offered to Apis (there is no move action) |
+| Hot Pan, Steady Hands, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Second Wind, Mise Master | Unchanged |
+
+- ⏳ The new rule-benders from COMBO_STACK §2 (Bread Basket, Mirror Plate, Fusion, Leftovers, Slow Cooker, Bigger Pan, …).
 
 | Meter | Rises from | Reward | Nature |
 |---|---|---|---|
-| Hype | Serving any recipe | Signature Dish | One-shot burst |
-| Chef's Flow | Serving a Perfect Order | Modifier | Permanent within the duel, stacks |
+| Hype | Every dish served | Signature Dish | One-shot burst |
+| Chef's Flow | Every dish served | Modifier | Permanent within the duel, stacks |
+| Overcook | Cards placed, turns held | (a risk, not a reward) | Burns the Counter at 12 |
 
 ### 4.8 Statuses (all have tooltips)
 | Status | Effect |
@@ -129,7 +148,17 @@ Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN*
 ### 4.9 Opponent: rival drafting ✅
 Replaces the Intent system (the old §4.6). Always **1 vs 1**, and the rival plays by the same rules as the player.
 
-- The rival has a **deck, Recipe Book, hand, Heat and 2 Stations**. `RivalAI` picks one action per step: place an ingredient, play a Technique, Serve, or End Turn. AI profiles: `greedy` (Tony), `trickster` (Rosa), `showman` (Marco), `patient` (Élodie), `boss` (Bruno).
+- The rival has a **deck, Recipe Book, hand, Heat and 2 small Stations** (max 6 cards each). It cooks **short dishes** with the old rules: one recipe per Station, Perfect Order ×1.5, Cooked ×1, Improvised = 2 × cards. No Base × Mult, no Overcook: only Apis builds long combos. `RivalAI` picks one action per step: place an ingredient, play a Technique, Serve, or End Turn. AI profiles: `greedy` (Tony), `trickster` (Rosa), `showman` (Marco), `patient` (Élodie), `boss` (Bruno).
+- **Disruption intents (Combo Stack).** At the end of each of its turns a drafting rival may **telegraph one disruption for its next turn**, shown in a bubble over its portrait so Apis can Serve first:
+
+| Intent | On the rival's next turn |
+|---|---|
+| **Knock** | Removes the top **2** cards of your Counter (to your discard) |
+| **Splash** | **+3 Overcook** on your Counter |
+| **Heckle** | Your next Serve gets **no Chain** bonus |
+
+  Chance per turn **25 %**, **60 %** while your Counter holds **6+** cards (it reacts to greed). Knock and Splash on an empty Counter miss ("Knock missed"). Tunables: `intent_chance`, `intent_greedy_chance`, `intent_greedy_at`, `knock_cards`, `splash_overcook` on `Main`.
+- **Implementation:** `Main.combo_stack` (on) passes `combo = true` to `Duel`; off brings back the old two stations (tests use that too). Élodie's "crowded" gimmick counts the Counter as crowded at twice her station limit.
 - **Information:** the player sees card backs (the count) in the rival's hand and Stations, their Heat, damage, buffs/debuffs, and the dish served (name + PERFECT/COOKED) at Serve time. The contents of the rival's cards are hidden. The replacement for Intent is **mood** (Confident, Wary, Smug, Angry emotes).
 - **Fairness promise:** the rival uses the same deck, shuffle and pity rules; does not see the player's hand or Station contents; its draws are not rigged.
 - **RNG:** duel outputs are deterministic (damage, Quality, effects). Only inputs are random: shuffle, draw, offers. There is an anti-clump shuffle and **Mise en Place** (a guarantee that the hand has at least one ingredient, shown as "✨ Mise en place!"). Separate RNG streams per purpose so AI decisions never shift the player's draws ([GRAND_DESIGN.md §4](GRAND_DESIGN.md)).
@@ -159,7 +188,7 @@ ASIAN → beats Rosa (MEXICAN) → beats Élodie (FRENCH) → beats Tony (ASIAN)
 AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 ```
 
-**When the player Serves a recipe** (Cooked or Perfect, including the Signature Dish):
+**When the player Serves a recipe** (each dish found on the Counter counts on its own: two weakness dishes add +6 twice; Stumped and the Hype bonus still trigger once per Serve):
 
 | Case | Effect | Feedback |
 |---|---|---|
@@ -385,7 +414,7 @@ hand was only Techniques. Rival retune for the change: LEVEL_DESIGN §7.6.)
 
 **Cuisine coverage rule:** every book has at least 2 non-`HOME` cuisines, so no build is shut out against any rival. Basics: French, Asian · Grill Master: American, Asian · Spice Route: Italian, American, Mexican · Comfort Food: French, American, Italian, Asian, Mexican. The 4 cuisine recipes' numbers are first guesses for `tests/balance.gd`.
 
-*All effects add the total Quality on the Station, then multiply by the Perfect multiplier (×1.5).*
+*For Apis the Pressure number is the dish base in Base × Mult (§4.5); for rivals it is still base + Station Quality, × the Perfect multiplier (×1.5).*
 
 ### 6.4 Kitchen Tools (±8) ⏳
 Bought in the Market (§5.6) and kept for the run (unlike the Flow modifiers, which are per duel). They need to be matched to the Station Stack.
@@ -506,6 +535,7 @@ godot/
 | Vite + TypeScript + Three.js | **Replaced: Godot 4.7** (22 Nov) | The 3D pixel pipeline, animation and audio are easier. The old version stays in `src/` as reference |
 | 5-slot Plate | **Replaced: Station Stack** | Ordered recipes, two dishes can be prepared at once, reads like solitaire |
 | 3 Stations | **Replaced: 2 Stations** (23 Nov) | More room on screen and duels are easier to read |
+| 2 Stations + Order Ticket (Apis) | **Replaced: Combo Stack** (7 Dec): one Counter, Base × Mult, Overcook, rival disruption intents | Greed and long combos (the Balatro feeling) instead of one small dish at a time. Backup: git tag `v0.9-two-stations` |
 | Opponent Intent | **Replaced: rival drafting** | The opponent plays by the same rules, which is fairer and livelier |
 | Course Path (StS-style encounter cards) | **Replaced: hub + calendar + Arena + Championship** (3 Dec) | Inspired by classic hub-and-arena RPGs: winning every day matters, shopping is a real choice, and the boss is a known target to build toward |
 | Rest site | **Changed:** Practice Kitchen is a paid hub service, no Rest | Confidence is full for every free-day duel |

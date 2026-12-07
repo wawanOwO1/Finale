@@ -89,6 +89,18 @@ static func accepts_next(known: Array[RecipeDef], stack: Array[CardInstance], ca
 	return false
 
 
+## Combo Stack: does `card` on the right end continue (or start) a recipe from some card at the
+## Counter's tail? Used for the gold / orange drop highlight.
+static func tail_accepts(known: Array[RecipeDef], stack: Array[CardInstance], card: CardInstance) -> bool:
+	var longest := 0
+	for r in known:
+		longest = maxi(longest, r.requires.size())
+	for s in range(maxi(0, stack.size() - longest + 1), stack.size() + 1):
+		if accepts_next(known, stack.slice(s), card):
+			return true
+	return false
+
+
 ## The Order Ticket over a station (ART_DIRECTION §6.3).
 ## { state: "empty" | "building" | "perfect" | "cooked" | "improvised", recipe: RecipeDef or null,
 ##   steps: Array of { req: String, state: "done" | "next" | "todo" }, garnish: int }
@@ -138,6 +150,85 @@ static func best_dish(known: Array[RecipeDef], plate: Array[CardInstance]) -> Re
 			best = r
 			best_key = key
 	return best
+
+
+# ---------------------------------------------------------------- Combo Stack (GDD §4.3)
+
+## Every contiguous run of `stack` that matches a recipe in its exact order:
+## Array of { recipe, from, to } (card indices, inclusive), sorted by `from`.
+static func windows(known: Array[RecipeDef], stack: Array[CardInstance]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in known:
+		var n := r.requires.size()
+		if n == 0:
+			continue
+		for s in stack.size() - n + 1:
+			var ok := true
+			for i in n:
+				if not fits(r.requires[i], stack[s + i]):
+					ok = false
+					break
+			if ok:
+				out.append({recipe = r, from = s, to = s + n - 1})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.from < b.from or (a.from == b.from and a.to < b.to))
+	return out
+
+
+## The dishes on a Counter: the split with the most raw damage where two dishes share at most
+## one card. { dishes: Array of {recipe, from, to}, links: PackedInt32Array (shared card
+## indices), chains: int (touching same-cuisine pairs, HOME never chains), filler:
+## PackedInt32Array (cards in no dish), base: int (dish bases only), add: int (1 + dish Mult +
+## Links) }. Duel.combo_score adds Quality and the multipliers.
+static func find_dishes(known: Array[RecipeDef], stack: Array[CardInstance], chain_mult := 1.5) -> Dictionary:
+	var wins := windows(known, stack)
+	var state := {best = _combo_eval(stack, [], chain_mult)}
+	_combo_pick(wins, 0, -1, [], stack, chain_mult, state)
+	return state.best
+
+
+static func _combo_pick(wins: Array[Dictionary], i: int, last_to: int, chosen: Array, stack: Array[CardInstance],
+		chain_mult: float, state: Dictionary) -> void:
+	if i == wins.size():
+		var e := _combo_eval(stack, chosen, chain_mult)
+		if e.raw > state.best.raw:
+			state.best = e
+		return
+	var w: Dictionary = wins[i]
+	if w.from >= last_to:
+		chosen.append(w)
+		_combo_pick(wins, i + 1, w.to, chosen, stack, chain_mult, state)
+		chosen.pop_back()
+	_combo_pick(wins, i + 1, last_to, chosen, stack, chain_mult, state)
+
+
+static func _combo_eval(stack: Array[CardInstance], chosen: Array, chain_mult: float) -> Dictionary:
+	var base := 0
+	var add := 1
+	var links := PackedInt32Array()
+	var chains := 0
+	var used := {}
+	for k in chosen.size():
+		var d: Dictionary = chosen[k]
+		var r: RecipeDef = d.recipe
+		base += r.combo_base()
+		add += r.combo_mult()
+		for i in range(d.from, d.to + 1):
+			used[i] = true
+		if k > 0:
+			var p: Dictionary = chosen[k - 1]
+			if d.from == p.to:
+				links.append(d.from)
+			if d.from <= p.to + 1 and r.cuisine == p.recipe.cuisine and r.cuisine != RecipeDef.HOME:
+				chains += 1
+	add += links.size()
+	var filler := PackedInt32Array()
+	for i in stack.size():
+		if not used.has(i):
+			filler.append(i)
+	var q := plate_quality(stack)
+	var raw := (q + base) * add * pow(chain_mult, chains)
+	return {dishes = chosen.duplicate(), links = links, chains = chains, filler = filler, base = base, add = add, raw = raw}
 
 
 static func _better(a: Array[int], b: Array[int]) -> bool:

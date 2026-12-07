@@ -33,3 +33,16 @@ func power() -> int:
 	for e in effects:
 		sum += e.amount
 	return sum
+
+
+## Combo Stack (GDD §4.5): the dish's Base, its first Pressure effect (0 when it has none).
+func combo_base() -> int:
+	for e in effects:
+		if e.kind == EffectDef.Kind.PRESSURE:
+			return e.amount
+	return 0
+
+
+## Combo Stack (GDD §4.5): Mult the dish adds, recipe steps − 1 (2-card +1 … 5-card +4).
+func combo_mult() -> int:
+	return maxi(0, requires.size() - 1)

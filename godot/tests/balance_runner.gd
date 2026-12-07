@@ -118,8 +118,10 @@ static func _simple_turn(d: Duel, rng: SeededRng) -> void:
 		if playable.is_empty():
 			break
 		d.play(playable[rng.index(playable.size())].uid)
-	for st in Duel.STATIONS:
-		if d.can_serve(st).ok and (not d.recipe_check(st).ready.is_empty() or d.stack(st).size() >= 4):
+	for st in d.station_count():
+		var want: bool = d.stack(st).size() >= 5 or d.on_fire() if d.combo() \
+				else not d.recipe_check(st).ready.is_empty() or d.stack(st).size() >= 4
+		if d.can_serve(st).ok and want:
 			d.serve(st)
 			var offer := d.kitchen("player").offer
 			if not offer.is_empty():

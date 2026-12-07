@@ -31,6 +31,27 @@ extends Node
 @export_range(0, 3) var stumped_heat := Duel.STUMPED_HEAT
 ## Serves of one cuisine before it becomes your run Reputation.
 @export_range(1, 20) var reputation_threshold := RunState.REPUTATION_THRESHOLD
+@export_group("Combo Stack (GDD §4.3–4.9)")
+## Apis cooks on one Counter scored Base × Mult. Off = the old two stations (v0.9-two-stations).
+@export var combo_stack := true
+## Rival Confidence × this outside the calendar (single duel, Course). The calendar uses the
+## SeasonDirector's per-tier HP instead.
+@export_range(0.5, 30.0, 0.5) var rival_hp_mult := 8.0
+## Overcook at which the Counter is On Fire (End Turn burns it).
+@export_range(4, 30) var overcook_cap := Duel.OVERCOOK_CAP
+## Overcook added at turn start while the Counter holds cards.
+@export_range(0, 6) var hold_overcook := Duel.HOLD_OVERCOOK
+## Confidence lost when the Counter burns.
+@export_range(0, 30) var burn_penalty := Duel.BURN_PENALTY
+## Cards a Knock intent removes from the top of the Counter.
+@export_range(0, 6) var knock_cards := Duel.KNOCK_CARDS
+## Overcook a Splash intent adds.
+@export_range(0, 10) var splash_overcook := Duel.SPLASH_OVERCOOK
+## Chance per rival turn to telegraph a disruption, and the chance once the Counter is long.
+@export_range(0.0, 1.0, 0.05) var intent_chance := Duel.INTENT_CHANCE
+@export_range(0.0, 1.0, 0.05) var intent_greedy_chance := Duel.INTENT_GREEDY_CHANCE
+## Counter cards from which the greedy chance applies.
+@export_range(1, 12) var intent_greedy_at := Duel.INTENT_GREEDY_AT
 @export_group("")
 ## Run (RunState): after a win the next duel starts with the Confidence you have left.
 ## Off = every duel starts at full Confidence (handy for replaying one matchup).
@@ -330,7 +351,14 @@ func _start_duel() -> void:
 	var opts := {hype = start_hype, player_flow = player_flow,
 			weakness_bonus = weakness_bonus, specialty_penalty = specialty_penalty,
 			weakness_hype = weakness_hype, stumped_heat = stumped_heat, rival_pressure = rival_pressure}
+	if combo_stack:
+		opts.merge({combo = true, rival_hp_mult = rival_hp_mult, overcook_cap = overcook_cap,
+				hold_overcook = hold_overcook, burn_penalty = burn_penalty, knock_cards = knock_cards,
+				splash_overcook = splash_overcook, intent_chance = intent_chance,
+				intent_greedy_chance = intent_greedy_chance, intent_greedy_at = intent_greedy_at}, true)
 	if use_course and calendar:
+		# The calendar scales rival HP per tier itself (Season.tier_hp).
+		opts.rival_hp_mult = 1.0
 		# The rival scaled to the fight's level, plus Apis's level stats and run modifiers (GDD §5.5).
 		var r := season.rival(season.current)
 		enemy = r.enemy

@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_rival_pressure()
 	_second_wind()
 	_family_recipe()
+	_combo_stack()
 	_playthroughs("starter vs Tony", "starter", GameDB.enemy("tony"), basics)
 	_playthroughs("starter vs Rosa", "starter", GameDB.enemy("rosa"), basics)
 	_playthroughs("dev deck vs Rosa", "dev", GameDB.enemy("rosa"), all_recipes)
@@ -332,6 +333,120 @@ func _stations() -> void:
 	for id in ["bread", "beef", "cheese", "tomato", "bread"]:
 		q += GameDB.card(id).quality
 	check("Perfect Burger: (22 + Q) x1.5", lost(d, before) == floori((22 + q) * 1.5), str(lost(d, before)))
+
+
+# ---------------------------------------------------------------- Combo Stack (GDD §4.3–4.9)
+
+func combo_duel(seed_: int, enemy: EnemyDef = null, opts := {}) -> Duel:
+	var o := {seed = seed_, player_flow = PackedInt32Array([99]), combo = true}
+	o.merge(opts, true)
+	return Duel.new(GameDB.deck("starter"), enemy if enemy else dummy, basics, o)
+
+
+func _combo_stack() -> void:
+	print("\n-- Combo Stack")
+	var d := combo_duel(500, null, {rival_hp_mult = 5.0})
+	check("combo: one Counter of 12", d.station_count() == 1 and d.kitchen("player").station_size == 12)
+	check("combo: rival keeps two stations", d.station_count("enemy") == 2)
+	d.stations[0] = inst(["bread", "beef", "tomato", "bread", "butter", "egg", "onion"])
+	var sc := d.combo_score()
+	var names: Array = sc.dishes.map(func(x: Dictionary) -> String: return x.recipe.id)
+	check("combo: worked example finds Sandwich + Toast + Omelette", names == ["sandwich", "toast", "omelette"], str(names))
+	check("combo: worked example 36 x 9 = 324", sc.base == 36 and is_equal_approx(sc.mult, 9.0) and sc.damage == 324,
+			"%d x %.2f = %d" % [sc.base, sc.mult, sc.damage])
+	check("combo: 2 Links", sc.links.size() == 2)
+	var before := d.enemy.confidence
+	check("combo: serve the Counter", d.serve(0).ok and d.stack(0).is_empty() and d.kitchen("player").overcook == 0)
+	check("combo: the Serve deals 324", lost(d, before) == 324, str(lost(d, before)))
+	check("combo: 3 dishes give 3 Hype sources", d.hype > 0)
+
+	d = combo_duel(501)
+	d.stations[0] = inst(["tomato", "bread", "beef"])
+	sc = d.combo_score()
+	check("combo: wrong order = filler only (Base x 1)", sc.dishes.is_empty() and sc.damage == sc.quality)
+
+	# Overcook: +1 per card, +2 at turn start while the Counter holds cards.
+	d = combo_duel(502)
+	var h := give_hand(d, ["bread", "butter"])
+	d.play(h[0].uid)
+	d.play(h[1].uid)
+	check("combo: +1 Overcook per card", d.kitchen("player").overcook == 2)
+	check("combo: no moving on the Counter", not d.can_move(0, 0).ok)
+	d.end_turn(); d.run_enemy_turn()
+	check("combo: +2 Overcook at turn start while holding", d.kitchen("player").overcook == 4, str(d.kitchen("player").overcook))
+	check("combo: Clear empties the Counter and resets Overcook",
+			d.clear_station(0).ok and d.stack(0).is_empty() and d.kitchen("player").overcook == 0)
+	check("combo: Clear once per turn", not d.clear_station(0).ok)
+
+	# Burning: End Turn while On Fire.
+	d = combo_duel(503)
+	d.stations[0] = inst(["egg", "egg", "egg"])
+	d.kitchen("player").overcook = d.overcook_cap
+	check("combo: On Fire at the cap", d.on_fire())
+	var conf := d.player.confidence
+	var burned := {n = 0}
+	d.counter_burned.connect(func(_s: String, n: int, _p: int) -> void: burned.n = n)
+	d.end_turn()
+	check("combo: End Turn while On Fire burns the Counter", d.stack(0).is_empty() and burned.n == 3)
+	check("combo: burning costs 5 Confidence", conf - d.player.confidence == 5, str(conf - d.player.confidence))
+
+	# Modifiers on the formula.
+	d = combo_duel(504, null, {player_modifiers = {encore = 1}})
+	d.stations[0] = inst(["bread", "butter"])
+	var plain := combo_duel(504)
+	plain.stations[0] = inst(["bread", "butter"])
+	check("combo: Encore = Mult x1.25", is_equal_approx(d.combo_score().mult, plain.combo_score().mult * 1.25))
+	plain.kitchen("player").signature_armed = true
+	check("combo: Signature = Mult x2", is_equal_approx(plain.combo_score().mult, 4.0), str(plain.combo_score().mult))
+	plain.kitchen("player").signature_armed = false
+	plain.kitchen("player").heckled = true
+	check("combo: Heckle blocks Chains (none here, flag kept)", plain.combo_score().heckled)
+	check("combo: Free Move never offered", not combo_duel(505)._make_offer("player").any(
+			func(m: ModifierDef) -> bool: return m.id == "free_move"))
+
+	# Chef's Flow: +1 per dish, one pick per Serve.
+	d = combo_duel(506, null, {player_flow = PackedInt32Array([1, 1, 1]), rival_hp_mult = 5.0})
+	d.stations[0] = inst(["bread", "beef", "tomato", "bread", "butter", "egg", "onion"])
+	d.serve(0)
+	check("combo: a 3-dish Serve opens one pick", d.kitchen("player").offer.size() == 3 and d.kitchen("player").flow_level == 1)
+
+	# Rival HP v2 and disruption intents.
+	var tony := GameDB.enemy("tony")
+	d = combo_duel(507, tony, {rival_hp_mult = 5.0})
+	check("combo: rival_hp_mult scales rival Confidence", d.enemy.max_confidence == tony.confidence * 5)
+	d = combo_duel(508, tony, {intent_chance = 1.0, intent_greedy_chance = 1.0})
+	d.end_turn(); d.run_enemy_turn()
+	check("combo: a drafting rival telegraphs an intent", d.rival_intent in ["knock", "splash", "heckle"], d.rival_intent)
+	d.rival_intent = "knock"
+	d.stations[0] = inst(["bread", "beef", "tomato"])
+	var hit := {kind = "", n = -1}
+	d.disruption.connect(func(kind: String, n: int) -> void: hit.kind = kind; hit.n = n)
+	d.end_turn()
+	d.begin_enemy_turn()
+	check("combo: Knock removes the top 2 cards", hit.kind == "knock" and hit.n == 2 and d.stack(0).size() == 1)
+	d.run_enemy_turn()
+	d.rival_intent = "splash"
+	d.stations[0] = inst(["bread"])
+	var oc: int = d.kitchen("player").overcook
+	d.end_turn()
+	d.begin_enemy_turn()
+	check("combo: Splash adds 3 Overcook", d.kitchen("player").overcook == oc + 3, "%d -> %d" % [oc, d.kitchen("player").overcook])
+	d.run_enemy_turn()
+	d.rival_intent = "knock"
+	d.stations[0] = inst([])
+	d.end_turn()
+	d.begin_enemy_turn()
+	check("combo: Knock on an empty Counter misses", hit.kind == "knock" and hit.n == 0)
+
+	# Bot Apis plays whole duels on the Counter; cards are conserved and every duel ends.
+	var Bots := preload("res://tests/balance_runner.gd")
+	for id in ["tony", "rosa", "marco", "elodie", "bruno"]:
+		var hp := {tony = 5.0, rosa = 8.0, marco = 8.0, elodie = 11.0, bruno = 11.0}
+		var r: Dictionary = Bots.run(GameDB.enemy(id), "smart", 60, {combo = true, rival_hp_mult = hp[id]})
+		print("      combo smart vs %s (HP x%d): %d%% wins, %.1f turns, %.0f Confidence left" % [
+				id, hp[id], r.win_pct, r.turns, r.conf_left])
+		# Tuning is open (COMBO_STACK §6.7); this only guards against stalled duels.
+		check("combo: smart bot duels vs %s end in < 25 turns" % id, r.turns < 25.0, str(r.turns))
 
 
 # ---------------------------------------------------------------- random playthroughs

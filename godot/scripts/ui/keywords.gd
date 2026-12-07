@@ -6,12 +6,12 @@ const BASE := {
 	"Pressure": {icon = "pressure", text = "Hits the rival's Composure first, then their Confidence."},
 	"Composure": {icon = "composure", text = "Blocks incoming Pressure. Fades at the start of your turn."},
 	"Confidence": {icon = "confidence", text = "A chef at 0 Confidence gives up."},
-	"Quality": {icon = "hype", text = "When you Serve a recipe, the board's total Quality is added to its main effect."},
+	"Quality": {icon = "hype", text = "Every card's Quality adds to the Base of your next Serve (damage = Base × Mult)."},
 	"Hype": {icon = "hype", text = "The crowd meter. At 100, your Signature Dish appears in hand."},
 	"Heat": {icon = "heat", text = "Spent to play cards and to Serve. Refills to 3 each turn."},
 	"Draw": {icon = "draw", text = "Take cards from your draw pile."},
 	"Retain": {icon = "check", text = "Stays in your hand at the end of the turn."},
-	"Serve": {icon = "serve", text = "Cook a whole Station. The Order Ticket shows the dish: steps in Recipe Book order give a Perfect Order (x1.5), any other order still cooks it."},
+	"Serve": {icon = "serve", text = "Cook the whole Counter: Base × Mult hits the rival. Every recipe laid in Recipe Book order is a dish that adds Mult; dishes sharing a card Link for +1 more."},
 }
 
 static var _all := {}
@@ -61,5 +61,5 @@ static func card_role(def: CardDef) -> Dictionary:
 		return {name = "Signature Dish", icon = "crown", text = "Drag up to play. Your next Serve has x2 effect."}
 	if def.is_ingredient():
 		return {name = "Ingredient", icon = def.first_tag(),
-				text = "Drag onto a Station. It stacks on top: follow the Order Ticket to cook a Perfect dish."}
+				text = "Drag onto the Counter. It goes on the right end: lay recipes in order to make dishes (+1 Overcook)."}
 	return {name = "Technique", icon = "technique", text = "Drag up out of your hand to play it."}

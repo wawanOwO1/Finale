@@ -169,7 +169,8 @@ Rules for new modifiers: each one changes **one** term of the formula (Base, Mul
 1. **This doc**: user review.
 2. ~~**Mockup layout D** (Counter, brackets, live score, Overcook, the Serve count-up) **and** a scoring prototype (pure logic, no UI).~~ Done 7 Dec: mockup toggle **D · combo counter** in `art/ui_redesign/finale_ui_v2.html` (10 steps, incl. Knock and Burn branches), prototype in `tests/combo_sim.gd` (§1.8).
 3. Tune the numbers marked *(guess)* from the sim.
-4. Rewrite GDD §4 and UI_REDESIGN §10 phases, then implement in Godot.
+4. ~~Rewrite GDD §4 and implement in Godot.~~ Done 7 Dec: GDD §4 rewritten; `Duel` combo mode (opt `combo`, on by default through `Main.combo_stack`), `RecipeMatch.find_dishes`, Overcook/burn, rival intents, HP v2 (`SeasonDirector` easy/even/hard_hp, `Main.rival_hp_mult`), bot Apis in `RivalAI`, a functional Counter HUD in `duel_ui.tscn` (Counter, ComboScore, OvercookBox, CounterBell, CounterClear, RivalIntentBubble). Tests: `tests/sim.gd` "Combo Stack", `tests/ui_drive.gd`. Still to do: the full layout-D visual pass and the Serve count-up animation (UI_REDESIGN §10), tuning (§6.7).
+   - First bot numbers (starter deck, 60 duels, smart bot): Tony ×5 100 % wins in 9.5 turns; Rosa ×8 75 % / 12 turns; Marco ×8 22 %; Élodie ×11 47 % / 18 turns; Bruno ×11 0 %. The starter deck alone is too weak for ×8–11; the bot is also simple. Re-check with run decks before changing HP.
 UI_REDESIGN Phase 1 (font, theme, pixel filter) is independent and can start any time.
 
 ## 6. Open questions
