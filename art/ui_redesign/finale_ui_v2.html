@@ -66,7 +66,7 @@ th{color:var(--muted);font-weight:600}
   <section id="s-duel">
     <div class="fig"><canvas id="cv-duel" width="1920" height="1080"></canvas></div>
     <div class="bar">
-      <span class="note" style="margin:0">Layout:</span><button class="g" data-lay="A">A · top-down</button><button class="g" data-lay="B">B · tiga kolom</button><button class="g" data-lay="C">C · dapur zona</button>
+      <span class="note" style="margin:0">Layout:</span><button class="g" data-lay="A">A · top-down</button><button class="g" data-lay="B">B · tiga kolom</button><button class="g" data-lay="C">C · dapur zona</button><button class="g" data-lay="D">D · combo counter</button>
       <span class="note" style="margin:0 0 0 8px">Station:</span><button class="g" data-st="ticket">Ticket</button><button class="g" data-st="pure">Pure cards</button>
       <span class="step" id="stepno">Langkah 1 / 8</span>
       <button class="g" id="safe" aria-pressed="false">Safe area &amp; grid</button>
@@ -95,8 +95,8 @@ th{color:var(--muted);font-weight:600}
 {
 const W=1920,H=1080,F='"Pixelify Sans",system-ui,sans-serif',A='600 20px system-ui,sans-serif';
 const P={table:'#2a201b',plank:'#231a16',band:'#17110e',slab:'#2e231d',slab2:'#3a2c24',line:'#5c4231',rimDk:'#140e0b',cream:'#f6ead2',paper:'#efe0c2',ink:'#1a120d',muted:'#c9b8a3',red:'#d8342c',redDk:'#8f1f1a',gold:'#f2b632',goldDk:'#a8741c',teal:'#2f8f8a',tealDk:'#1d5c59',green:'#4d9a4a',blue:'#3f7fae',body:'#241d19',guide:'#5fd4ff'};
-const TY={VEGGIE:'#4d9a4a',CARB:'#d9932b',PROTEIN:'#c2452d',DAIRY:'#d8b84a',SPICE:'#d8342c',SAUCE:'#8a4b2a',TECH:'#3f7fae'};
-const CARDS={tomato:{n:'Tomato',c:0,t:'VEGGIE',q:1,fx:'Quality'},egg:{n:'Egg',c:0,t:'PROTEIN',q:1,fx:'Quality'},bread:{n:'Bread',c:0,t:'CARB',q:1,fx:'Quality'},beef:{n:'Beef',c:1,t:'PROTEIN',q:2,fx:'Key: Steak'},cheese:{n:'Cheese',c:1,t:'DAIRY',q:2,fx:'Quality'},onion:{n:'Onion',c:0,t:'VEGGIE',q:1,fx:'Rival Flustered 1'},chop:{n:'Quick Chop',c:1,t:'TECH',q:0,fx:'6 Pressure'},chicken:{n:'Chicken',c:1,t:'PROTEIN',q:1,fx:'Quality'},chili:{n:'Chili',c:0,t:'SPICE',q:1,fx:'Rival Spicy 1'}};
+const TY={VEGGIE:'#4d9a4a',CARB:'#d9932b',PROTEIN:'#c2452d',DAIRY:'#d8b84a',SPICE:'#d8342c',SAUCE:'#8a4b2a',TECH:'#3f7fae',FAT:'#c99a2e'};
+const CARDS={tomato:{n:'Tomato',c:0,t:'VEGGIE',q:1,fx:'Quality'},egg:{n:'Egg',c:0,t:'PROTEIN',q:1,fx:'Quality'},bread:{n:'Bread',c:0,t:'CARB',q:1,fx:'Quality'},beef:{n:'Beef',c:1,t:'PROTEIN',q:2,fx:'Key: Steak'},cheese:{n:'Cheese',c:1,t:'DAIRY',q:2,fx:'Quality'},onion:{n:'Onion',c:0,t:'VEGGIE',q:1,fx:'Rival Flustered 1'},chop:{n:'Quick Chop',c:1,t:'TECH',q:0,fx:'6 Pressure'},chicken:{n:'Chicken',c:1,t:'PROTEIN',q:1,fx:'Quality'},chili:{n:'Chili',c:0,t:'SPICE',q:1,fx:'Rival Spicy 1'},butter:{n:'Butter',c:0,t:'FAT',q:1,fx:'Quality'}};
 let g, pf=2, safeOn=false, lay='A', stMode='ticket', LATE=[];
 const ez=t=>t<0?0:t>1?1:t<.5?2*t*t:1-(-2*t+2)**2/2, L=(a,b,t)=>a+(b-a)*t, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
@@ -125,6 +125,9 @@ function ic(n,cx,cy,s,col=P.cream){g.save();g.translate(cx,cy);g.scale(s/32,s/32
  else if(n==='bin'){g.fillRect(-11,-8,22,22);g.fillRect(-14,-13,28,4);g.fillStyle=P.slab;g.fillRect(-5,-4,3,14);g.fillRect(2,-4,3,14)}
  else if(n==='lock'){g.fillRect(-11,-2,22,16);g.beginPath();g.arc(0,-3,8,Math.PI,0);g.stroke()}
  else if(n==='knife'){g.rotate(-Math.PI/4);g.beginPath();g.moveTo(-2,-6);g.lineTo(17,-6);g.quadraticCurveTo(17,4,6,5);g.lineTo(-2,5);g.closePath();g.fill();g.fillRect(-17,-4,13,9)}
+ else if(n==='chain'){g.lineWidth=5;rr(-16,-7,19,14,7);g.stroke();rr(-3,-7,19,14,7);g.stroke()}
+ else if(n==='fist'){rr(-13,-6,26,20,5);g.fill();for(let i=0;i<4;i++)circ(-9+i*6,-7,4.5,col);g.fillRect(-16,-2,6,12)}
+ else if(n==='drop'){g.beginPath();g.moveTo(0,-16);g.bezierCurveTo(14,2,12,15,0,15);g.bezierCurveTo(-12,15,-14,2,0,-16);g.fill()}
  else if(n==='spiral'){g.beginPath();for(let a=0;a<12;a+=.3)g.lineTo(Math.cos(a)*a*1.2,Math.sin(a)*a*1.2);g.lineWidth=3;g.stroke()}
  g.restore()}
 function art(n,cx,cy,s){g.save();g.translate(cx,cy);g.scale(s/40,s/40);const o=P.rimDk;g.lineWidth=3;g.strokeStyle=o;
@@ -138,6 +141,7 @@ function art(n,cx,cy,s){g.save();g.translate(cx,cy);g.scale(s/40,s/40);const o=P
  else if(n==='chicken'){g.beginPath();g.ellipse(-6,-4,20,16,-.6,0,7);blob('#c98a4b');g.beginPath();g.moveTo(8,8);g.lineTo(22,22);g.lineWidth=7;g.strokeStyle='#f6ead2';g.stroke();circ(24,24,5,'#f6ead2')}
  else if(n==='chili'){g.beginPath();g.moveTo(-22,-16);g.quadraticCurveTo(10,-10,20,22);g.quadraticCurveTo(-2,4,-26,-8);g.closePath();blob('#d8342c');g.beginPath();g.moveTo(-24,-12);g.lineTo(-30,-22);g.lineWidth=6;g.strokeStyle='#4d9a4a';g.stroke()}
  else if(n==='chop'){g.beginPath();g.moveTo(-26,10);g.lineTo(14,-22);g.lineTo(22,-14);g.lineTo(-18,18);g.closePath();blob('#cfd6dc');g.beginPath();g.moveTo(14,-22);g.lineTo(26,-30);g.lineWidth=8;g.strokeStyle='#8a4b2a';g.stroke()}
+ else if(n==='butter'){g.beginPath();g.roundRect(-26,-14,52,28,5);blob('#f2d27a');g.fillStyle='#f6ead2';g.fillRect(-26,-3,52,7);g.strokeRect(-26,-3,52,7)}
  else if(n==='dish'){g.beginPath();g.ellipse(0,10,34,14,0,0,7);blob('#f6ead2');g.beginPath();g.ellipse(0,0,22,14,0,Math.PI,0);g.lineTo(22,6);g.lineTo(-22,6);blob('#d9932b');g.fillStyle='#4d9a4a';g.fillRect(-23,1,46,4);g.fillStyle='#c2452d';g.fillRect(-21,-2,42,4)}
  g.restore()}
 // ---------- cards
@@ -220,7 +224,7 @@ const PURE_NOTE={0:'<br><b>Mode Pure cards:</b> station hanya berisi kartu bahan
  2:'<br><b>Mode Pure cards:</b> Cheese melengkapi Bread → Beef → Cheese. Beat-nya mengikuti GIF referensi: (1) <b>charge</b>, garis cahaya emas berjalan di pinggir tiap kartu dan kilau menyapu; (2) <b>lift + merge</b>, kartu terangkat ke arah kamera dan menyatu jadi satu kartu tertutup emas; (3) <b>flip dengan jejak cahaya</b> menjadi kartu Sandwich; (4) <b>sheen + burst</b>, sinar radial dan percikan; (5) karena ini resep baru, layar <b>meredup</b>, label NEW! muncul, dan <b>panel resep</b> meluncur di samping kartu (nama, Quality, urutan bahan) sementara halo menetap; (6) <b>settle</b>, kartu turun ke station dan menunggu Serve. Total ±3,9 detik untuk penemuan pertama, bisa di-skip dengan klik. Resep yang sudah dikenal: hanya charge, flip, dan burst, ±0,6 detik, tanpa redup dan tanpa panel.',
  3:'<br><b>Mode Pure cards:</b> yang terbang ke Tony adalah kartu Sandwich yang sudah jadi.'};
 const CB_STEP=['Combo break (contoh cabang)','Ini cabang dari langkah sebelumnya, bukan urutan normal. Station yang sudah jadi hidangan masih boleh ditambah kartu sebagai bumbu atau topping. Kalau kartunya <b>tidak cocok dengan resep</b> (Onion di atas Sandwich), hidangannya bergetar merah, pecah kembali jadi kartu mentah, lalu muncul pop-up <b>COMBO BREAK!</b> di atas station. Kartunya tetap tampil biasa, tanpa diredupkan. Topping yang cocok nanti akan menambah bonus (perlu didesain di aturan).'];
-const stepIds=()=>lay==='C'?[0,1,2,'wz','cb',3,'mod',4,5,6,7]:stMode==='pure'?[0,1,2,'cb',3,'mod',4,5,6,7]:[0,1,2,3,'mod',4,5,6,7];
+const stepIds=()=>lay==='D'?[0,1,2,3,'kn','burn',4,'mod',5,6]:lay==='C'?[0,1,2,'wz','cb',3,'mod',4,5,6,7]:stMode==='pure'?[0,1,2,'cb',3,'mod',4,5,6,7]:[0,1,2,3,'mod',4,5,6,7];
 function pureAreaA(side,i){return{x:STX[i]+16,y:(side==='p'?PST:RST)+26,w:444}}
 function pureAreaB(i){return{x:BST[i].x+16,y:BST[i].y+58,w:342}}
 // ---------- Chef's Flow modifier pick (pick 1 of 3), beats after the reference video
@@ -243,8 +247,8 @@ function modPick(tt,tgt){const T_=tt*4.4;
   const hv=i===pick&&T_>2.6&&pk===0,lift=hv?-16:0;
   g.save();g.globalAlpha=al;g.translate(x+MW/2,y+MH/2+lift);g.scale(s,s);g.translate(-MW/2,-MH/2);
   const r=cl((T_-1.7)/.35,0,1);
-  if(r<=0)modBack(0,0,glow);else if(r>=1)modFace(0,0,MODS[i],{hover:hv});else{modBack(0,0,0);g.save();g.beginPath();g.rect(-10,-10,MW+20,MH*r+10);g.clip();modFace(0,0,MODS[i]);g.restore();g.fillStyle='rgba(255,236,170,.95)';g.fillRect(4,MH*r-3,MW-8,6);g.save();g.shadowColor=P.gold;g.shadowBlur=20;g.fillRect(4,MH*r-2,MW-8,3);g.restore()}
-  if(MODS[i].r&&T_>2.1){const pu=.5+.5*Math.sin(T_*7);dia(MW-20,20,16+pu*3,P.teal,P.cream,3);g.save();g.globalAlpha=.5*pu;circ(MW-20,20,30+pu*8,null,P.teal,3);g.restore()}
+  if(r<=0)modBack(0,0,glow);else if(r>=1)modFace(0,0,(lay==='D'?MODS_D:MODS)[i],{hover:hv});else{modBack(0,0,0);g.save();g.beginPath();g.rect(-10,-10,MW+20,MH*r+10);g.clip();modFace(0,0,(lay==='D'?MODS_D:MODS)[i]);g.restore();g.fillStyle='rgba(255,236,170,.95)';g.fillRect(4,MH*r-3,MW-8,6);g.save();g.shadowColor=P.gold;g.shadowBlur=20;g.fillRect(4,MH*r-2,MW-8,3);g.restore()}
+  if((lay==='D'?MODS_D:MODS)[i].r&&T_>2.1){const pu=.5+.5*Math.sin(T_*7);dia(MW-20,20,16+pu*3,P.teal,P.cream,3);g.save();g.globalAlpha=.5*pu;circ(MW-20,20,30+pu*8,null,P.teal,3);g.restore()}
   g.restore()});
  if(T_>2.6&&pk===0){g.save();g.globalAlpha=cl((T_-2.6)/.2,0,1);pill(960,MY+MH+56,'Click to pick',P.gold,P.ink);g.restore()}}
 const MOD_STEP=['Chef’s Flow → pilih modifier','Muncul ±1,2 detik setelah Perfect Serve, saat Chef’s Flow penuh. Mengikuti video referensi: layar meredup, sunburst emas berputar pelan, satu kartu tertutup muncul di tengah lalu dibagi ke kiri dan kanan dengan jeda 0,1 detik. Kartu-kartunya menyala lalu mendingin, judul "Pick 1 modifier" muncul, kemudian ketiganya terbuka <b>serentak dengan dissolve dari atas</b> (garis cahaya turun). Sengaja beda dari flip di combo resep, supaya "hadiah resep" dan "pilih power-up" terasa sebagai dua momen berbeda. Modifier <b>Rare</b> mendapat badge diamond teal yang berdenyut. Hover = naik 16 px dengan bingkai emas. Kartu yang dipilih menyusut dan terbang ke daftar modifier pemain, dua lainnya tenggelam dan memudar. Input duel dikunci selama overlay terbuka (sudah begitu di kode).'];
@@ -292,7 +296,7 @@ function bubble(x,y,w,h,ax,ay,title,body,a=1){g.save();g.globalAlpha=a;g.beginPa
 function banner(t,text,col){const k=t<.2?ez(t/.2):t>.8?1-ez((t-.8)/.2):1;g.save();g.globalAlpha=k;g.fillStyle=col;g.fillRect(LX,PASS[0]-10,W-2*LX,PASS[1]-PASS[0]+20);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(LX,PASS[1]+4,W-2*LX,6);T(text,960+(1-k)*-200,452,52,P.cream,'center',700,'middle');g.restore()}
 function num(x,y,s,col,t){if(t<=0||t>=1)return;g.save();g.globalAlpha=t>.7?1-(t-.7)/.3:1;T(s,x,y-ez(t)*40,56,col,'center',700,'middle');g.lineWidth=4;g.strokeStyle=P.rimDk;g.strokeText(s,x,y-ez(t)*40);g.fillText(s,x,y-ez(t)*40);g.restore()}
 function guides(){g.save();g.strokeStyle=P.guide;g.lineWidth=2;g.setLineDash([12,8]);g.strokeRect(64,48,1792,984);g.setLineDash([]);g.globalAlpha=.12;g.fillStyle=P.guide;g.fillRect(0,0,W,48);g.fillRect(0,1032,W,48);g.fillRect(0,48,64,984);g.fillRect(1856,48,64,984);g.globalAlpha=1;
- const z=[[LX,48,280,344,'Rival panel 280×344'],[LX,512,280,520,'Player panel 280×520'],[CX0,48,1168,112,'Rival hand (card backs)'],[CX0,RST,1168,STH,(lay==='C'?'Rival kitchen: Stove | Board':'Rival stations ×2')],[LX,PASS[0],1792,72,'The pass: divider · banners · center slot'],[CX0,PST,1168,STH,(lay==='C'?'Your kitchen: Stove | Board':'Player stations ×2')],[CX0,760,1168,272,'Hand 176×244'],[RX,48,280,344,'System + rival piles'],[RX,760,280,272,'Piles + End Turn']];
+ const z=[[LX,48,280,344,'Rival panel 280×344'],[LX,512,280,520,'Player panel 280×520'],[CX0,48,1168,112,'Rival hand (card backs)'],[CX0,RST,1168,STH,(lay==='D'?'Rival Counter (short dishes)':lay==='C'?'Rival kitchen: Stove | Board':'Rival stations ×2')],[LX,PASS[0],1792,72,'The pass: divider · banners · center slot'],[CX0,PST,1168,STH,(lay==='D'?'Your Counter · Overcook · Serve':lay==='C'?'Your kitchen: Stove | Board':'Player stations ×2')],[CX0,760,1168,272,'Hand 176×244'],[RX,48,280,344,'System + rival piles'],[RX,760,280,272,'Piles + End Turn']];
  z.forEach(([x,y,w,h,l])=>{g.strokeRect(x,y,w,h);g.font=A;const tw=g.measureText(l).width+16;g.fillStyle='rgba(10,30,40,.85)';g.fillRect(x+6,y+6,tw,30);g.fillStyle=P.guide;g.textAlign='left';g.textBaseline='middle';g.fillText(l,x+14,y+22)});
  g.font=A;g.fillStyle=P.guide;g.textAlign='center';g.fillText('safe area 64 / 48 px',960,30);g.fillText('gutter 32',360,170);g.restore()}
 // ---------- duel steps
@@ -499,6 +503,148 @@ function drawDuelC(s,tt){if(s==='mod'){drawDuelC(3,1);modPick(tt,{x:204,y:990});
  if(s===6)bubble(376,56,400,104,320,140,'Next: Hot Wings','12 Pressure · next turn',ez(tt/.3));
  LATE.forEach(f=>f());LATE=[];
  if(safeOn||s===0)guides()}
+// ---------- layout D: Combo Stack (COMBO_STACK.md §3). One long Counter, dishes = in-order windows, Base × Mult
+const KH_D=256,DX0=392,DW=920,DY=PST+64,BELL_D={x:1474,y:PST+118};
+const RD=[{n:'Sandwich',r:['bread','PROTEIN','VEGGIE','bread'],b:12,c:'HOME'},{n:'Toast',r:['CARB','FAT'],b:6,c:'HOME'},{n:'Omelette',r:['FAT','egg','VEGGIE'],b:10,c:'FRENCH'},{n:'Skewers',r:['PROTEIN','SPICE'],b:8,c:'ASIAN'}];
+const fitD=(req,id)=>req===req.toUpperCase()?CARDS[id].t===req:id===req;
+function evalD(q,ch){let b=q,m=1;const links=[];let chains=0;ch.forEach((d,k)=>{b+=d.b;m+=d.m;if(k){const p=ch[k-1];if(d.from===p.to)links.push(d.from);if(d.from<=p.to+1&&d.c===p.c&&d.c!=='HOME')chains++}});m+=links.length;const mult=m*Math.pow(1.5,chains);return{base:b,q,mult,dmg:Math.round(b*mult),dishes:ch.slice(),links,chains}}
+function scoreD(st){const q=st.reduce((a,id)=>a+CARDS[id].q,0),wins=[];RD.forEach(r=>{for(let s=0;s+r.r.length<=st.length;s++)if(r.r.every((x,i)=>fitD(x,st[s+i])))wins.push({n:r.n,b:r.b,c:r.c,m:r.r.length-1,from:s,to:s+r.r.length-1})});wins.sort((a,b)=>a.from-b.from);
+ let best=evalD(q,[]);const rec=(i,last,ch)=>{if(i===wins.length){const e=evalD(q,ch);if(e.dmg>best.dmg)best=e;return}const w=wins[i];if(w.from>=last){ch.push(w);rec(i+1,w.to,ch);ch.pop()}rec(i+1,last,ch)};rec(0,-1,[]);return best}
+const fm=m=>Number.isInteger(m)?String(m):m.toFixed(1);
+const posD=(k,n)=>{const step=n>1?Math.min(128,(DW-120)/(n-1)):0;return{x:DX0+k*step,y:DY}};
+function popNum(x,y,s,col,k,sz=30){if(k<=0||k>=1)return;g.save();g.globalAlpha=k>.6?1-(k-.6)/.4:1;const yy=y-ez(Math.min(1,k*1.6))*30;g.font=`700 ${sz}px ${F}`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle=P.rimDk;g.strokeText(s,x,yy);g.fillStyle=col;g.fillText(s,x,yy);g.restore()}
+function bracketD(d,n,o={}){const x0=posD(d.from,n).x+6,x1=posD(d.to,n).x+114,y=PST+(o.level?50:22),p=o.p??1,xe=L(x0,x1,p),col=o.col||P.gold;
+ g.save();g.globalAlpha=o.a??1;if(o.glow){g.shadowColor=col;g.shadowBlur=24*o.glow}g.strokeStyle=col;g.lineWidth=4;g.lineCap='round';if(!o.noLine){if(o.ghost)g.setLineDash([10,7]);g.beginPath();g.moveTo(x0,DY-6);g.lineTo(x0,y);g.lineTo(xe,y);if(p>=1)g.lineTo(x1,DY-6);g.stroke();g.setLineDash([])}g.shadowBlur=0;
+ const ta=o.tag??1;if(p>=1&&ta>0&&!o.noTag){const lab=o.label||d.n,ml=o.ml??`+${d.m}`,tw=TW(lab,20,700)+(ml?TW(ml,20,700)+10:0)+28,cx=(x0+x1)/2,s=o.ts||1;g.globalAlpha=(o.a??1)*ta;g.translate(cx,y);g.scale(s,s);rr(-tw/2,-15,tw,30,8);g.fillStyle='#241a14';g.fill();g.lineWidth=3;g.strokeStyle=col;g.stroke();T(lab,-tw/2+14,1,20,o.ghost?P.muted:P.cream,'left',700,'middle');if(ml)T(ml,tw/2-14,1,20,'#ff7a66','right',700,'middle')}
+ g.restore()}
+function linkIcon(x,a=1,ring=0){g.save();g.globalAlpha=a;const y=DY+176;if(ring>0&&ring<1){circ(x,y,14+ring*26,null,`rgba(242,182,50,${1-ring})`,4)}circ(x,y,14,'#241a14',P.gold,3);ic('chain',x,y,20,P.gold);g.restore()}
+function stackD(ctr,o={}){const sc=scoreD(ctr),n=o.n||Math.max(ctr.length,1);
+ sc.dishes.forEach((d,j)=>bracketD(d,n,{level:j%2,...(o.br&&o.br[j]||{}),noTag:true}));sc.dishes.forEach((d,j)=>bracketD(d,n,{level:j%2,...(o.br&&o.br[j]||{}),noLine:true}));
+ ctr.forEach((id,k)=>{const p=posD(k,n),c=o.card&&o.card(k);if(c&&c.skip)return;g.save();if(c&&c.a!=null)g.globalAlpha=c.a;const dy=c&&c.dy||0;mini(p.x,p.y+dy,id,{top:c&&c.lit});if(c&&c.dark){rr(p.x,p.y+dy,120,164,10);g.fillStyle=`rgba(18,8,4,${c.dark})`;g.fill()}g.restore()});
+ sc.links.forEach(k=>{const l=o.link&&o.link(k)||{};linkIcon(posD(k,n).x+60,l.a??1,l.ring||0)});return sc}
+function ocMeter(v,o={}){const x=1352,w=40,y0=PST+48,h=168,n=12,gap=3,sh=(h-gap*(n-1))/n;T('Overcook',x+w/2,PST+24,20,P.muted,'center',600,'middle');
+ for(let i=0;i<n;i++){const y=y0+h-(i+1)*sh-i*gap,on=i<v,col=i<7?P.gold:i<11?'#e07b28':P.red;rr(x,y,w,sh,3);let f=on?col:'#120c09';if(o.fire&&on)f=(Math.floor((o.blink||0)*10)%2)?P.red:'#ff8a3a';g.fillStyle=f;g.fill();
+  if(o.pv&&i>=v&&i<v+o.pv){g.save();g.globalAlpha=.55+.45*Math.sin((o.blink||0)*30);g.fillStyle=col;g.fill();g.restore();g.lineWidth=3;g.strokeStyle=P.cream;g.stroke()}else{g.lineWidth=2;g.strokeStyle=P.rimDk;g.stroke()}}
+ const shown=v+(o.pv||0);T(`${shown} / 12`,x+w/2,PST+238,20,shown>=12?'#ff7a66':o.pv?OK:P.cream,'center',700,'middle')}
+function counterD(st,o={}){slab(KX,PST,KW,KH_D,{fill:'#33261f',rim:o.fire?'#e07b28':'#3d6f8f'});rr(DX0-8,PST+10,DW+16,KH_D-20,8);g.fillStyle='#2a1f19';g.fill();
+ if(o.fire>0){g.save();g.globalAlpha=o.fire;g.shadowColor='#ff6a1a';g.shadowBlur=40;rr(KX,PST,KW,KH_D,12);g.lineWidth=6;g.strokeStyle='#ff8a3a';g.stroke();g.restore()}
+ if(o.empty){rr(DX0,DY,120,164,10);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#6e5240';g.stroke();g.setLineDash([]);T('Stack here',DX0+60,DY+82,18,'#8f7d6b','center',500,'middle')}
+ ocMeter(o.oc??st.oc,o.meter||{});
+ const bx=BELL_D.x,by=BELL_D.y;circ(bx,by+5,34,P.rimDk);circ(bx,by+(o.press?5:0),34,st.heat>0?P.gold:'#4a3c33',P.rimDk,3);ic('bell',bx,by+(o.press?5:0),32,P.ink);T('Serve',bx,PST+200,20,P.cream,'center',600,'middle');rr(bx+16,by-44,30,28,6);g.fillStyle=P.red;g.fill();T('1',bx+31,by-29,18,P.cream,'center',700,'middle')}
+function slotD(b,m,d,o={}){const s=o.s||1;g.save();g.translate(960,452);g.scale(s,s);if(o.a!=null)g.globalAlpha=o.a;
+ rr(-300,-28,600,56,10);g.fillStyle='#0d0907';g.fill();g.lineWidth=3;g.strokeStyle=o.prev?OK:o.dead?'#5a4a40':P.goldDk;if(o.prev)g.setLineDash([10,6]);g.stroke();g.setLineDash([]);
+ const cv=(k,def)=>o.dead?'#8a7a6c':o.prev&&o.ch&&o.ch[k]?OK:def;
+ rr(-288,-20,176,40,8);g.fillStyle=o.dead?'#3a3430':P.blue;g.fill();T('Base',-276,1,20,'rgba(246,234,210,.75)','left',600,'middle');T(String(b),-124,2,30,cv('b',P.cream),'right',700,'middle');
+ T('×',-90,2,34,P.cream,'center',700,'middle');
+ rr(-68,-20,150,40,8);g.fillStyle=o.dead?'#3a3430':P.red;g.fill();T('Mult',-56,1,20,'rgba(246,234,210,.75)','left',600,'middle');T(fm(m),70,2,30,cv('m',P.cream),'right',700,'middle');
+ T('=',104,2,34,P.cream,'center',700,'middle');T(String(d),200,2,38,cv('d',P.gold),'center',700,'middle');g.restore()}
+function rivalPanelD(hp){slab(LX,48,280,344);portrait(204,132,'r',64);T('TONY',204,232,30,P.cream,'center',700,'middle');T('Street Noodle Cook',204,260,18,P.muted,'center',500,'middle');bar(84,280,240,32,hp/500,P.red,`${Math.round(hp)} / 500`);chip(84,328,'shield',0,P.blue);chip(168,328,'spiral',1,'#e07b28');chip(252,328,'flame',5,P.gold)}
+function intentD(icon,col,title,body,a=1,pulse=0){if(a<=0)return;const x=376,y=56,w=440,h=104;g.save();g.globalAlpha=a;const s=1+.035*pulse;g.translate(x+w/2,y+h/2);g.scale(s,s);g.translate(-x-w/2,-y-h/2);
+ g.beginPath();g.moveTo(x+30,y+h);g.lineTo(330,150);g.lineTo(x+70,y+h);g.fillStyle=P.cream;g.fill();rr(x,y,w,h,14);g.fillStyle=P.cream;g.fill();g.lineWidth=4;g.strokeStyle=pulse>0?col:P.rimDk;g.stroke();
+ circ(x+48,y+h/2,30,col,P.rimDk,3);ic(icon,x+48,y+h/2,30,P.cream);T(title,x+92,y+40,26,P.ink,'left',700);T(body,x+92,y+74,22,'#6b4a32','left',600);g.restore()}
+function rivalCtrD(st,o={}){slab(KX,RST,KW,KH,{fill:'#33261f',rim:'#8a3a2f'});rr(DX0-8,RST+10,DW+16,KH-20,8);g.fillStyle='#2a1f19';g.fill();
+ const bx=BELL_D.x,by=RST+94;circ(bx,by+5,34,P.rimDk);circ(bx,by+(o.press?5:0),34,'#6b4a32',P.rimDk,3);ic('bell',bx,by+(o.press?5:0),32,P.ink);T('Serve',bx,RST+176,20,P.cream,'center',600,'middle');
+ T('Short dishes',1372,RST+108,20,'#8f7d6b','center',600,'middle');
+ if(o.hide)return;if(!st.rc.length){rr(DX0,RST+26,120,164,10);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#6e5240';g.stroke();g.setLineDash([]);T('Empty',DX0+60,RST+108,18,'#8f7d6b','center',500,'middle');return}
+ st.rc.forEach((id,k)=>{if(k===o.skip)return;mini(DX0+k*128,RST+26,id,o.sx!=null&&k===st.rc.length-1?{sx:o.sx}:{})});
+ const sc=scoreD(st.rc);if(sc.dishes.length&&(o.tag??1)>0){const d=sc.dishes[0];pill(DX0+st.rc.length*128+90,RST+108,`${d.n} · ${sc.base}`,P.gold,P.ink,o.tag??1)}}
+function handD(st,o={}){const n=st.hand.length;st.hand.forEach((id,i)=>{if(i===o.skip)return;const p=handPos(n,i),hv=i===st.hover,x=p.x+(hv?-7:0),y=p.y-(hv?48:0)+(o.dy||0),s=hv?1.08:1;card(x,y,CARDS[id],{a:id,s,glow:hv})})}
+function dragD(id,a,b,k){card(L(a.x,b.x,k),L(a.y,b.y,k),CARDS[id],{a:id,s:L(1,120/176,k),glow:true})}
+function baseD(s){const st=base(0);Object.assign(st,{rHP:500,pHP:100,heat:3,hype:6,rHand:5,hand:['egg','onion','chili','cheese','chop'],ctr:['bread','beef','tomato','bread','butter'],oc:9,rc:['chicken']});
+ if(s>2){st.ctr=st.ctr.concat(['egg','onion']);st.hand=['chili','cheese','chop'];st.oc=11}
+ if(s>4){st.ctr=[];st.oc=0;st.heat=2;st.rHP=176;st.hype=9;st.hand=[]}
+ if(s>5){st.rc=['chicken','chili'];st.rHand=4}
+ return st}
+const STEPS_D={
+ 0:['Layout D: satu Counter, Combo Stack','Susunan meja sama dengan A (Tony di atas, kamu di bawah, the pass di tengah), tapi dua station diganti <b>satu Counter panjang</b>. Kartu selalu ditambahkan di ujung kanan dan <b>tetap di Counter antar giliran</b>. Setiap deretan kartu yang cocok dengan resep, sesuai urutannya, menjadi hidangan dan diberi <b>bracket emas</b> berisi nama dan bonus Mult-nya. Di sini Bread·Beef·Tomato·Bread = Sandwich (+3), lalu Bread·Butter = Toast (+1). Bread ke-2 dipakai dua hidangan, jadi ada ikon <b>Link</b> (rantai) di bawahnya. <b>Slot tengah akhirnya terpakai</b> sebagai skor langsung: Base × Mult = damage. Meter <b>Overcook</b> ada di samping bel Serve. Bubble Tony menampilkan intent giliran berikutnya.'],
+ 1:['Hover kartu → preview skor','Hover Egg: kartu bayangan muncul di ujung Counter, bersama bracket putus-putus <b>Omelette 2/3</b> (Butter → Egg → butuh VEGGIE). Slot tengah berubah jadi preview hijau (Base 24 → 25, damage 144 → 150), dan meter Overcook menandai segmen yang akan terisi. Pemain bisa bereksperimen tanpa menghitung sendiri. Preview inilah yang membuat build aneh terasa seru.'],
+ 2:['Taruh kartu → hidangan ketiga + Link','Egg lalu Onion ditaruh. Begitu Onion mendarat, Butter·Egg·Onion menjadi <b>Omelette</b>: kilau menyapu tiga kartu, bracket tumbuh dari kiri ke kanan, tag <b>+2</b> muncul, dan Butter mendapat ikon Link kedua. Mult di slot tengah naik 6 → 9 dan damage 156 → <b>324</b>. Overcook 9 → 11. Tidak ada transform kartu di layout ini: kartu tetap kartu, hidangan hanya ditandai bracket, jadi tumpukan panjang tetap terbaca.'],
+ 3:['Serakah atau Serve?','Hover Chili: +1 Base (333), tapi Overcook akan jadi <b>12 / 12 = On Fire</b>. Meter berkedip merah dan pill memperingatkan bahwa Counter akan gosong saat End Turn kalau belum di-Serve. Di saat yang sama bubble Tony berdenyut: <b>Knock</b> akan membuang 2 kartu teratas giliran depan. Inilah keputusan inti layout D: tambah satu kartu lagi, atau Serve sekarang.'],
+ 4:['Serve: hitungan Base × Mult','Bel ditekan dan perhitungan berjalan seperti Balatro. (1) Kartu menyala satu per satu dari kiri, masing-masing menambah <b>+Quality</b> biru ke Base, makin lama makin cepat. (2) Tiap bracket berkedip: +base hidangan (biru) dan +Mult (merah). (3) Link berbunyi, +1 Mult. (4) Slot tengah <b>membanting</b> 36 × 9 = 324 dan layar bergetar. (5) Angka terbang ke HP bar Tony (500 → 176), dan Counter dibersihkan. Total ±4 detik untuk 7 kartu, tahan klik = ×3.'],
+ 5:['Giliran Tony: hidangan pendek','Banner giliran di the pass. Knock milik Tony mengenai <b>Counter kosong</b> (pill "Knock missed"), karena kamu sudah Serve. Itulah hadiah membaca intent. Tony lalu memainkan Chili ke Counter-nya: Chicken·Chili = Skewers. Rival hanya membuat hidangan 2–4 kartu dengan damage seperti sekarang (tanpa Mult), jadi Counter-nya tetap pendek.'],
+ 6:['Tony Serve + intent berikutnya','Tony Serve: hidangan meluncur ke potret Apis, −10 di HP bar. Lalu bubble intent baru muncul untuk giliran depan: <b>Splash</b> (+3 Overcook di Counter-mu). Intent selalu diumumkan satu giliran sebelumnya.'],
+ kn:['Knock (contoh cabang)','Cabang dari langkah 3, kalau pemain tidak Serve. Saat giliran Tony, kepalan Knock jatuh ke ujung Counter. <b>2 kartu teratas</b> (Egg, Onion) terlempar, bracket Omelette pecah merah, dan Link di Butter hilang. Slot tengah turun 324 → 144. Pemain kehilangan hidangan ketiga, bukan seluruh Counter: sakit, tapi belum fatal.'],
+ burn:['Gosong (contoh cabang)','Cabang dari langkah 3, kalau pemain menaruh Chili lalu End Turn tanpa Serve. Overcook 12 / 12, jadi api naik di sepanjang Counter, kartu menghitam lalu runtuh jadi asap. Pill <b>BURNT!</b> muncul, seluruh Counter hilang tanpa damage, dan Apis kehilangan 5 Confidence. Meter kembali ke 0.']};
+const MODS_D=[{n:'Bread Basket',i:'deck',r:0,d:'Bread counts as any CARB step.'},{n:'Leftovers',i:'chain',r:1,d:'After a Serve, the last card stays on the Counter.'},{n:'Bigger Pan',i:'flame',r:0,d:'Overcook cap +4.'}];
+const MOD_D=['Chef’s Flow → pilih modifier','Tiga hidangan Perfect dalam satu Serve = Flow +3, tapi tetap <b>maksimal satu pilihan per Serve</b>. Animasinya sama seperti layout lain. Isinya modifier versi Combo Stack: masing-masing mengubah satu bagian rumus (pencocokan, Counter, Overcook), jadi preview skor tetap mudah dibaca.'];
+const DUR_D={0:0,1:.9,2:3.2,3:1.2,4:4.2,5:2.6,6:2.6,kn:2.4,burn:2.8,mod:4.4};
+function drawDuelD(s,tt){if(s==='mod'){drawDuelD(4,1);modPick(tt,{x:204,y:990});return}LATE=[];const kn=s==='kn',burn=s==='burn',st=baseD(kn||burn?3:s);if(kn)st.hand=[];
+ let shx=0;if(s===4&&tt>.72&&tt<.82)shx=Math.sin(tt*400)*10*(1-(tt-.72)/.1);if(kn&&tt>.42&&tt<.52)shx=Math.sin(tt*400)*8*(1-(tt-.42)/.1);g.save();g.translate(shx,0);
+ table();pass({banner:true});
+ // rival
+ rivalHand(s===5?(tt<.7?5:4):st.rHand,s===5&&tt>=.45&&tt<.7?4:-1);
+ const ro={};let rHP=st.rHP;
+ if(s===4)rHP=L(500,176,ez((tt-.88)/.1));
+ if(s===5){st.rc=['chicken'];if(tt>=.7)st.rc=['chicken','chili'];ro.sx=tt>=.7&&tt<.85?Math.abs(Math.cos(cl((tt-.7)/.15,0,1)*Math.PI)):null;if(ro.sx!=null&&tt<.775)ro.skip=1;ro.tag=cl((tt-.88)/.08,0,1)}
+ if(s===6){ro.press=tt>.03&&tt<.12;if(tt>.12)ro.hide=true}
+ rivalPanelD(rHP);rivalCtrD(st,ro);
+ // player counter
+ const co={oc:st.oc,meter:{blink:tt}};let ctr=st.ctr.slice(),slot=null;
+ if(s===1)co.meter.pv=1;
+ if(s===2){ctr=['bread','beef','tomato','bread','butter'];if(tt>=.12)ctr.push('egg');if(tt>=.3)ctr.push('onion');co.oc=9+(tt>=.12)+(tt>=.3)}
+ if(s===3)co.meter.pv=1;
+ if(s===4){co.press=tt<.06;if(tt>.06)st.heat=2;if(tt>.9)co.oc=0}
+ if(kn&&tt>.45)ctr=ctr.slice(0,5);
+ if(burn){ctr=ctr.concat(['chili']);co.oc=tt<.78?12:0;co.meter.fire=tt<.78;co.fire=tt<.75?cl(tt/.15,0,1):Math.max(0,1-(tt-.75)/.1)}
+ co.empty=!ctr.length||(s===4&&tt>.88);
+ counterD(st,co);
+ const sc=scoreD(ctr),n=Math.max(ctr.length,1);
+ // stack + per-step animation
+ if(s===2&&tt>=.3){const f=(tt-.32)/.3;const om=sc.dishes.findIndex(d=>d.n==='Omelette');
+  stackD(ctr,{br:{[om]:{p:cl((f-.15)/.3,0,1),tag:cl((f-.45)/.08,0,1),ts:f<.6?L(1.4,1,cl((f-.45)/.15,0,1)):1,glow:Math.max(0,1-Math.abs(f-.5)*3)}},link:k=>k===4?{a:cl((f-.62)/.06,0,1),ring:(f-.62)/.3}:null,card:k=>k>=4&&f<.35?{lit:true}:null});
+  if(f>0&&f<.4)for(let k=4;k<7;k++){const p=posD(k,7);sheen(p.x,p.y,120,164,f/.35)}
+  burst(posD(5,7).x+60,PST+22,(f-.45)/.35,P.gold);popNum(posD(5,7).x+60,PST+8,'+2 Mult','#ff7a66',(f-.48)/.4);popNum(posD(4,7).x+60,DY+150,'+1 Link','#ff7a66',(f-.64)/.4)}
+ else if(s===4){const lit=i=>.06+.30*Math.pow(i/ctr.length,.75),dT=j=>.40+j*.07,lT=k=>.63+k*.04;const fade=cl((tt-.8)/.08,0,1);
+  if(tt<.88){g.save();g.globalAlpha=1-fade;g.translate(0,fade*30);
+   stackD(ctr,{card:k=>({lit:tt>=lit(k),dy:tt>=lit(k)?-8:0}),br:sc.dishes.map((d,j)=>({glow:tt>=dT(j)?Math.max(0,1-(tt-dT(j))/.1):0})),link:k=>{const i=sc.links.indexOf(k);return{ring:(tt-lT(i))/.08}}});g.restore()}
+  ctr.forEach((id,k)=>popNum(posD(k,n).x+60,DY-4,`+${CARDS[id].q}`,'#7fc0ff',(tt-lit(k))/.14));
+  sc.dishes.forEach((d,j)=>{const cx=(posD(d.from,n).x+posD(d.to,n).x+120)/2,y=PST+(j%2?50:22);popNum(cx-40,y-18,`+${d.b}`,'#7fc0ff',(tt-dT(j))/.16);popNum(cx+40,y-18,`+${d.m}`,'#ff7a66',(tt-dT(j))/.16)});
+  sc.links.forEach((k,i)=>popNum(posD(k,n).x+60,DY+150,'+1','#ff7a66',(tt-lT(i))/.14));
+  let b=0,m=1;ctr.forEach((id,k)=>{if(tt>=lit(k))b+=CARDS[id].q});sc.dishes.forEach((d,j)=>{if(tt>=dT(j)){b+=d.b;m+=d.m}});sc.links.forEach((k,i)=>{if(tt>=lT(i))m+=1});
+  const sl=tt<.72?1:L(1.35,1,ez(cl((tt-.72)/.06,0,1)));slot=()=>slotD(b,m,tt>=.72?sc.dmg:'?',{s:sl});
+  if(tt>.8&&tt<.9){const k=ez((tt-.8)/.1);g.save();const x=L(960+200,204,k),y=L(452,296,k);g.font=`700 ${L(56,40,k)}px ${F}`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle=P.rimDk;g.strokeText(String(sc.dmg),x,y);g.fillStyle=P.gold;g.fillText(String(sc.dmg),x,y);g.restore()}
+  num(204,296,`-${sc.dmg}`,P.gold,(tt-.88)/.12)}
+ else if(kn){const full=st.ctr,fsc=scoreD(full),f7=7;
+  if(tt<.45)stackD(full);else{stackD(ctr);const k=cl((tt-.45)/.3,0,1);[5,6].forEach((ix,j)=>{const p=posD(ix,f7);g.save();g.globalAlpha=1-k;g.translate(p.x+60+ez(k)*(160+j*90),p.y+82-Math.sin(k*Math.PI)*160+k*80);g.rotate(k*(1.2+j*.6));mini(-60,-82,full[ix]);g.restore()});
+   const om=fsc.dishes[2];bracketD(om,f7,{level:0,col:P.red,a:1-cl((tt-.45)/.15,0,1)});const lk=posD(4,f7).x+60;if(tt<.6){g.save();g.globalAlpha=1-(tt-.45)/.15;linkIcon(lk);g.restore()}}
+  if(tt>.2&&tt<.45){const k=ez((tt-.2)/.22),x=L(330,posD(5,7).x+124,k),y=L(150,DY+40,k)-Math.sin(k*Math.PI)*120;circ(x,y,40*L(1,1.6,k),P.red,P.rimDk,4);ic('fist',x,y,46*L(1,1.6,k),P.cream)}
+  burst(posD(5,7).x+124,DY+60,(tt-.42)/.35,P.red);pill(posD(5,7).x+124,PST-6,'KNOCK! −2 cards',P.red,P.cream,cl((tt-.48)/.08,0,1));
+  const after=scoreD(ctr);slot=()=>slotD(after.base,after.mult,after.dmg,{});popNum(1160,420,`−${fsc.dmg-after.dmg}`,'#ff7a66',(tt-.6)/.35,34)}
+ else if(burn){const nn=8;if(tt<.78){const crum=cl((tt-.5)/.28,0,1);g.save();stackD(ctr,{card:k=>({dark:Math.min(.75,cl((tt-.15)/.35,0,1)*.75),a:1-crum,dy:crum*40}),br:sc.dishes.map(()=>({a:1-cl((tt-.4)/.15,0,1)})),link:()=>({a:1-cl((tt-.4)/.15,0,1)})});g.restore();
+   const fl=cl((tt-.1)/.3,0,1)*(1-crum);for(let k=0;k<nn;k++){const p=posD(k,nn),w=Math.sin(tt*30+k*1.7)*.15+1;ic('flame',p.x+60,DY+20-fl*30,(30+fl*40)*w,k%2?'#ff8a3a':P.red)}
+   if(crum>0)for(let k=0;k<nn;k++){const p=posD(k,nn);g.save();g.globalAlpha=.5*(1-crum);circ(p.x+60,DY+80-crum*120,20+crum*40,'#6b6560');g.restore()}}
+  pill(DX0+460,DY+82,'BURNT!',P.red,P.cream,cl((tt-.58)/.06,0,1)*(tt>.92?1-(tt-.92)/.08:1));pill(DX0+460,DY+132,'Counter lost · −5 Confidence','#e07b28',P.ink,cl((tt-.64)/.06,0,1));
+  slot=()=>tt<.55?slotD(sc.base,sc.mult,sc.dmg,{}):slotD(0,1,0,{dead:true})}
+ else{if(ctr.length)stackD(ctr,{n:s===1||s===3?ctr.length+1:0})}
+ // hover previews
+ if(s===1||s===3){const id=s===1?'egg':'chili',nx=ctr.concat([id]),ns=scoreD(nx),p=posD(ctr.length,nx.length);
+  g.save();g.globalAlpha=.5;mini(p.x,p.y,id);g.restore();rr(p.x,p.y,120,164,10);g.setLineDash([8,6]);g.lineWidth=3;g.strokeStyle=s===1?OK:'#ff7a66';g.stroke();g.setLineDash([]);
+  if(s===1){bracketD({n:'Omelette',from:4,to:6,m:2},7,{level:0,ghost:true,col:OK,label:'Omelette 2/3',ml:''});const g6=posD(6,7);rr(g6.x,g6.y,120,164,10);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle=OK;g.stroke();g.setLineDash([]);T('VEGGIE?',g6.x+60,g6.y+82,20,OK,'center',700,'middle')}
+  pill(p.x+60,p.y+136,`+${ns.dmg-sc.dmg}`,s===1?OK:'#e07b28',P.ink);
+  slot=()=>slotD(ns.base,ns.mult,ns.dmg,{prev:true,ch:{b:ns.base!==sc.base,m:ns.mult!==sc.mult,d:ns.dmg!==sc.dmg}});
+  if(s===3)pill(1372,PST-8,'On Fire! burns at End Turn',P.red,P.cream,.6+.4*Math.sin(tt*20))}
+ if(slot)slot();else if(st.ctr.length||s===2)slotD(sc.base,sc.mult,sc.dmg,{});else slotD(0,1,0,{dead:true});
+ if(s===2&&tt>=.3){const f=(tt-.32)/.3;if(f>.45&&f<1.2){/* emphasise mult change */}}
+ // panels
+ let pHP=st.pHP;if(s===6)pHP=L(100,90,ez((tt-.5)/.2));if(burn)pHP=L(100,95,ez((tt-.66)/.15));
+ playerPanel(st,{hp:pHP});rightCol(st);if(burn&&tt<.15)btn(RX,944,280,88,'End Turn','danger','pressed');
+ // hand
+ if(s===1)st.hover=0;if(s===3)st.hover=0;
+ if(s===2){if(tt<.12){st.hand=['egg','onion','chili','cheese','chop'];handD(st,{skip:0});dragD('egg',handPos(5,0),posD(5,7),ez(tt/.12))}else if(tt<.3){st.hand=['onion','chili','cheese','chop'];if(tt<.18)handD(st);else{handD(st,{skip:0});dragD('onion',handPos(4,0),posD(6,7),ez((tt-.18)/.12))}}else handD(st)}
+ else if(s===5){}
+ else handD(st);
+ // rival beats
+ if(s===5){if(tt<.45)banner(cl(tt/.45,0,1),'TONY’S TURN',P.red);
+  if(tt>=.3&&tt<.45){const k=ez((tt-.3)/.15);circ(L(330,DX0+60,k),L(150,DY+60,k),36,P.red,P.rimDk,4);ic('fist',L(330,DX0+60,k),L(150,DY+60,k),40,P.cream)}
+  pill(DX0+460,DY+82,'Knock missed · Counter empty',P.slab2,P.cream,cl((tt-.45)/.05,0,1)*(tt>.8?Math.max(0,1-(tt-.8)/.15):1));
+  if(tt>=.45&&tt<.7){const tot=4*52+76,ax=960-tot/2+4*52,k=ez((tt-.45)/.25);back(L(ax,DX0+128+22,k),L(48,RST+56,k),76,104,L(.12,0,k))}
+  if(tt>=.7&&tt<.775)back(DX0+128+22,RST+56,76,104,0,Math.abs(Math.cos(cl((tt-.7)/.15,0,1)*Math.PI)))}
+ if(s===6){const k=ez((tt-.12)/.38);if(tt>.12&&tt<.5){const x=L(DX0+124,204,k),y=L(RST+108,600,k);circ(x,y+6,46,'rgba(0,0,0,.4)');circ(x,y,46,P.slab,P.gold,4);art('dish',x,y,58)}num(204,736,'-10',P.red,(tt-.5)/.3)}
+ // intent bubble
+ if(s<=4||kn||burn){const pulse=s===3||(kn&&tt<.25)?.5+.5*Math.sin(tt*24):0;if(!(s===4&&tt>.85))intentD('fist',P.red,kn?'Knock!':'Next: Knock','Removes your top 2 cards',kn&&tt>.45?1-cl((tt-.45)/.1,0,1):1,pulse)}
+ if(s===6)intentD('drop',P.blue,'Next: Splash','+3 Overcook on your Counter',cl((tt-.75)/.15,0,1));
+ LATE.forEach(f=>f());LATE=[];g.restore();
+ if(safeOn||s===0)guides()}
 // ---------- parts sheet
 function drawParts(){g.fillStyle='#1f1814';g.fillRect(0,0,W,H);const head=(s,x,y,w)=>{T(s,x+w/2,y,26,P.muted,'center',500,'middle');g.fillStyle='#4a382c';g.fillRect(x,y,w/2-TW(s,26,500)/2-16,2);g.fillRect(x+w/2+TW(s,26,500)/2+16,y,w/2-TW(s,26,500)/2-16,2)};
  head('HUD elements',64,72,880);portrait(140,190,'p',64);note('Portrait 128',140,290);portrait(300,190,'r',64);note('Rival',300,290);
@@ -580,8 +726,8 @@ function present(cv,draw,w=W,h=H,usePf=true){off.width=w;off.height=h;g=off.getC
  if(f>1){sm.width=w/f;sm.height=h/f;const s=sm.getContext('2d');s.imageSmoothingEnabled=true;s.drawImage(off,0,0,sm.width,sm.height);out.imageSmoothingEnabled=false;out.drawImage(sm,0,0,w,h)}else{out.imageSmoothingEnabled=true;out.drawImage(off,0,0)}}
 const cvD=document.getElementById('cv-duel'),cap=document.getElementById('cap'),stepno=document.getElementById('stepno');
 const FZ=new URLSearchParams(location.search).get('t'); // review aid: ?t=0.5 freezes the step at that point
-function frame(now){const id=stepIds()[step],dur=id==='cb'?2.4:id==='wz'?3:id==='mod'?4.4:(id===2&&(stMode==='pure'||lay==='C'))?4.6:(lay==='B'?DUR_B:DUR)[id],d=dur*1000,tt=FZ!=null?+FZ:d?cl((now-t0)/d,0,1):1;present(cvD,()=>(lay==='B'?drawDuelB:lay==='C'?drawDuelC:drawDuel)(id,tt));if(tt<1)anim=requestAnimationFrame(frame);else anim=0}
-function go(s){const SS=lay==='B'?STEPS_B:lay==='C'?STEPS_C:STEPS,ids=stepIds();step=(s+ids.length)%ids.length;const id=ids[step],it=id==='cb'?(lay==='C'?CB_C:CB_STEP):id==='wz'?WZ_STEP:id==='mod'?MOD_STEP:SS[id];stepno.textContent=`Langkah ${step+1} / ${ids.length} · ${it[0]}`;cap.innerHTML=it[1]+(lay!=='C'&&stMode==='pure'&&PURE_NOTE[id]||'');t0=performance.now();cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
+function frame(now){const id=stepIds()[step],dur=lay==='D'?DUR_D[id]:id==='cb'?2.4:id==='wz'?3:id==='mod'?4.4:(id===2&&(stMode==='pure'||lay==='C'))?4.6:(lay==='B'?DUR_B:DUR)[id],d=dur*1000,tt=FZ!=null?+FZ:d?cl((now-t0)/d,0,1):1;present(cvD,()=>(lay==='B'?drawDuelB:lay==='C'?drawDuelC:lay==='D'?drawDuelD:drawDuel)(id,tt));if(tt<1)anim=requestAnimationFrame(frame);else anim=0}
+function go(s){const SS=lay==='B'?STEPS_B:lay==='C'?STEPS_C:STEPS,ids=stepIds();step=(s+ids.length)%ids.length;const id=ids[step],it=lay==='D'?(id==='mod'?MOD_D:STEPS_D[id]):id==='cb'?(lay==='C'?CB_C:CB_STEP):id==='wz'?WZ_STEP:id==='mod'?MOD_STEP:SS[id];stepno.textContent=`Langkah ${step+1} / ${ids.length} · ${it[0]}`;cap.innerHTML=it[1]+(lay!=='C'&&lay!=='D'&&stMode==='pure'&&PURE_NOTE[id]||'');t0=performance.now();cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
 document.getElementById('next').onclick=()=>go(step+1);document.getElementById('prev').onclick=()=>go(step-1);document.getElementById('replay').onclick=()=>go(step);
 const sb=document.getElementById('safe');sb.onclick=()=>{safeOn=!safeOn;sb.setAttribute('aria-pressed',safeOn);redraw()};
 document.addEventListener('keydown',e=>{if(!document.getElementById('s-duel').classList.contains('on'))return;if(e.key==='ArrowRight')go(step+1);if(e.key==='ArrowLeft')go(step-1)});
@@ -589,12 +735,12 @@ function redraw(){const v=view();if(v==='duel')go(step);if(v==='parts')present(d
 document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{pf=+b.dataset.pf;try{localStorage.setItem('finale-pf',pf)}catch(e){}markPf();redraw()});
 function markPf(){document.querySelectorAll('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pf===pf))}
 try{const v=+localStorage.getItem('finale-pf');if(v)pf=v}catch(e){}markPf();
-function markLay(){document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===lay));document.querySelectorAll('[data-st]').forEach(b=>{b.setAttribute('aria-pressed',lay!=='C'&&b.dataset.st===stMode);b.disabled=lay==='C'})}
+function markLay(){document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===lay));document.querySelectorAll('[data-st]').forEach(b=>{b.setAttribute('aria-pressed',lay!=='C'&&lay!=='D'&&b.dataset.st===stMode);b.disabled=lay==='C'||lay==='D'})}
 try{const v=localStorage.getItem('finale-st');if(v==='ticket'||v==='pure')stMode=v}catch(e){}
 document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;try{localStorage.setItem('finale-st',stMode)}catch(e){}markLay();go(step)});
-try{const v=localStorage.getItem('finale-lay');if(v==='A'||v==='B'||v==='C')lay=v}catch(e){}
+try{const v=localStorage.getItem('finale-lay');if('ABCD'.includes(v)&&v)lay=v}catch(e){}
 document.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{lay=b.dataset.lay;try{localStorage.setItem('finale-lay',lay)}catch(e){}markLay();go(step)});
-const VIEWS=['duel','parts','street','flow','audit'];const view=()=>{const h=location.hash.slice(1),m=h.match(/^duel(-[abc])?(-p)?(?:-s(\d+))?$/);if(m){if(m[1])lay=m[1][1].toUpperCase();if(m[2])stMode='pure';if(m[3])step=cl(+m[3]-1,0,10);return 'duel'}return VIEWS.includes(h)?h:'duel'};
+const VIEWS=['duel','parts','street','flow','audit'];const view=()=>{const h=location.hash.slice(1),m=h.match(/^duel(-[abcd])?(-p)?(?:-s(\d+))?$/);if(m){if(m[1])lay=m[1][1].toUpperCase();if(m[2])stMode='pure';if(m[3])step=cl(+m[3]-1,0,10);return 'duel'}return VIEWS.includes(h)?h:'duel'};
 function route(){const v=view();markLay();VIEWS.forEach(x=>document.getElementById('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));redraw()}
 window.addEventListener('hashchange',route);
 // ---------- audit data

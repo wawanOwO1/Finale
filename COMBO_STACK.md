@@ -1,6 +1,6 @@
 # FINALE — Combo Stack (Grand Design v3)
 
-> Status: **direction draft v0.1, 6 Dec 2026**. For review with the user before any code.
+> Status: **direction draft v0.2, 7 Dec 2026**. Mockup layout D and the scoring prototype (`tests/combo_sim.gd`, §1.8) are done. For review with the user before any game code.
 > Replaces the 2-station model of GDD §4.2–§4.4 and the station parts of [UI_REDESIGN.md](UI_REDESIGN.md) §4–§4.6 once approved. Turn order, Heat, hand, Confidence, Composure, Hype and Chef's Flow stay as in the GDD unless this doc says otherwise.
 > Numbers marked *(guess)* are first guesses to be tuned in `tests/sim.gd` and `tests/run_balance.gd`.
 
@@ -84,12 +84,31 @@ The rival keeps its short dishes (2–4 cards, Serve often, today's damage scale
 
 ### 1.6 Health and pacing
 - Your Confidence stays at **100**; the rival's short dishes keep today's damage numbers.
-- **Rival HP is rescaled** to the new damage range, like Balatro's blind targets *(guess)*: Easy 300 · Even 500 · Hard 800 · Championship rounds 1 000 → 2 000. Target duel length: **6–8 player turns**, **2–3 Serves**.
+- **Rival HP is rescaled** to the new damage range, like Balatro's blind targets. First guess was Easy 300 · Even 500 · Hard 800 · Championship 1 000 → 2 000; the sim (§1.8) says that is too high without modifiers. **Proposed now** *(guess v2)*: Easy 250 · Even 400 · Hard 600 · Championship 800 → 1 500. Target duel length: **6–8 player turns**, **2–3 Serves**.
 - Fast pace without a timer: most ingredients cost 0–1 Heat, Heat stays 3, hand stays 5. Animations get quicker as a combo resolves, and hold-click fast-forwards (as today).
 
 ### 1.7 Meters that stay
 - **Hype**: + each dish's Hype on Serve. **Signature Dish** = the next Serve gets Mult ×2 plus the cut-in.
 - **Chef's Flow**: +1 per Perfect dish served (a 3-dish Serve gives +3). At most **one** modifier pick per Serve.
+
+### 1.8 Sim results (7 Dec, `tests/combo_sim.gd`)
+Pure-logic prototype of §1.2–§1.4 on the real card and recipe data. It checks the worked example (324, and 68 for the Sandwich alone) and the overlap and Chain rules, then plays 2 000 solo runs of 12 turns per row. The player places the card with the best preview (plus a small bonus for keeping a recipe open at the end of the Counter) and Serves once the Counter reaches *N* cards, or earlier if holding would set it On Fire. **No modifiers, no rival disruption**, so these are upper-middle numbers for a careful player.
+
+| Serve at | Starter deck, basics book: dmg/turn | dmg/Serve | dishes/Serve | Mid-run deck (20 cards), all books: dmg/turn | dmg/Serve |
+|---|---|---|---|---|---|
+| 2 cards | 5 | 5 | 0.4 | 6 | 6 |
+| 4 cards | 23 | 28 | 0.9 | 17 | 18 |
+| 6 cards | 36 | 72 | 1.7 | 19 | 39 |
+| 7 cards | 55 | 111 | 2.1 | 28 | 56 |
+| 8 cards | 64 | 128 | 2.3 | 35 | 71 |
+| 10 cards | 64 | 127 | 2.2 | 41 | 84 |
+
+What it tells us:
+1. **The greed curve works.** Serving at 8 cards deals about 12× more per turn than serving at 2. Waiting always pays, up to the Overcook ceiling.
+2. **Overcook 12 caps a Counter at about 8 cards** (4 + 2 hold + 4 = 10 Overcook, the next hold burns). "Serve at 10" behaves like "Serve at 8". That is the intended ceiling; *Bigger Pan* and *Slow Cooker* are what push past it.
+3. **The worked example (324) is a best case.** A typical 7–8 card Serve is 110–130 with a focused deck, and 3 linked dishes in one Serve is rare without help.
+4. **A bigger, more varied deck is weaker**, not stronger (35 vs 64 per turn): more recipes but fewer exact in-order runs. Card rewards should lean toward the player's recipes, and matching modifiers (*Bread Basket*, *Mirror Plate*, *Fusion*) and deck thinning become the real build engine. This is good for "weird builds", but the reward screen must support it.
+5. **HP**: at about 50–60 per turn, a 6–8 turn duel means roughly 250–450 HP early. Hence the v2 numbers in §1.6. Hard and Championship assume 2–4 modifiers; re-check once modifiers and rival disruption are in the sim.
 
 ---
 
@@ -148,7 +167,7 @@ Rules for new modifiers: each one changes **one** term of the formula (Base, Mul
 
 ## 5. Order of work
 1. **This doc**: user review.
-2. **Mockup layout D** (Counter, brackets, live score, Overcook, the Serve count-up) **and** a scoring prototype in `sim.gd` (pure logic, no UI). These two can run in parallel.
+2. ~~**Mockup layout D** (Counter, brackets, live score, Overcook, the Serve count-up) **and** a scoring prototype (pure logic, no UI).~~ Done 7 Dec: mockup toggle **D · combo counter** in `art/ui_redesign/finale_ui_v2.html` (10 steps, incl. Knock and Burn branches), prototype in `tests/combo_sim.gd` (§1.8).
 3. Tune the numbers marked *(guess)* from the sim.
 4. Rewrite GDD §4 and UI_REDESIGN §10 phases, then implement in Godot.
 UI_REDESIGN Phase 1 (font, theme, pixel filter) is independent and can start any time.
@@ -159,3 +178,5 @@ UI_REDESIGN Phase 1 (font, theme, pixel filter) is independent and can start any
 3. Should **filler** have a downside (e.g. +1 Overcook extra), or stay harmless?
 4. Does the rival ever get a **mini-combo** (2 dishes) late in the Championship, or always single dishes?
 5. **Signature Dish**: Mult ×2 on the next Serve (draft), or a free extra Serve?
+6. **Rewards** (from §1.8 point 4): bias card offers toward ingredients of known recipes, add a deck-thinning option, or both?
+7. **Rival HP v2** (§1.6): accept 250 / 400 / 600 / 800 → 1 500 as the starting point?
