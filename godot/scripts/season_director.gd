@@ -54,6 +54,15 @@ extends Node
 @export_range(0.5, 30.0, 0.25) var boss_hp := 4.5
 ## The Championship elite (round 4) uses this instead of hard_hp.
 @export_range(0.5, 30.0, 0.25) var elite_hp := 9.0
+## How hard rivals hit per Arena tier: × the rival's pressure_scale (Pressure, Spicy, Composure).
+## Tuned with tests/combo_balance.gd (8 Dec, audit C5): Hard and the elite were too soft.
+@export_range(0.5, 3.0, 0.05) var easy_pressure := 1.0
+@export_range(0.5, 3.0, 0.05) var even_pressure := 1.0
+@export_range(0.5, 3.0, 0.05) var hard_pressure := 1.7
+@export_range(0.5, 3.0, 0.05) var boss_pressure := 1.0
+@export_range(0.5, 3.0, 0.05) var elite_pressure := 2.3
+## Rival hits × (1 + this × (level − 1)).
+@export_range(0.0, 0.5, 0.01) var rival_pressure_per_level := 0.0
 ## Regulars at this level or higher start with one random Flow modifier.
 @export_range(1, 20) var rival_modifier_level := 3
 
@@ -141,6 +150,10 @@ func _tuned(s: Season) -> Season:
 	s.tier_hp = {easy = easy_hp, even = even_hp, hard = hard_hp}
 	s.boss_hp = boss_hp
 	s.elite_hp = elite_hp
+	s.tier_pressure = {easy = easy_pressure, even = even_pressure, hard = hard_pressure}
+	s.boss_pressure = boss_pressure
+	s.elite_pressure = elite_pressure
+	s.rival_pressure_per_level = rival_pressure_per_level
 	s.rival_modifier_level = rival_modifier_level
 	s.championship_heal = championship_heal
 	s.card_prices = card_prices

@@ -37,6 +37,13 @@ var tier_hp := {easy = 1.0, even = 1.0, hard = 1.0}
 var boss_hp := 1.0
 ## Same for the Championship elite (round 4).
 var elite_hp := 1.0
+## How hard rivals hit per tier: × the rival's own pressure_scale (Duel.rival_scale: Pressure,
+## Spicy and Composure). The boss and the elite use their own value instead of their tier's.
+var tier_pressure := {easy = 1.0, even = 1.0, hard = 1.0}
+var boss_pressure := 1.0
+var elite_pressure := 1.0
+## Rival hits × (1 + this × (level − 1)), so later fights keep up with the player's growing deck.
+var rival_pressure_per_level := 0.0
 ## Regulars at this level or higher start the duel with one random Flow modifier.
 var rival_modifier_level := 3
 var championship_heal := 0.3
@@ -215,11 +222,15 @@ func rival(fight: Dictionary) -> Dictionary:
 	# The Day 1 tutorial is played at Easy HP.
 	var tier: String = "easy" if fight.get("kind") == "tutorial" else fight.get("tier", "even")
 	var hp_mult := float(tier_hp.get(tier, 1.0))
+	var hit_mult := float(tier_pressure.get(tier, 1.0))
 	if fight.get("enemy") == boss:
 		hp_mult = boss_hp
+		hit_mult = boss_pressure
 	elif fight.get("enemy") == elite:
 		hp_mult = elite_hp
+		hit_mult = elite_pressure
 	e.confidence = roundi(base.confidence * hp_mult * (1.0 + rival_confidence_per_level * (lvl - 1)))
+	e.pressure_scale = base.pressure_scale * hit_mult * (1.0 + rival_pressure_per_level * (lvl - 1))
 	e.tips = reward_tips(fight)
 	var deck: Array[CardDef] = []
 	if base.deck:

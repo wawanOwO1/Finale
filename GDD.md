@@ -62,6 +62,8 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 
 **Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: sized so a duel lasts **6–9 player turns** at every stage of a run (tuned 7 Dec with `tests/combo_balance.gd`): roughly **Easy 180 · Even 225 → 330 · Hard 360 → 450 · Élodie 500 · Bruno 600**. In the code: the rival's base Confidence × the SeasonDirector's `easy_hp` 3.5 · `even_hp` 4.5 · `hard_hp` 6 (the Championship elite `elite_hp` 9, the boss `boss_hp` 4.5, since its base is already ~2.5× a grunt's), then × (1 + 0.15 per level above 1); the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` 4.5 on `Main`.
 
+**Rival hits** scale the same way (tuned 8 Dec with `tests/combo_balance.gd`): the rival's `pressure_scale` × the SeasonDirector's `hard_pressure` **1.7** on Hard and `elite_pressure` **2.3** for Élodie (Easy, Even and the boss ×1; `rival_pressure_per_level` 0). Smart-bot win rate per single fight: Easy ~100 % · Even ~80–95 % · Hard ~75–85 % · Élodie ~63 % · Bruno ~70 %. These per-fight numbers are separate from the whole-run targets in §5.10, which still need a calendar run harness (audit C4).
+
 ### 4.2 Player turn
 Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN** banner → rival drafting (animated) → loop until someone gives up. Timing and architecture details are in [GRAND_DESIGN.md §1](GRAND_DESIGN.md).
 

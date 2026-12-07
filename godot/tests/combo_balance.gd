@@ -6,6 +6,8 @@ extends SceneTree
 ## Run (headless):
 ##   godot --headless --path godot --script res://tests/combo_balance.gd
 ##   godot --headless --path godot --script res://tests/combo_balance.gd -- n=40 easy=4 even=6 hard=8 lvl=0.12
+##   … -- hard_p=1.4 elite_p=1.3 boss_p=1.0      (rival hit multipliers, SeasonDirector *_pressure;
+##                                               lvl_p=0.1 = rival_pressure_per_level)
 ## Targets: duels last 6-8 player turns with 2-3 Serves (smart bot); smart wins Easy ~95 %,
 ## Even ~85 %, Hard ~65 %, Élodie ~60 %, Bruno ~50 %; the simple bot wins Easy, struggles above.
 
@@ -23,6 +25,10 @@ var lvl_scale := 0.15
 var mods_col := false
 var boss_hp := 4.5
 var elite_hp := 9.0
+var pressure := {easy = 1.0, even = 1.0, hard = 1.7}
+var boss_p := 1.0
+var elite_p := 2.3
+var lvl_p := 0.0
 ## s.<Season property>=value from the command line (e.g. s.rival_modifier_level=4).
 var season_sets := {}
 ## deck=starter|mid|late plays every row with that deck (and its books).
@@ -42,6 +48,14 @@ func _initialize() -> void:
 			elite_hp = v
 		elif k == "boss":
 			boss_hp = v
+		elif k.ends_with("_p") and k.trim_suffix("_p") in pressure:
+			pressure[k.trim_suffix("_p")] = v
+		elif k == "boss_p":
+			boss_p = v
+		elif k == "elite_p":
+			elite_p = v
+		elif k == "lvl_p":
+			lvl_p = v
 		elif k == "mods":
 			mods_col = true
 		elif k == "deck":
@@ -55,9 +69,14 @@ func _initialize() -> void:
 	season.rival_confidence_per_level = lvl_scale
 	season.boss_hp = boss_hp
 	season.elite_hp = elite_hp
+	season.tier_pressure = pressure
+	season.boss_pressure = boss_p
+	season.elite_pressure = elite_p
+	season.rival_pressure_per_level = lvl_p
 	for key: String in season_sets:
 		season.set(key, int(season_sets[key]) if typeof(season.get(key)) == TYPE_INT else season_sets[key])
-	print("Combo Stack rival balance, %d duels per row · tier HP %s · +%d%%/level" % [n, hp, roundi(lvl_scale * 100)])
+	print("Combo Stack rival balance, %d duels per row · tier HP %s · +%d%%/level · hit %s +%d%%/level elite %.2f boss %.2f" % [n, hp,
+			roundi(lvl_scale * 100), pressure, roundi(lvl_p * 100), elite_p, boss_p])
 	print("target: smart 6-8 turns, 2-3 Serves; wins Easy ~95 · Even ~85 · Hard ~65 · Elodie ~60 · Bruno ~50\n")
 	print("%-30s %6s | %-40s | %-40s" % ["fight", "HP", "smart: win turns serv conf dmg/t hit/t", "simple: win turns serv conf dmg/t hit/t"])
 	# Grunt rows average GRUNTS different rolled grunts (they differ a lot); named rivals are one fight.
