@@ -79,6 +79,21 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export var ticket_icon_em := 1.5
 ## Cuisine emblems on the rival's HOME / WEAK / KNOWS badges (px; a multiple of the 32 px art stays crisp).
 @export var cuisine_emblem_px := 64
+@export_group("Layout D Counter")
+## Counter card size (px) and its top edge inside %Counter (brackets sit above it).
+@export var counter_card_size := Vector2(120, 164)
+@export var counter_card_top := 52.0
+## Distance between cards while the row fits; they overlap once it would not.
+@export var counter_step := 128.0
+@export_group("Serve count-up")
+## Balatro-style tally before a Counter Serve lands. Holding the mouse or Space plays it faster.
+@export var serve_countup := true
+@export_range(0.05, 1.0, 0.01) var countup_card_time := 0.3
+@export_range(0.05, 1.0, 0.01) var countup_dish_time := 0.36
+@export_range(0.05, 1.0, 0.01) var countup_link_time := 0.26
+@export_range(0.1, 1.5, 0.01) var countup_slam_time := 0.5
+@export_range(0.1, 1.5, 0.01) var countup_fly_time := 0.45
+@export_range(1.0, 6.0, 0.5) var countup_hold_speed := 3.0
 @export_group("Drag + drop")
 ## Held card: extra size on top of the hand scale while its arrow is out.
 @export_range(1.0, 1.6, 0.01) var hold_scale := 1.12
@@ -504,7 +519,7 @@ func _build_static() -> void:
 	%CutInRays.material = mat
 	%CutInSfx.add_theme_font_override("font", Ui.italic_font())
 	# Combo Stack HUD (GDD §4.3–4.9): the nodes live in duel_ui.tscn, the pixel skin is set here.
-	%ComboScore.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Color(Pal.HUD_INK, 0.82), Pal.GOLD, 0.15, 0.3), 0.8, 0.2))
+	# (ComboScore, the slabs and the pass use the layout D styleboxes in duel_ui.tscn.)
 	%RivalIntentBubble.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Pal.PAPER, Pal.RED, 0.2, 0.4), 0.5, 0.3))
 	Ui.style_button(%CounterClear, Pal.HUD_EMPTY, Pal.HUD_MUTED, 0.75, 0.4, 0.2)
 	_square_button(%CounterClear, Pal.HUD_EMPTY)
@@ -537,7 +552,8 @@ func _refresh() -> void:
 	%Intent.visible = not d.over() and not d.drafting()
 	if %Intent.visible:
 		_fill_intent(d.intent())
-	%RivalKitchen.visible = d.drafting() and not focus_mode
+	# Layout D: the rival's short dishes always sit in their tray (Focus Mode too).
+	%RivalKitchen.visible = d.drafting() and (d.combo() or not focus_mode)
 	%RivalInfo.visible = d.drafting()
 	# Focus Mode keeps the rival info row for its Flow and gimmick (Bruno flare), not its hand/Heat.
 	for n: Control in [%RivalHandIcon, %RivalHand, %RivalHeatIcon, %RivalHeat]:
@@ -547,6 +563,10 @@ func _refresh() -> void:
 		_refresh_rival_kitchen()
 	%RivalName.text = d.enemy_def.name
 	%RivalTitle.text = d.enemy_def.title
+	# Layout D name plates and the pass labels.
+	%RivalPlateName.text = d.enemy_def.name.to_upper()
+	%RivalPlateTitle.text = d.enemy_def.title
+	%PassRivalLabel.text = d.enemy_def.name
 	%RivalLetter.text = d.enemy_def.name.left(1).to_upper()
 	_tip(%RivalPortrait, d.enemy_def.name, d.enemy_def.title, "confidence")
 	_fill_rival_cuisine()
@@ -737,9 +757,9 @@ func _refresh_stations() -> void:
 	_cols.clear()
 	var combo := duel.combo()
 	# Combo Stack: one Counter across both boards; the tickets, slots and bells are the old layout.
-	for n: Control in [%Ticket1, %Ticket2, %StationsRow, %Bell1, %Bell2]:
+	for n: Control in [%Ticket1, %Ticket2, %StationsRow, %Bell1, %Bell2, %StationBoard1, %StationBoard2]:
 		n.visible = not combo
-	for n: Control in [%Counter, %ComboScore, %OvercookBox, %CounterBell]:
+	for n: Control in [%Counter, %CounterMarks, %ComboScore, %OvercookBox, %CounterBell, %CounterBellCost, %CounterServeLabel]:
 		n.visible = combo
 	if combo:
 		_refresh_counter()
@@ -768,70 +788,80 @@ var _last_combo := {}
 const DISH_COLORS: Array[Color] =[Color("#e8b54a"), Color("#5fb0d8"), Color("#e0705a"), Color("#7ac36a"), Color("#b98ad6")]
 
 
-## Left edge of card `k` of `n` on the Counter (local to %Counter). Cards sit side by side and
-## overlap once the row would not fit; the newest is always fully visible.
+## Left edge of card `k` of `n` on the Counter (local to %Counter). Cards sit side by side
+## (`counter_step` apart) and overlap once the row would not fit; the newest is always fully visible.
 func _counter_x(k: int, n: int) -> float:
-	var w := Pal.em(CARD_W_EM)
-	var step := w + Pal.em(0.35)
+	var step := counter_step
 	if n > 1:
-		step = minf(step, (%Counter.size.x - w) / float(n - 1))
+		step = minf(step, (%Counter.size.x - 8.0 - counter_card_size.x) / float(n - 1))
 	return k * step
 
 
-## One card row on the Counter with a bracket under each dish (name, +Mult, Links in gold).
+## Right edge of card `k`'s visible part.
+func _counter_x_end(k: int, n: int) -> float:
+	if k == n - 1:
+		return _counter_x(k, n) + counter_card_size.x
+	return _counter_x(k, n) + minf(counter_card_size.x, _counter_x(k + 1, n) - _counter_x(k, n))
+
+
+## The Counter card nodes, in order (the Serve count-up lifts them).
+var _counter_cards: Array[Control] = []
+
+
+## Layout D Counter: one card row, a gold bracket + "Name +Mult" tag over each dish and a Link
+## circle under every shared card (%CounterMarks draws those).
 func _refresh_counter() -> void:
 	var holder: Control = %Counter
 	for c in holder.get_children():
 		holder.remove_child(c)
 		c.queue_free()
+	_counter_cards.clear()
 	var st := duel.stack(0)
 	var n := st.size()
-	var w := Pal.em(CARD_W_EM)
-	var h := Pal.em(CARD_H_EM)
+	var w := counter_card_size.x
 	if n == 0:
 		var ph := HudKit.Dashed.new()
 		var hint := Ui.label("Drop ingredients here", 1.0, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 		ph.add_child(hint)
-		ph.position = Vector2.ZERO
-		ph.size = Vector2(w, h)
+		ph.position = Vector2(0, counter_card_top)
+		ph.size = counter_card_size
 		holder.add_child(ph)
 	var sc := duel.combo_score()
-	var links := {}
-	for i in sc.links:
-		links[i] = true
 	for k in n:
 		var card := _stack_card(st[k], k == n - 1 or _counter_x(k + 1, n) - _counter_x(k, n) >= w)
-		card.position = Vector2(_counter_x(k, n), 0)
-		card.size = Vector2(w, h)
+		card.position = Vector2(_counter_x(k, n), counter_card_top)
+		card.size = counter_card_size
 		holder.add_child(card)
-		if links.has(k):
-			# A Link: this card is the last step of one dish and the first of the next.
-			var link := Ui.outlined("LINK +1", 0.7, Pal.GOLD, 0.1)
-			link.position = Vector2(_counter_x(k, n) + Pal.em(0.3), -Pal.em(1.3))
-			holder.add_child(link)
+		_counter_cards.append(card)
 		if st[k].uid == _placed_uid:
 			card.pivot_offset = Vector2(card.size.x / 2.0, card.size.y)
 			card.scale = land_squash
 			create_tween().tween_property(card, "scale", Vector2.ONE, land_spring_time).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	# Dish brackets under the cards.
+	# Dish brackets + Link circles (drawn), with an invisible hover area per dish for its tooltip.
+	var marks: Array = []
 	var dishes: Array = sc.dishes
 	for di in dishes.size():
 		var dish: Dictionary = dishes[di]
 		var r: RecipeDef = dish.recipe
 		var x0 := _counter_x(dish.from, n)
-		var x1 := _counter_x(dish.to, n) + (w if dish.to == n - 1 else minf(w, _counter_x(dish.to + 1, n) - _counter_x(dish.to, n)))
-		var color := DISH_COLORS[di % DISH_COLORS.size()]
-		var bar := Ui.panel(Ui.box(Color(color, 0.92), Pal.HUD_INK, 0.1, 0.25, 0.0),
-				Ui.label("%s +%d" % [r.name, r.combo_mult()], 0.75, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
-		bar.position = Vector2(x0 + 2, h + Pal.em(0.3) + (di % 2) * Pal.em(1.35))
-		bar.size = Vector2(maxf(Pal.em(3.0), x1 - x0 - 4), Pal.em(1.25))
-		bar.clip_contents = true
+		var x1 := _counter_x_end(dish.to, n)
+		marks.append({x0 = x0, x1 = x1, name = r.name, mult = r.combo_mult()})
+		var hit := Control.new()
+		hit.position = Vector2(x0, 0)
+		hit.size = Vector2(x1 - x0, counter_card_top - 2.0)
 		var reaction := duel.cuisine_reaction(r)
-		_tip(bar, r.name, "Base +%d · Mult +%d · %s%s" % [r.combo_base(), r.combo_mult(), RecipeDef.cuisine_name(r.cuisine),
+		_tip(hit, r.name, "Base +%d · Mult +%d · %s%s" % [r.combo_base(), r.combo_mult(), RecipeDef.cuisine_name(r.cuisine),
 				"\n" + _cuisine_line(reaction) if reaction != "" else ""], "book")
-		holder.add_child(bar)
+		holder.add_child(hit)
+	var link_x := PackedFloat32Array()
+	for i in sc.links:
+		link_x.append((_counter_x(i, n) + _counter_x_end(i, n)) / 2.0)
+	var cm: CounterMarks = %CounterMarks
+	cm.card_top = counter_card_top
+	cm.card_height = counter_card_size.y
+	cm.set_marks(marks, link_x)
 	var frame := PanelContainer.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -865,7 +895,10 @@ func _refresh_combo_hud() -> void:
 	%CounterClear.disabled = k.moved_this_turn
 	_tip(%CounterClear, "Clear the Counter", "Throw every card on it into the discard pile and reset Overcook. Free, once per turn.", "discard")
 	var sc := d.combo_score()
-	%ComboScoreText.text = "%d × %s = %d" % [sc.base, _mult_text(sc.mult), sc.hit] if sc.cards > 0 else "Build a combo"
+	if not _counting:
+		%ComboBase.text = str(sc.base)
+		%ComboMult.text = _mult_text(sc.mult)
+		%ComboScoreText.text = str(sc.hit)
 	var parts := PackedStringArray()
 	for dish: Dictionary in sc.dishes:
 		parts.append(dish.recipe.name)
@@ -881,11 +914,11 @@ func _refresh_combo_hud() -> void:
 	%ComboDishes.text = (" + ".join(parts) if not parts.is_empty() else ("No dish yet" if sc.cards > 0 else "Ingredients in recipe order make dishes")) \
 			+ (" · " + " · ".join(extra) if not extra.is_empty() else "")
 	_tip(%ComboScore, "Combo", "Base = Quality of every card + each dish's base.\nMult = 1 + each dish's Mult + 1 per Link, ×1.5 per Chain.\nDamage = Base × Mult (after statuses and cuisine).", "serve")
-	%OvercookBar.max_value = d.overcook_cap
-	%OvercookBar.value = mini(k.overcook, d.overcook_cap)
-	var fire := d.on_fire()
-	%OvercookText.text = "ON FIRE!" if fire else "OVERCOOK %d/%d" % [k.overcook, d.overcook_cap]
-	%OvercookBar.modulate = Color(1.4, 0.5, 0.3) if fire else Color.WHITE.lerp(Color(1.3, 0.7, 0.4), float(k.overcook) / d.overcook_cap)
+	var meter: OvercookMeter = %OvercookBox
+	meter.cap = d.overcook_cap
+	meter.value = k.overcook
+	meter.fire = d.on_fire()
+	meter.caption = "ON FIRE!" if meter.fire else "Overcook"
 	_tip(%OvercookBox, "Overcook", "+1 per card, +%d at the start of your turn while the Counter holds cards. At %d the Counter is On Fire: End Turn burns it (-%d Confidence). Serve or Clear resets it." % [
 			d.hold_overcook, d.overcook_cap, d.burn_penalty], "heat")
 
@@ -899,6 +932,9 @@ func _on_combo_scored(side: String, sc: Dictionary) -> void:
 	if side != "player":
 		return
 	_last_combo = sc
+	if _counted:
+		_counted = false
+		return
 	var at: Vector2 = %ComboScore.get_global_rect().get_center()
 	_float(at + Vector2(0, -Pal.em(2.0)), "%d × %s" % [sc.base, _mult_text(sc.mult)], Pal.GOLD, 2.0, "serve")
 
@@ -1279,8 +1315,8 @@ func _top_card_rect(i: int) -> Rect2:
 func _counter_card_rect(k: int, n: int) -> Rect2:
 	var holder: Control = %Counter
 	var s := holder.get_global_transform().get_scale().x
-	var p := holder.get_global_rect().position + Vector2(_counter_x(k, n) * s, 0)
-	return Rect2(p, Vector2(Pal.em(CARD_W_EM), Pal.em(CARD_H_EM)) * s)
+	var p := holder.get_global_rect().position + Vector2(_counter_x(k, n), counter_card_top) * s
+	return Rect2(p, counter_card_size * s)
 
 
 ## While dragging an ingredient: gold = starts or continues a recipe, orange = off path, grey = full
@@ -1291,7 +1327,9 @@ func _highlight_stations(over: int, card: CardInstance = null) -> void:
 		var frame := _cols[i]
 		if not is_instance_valid(frame):
 			continue
-		var board := _station_board(i)
+		var board: CanvasItem = %CounterSlab if duel.combo() else _station_board(i)
+		if duel.combo():
+			(%OvercookBox as OvercookMeter).preview = 1 if card != null else 0
 		if card == null:
 			frame.add_theme_stylebox_override("panel", Ui.pad(StyleBoxEmpty.new(), 0.25, 0.25))
 			board.self_modulate = Color.WHITE
@@ -1316,7 +1354,125 @@ func _highlight_stations(over: int, card: CardInstance = null) -> void:
 func _serve(i: int) -> void:
 	if _locked():
 		return
+	if duel.combo() and serve_countup and duel.can_serve(i).ok and not duel.stack(i).is_empty():
+		_busy = true
+		await _combo_countup(duel.combo_score())
+		_busy = false
+		if duel == null:
+			return
 	_report(duel.serve(i))
+
+
+# ---------------------------------------------------------------- Serve count-up (layout D)
+
+## True while the tally runs (the live score stops following the Counter).
+var _counting := false
+## Set after a count-up so _on_combo_scored does not float the formula a second time.
+var _counted := false
+
+
+func _cu_wait(t: float) -> void:
+	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE)
+	await get_tree().create_timer(t / (countup_hold_speed if held else 1.0)).timeout
+
+
+func _cu_pop(c: Control, amount := 1.18) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE * amount, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Balatro-style tally: each card lights and adds its Quality to Base (blue), each dish bracket
+## flashes its +Mult (red), each Link adds +1, Chains multiply; then the slot slams the damage and
+## it flies to the rival's Confidence. ~4 s for 7 cards; hold the mouse or Space for ×3.
+func _combo_countup(sc: Dictionary) -> void:
+	_counting = true
+	var blue := Color("#7fc0ff")
+	var red := Color("#ff7a66")
+	var base := 0
+	var mult := 1.0
+	%ComboBase.text = "0"
+	%ComboMult.text = "1"
+	%ComboScoreText.text = "?"
+	var st := duel.stack(0)
+	for k in mini(st.size(), _counter_cards.size()):
+		var card := _counter_cards[k]
+		if not is_instance_valid(card):
+			continue
+		var y := card.position.y
+		var tw := create_tween()
+		tw.tween_property(card, "position:y", y - 16.0, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(card, "modulate", Color(1.35, 1.3, 1.15), 0.08)
+		tw.tween_property(card, "position:y", y, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(card, "modulate", Color.WHITE, 0.25)
+		var q: int = st[k].def.quality
+		base += q
+		_float(card.get_global_rect().get_center() + Vector2(0, -counter_card_size.y * 0.55), "+%d" % q, blue, 1.3)
+		%ComboBase.text = str(base)
+		_cu_pop(%BaseBox)
+		await _cu_wait(countup_card_time)
+	var cm: CounterMarks = %CounterMarks
+	var cm_x := cm.get_global_transform()
+	for di in mini(sc.dishes.size(), cm.dishes.size()):
+		var r: RecipeDef = sc.dishes[di].recipe
+		base += r.combo_base()
+		mult += r.combo_mult()
+		var at: Vector2 = cm_x * cm.tag_center(di)
+		_float(at + Vector2(0, -Pal.em(1.2)), "+%d Mult" % r.combo_mult(), red, 1.4)
+		%ComboBase.text = str(base)
+		%ComboMult.text = _mult_text(mult)
+		_cu_pop(%MultBox, 1.25)
+		_cu_glow(cm, di)
+		await _cu_wait(countup_dish_time)
+	for li in mini(sc.links.size(), cm.links.size()):
+		mult += 1.0
+		_float(cm_x * cm.link_center(li) + Vector2(0, -Pal.em(1.0)), "Link +1", red, 1.2)
+		%ComboMult.text = _mult_text(mult)
+		_cu_pop(%MultBox, 1.2)
+		_cu_glow(cm, "link%d" % li)
+		await _cu_wait(countup_link_time)
+	for ci in int(sc.chains):
+		mult *= 1.5
+		_float(%MultBox.get_global_rect().get_center() + Vector2(0, -Pal.em(2.0)), "Chain ×1.5", red, 1.4)
+		%ComboMult.text = _mult_text(mult)
+		_cu_pop(%MultBox, 1.3)
+		await _cu_wait(countup_link_time)
+	# Slam: the real numbers (statuses, cuisine and Signature included) and the damage.
+	%ComboBase.text = str(sc.base)
+	%ComboMult.text = _mult_text(sc.mult)
+	%ComboScoreText.text = str(sc.hit)
+	_cu_pop(%ComboScoreText, 1.7)
+	_bump(%ComboScore, 1.08)
+	_shake_board()
+	await _cu_wait(countup_slam_time)
+	# The damage flies to the rival's Confidence bar.
+	var fly := Ui.outlined(str(sc.hit), 2.4, Pal.GOLD, 0.12)
+	add_child(fly)
+	fly.global_position = %ComboScoreText.get_global_rect().get_center() - fly.size / 2.0
+	var to: Vector2 = %RivalHp.get_global_rect().get_center() - fly.size / 2.0
+	var ft := create_tween()
+	ft.tween_property(fly, "global_position", to, countup_fly_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	ft.parallel().tween_property(fly, "scale", Vector2.ONE * 0.6, countup_fly_time)
+	ft.tween_callback(fly.queue_free)
+	await _cu_wait(countup_fly_time)
+	_counting = false
+	_counted = true
+
+
+func _cu_glow(cm: CounterMarks, key: Variant) -> void:
+	var tw := create_tween()
+	tw.tween_method(cm.flash.bind(key), 0.0, 1.0, 0.08)
+	tw.tween_method(cm.flash.bind(key), 1.0, 0.35, 0.3)
+
+
+func _shake_board() -> void:
+	var b: Control = %Board
+	var p := b.position
+	var tw := create_tween()
+	for s in [8.0, -6.0, 4.0, -2.0, 0.0]:
+		tw.tween_property(b, "position", p + Vector2(s, -s * 0.5), 0.035)
+	tw.tween_property(b, "position", p, 0.02)
 
 
 ## S key: a finished dish first (Perfect, then Cooked), else the biggest stack.

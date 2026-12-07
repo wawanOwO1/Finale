@@ -62,6 +62,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/stamp_perfect.png" id="p_stamp_perfect"]
 [ext_resource type="Texture2D" path="res://assets/ui/pass/ui/station_board.png" id="p_station_board"]
 
+[ext_resource type="Script" path="res://scripts/ui/hud/overcook_meter.gd" id="overcook_meter_script"]
+[ext_resource type="Script" path="res://scripts/ui/hud/counter_marks.gd" id="counter_marks_script"]
+
 [sub_resource type="StyleBoxEmpty" id="pass_empty"]
 
 [sub_resource type="StyleBoxTexture" id="end_normal"]
@@ -347,7 +350,91 @@ colors = PackedColorArray(0.23, 0.17, 0.14, 0, 0.23, 0.17, 0.14, 0.85, 0.35, 0.3
 offsets = PackedFloat32Array(0, 0.3, 1)
 colors = PackedColorArray(1, 0.945, 0.839, 1, 0.847, 0.204, 0.173, 1, 0.878, 0.482, 0.157, 0)
 
+[sub_resource type="StyleBoxFlat" id="d_slab_rival"]
+bg_color = Color(0.2, 0.149, 0.122, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.541, 0.227, 0.184, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="d_slab_player"]
+bg_color = Color(0.2, 0.149, 0.122, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.239, 0.435, 0.561, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="d_tray_well"]
+bg_color = Color(0.165, 0.122, 0.098, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="d_pass"]
+bg_color = Color(0.09, 0.063, 0.051, 1)
+border_width_top = 3
+border_width_bottom = 3
+border_color = Color(0.949, 0.714, 0.196, 1)
+
+[sub_resource type="StyleBoxFlat" id="d_base_box"]
+bg_color = Color(0.239, 0.435, 0.561, 1)
+content_margin_left = 12.0
+content_margin_right = 12.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="d_mult_box"]
+bg_color = Color(0.784, 0.231, 0.18, 1)
+content_margin_left = 12.0
+content_margin_right = 12.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="d_score_slot"]
+bg_color = Color(0.051, 0.035, 0.027, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.71, 0.506, 0.137, 1)
+content_margin_left = 12.0
+content_margin_right = 12.0
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="d_cost_badge"]
+bg_color = Color(0.784, 0.231, 0.18, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="DuelUI" type="CanvasLayer"]
+rival_back_step = 40.0
+rival_back_size = Vector2(76, 104)
 script = ExtResource("1")
 hand_card_scale = 1.5
 hand_max_width = 0.47
@@ -397,6 +484,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="BgStallFrame" type="TextureRect" parent="Root/PassLayout"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -408,7 +496,19 @@ mouse_filter = 2
 texture = ExtResource("p_bg_stall_frame")
 expand_mode = 1
 
+[node name="TableBg" type="ColorRect" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.114, 0.082, 0.067, 1)
+
 [node name="BgStringLights" type="TextureRect" parent="Root/PassLayout"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -421,6 +521,7 @@ texture = ExtResource("p_bg_string_lights")
 expand_mode = 1
 
 [node name="BgTable" type="TextureRect" parent="Root/PassLayout"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -438,16 +539,230 @@ visible = false
 layout_mode = 0
 text = "ROUND 1"
 
+[node name="RivalSlab" type="Panel" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 48.0
+offset_right = 344.0
+offset_bottom = 400.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_slab_rival")
+
+[node name="PlayerSlab" type="Panel" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 512.0
+offset_right = 344.0
+offset_bottom = 1032.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_slab_player")
+
+[node name="PassBand" type="Panel" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 416.0
+offset_right = 1856.0
+offset_bottom = 488.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_pass")
+
+[node name="PassRivalLabel" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 84.0
+offset_top = 420.0
+offset_right = 344.0
+offset_bottom = 450.0
+theme_override_colors/font_color = Color(0.878, 0.42, 0.357, 1)
+theme_override_font_sizes/font_size = 18
+text = "Tony"
+vertical_alignment = 1
+
+[node name="PassYouLabel" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 84.0
+offset_top = 454.0
+offset_right = 344.0
+offset_bottom = 484.0
+theme_override_colors/font_color = Color(0.498, 0.753, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "You"
+vertical_alignment = 1
+
+[node name="ComboDishes" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1280.0
+offset_top = 424.0
+offset_right = 1840.0
+offset_bottom = 480.0
+theme_override_colors/font_color = Color(0.82, 0.75, 0.64, 1)
+theme_override_font_sizes/font_size = 18
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+autowrap_mode = 3
+clip_text = true
+
+[node name="RivalPlateName" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 204.0
+offset_right = 344.0
+offset_bottom = 240.0
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.075, 0.059, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "TONY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RivalPlateTitle" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 240.0
+offset_right = 344.0
+offset_bottom = 268.0
+theme_override_colors/font_color = Color(0.71, 0.65, 0.58, 1)
+theme_override_font_sizes/font_size = 18
+text = "Street Noodle Cook"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlayerPlateName" type="Label" parent="Root/PassLayout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 664.0
+offset_right = 344.0
+offset_bottom = 700.0
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.075, 0.059, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "APIS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="RivalKitchen" type="Control" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 530.0
-offset_top = 300.0
-offset_right = 1460.0
-offset_bottom = 475.0
+offset_left = 376.0
+offset_top = 176.0
+offset_right = 1544.0
+offset_bottom = 392.0
 mouse_filter = 2
 
+[node name="ComboScore" type="PanelContainer" parent="Root/PassLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 640.0
+offset_top = 424.0
+offset_right = 1280.0
+offset_bottom = 480.0
+mouse_filter = 1
+theme_override_styles/panel = SubResource("d_score_slot")
+
+[node name="ComboScoreRow" type="HBoxContainer" parent="Root/PassLayout/ComboScore"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BaseBox" type="PanelContainer" parent="Root/PassLayout/ComboScore/ComboScoreRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(176, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_base_box")
+
+[node name="BaseRow" type="HBoxContainer" parent="Root/PassLayout/ComboScore/ComboScoreRow/BaseBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BaseCaption" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow/BaseBox/BaseRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 0.75)
+theme_override_font_sizes/font_size = 18
+text = "Base"
+vertical_alignment = 1
+
+[node name="ComboBase" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow/BaseBox/BaseRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_font_sizes/font_size = 28
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Times" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_font_sizes/font_size = 30
+text = "×"
+vertical_alignment = 1
+
+[node name="MultBox" type="PanelContainer" parent="Root/PassLayout/ComboScore/ComboScoreRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_mult_box")
+
+[node name="MultRow" type="HBoxContainer" parent="Root/PassLayout/ComboScore/ComboScoreRow/MultBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MultCaption" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow/MultBox/MultRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 0.75)
+theme_override_font_sizes/font_size = 18
+text = "Mult"
+vertical_alignment = 1
+
+[node name="ComboMult" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow/MultBox/MultRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_font_sizes/font_size = 28
+text = "1"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Equals" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_font_sizes/font_size = 30
+text = "="
+vertical_alignment = 1
+
+[node name="ComboScoreText" type="Label" parent="Root/PassLayout/ComboScore/ComboScoreRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.075, 0.059, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 36
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="RivalTray1" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 12.0
@@ -459,7 +774,40 @@ texture = ExtResource("p_rival_tray")
 expand_mode = 1
 stretch_mode = 0
 
+[node name="RivalCounterSlab" type="Panel" parent="Root/PassLayout/RivalKitchen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_slab_rival")
+
+[node name="RivalCounterWell" type="Panel" parent="Root/PassLayout/RivalKitchen"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 10.0
+offset_right = 1160.0
+offset_bottom = 206.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_tray_well")
+
+[node name="RivalShortLabel" type="Label" parent="Root/PassLayout/RivalKitchen"]
+layout_mode = 0
+offset_left = 1060.0
+offset_top = 90.0
+offset_right = 1160.0
+offset_bottom = 126.0
+theme_override_colors/font_color = Color(0.561, 0.49, 0.42, 1)
+theme_override_font_sizes/font_size = 17
+text = "Short
+dishes"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="RivalTray2" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 617.0
@@ -484,28 +832,28 @@ mouse_filter = 2
 [node name="RivalSlot1" type="Control" parent="Root/PassLayout/RivalKitchen/RivalStations"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 32.0
-offset_top = 42.0
-offset_right = 290.0
-offset_bottom = 149.0
+offset_left = 24.0
+offset_top = 28.0
+offset_right = 520.0
+offset_bottom = 196.0
 mouse_filter = 2
 
 [node name="RivalSlot2" type="Control" parent="Root/PassLayout/RivalKitchen/RivalStations"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 637.0
-offset_top = 42.0
-offset_right = 895.0
-offset_bottom = 149.0
+offset_left = 548.0
+offset_top = 28.0
+offset_right = 1044.0
+offset_bottom = 196.0
 mouse_filter = 2
 
 [node name="RivalChip1" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 250.0
-offset_top = 21.0
-offset_right = 303.0
-offset_bottom = 74.0
+offset_left = 474.0
+offset_top = 14.0
+offset_right = 520.0
+offset_bottom = 60.0
 mouse_filter = 2
 texture = ExtResource("p_chip_count_red")
 expand_mode = 1
@@ -530,10 +878,10 @@ vertical_alignment = 1
 [node name="RivalChip2" type="TextureRect" parent="Root/PassLayout/RivalKitchen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 847.0
-offset_top = 20.0
-offset_right = 899.0
-offset_bottom = 74.0
+offset_left = 998.0
+offset_top = 14.0
+offset_right = 1044.0
+offset_bottom = 60.0
 mouse_filter = 2
 texture = ExtResource("p_chip_count_red")
 expand_mode = 1
@@ -558,10 +906,10 @@ vertical_alignment = 1
 [node name="RivalPortrait" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 823.0
-offset_top = 21.0
-offset_right = 915.0
-offset_bottom = 116.0
+offset_left = 140.0
+offset_top = 68.0
+offset_right = 268.0
+offset_bottom = 196.0
 mouse_filter = 1
 texture = ExtResource("p_portrait_frame_rival")
 expand_mode = 1
@@ -586,10 +934,10 @@ vertical_alignment = 1
 [node name="RivalHp" type="Control" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 908.0
-offset_top = 53.0
-offset_right = 1098.0
-offset_bottom = 91.0
+offset_left = 84.0
+offset_top = 276.0
+offset_right = 324.0
+offset_bottom = 310.0
 mouse_filter = 1
 script = ExtResource("hp_bar_script")
 text = "30/30"
@@ -600,10 +948,10 @@ fill_texture = ExtResource("p_hp_bar_fill")
 [node name="HypeBar" type="Control" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 422.0
-offset_top = 470.0
-offset_right = 1478.0
-offset_bottom = 533.0
+offset_left = 84.0
+offset_top = 850.0
+offset_right = 300.0
+offset_bottom = 884.0
 mouse_filter = 1
 script = ExtResource("seg_bar")
 frame_texture = ExtResource("p_hype_frame")
@@ -612,10 +960,10 @@ segment_texture = ExtResource("p_hype_segment_on")
 [node name="HypeStar" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1448.0
-offset_top = 444.0
-offset_right = 1537.0
-offset_bottom = 533.0
+offset_left = 290.0
+offset_top = 838.0
+offset_right = 336.0
+offset_bottom = 884.0
 mouse_filter = 2
 texture = ExtResource("p_hype_star_off")
 expand_mode = 1
@@ -624,13 +972,14 @@ stretch_mode = 5
 [node name="Board" type="Control" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 331.0
-offset_top = 523.0
-offset_right = 1627.0
-offset_bottom = 842.0
+offset_left = 376.0
+offset_top = 512.0
+offset_right = 1544.0
+offset_bottom = 768.0
 mouse_filter = 2
 
 [node name="StationBoard1" type="TextureRect" parent="Root/PassLayout/Board"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
@@ -642,7 +991,28 @@ texture = ExtResource("p_station_board")
 expand_mode = 1
 stretch_mode = 0
 
+[node name="CounterSlab" type="Panel" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_slab_player")
+
+[node name="CounterWell" type="Panel" parent="Root/PassLayout/Board"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 10.0
+offset_right = 952.0
+offset_bottom = 246.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_tray_well")
+
 [node name="StationBoard2" type="TextureRect" parent="Root/PassLayout/Board"]
+visible = false
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 682.0
@@ -792,96 +1162,52 @@ stretch_mode = 5
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 24.0
-offset_top = 40.0
-offset_right = 1140.0
-offset_bottom = 284.0
+offset_left = 16.0
+offset_top = 4.0
+offset_right = 944.0
+offset_bottom = 252.0
 mouse_filter = 2
 
-[node name="ComboScore" type="PanelContainer" parent="Root/PassLayout/Board"]
+[node name="CounterMarks" type="Control" parent="Root/PassLayout/Board"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 340.0
-offset_top = -150.0
-offset_right = 956.0
-offset_bottom = -62.0
-mouse_filter = 1
-
-[node name="ComboScoreBox" type="VBoxContainer" parent="Root/PassLayout/Board/ComboScore"]
-layout_mode = 2
+offset_left = 16.0
+offset_top = 4.0
+offset_right = 944.0
+offset_bottom = 252.0
 mouse_filter = 2
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="ComboScoreText" type="Label" parent="Root/PassLayout/Board/ComboScore/ComboScoreBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.06, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 34
-text = "0 × 1 = 0"
-horizontal_alignment = 1
-
-[node name="ComboDishes" type="Label" parent="Root/PassLayout/Board/ComboScore/ComboScoreBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.06, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 17
-text = "No dish yet"
-horizontal_alignment = 1
-
-[node name="OvercookBox" type="HBoxContainer" parent="Root/PassLayout/Board"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 24.0
-offset_top = 204.0
-offset_right = 520.0
-offset_bottom = 234.0
-mouse_filter = 1
-theme_override_constants/separation = 8
-
-[node name="OvercookText" type="Label" parent="Root/PassLayout/Board/OvercookBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.06, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 17
-text = "OVERCOOK 0/12"
-
-[node name="OvercookBar" type="ProgressBar" parent="Root/PassLayout/Board/OvercookBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 18)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-max_value = 12.0
-show_percentage = false
+script = ExtResource("counter_marks_script")
 
 [node name="CounterClear" type="Button" parent="Root/PassLayout/Board"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 1150.0
-offset_top = 262.0
-offset_right = 1283.0
-offset_bottom = 298.0
+offset_left = 1056.0
+offset_top = 196.0
+offset_right = 1148.0
+offset_bottom = 236.0
 text = "Clear"
+
+[node name="OvercookBox" type="Control" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 960.0
+offset_top = 12.0
+offset_right = 1040.0
+offset_bottom = 248.0
+mouse_filter = 1
+script = ExtResource("overcook_meter_script")
 
 [node name="CounterBell" type="TextureButton" parent="Root/PassLayout/Board"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 1150.0
-offset_top = 130.0
-offset_right = 1283.0
-offset_bottom = 257.0
+offset_left = 1064.0
+offset_top = 76.0
+offset_right = 1140.0
+offset_bottom = 152.0
 texture_normal = ExtResource("p_bell_idle")
 texture_disabled = ExtResource("p_bell_idle")
 ignore_texture_size = true
@@ -891,11 +1217,42 @@ stretch_mode = 5
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 1110.0
-offset_top = 34.0
-offset_right = 1330.0
-offset_bottom = 108.0
+offset_left = 376.0
+offset_top = 56.0
+offset_right = 816.0
+offset_bottom = 160.0
 mouse_filter = 1
+
+[node name="CounterBellCost" type="Label" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 1120.0
+offset_top = 64.0
+offset_right = 1150.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("d_cost_badge")
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CounterServeLabel" type="Label" parent="Root/PassLayout/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 1052.0
+offset_top = 154.0
+offset_right = 1152.0
+offset_bottom = 182.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.965, 0.918, 0.824, 1)
+theme_override_font_sizes/font_size = 20
+text = "Serve"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="RivalIntentText" type="Label" parent="Root/PassLayout/RivalIntentBubble"]
 unique_name_in_owner = true
@@ -910,10 +1267,10 @@ autowrap_mode = 2
 [node name="PlayerPortraitFrame" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 25.0
-offset_top = 871.0
-offset_right = 205.0
-offset_bottom = 1051.0
+offset_left = 140.0
+offset_top = 532.0
+offset_right = 268.0
+offset_bottom = 660.0
 mouse_filter = 1
 texture = ExtResource("p_portrait_frame_player")
 expand_mode = 1
@@ -938,10 +1295,10 @@ vertical_alignment = 1
 [node name="IconShield" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 225.0
-offset_top = 929.0
-offset_right = 275.0
-offset_bottom = 987.0
+offset_left = 262.0
+offset_top = 760.0
+offset_right = 312.0
+offset_bottom = 818.0
 mouse_filter = 1
 texture = ExtResource("p_icon_shield")
 expand_mode = 1
@@ -966,10 +1323,10 @@ vertical_alignment = 1
 [node name="PlayerHp" type="Control" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 174.0
-offset_top = 1005.0
-offset_right = 364.0
-offset_bottom = 1043.0
+offset_left = 104.0
+offset_top = 704.0
+offset_right = 330.0
+offset_bottom = 738.0
 mouse_filter = 1
 script = ExtResource("hp_bar_script")
 text = "60/60"
@@ -981,10 +1338,10 @@ shield_cap = false
 [node name="IconHeart" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 136.0
-offset_top = 998.0
-offset_right = 194.0
-offset_bottom = 1051.0
+offset_left = 70.0
+offset_top = 698.0
+offset_right = 112.0
+offset_bottom = 744.0
 mouse_filter = 2
 texture = ExtResource("p_icon_heart")
 expand_mode = 1
@@ -993,10 +1350,10 @@ stretch_mode = 5
 [node name="HeatFlame" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 385.0
-offset_top = 848.0
-offset_right = 489.0
-offset_bottom = 998.0
+offset_left = 80.0
+offset_top = 750.0
+offset_right = 136.0
+offset_bottom = 830.0
 mouse_filter = 1
 texture = ExtResource("p_heat_flame")
 expand_mode = 1
@@ -1022,10 +1379,10 @@ offset_top = 40.0
 [node name="HeatRow" type="Control" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 387.0
-offset_top = 1010.0
-offset_right = 481.0
-offset_bottom = 1039.0
+offset_left = 146.0
+offset_top = 778.0
+offset_right = 242.0
+offset_bottom = 807.0
 mouse_filter = 2
 
 [node name="HeatPip1" type="TextureRect" parent="Root/PassLayout/HeatRow"]
@@ -1064,10 +1421,10 @@ stretch_mode = 5
 [node name="DrawPile" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1448.0
-offset_top = 906.0
-offset_right = 1548.0
-offset_bottom = 1031.0
+offset_left = 1596.0
+offset_top = 600.0
+offset_right = 1696.0
+offset_bottom = 725.0
 mouse_filter = 1
 texture = ExtResource("p_pile_draw")
 expand_mode = 1
@@ -1076,10 +1433,10 @@ stretch_mode = 5
 [node name="DiscardPile" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1582.0
-offset_top = 908.0
-offset_right = 1682.0
-offset_bottom = 1029.0
+offset_left = 1736.0
+offset_top = 600.0
+offset_right = 1836.0
+offset_bottom = 721.0
 mouse_filter = 1
 texture = ExtResource("p_pile_discard")
 expand_mode = 1
@@ -1087,10 +1444,10 @@ stretch_mode = 5
 
 [node name="DrawChip" type="TextureRect" parent="Root/PassLayout"]
 layout_mode = 0
-offset_left = 1513.0
-offset_top = 995.0
-offset_right = 1559.0
-offset_bottom = 1042.0
+offset_left = 1661.0
+offset_top = 689.0
+offset_right = 1707.0
+offset_bottom = 736.0
 mouse_filter = 2
 texture = ExtResource("p_chip_count_teal")
 expand_mode = 1
@@ -1114,10 +1471,10 @@ vertical_alignment = 1
 
 [node name="DiscardChip" type="TextureRect" parent="Root/PassLayout"]
 layout_mode = 0
-offset_left = 1644.0
-offset_top = 994.0
-offset_right = 1690.0
-offset_bottom = 1041.0
+offset_left = 1798.0
+offset_top = 688.0
+offset_right = 1844.0
+offset_bottom = 735.0
 mouse_filter = 2
 texture = ExtResource("p_chip_count_teal")
 expand_mode = 1
@@ -1207,10 +1564,10 @@ color = Color(0.847, 0.204, 0.173, 1)
 [node name="Rival" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 660.0
-offset_top = 120.0
-offset_right = 1260.0
-offset_bottom = 200.0
+offset_left = 72.0
+offset_top = 318.0
+offset_right = 336.0
+offset_bottom = 398.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("pass_empty")
 
@@ -1394,10 +1751,10 @@ text = "10"
 [node name="PlayerHud" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 25.0
-offset_top = 815.0
-offset_right = 520.0
-offset_bottom = 865.0
+offset_left = 72.0
+offset_top = 900.0
+offset_right = 336.0
+offset_bottom = 1020.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("pass_empty")
 
@@ -1431,10 +1788,10 @@ mouse_filter = 2
 [node name="EndTurn" type="Button" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1720.0
-offset_top = 862.0
-offset_right = 1900.0
-offset_bottom = 1051.0
+offset_left = 1656.0
+offset_top = 828.0
+offset_right = 1836.0
+offset_bottom = 1017.0
 theme_override_styles/normal = SubResource("end_normal")
 theme_override_styles/hover = SubResource("end_hover")
 theme_override_styles/pressed = SubResource("end_pressed")

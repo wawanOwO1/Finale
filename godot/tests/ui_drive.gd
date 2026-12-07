@@ -115,8 +115,11 @@ func _initialize() -> void:
 	var dishes_text: String = ui.get_node("%ComboDishes").text
 	_check("combo: the dish list names all three dishes (%s)" % dishes_text,
 			"Sandwich" in dishes_text and "Toast" in dishes_text and "Omelette" in dishes_text and "2 Links" in dishes_text)
-	_check("combo: the live score reads 36 × 9 (%s)" % ui.get_node("%ComboScoreText").text,
-			ui.get_node("%ComboScoreText").text.begins_with("36 × 9 = "))
+	_check("combo: the score slot reads Base 36 × Mult 9 (%s × %s = %s)" % [ui.get_node("%ComboBase").text,
+			ui.get_node("%ComboMult").text, ui.get_node("%ComboScoreText").text],
+			ui.get_node("%ComboBase").text == "36" and ui.get_node("%ComboMult").text == "9")
+	_check("combo: Counter marks draw 3 dish brackets and 2 Links", ui.get_node("%CounterMarks").dishes.size() == 3
+			and ui.get_node("%CounterMarks").links.size() == 2)
 	_check("combo: the rival's Knock intent shows", ui.get_node("%RivalIntentBubble").visible
 			and "KNOCK" in ui.get_node("%RivalIntentText").text)
 	duel.rival_intent = ""
@@ -128,6 +131,12 @@ func _initialize() -> void:
 	if duel.can_serve(0).ok:
 		var rival_before := duel.enemy.confidence
 		await _click(_serve_button(ui, 0).get_global_rect().get_center())
+		# Layout D count-up: cards light one by one, then the slot slams and the damage flies.
+		await _wait(1.2)
+		_check("the Serve count-up runs before the damage lands", ui._counting and not duel.served_this_turn)
+		_shot("5d_countup")
+		_crop("5e_countup", Rect2(0.1, 0.35, 0.8, 0.45))
+		await _wait_served(duel)
 		await _wait(0.35)
 		_shot("6_served")
 		_crop("6a_served", Rect2(0.0, 0.1, 0.75, 0.45))
@@ -155,8 +164,8 @@ func _initialize() -> void:
 	_check("input unlocks on the player's turn", not ui._locked())
 	# Drafting rival (GRAND_DESIGN §3.5): face-down stations, never a card face.
 	var rk: Control = ui.get_node("%RivalKitchen")
-	# Focus Mode hides the rival trays (only cards, stations and statuses on screen).
-	_check("rival kitchen shows for a drafting rival, hidden in Focus Mode", rk.visible == (duel.drafting() and not ui.focus_mode))
+	# Layout D keeps the rival tray (short dishes) on screen, Focus Mode too.
+	_check("rival kitchen shows for a drafting rival", rk.visible == duel.drafting())
 	_check("rival cards are never drawn face up", rk.find_children("*", "CardView", true, false).is_empty())
 	_crop("7d_rival_kitchen", Rect2(0.55, 0.15, 0.4, 0.45))
 	# Fast-forward: hold Space through a whole rival turn.
@@ -182,6 +191,7 @@ func _initialize() -> void:
 	duel.changed.emit()
 	await _wait(0.3)
 	await _click(_serve_button(ui, 0).get_global_rect().get_center())
+	await _wait_served(duel)
 	await _wait(1.0)
 	_check("the pick waits for the dish reveal", not ui.get_node("%FlowPick").visible)
 	await _wait(0.9)
@@ -292,6 +302,13 @@ func _inst(duel: Duel, ids: Array) -> Array[CardInstance]:
 	for i in ids.size():
 		out.append(CardInstance.new(90000 + i, GameDB.card(ids[i])))
 	return out
+
+
+## Waits for a Serve to land (the layout D count-up plays first).
+func _wait_served(duel: Duel) -> void:
+	var t := Time.get_ticks_msec()
+	while not duel.served_this_turn and Time.get_ticks_msec() - t < 8000:
+		await _wait(0.05)
 
 
 func _serve_button(ui: Node, station: int) -> BaseButton:
