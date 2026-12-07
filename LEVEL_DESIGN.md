@@ -33,7 +33,7 @@
 
 ---
 
-## 2. Course Path (the spine) ✅ graybox (26 Nov)
+## 2. Course Path (the spine) — superseded by the calendar run (GDD §5, 3 Dec)
 
 > **In the code:** `CourseDef` / `CourseStepDef` (`data/courses/market_street.tres`), `Course` (pure, `scripts/core/course.gd`),
 > the `RunDirector` node in `main.tscn` (course, Rest fraction, run seed in the Inspector) and the `CoursePath` screen in
@@ -194,7 +194,7 @@ Risk: today the simple bot loses 62 Confidence to Tony alone. Without an automat
 
 ---
 
-## 6. Non-fight steps
+## 6. Non-fight steps — superseded by the calendar run (GDD §5, 3 Dec)
 
 ### 6.1 Shop (Tips)
 | Item | Price |

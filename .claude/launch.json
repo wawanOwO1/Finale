@@ -14,7 +14,7 @@
       "name": "realtime-proto",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "prototype/realtime/serve.mjs",
+        "docs/archive/prototype_realtime/serve.mjs",
         "5190"
       ],
       "port": 5190

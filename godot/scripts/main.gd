@@ -13,7 +13,7 @@ extends Node
 @export var dev_deck := false
 ## 100 = Signature Dish in hand from turn 1.
 @export_range(0, 100) var start_hype := 0
-@export_group("Balance (GRAND_DESIGN §8 G, check with tests/balance.gd)")
+@export_group("Balance (check with tests/combo_balance.gd)")
 ## Apis's Confidence at the start of a duel.
 @export_range(10, 300) var player_confidence := Duel.PLAYER_CONFIDENCE
 ## Chef's Flow: Perfect Serves needed for each modifier; the last value repeats.

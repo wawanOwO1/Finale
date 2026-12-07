@@ -4,3 +4,6 @@ dist/
 *.log
 .env*
 *.blend1
+
+# Rendered videos (keep them outside the repo)
+/media/

@@ -1,5 +1,5 @@
 // Tiny static server for the realtime prototype (no dependencies).
-// Usage: node prototype/realtime/serve.mjs [port]   → http://localhost:5190/duel.html
+// Usage: node docs/archive/prototype_realtime/serve.mjs [port]   → http://localhost:5190/duel.html
 // Opening the .html files directly (file://) also works; this is only for tools that need http.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';

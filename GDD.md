@@ -1,12 +1,12 @@
 # GDD — *FINALE* (working title) · Jam Version
 
-> **7 Dec 2026: Combo Stack.** §4 now describes Grand Design v3 ([COMBO_STACK.md](COMBO_STACK.md)): one long Counter, dishes found inside it, Base × Mult scoring, Overcook and rival disruption. The 29 Nov realtime idea ([REALTIME_DUEL.md](REALTIME_DUEL.md)) is shelved. The last two-Station build is tagged `v0.9-two-stations` in git.
+> **This is the source of truth for the game as it is in the code** — update it in the same commit as any rules change. The duel is the Combo Stack (§4, design notes in [COMBO_STACK.md](COMBO_STACK.md)); the run is the calendar season (§5). Superseded designs are in [docs/archive/](docs/archive/); the last two-Station build is tagged `v0.9-two-stations` in git.
 
 > OpenGame Game Jam #1 · Track: **05 Strategy** (deck-builder) + sponsors **fal**, **ElevenLabs** · Solo
 > Upload deadline: **18 Dec 2026, 23:59 PT** (≈ 19 Dec 14:59 WIB) · First upload target: **14 Dec**
 > In-game language: **full English** · Tech: **Godot 4.7** (Compatibility renderer, Web export) in `godot/`
 
-> **Updated 24 Nov 2026** to match the code. Big changes from the 18 Nov version: **Godot** replaces Vite/TS/Three.js (the old web version in `src/` is reference only), **Station Stack** replaces the Plate, **rival drafting** replaces Intent, and there are new systems (Chef's Flow, Almanac, fair RNG). Companion docs: [GRAND_DESIGN.md](GRAND_DESIGN.md) (turns, rival AI, RNG, Flow, Almanac), [ART_DIRECTION.md](ART_DIRECTION.md) (visuals, HUD, Station Stack), [MODIFIERS.md](MODIFIERS.md).> Status marks: ✅ in the code · ⏳ not done yet · ✂️ cut.
+> Companion docs: [GRAND_DESIGN.md](GRAND_DESIGN.md) (turn sequence, rival AI, RNG, Chef's Flow, Almanac), [ART_DIRECTION.md](ART_DIRECTION.md) (visuals), [MODIFIERS.md](MODIFIERS.md), [LEVEL_DESIGN.md](LEVEL_DESIGN.md) (rival ladder, economy), [FX_MASTERPLAN.md](FX_MASTERPLAN.md). Status marks: ✅ in the code · ⏳ not done yet · ✂️ cut.
 
 > **Origin (important for the jam rules):** this design is derived from the older *Cooking Show Deckbuilder* GDD (v0.1, 1 Nov 2026), which contained only documents, references and a paper prototype. There was no code or assets. The jam rules allow reusing **ideas and mechanics**. All code, 3D assets, images and audio are **made from 18 Nov 2026 onward** and logged in git from the first commit as proof of development history. Reference images are used only as guidance for structure and feel, never copied.
 
@@ -507,7 +507,7 @@ godot/
 - **One run save** in `user://run.save` (⏳, §5.9). The Almanac already has its own save.
 - **Run layer (⏳):** `RunState` (pure logic in `scripts/core/`: calendar, Tips, XP/level, deck, offers, save/load) plus a `Run` system node in `main.tscn` with the `@export` tunables (`free_days`, rewards, loss penalty, XP curve, `championship_heal`, prices). Hub, Arena, VS and results screens are scenes under `scenes/ui/`.
 
-**Jam requirements checklist**
+**Jam requirements checklist** (hands-on procedure: [RELEASE.md](RELEASE.md))
 - [ ] Static Web build, `index.html` at the root (Web preset exists, not yet tested in a browser)
 - [ ] First frame < 10 seconds, initial download < 50 MB, 45+ fps at 1080p
 - [ ] Responsive at 1920×1080, 1366×768, 2560×1440, 3440×1440, 1024×640 (`tests/hit_probe.gd` already exists)

@@ -1,6 +1,6 @@
 # Grand Design — Turn Sequence, Rival AI, RNG, Chef's Flow, Almanac
 
-> **29 Nov 2026: the duel is being reworked into a realtime card battler.** See [REALTIME_DUEL.md](REALTIME_DUEL.md) (Grand Design v2) and the HTML prototype in `prototype/realtime/`. This document still describes the turn-based duel that is in the Godot code today.
+> **Status 8 Dec 2026.** Still current: the turn sequence (§1), rival AI (§3), RNG (§4), Chef's Flow (§5) and the Almanac. Where this doc talks about two Stations or the Station Stack, the duel now uses the Combo Stack (one Counter): see [GDD.md §4](GDD.md) and [COMBO_STACK.md](COMBO_STACK.md). The realtime idea of 29 Nov was dropped ([docs/archive/REALTIME_DUEL.md](docs/archive/REALTIME_DUEL.md)).
 
 > Written 22 Nov 2026 from the *gameplay-mechanics-phase-timing* session discussion. This document **replaces GDD §4.6 (opponent Intent)** and adds new systems on top of the Station Stack ([ART_DIRECTION.md §6](ART_DIRECTION.md#6-station-stack--ordered-recipes-grand-design-proposal)).
 > Referenced code: Godot 4 in `godot/` (`scripts/core/duel.gd`, `scripts/ui/duel_ui.gd`, `scripts/data/enemy_def.gd`).

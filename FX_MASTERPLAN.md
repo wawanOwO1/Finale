@@ -1,395 +1,396 @@
 # FINALE — FX, Impact Frame & Cutscene Masterplan (v0.1)
 
-> Dokumen pendamping [GDD.md](GDD.md) §4.5, [ART_DIRECTION.md](ART_DIRECTION.md) §1 pilar 4 + §7, dan
-> [GRAND_DESIGN.md](GRAND_DESIGN.md) §1. Dibuat 24 Nov 2026.
-> Fokus: **"lebay ala anime masak"** tapi tetap **60 fps di browser** (export Web, renderer Compatibility / WebGL2).
+> Companion to [GDD.md](GDD.md) §4.6, [ART_DIRECTION.md](ART_DIRECTION.md) §1 pillar 4 + §7, and
+> [GRAND_DESIGN.md](GRAND_DESIGN.md) §1. Written 24 Nov 2026 (translated to English 8 Dec).
+> Focus: **"over-the-top anime cooking"** while staying at **60 fps in the browser** (Web export, Compatibility renderer / WebGL2).
+> Phases F0–F5 are done (§9). Moment names in §3.2 date from the two-Station duel; the cues still fire from the same `Duel` signals.
 
 ---
 
-## 0. Ringkasan satu paragraf
+## 0. One-paragraph summary
 
-Semua FX dipicu dari **signal `Duel`** (logika tidak tahu apa-apa soal FX), lewat satu node baru **`FxDirector`**
-di `main.tscn`. Setiap momen game dipetakan ke **`FxCue`** (Resource `.tres`, bisa diatur di Inspector) dengan
-**tier T0–T3**. Tier menentukan anggaran: berapa lama hitstop, seberapa kuat shake, boleh flash atau tidak,
-berapa partikel. Efek layar penuh (flash, impact frame, chromatic, desaturasi) **digabung ke shader post yang
-sudah ada** (`pixel_post.gdshader`) lewat beberapa uniform, jadi tidak menambah pass. Cutscene dibuat
-**real-time di engine** (AnimationPlayer + kamera kedua + overlay 2D), **bukan video**.
-
----
-
-## 1. Pilar FX
-
-1. **Jelas dulu, baru heboh.** FX tidak boleh menutupi angka Pressure, kartu, atau tiket. Puncak efek ≤ 0.3 s, lalu UI kembali terbaca.
-2. **Berjenjang.** Tidak semua aksi meledak. Kalau semua T3, tidak ada yang terasa T3. Mayoritas aksi = T0/T1.
-3. **Diam sebelum ledakan.** Anime impact = *anticipation → freeze → release*. Hitstop dan 1–3 frame "impact frame" lebih kuat dari partikel banyak.
-4. **Murah di GPU.** Satu pass post-process, partikel kecil dan sedikit, tekstur di atlas, tanpa video.
-5. **Bisa dipercepat dan di-skip.** Fast-forward rival (×3) dan klik untuk skip cutscene harus selalu jalan.
-6. **Aman.** Opsi *Reduce Flashing* dan *Screen Shake* di menu. Flash putih penuh maksimal 3× per detik.
+All FX are triggered from **`Duel` signals** (the logic knows nothing about FX), through one node **`FxDirector`**
+in `main.tscn`. Every game moment maps to an **`FxCue`** (a `.tres` Resource, tunable in the Inspector) with a
+**tier T0–T3**. The tier sets the budget: how long the hitstop is, how strong the shake, whether a flash is allowed,
+how many particles. Full-screen effects (flash, impact frame, chromatic, desaturation) are **merged into the existing
+post shader** (`pixel_post.gdshader`) through a few uniforms, so they add no pass. Cutscenes are made
+**in real time in the engine** (AnimationPlayer + a second camera + a 2D overlay), **not video**.
 
 ---
 
-## 2. Batasan teknis Web (yang membentuk semua keputusan)
+## 1. FX pillars
 
-| Batasan | Dampak ke FX | Keputusan |
+1. **Clear first, loud second.** FX must not cover the damage numbers, cards or tickets. Effects peak in ≤ 0.3 s, then the UI is readable again.
+2. **Tiered.** Not every action explodes. If everything is T3, nothing feels T3. Most actions are T0/T1.
+3. **Stillness before the blast.** Anime impact = *anticipation → freeze → release*. Hitstop and 1–3 "impact frames" hit harder than lots of particles.
+4. **Cheap on the GPU.** One post-process pass, few and small particles, textures in an atlas, no video.
+5. **Can be sped up and skipped.** Rival fast-forward (×3) and click-to-skip on cutscenes must always work.
+6. **Safe.** *Reduce Flashing* and *Screen Shake* options in the menu. A full white flash at most 3× per second.
+
+---
+
+## 2. Web technical limits (they shape every decision)
+
+| Limit | Effect on FX | Decision |
 |---|---|---|
-| **Compatibility renderer (WebGL2)** | Tidak ada compute shader, glow/SSAO/SSR terbatas, tidak ada normal buffer | Tanpa `Environment.glow`. "Bloom" palsu = sprite additive. Efek layar lewat `screen_texture` + `depth_texture` di shader post yang sudah ada |
-| **`thread_support=false`** (export single-thread, supaya jalan tanpa header COOP/COEP) | Semua GDScript, audio mix, dan render di satu thread | Hindari logika berat di `_process`. Partikel di GPU, bukan loop GDScript. Jangan instansiasi scene di tengah hit |
-| **Kompilasi shader saat pertama dipakai** | Di WebGL, shader/material baru menyebabkan *stutter* 50–300 ms tepat saat efek muncul pertama kali (paling parah di Signature) | **Prewarm**: semua material FX dirender 1 frame di luar layar saat loading (lihat §7.1) |
-| **Fill-rate GPU laptop (iGPU)** | Sprite besar transparan yang bertumpuk (overdraw) lebih mahal dari jumlah partikel | Partikel kecil. Overlay layar penuh maksimal 2 lapis sekaligus |
-| **Ukuran unduhan** | Video, audio WAV, dan PNG besar memperlambat load awal | Tanpa video. Audio `.ogg`. Tekstur FX di 1–2 atlas kecil (pixel art 640×360 grid) |
-| **Browser tab di background / perangkat lemah** | Frame time tidak stabil | Semua FX berbasis waktu (detik), bukan frame. Ada **FX Quality: Low** otomatis jika rata-rata FPS < 45 selama 3 s |
+| **Compatibility renderer (WebGL2)** | No compute shaders, limited glow/SSAO/SSR, no normal buffer | No `Environment.glow`. Fake "bloom" = additive sprites. Screen effects via `screen_texture` + `depth_texture` in the existing post shader |
+| **`thread_support=false`** (single-thread export, so it runs without COOP/COEP headers) | All GDScript, audio mixing and rendering on one thread | Avoid heavy logic in `_process`. Particles on the GPU, not GDScript loops. Never instantiate scenes in the middle of a hit |
+| **Shader compilation on first use** | In WebGL, a new shader/material causes a 50–300 ms *stutter* exactly when the effect first appears (worst on the Signature) | **Prewarm**: render every FX material for 1 frame off-screen while loading (see §7.1) |
+| **Laptop GPU fill rate (iGPU)** | Large overlapping transparent sprites (overdraw) cost more than particle count | Small particles. At most 2 full-screen overlays at once |
+| **Download size** | Video, WAV audio and big PNGs slow down the first load | No video. `.ogg` audio. FX textures in 1–2 small atlases (pixel art, 640×360 grid) |
+| **Background browser tab / weak devices** | Unstable frame time | All FX are time-based (seconds), not frame-based. **FX Quality: Low** switches on automatically if the average FPS is < 45 for 3 s |
 
-### 2.1 Anggaran performa (target)
+### 2.1 Performance budget (target)
 
-| Metrik | Target | Batas keras |
+| Metric | Target | Hard limit |
 |---|---|---|
-| FPS di Chrome, laptop iGPU (Intel Iris Xe kelas) | 60 | ≥ 45 |
-| Pass layar penuh aktif | 1 (pixel_post) | 2 (saat cutscene) |
-| Partikel hidup bersamaan | ≤ 150 | 300 |
-| Emitter aktif bersamaan | ≤ 6 | 10 |
-| Draw call (2D + 3D) | ≤ 150 | 250 |
-| Tekstur FX total | ≤ 2 MB (VRAM) | 4 MB |
-| Stutter saat FX pertama kali | 0 | < 16 ms |
+| FPS in Chrome, laptop iGPU (Intel Iris Xe class) | 60 | ≥ 45 |
+| Active full-screen passes | 1 (pixel_post) | 2 (during a cutscene) |
+| Live particles at once | ≤ 150 | 300 |
+| Active emitters at once | ≤ 6 | 10 |
+| Draw calls (2D + 3D) | ≤ 150 | 250 |
+| Total FX textures | ≤ 2 MB (VRAM) | 4 MB |
+| Stutter on first FX use | 0 | < 16 ms |
 
-### 2.2 Catatan dari kode yang ada
+### 2.2 Notes from the existing code (24 Nov)
 
-- `StageViewport` sudah diperkecil saat pixel filter menyala (`Main.pixel_height = 270`, lewat `stretch_shrink`,
-  MSAA dimatikan). Hanya mode tanpa filter (tombol P) yang render 3D penuh 1080p + MSAA 2×. Untuk build Web,
-  pertimbangkan filter selalu menyala, atau shrink ×2 juga saat filter mati.
-- `TurnDirector._process` **menimpa `Engine.time_scale` setiap frame** (fast-forward). Hitstop yang memakai
-  `Engine.time_scale` akan langsung dibatalkan. Solusi: `FxDirector` menjadi **satu-satunya pemilik time scale**
-  (lihat §4.2), TurnDirector hanya meminta faktor fast-forward.
-- Sudah ada: shake posisi chef (`Stage._shake`), cut-in Signature (`DuelUI._play_cutin`, shader `CutInRays`),
-  announcer slam, angka melayang (`_float`), emote. Masterplan ini **membungkus dan menaikkan** yang ada, bukan mengganti.
+- `StageViewport` is already scaled down when the pixel filter is on (`Main.pixel_height = 270`, via `stretch_shrink`,
+  MSAA off). Only the unfiltered mode (P key) renders full 1080p 3D + MSAA 2×. For the Web build,
+  consider keeping the filter always on, or shrinking ×2 also when the filter is off.
+- `TurnDirector._process` **overwrote `Engine.time_scale` every frame** (fast-forward), which cancelled any hitstop
+  using `Engine.time_scale`. Fix: `FxDirector` becomes the **only owner of time scale**
+  (see §4.2); TurnDirector only asks for a fast-forward factor.
+- Already there: chef position shake (`Stage._shake`), Signature cut-in (`DuelUI._play_cutin`, `CutInRays` shader),
+  announcer slam, floating numbers (`_float`), emotes. This masterplan **wraps and raises** what exists; it does not replace it.
 
 ---
 
-## 3. Taksonomi momen → tier
+## 3. Moment taxonomy → tier
 
-### 3.1 Definisi tier
+### 3.1 Tier definitions
 
-| Tier | Rasa | Hitstop | Shake | Flash / Impact frame | Partikel | Kamera | Durasi total |
+| Tier | Feel | Hitstop | Shake | Flash / impact frame | Particles | Camera | Total length |
 |---|---|---|---|---|---|---|---|
-| **T0 Micro** | "klik yang enak" | — | — | — | ≤ 8 | — | 0.1–0.25 s |
-| **T1 Hit** | pukulan biasa | 40–60 ms | trauma 0.25 | — | ≤ 24 | — | 0.3–0.5 s |
-| **T2 Big** | "WOAH" | 80–120 ms | trauma 0.5 | flash tipis (α ≤ 0.35) | ≤ 60 | punch zoom 3% | 0.6–0.9 s |
-| **T3 Finisher** | momen anime | 150–250 ms | trauma 0.8 | **impact frame 2–3 frame** | ≤ 120 | cut ke kamera close-up | 1.5–3 s (cutscene) |
+| **T0 Micro** | "a nice click" | — | — | — | ≤ 8 | — | 0.1–0.25 s |
+| **T1 Hit** | a normal hit | 40–60 ms | trauma 0.25 | — | ≤ 24 | — | 0.3–0.5 s |
+| **T2 Big** | "WOAH" | 80–120 ms | trauma 0.5 | thin flash (α ≤ 0.35) | ≤ 60 | 3% punch zoom | 0.6–0.9 s |
+| **T3 Finisher** | anime moment | 150–250 ms | trauma 0.8 | **2–3 impact frames** | ≤ 120 | cut to a close-up camera | 1.5–3 s (cutscene) |
 
-### 3.2 Peta signal `Duel` → cue
+### 3.2 `Duel` signal → cue map
 
-| Signal / momen | Kondisi | Tier | Isi efek |
+| Signal / moment | Condition | Tier | Effect |
 |---|---|---|---|
-| `card_played` (bahan ke station) | selalu | T0 | Kartu "thunk" (squash 0.9→1.05→1), debu kecil + remah warna tag, tick SFX |
-| `card_played` (teknik) | selalu | T0 | Sapuan garis cepat dari kartu ke target, ikon teknik pop |
-| Order Ticket step benar | urutan cocok | T0 | Stamp kecil di tiket, kilau 1 frame |
-| `status_applied` | Spicy/Flustered/dll. | T0 | Ikon status jatuh ke chef + puff warna status |
-| `composure_gained` | > 0 | T0 | Kilau perisai di bar |
-| `dish_served` / `dish_revealed` | Cooked / Improvised | T1 | Uap + piring "clang", angka Pressure terbang, hitstop pendek, chef target flinch |
-| `dish_revealed` | **Perfect** atau Pressure ≥ 15 | T2 | + flash tipis, speed-line pendek, punch zoom, emote Shocked, crowd melompat serentak |
-| `dish_revealed` | **Burnt** | T1 (varian) | Asap hitam, layar sedikit desaturasi 0.3 s, SFX "fssh" turun |
-| `confidence_lost` | amount ≥ 25% max | T2 | Bar Confidence retak (crack sprite), chromatic offset singkat |
-| `signature_ready` | Hype penuh | T1 | Pita Hype emas menyala, aura muncul di Apis (loop murah) |
-| `signature_served` | Apis | **T3** | **Cutscene Signature** (§6.2) |
-| `duel_ended` | menang / kalah | **T3** | **Cutscene Finish** (§6.3), lalu announcer yang sudah ada |
-| `flow_offer` / `modifier_gained` | | T0/T1 | Kartu modifier berputar masuk, kilau ungu |
-| Mulai duel | | T2 | Intro VS (§6.1) sebelum 3·2·1 |
-| Fase boss (Bruno) | stretch | T3 | Cutscene pendek "phase 2" |
+| `card_played` (ingredient onto the Counter) | always | T0 | Card "thunk" (squash 0.9→1.05→1), small dust + crumbs in the tag color, tick SFX |
+| `card_played` (technique) | always | T0 | Quick swipe line from the card to the target, technique icon pops |
+| Correct Order Ticket step | order matches | T0 | Small stamp on the ticket, 1-frame shine |
+| `status_applied` | Spicy/Flustered/etc. | T0 | Status icon drops onto the chef + a puff in the status color |
+| `composure_gained` | > 0 | T0 | Shield shine on the bar |
+| `dish_served` / `dish_revealed` | Cooked / Improvised | T1 | Steam + plate "clang", damage number flies, short hitstop, target chef flinches |
+| `dish_revealed` | **Perfect** or damage ≥ 15 | T2 | + thin flash, short speed lines, punch zoom, Shocked emote, crowd jumps together |
+| `dish_revealed` | **Burnt** | T1 (variant) | Black smoke, screen slightly desaturated for 0.3 s, falling "fssh" SFX |
+| `confidence_lost` | amount ≥ 25% of max | T2 | Confidence bar cracks (crack sprite), brief chromatic offset |
+| `signature_ready` | Hype full | T1 | Gold Hype ribbon lights up, aura appears on Apis (cheap loop) |
+| `signature_served` | Apis | **T3** | **Signature cutscene** (§6.2) |
+| `duel_ended` | win / loss | **T3** | **Finish cutscene** (§6.3), then the existing announcer |
+| `flow_offer` / `modifier_gained` | | T0/T1 | Modifier card spins in, purple shine |
+| Duel start | | T2 | VS intro (§6.4) before 3·2·1 |
+| Boss phase (Bruno) | stretch | T3 | Short "phase 2" cutscene |
 
-> **Aturan anti-banjir:** kalau beberapa cue jatuh di frame yang sama (Serve memicu `dish_served` + `pressure_dealt` +
-> `confidence_lost`), `FxDirector` **mengambil tier tertinggi** untuk hitstop/shake/flash, dan sisanya hanya
-> menjalankan bagian lokal (angka, partikel kecil). Hitstop tidak menumpuk.
+> **Anti-flood rule:** when several cues land on the same frame (a Serve fires `dish_served` + `pressure_dealt` +
+> `confidence_lost`), `FxDirector` **takes the highest tier** for hitstop/shake/flash, and the rest only
+> run their local parts (numbers, small particles). Hitstops do not stack.
 
 ---
 
-## 4. Arsitektur
+## 4. Architecture
 
-Mengikuti konvensi project (CLAUDE.md): sistem = **node di scene**, nilai tunable = `@export`, `scripts/core/` tetap murni.
+Follows the project conventions (CLAUDE.md): systems = **nodes in scenes**, tunables = `@export`, `scripts/core/` stays pure.
 
 ```
 main.tscn
 ├─ StageView/StageViewport/Stage
-│   ├─ Camera3D                 (kamera duel, sudah ada)
-│   │   └─ PixelPost            (shader post: + uniform FX, §5.1)
-│   ├─ CutCamera                (BARU: Camera3D close-up, nonaktif default)
-│   ├─ CutMarkers/…             (BARU: Marker3D posisi kamera per cutscene)
-│   └─ FxPool3D                 (BARU: emitter 3D yang dipakai ulang)
+│   ├─ Camera3D                 (duel camera, existing)
+│   │   └─ PixelPost            (post shader: + FX uniforms, §5.1)
+│   ├─ CutCamera                (NEW: close-up Camera3D, off by default)
+│   ├─ CutMarkers/…             (NEW: Marker3D camera positions per cutscene)
+│   └─ FxPool3D                 (NEW: reusable 3D emitters)
 ├─ DuelUI
-│   └─ %FxLayer (CanvasLayer)   (BARU: speed lines, impact frame 2D, flash, partikel 2D, letterbox)
-├─ FxDirector                   (BARU: script fx_director.gd)
-│   ├─ HitStop                  (node anak: pemilik time scale)
-│   ├─ Shake                    (trauma → offset kamera 3D + offset Root UI)
-│   └─ CutscenePlayer           (AnimationPlayer + scene cutscene)
-├─ TurnDirector                 (minta fast-forward ke HitStop, tidak set time_scale sendiri)
+│   └─ %FxLayer (CanvasLayer)   (NEW: speed lines, 2D impact frame, flash, 2D particles, letterbox)
+├─ FxDirector                   (NEW: fx_director.gd)
+│   ├─ HitStop                  (child node: owns time scale)
+│   ├─ Shake                    (trauma → 3D camera offset + UI Root offset)
+│   └─ CutscenePlayer           (AnimationPlayer + cutscene scenes)
+├─ TurnDirector                 (asks HitStop for fast-forward, never sets time_scale itself)
 └─ AlmanacKeeper
 ```
 
-### 4.1 `FxCue` (Resource, `scripts/data/fx_cue.gd`, file di `data/fx/*.tres`)
+### 4.1 `FxCue` (Resource, `scripts/data/fx_cue.gd`, files in `data/fx/*.tres`)
 
 ```gdscript
 class_name FxCue extends Resource
 @export var id: StringName
 @export_enum("T0", "T1", "T2", "T3") var tier := 0
-@export var hitstop := 0.0              # detik
+@export var hitstop := 0.0              # seconds
 @export var trauma := 0.0               # 0..1, shake
-@export var flash := 0.0                # 0..1 alpha puncak
+@export var flash := 0.0                # 0..1 peak alpha
 @export var flash_color := Color.WHITE
-@export var impact_frame := 0           # jumlah frame (0 = tidak)
+@export var impact_frame := 0           # number of frames (0 = none)
 @export var zoom_punch := 0.0           # 0.03 = 3%
-@export var particles: Array[StringName] = []   # id emitter di pool
+@export var particles: Array[StringName] = []   # emitter ids in the pool
 @export var sfx: StringName
-@export var cutscene: PackedScene       # hanya T3
+@export var cutscene: PackedScene       # T3 only
 ```
 
-Desainer (kamu) mengatur rasa di Inspector tanpa menyentuh kode. Satu file per momen: `serve_cooked.tres`,
-`serve_perfect.tres`, `serve_burnt.tres`, `signature.tres`, `ko_win.tres`, dst.
+The designer (you) tunes the feel in the Inspector without touching code. One file per moment: `serve_cooked.tres`,
+`serve_perfect.tres`, `serve_burnt.tres`, `signature.tres`, `ko_win.tres`, and so on.
 
-### 4.2 Time scale: satu pemilik
+### 4.2 Time scale: one owner
 
 ```
 Engine.time_scale = fast_forward_factor × hitstop_factor × cutscene_factor
 ```
 
-- `HitStop.request(seconds)`: `hitstop_factor = 0.02` selama `seconds` **waktu nyata** (`Time.get_ticks_msec`, bukan delta), lalu kembali 1.
-- `TurnDirector` memanggil `HitStop.set_fast_forward(3.0 / 1.0)` daripada menulis `Engine.time_scale`.
-- Tween UI yang harus tetap jalan saat hitstop (mis. flash) memakai `set_ignore_time_scale(true)`.
+- `HitStop.request(seconds)`: `hitstop_factor = 0.02` for `seconds` of **real time** (`Time.get_ticks_msec`, not delta), then back to 1.
+- `TurnDirector` calls `HitStop.set_fast_forward(3.0 / 1.0)` instead of writing `Engine.time_scale`.
+- UI tweens that must keep running during a hitstop (e.g. the flash) use `set_ignore_time_scale(true)`.
 
-### 4.3 Shake berbasis trauma
+### 4.3 Trauma-based shake
 
-- `trauma` 0..1, turun linear ~1.5/s. Offset = `trauma²` × amplitudo × noise (`FastNoiseLite` 1D, sudah built-in, murah).
-- 3D: `Camera3D.h_offset / v_offset` (tidak menggeser transform, jadi tidak merusak `_fit_camera` dan `screen_pos`).
-- 2D: geser `%Root` beberapa pixel **dibulatkan ke grid 3 px** (pixel art 640×360 ×3) supaya tidak blur.
-- Shake chef yang sudah ada (`Stage._shake`) tetap; itu reaksi karakter, bukan kamera.
+- `trauma` 0..1, falls linearly at ~1.5/s. Offset = `trauma²` × amplitude × noise (1D `FastNoiseLite`, built in, cheap).
+- 3D: `Camera3D.h_offset / v_offset` (does not move the transform, so it does not break `_fit_camera` or `screen_pos`).
+- 2D: shift `%Root` by a few pixels, **rounded to a 3 px grid** (pixel art 640×360 ×3) so it stays crisp.
+- The existing chef shake (`Stage._shake`) stays; that is a character reaction, not a camera move.
 
 ### 4.4 Pooling
 
-- Semua emitter dibuat **di scene sejak awal** (`FxPool3D`, `%FxLayer`), dipakai ulang dengan `restart()` + pindah posisi.
-- Tidak ada `instantiate()` saat hit. Angka melayang (`_float`) juga sebaiknya dipool (sekarang membuat node baru tiap angka).
+- Every emitter is **in the scene from the start** (`FxPool3D`, `%FxLayer`) and reused with `restart()` + a position change.
+- No `instantiate()` during a hit. Floating numbers (`_float`) should be pooled too (they currently create a new node per number).
 
 ---
 
-## 5. Teknik efek (resep murah)
+## 5. Effect techniques (cheap recipes)
 
-### 5.1 Efek layar penuh
+### 5.1 Full-screen effects
 
-> **Keputusan F0:** flash dan desaturasi **tidak** dimasukkan ke `pixel_post`, tapi ke overlay `%FxScreen`
-> (`fx_screen.gdshader`, ColorRect di atas HUD). Alasannya: `pixel_post` hanya aktif saat filter pixel menyala
-> dan hanya mengenai dunia 3D, sementara flash harus menutup HUD juga. Overlay ini `visible = false` saat
-> nilainya 0, jadi biaya salinan layarnya hanya ada selama efek berjalan. Efek yang memang khusus dunia 3D
-> (impact frame berbasis depth, `fx_zoom`) tetap direncanakan di `pixel_post` (F2).
+> **Decision F0:** flash and desaturation are **not** put into `pixel_post` but into the `%FxScreen` overlay
+> (`fx_screen.gdshader`, a ColorRect above the HUD). Reason: `pixel_post` is only active while the pixel filter is on
+> and only covers the 3D world, while the flash has to cover the HUD too. The overlay is `visible = false` while its
+> values are 0, so its screen-copy cost only exists while an effect runs. Effects that really are 3D-world only
+> (depth-based impact frame, `fx_zoom`) stay planned for `pixel_post` (F2).
 
-Rencana awal (uniform di `pixel_post.gdshader`):
+Original plan (uniforms in `pixel_post.gdshader`):
 
-Shader post sudah membaca `screen_texture` dan `depth_texture` di Compatibility. Tambahkan:
+The post shader already reads `screen_texture` and `depth_texture` in Compatibility. Add:
 
-| Uniform | Efek | Biaya |
+| Uniform | Effect | Cost |
 |---|---|---|
-| `fx_flash` (float) + `fx_flash_color` | Mix warna ke flash | ~0 |
-| `fx_impact` (float 0/1) | **Impact frame**: luminansi → 2 warna (tinta `#1a0f08` / krem) dengan threshold, opsional invert | ~0 |
-| `fx_chroma` (float px) | Geser kanal R/B ke arah keluar dari tengah | 2 sample tambahan, hanya saat > 0 (branch uniform) |
-| `fx_desat` (float) | Desaturasi (Burnt, kalah) | ~0 |
-| `fx_zoom` (float) + `fx_center` | Punch zoom: skala UV dari titik target | ~0 |
-| `fx_radial` (float) | Radial blur murah, **4 tap** saja, khusus T3 | 4 sample, hanya saat > 0 |
+| `fx_flash` (float) + `fx_flash_color` | Mix toward the flash color | ~0 |
+| `fx_impact` (float 0/1) | **Impact frame**: luminance → 2 colors (ink `#1a0f08` / cream) by threshold, optional invert | ~0 |
+| `fx_chroma` (float px) | Shift the R/B channels outward from the center | 2 extra samples, only when > 0 (uniform branch) |
+| `fx_desat` (float) | Desaturation (Burnt, loss) | ~0 |
+| `fx_zoom` (float) + `fx_center` | Punch zoom: scale UVs from the target point | ~0 |
+| `fx_radial` (float) | Cheap radial blur, **4 taps** only, T3 only | 4 samples, only when > 0 |
 
-Karena ini satu shader, **tidak ada kompilasi baru di tengah game** dan tidak ada render target tambahan.
-Catatan: post ini hanya mengenai dunia 3D. Untuk HUD, flash/impact dilakukan juga di `%FxLayer` (ColorRect + shader kecil yang sama).
+Because this is one shader, **there is no new compilation mid-game** and no extra render target.
+Note: this post pass only covers the 3D world. For the HUD, flash/impact is also done in `%FxLayer` (a ColorRect + the same small shader).
 
-### 5.2 Impact frame (gaya anime)
+### 5.2 Impact frame (anime style)
 
-> **Keputusan F2:** warna **tinta/krem** (`#3b2414` / `#fbf3e2`, palet ART_DIRECTION). Dikerjakan di `fx_screen.gdshader`
-> (ambang kecerahan seluruh layar, termasuk HUD), bukan berbasis depth di `pixel_post`: satu shader, jalan dengan atau
-> tanpa filter pixel. Siluet karakter putih dan ilustrasi pre-drawn (frame 2 di tabel bawah) belum dibuat.
+> **Decision F2:** **ink/cream** colors (`#3b2414` / `#fbf3e2`, ART_DIRECTION palette). Done in `fx_screen.gdshader`
+> (brightness threshold over the whole screen, HUD included), not depth-based in `pixel_post`: one shader, works with or
+> without the pixel filter. White character silhouettes and the pre-drawn illustration (frame 2 below) are not made yet.
 
-Urutan T3 (60 fps):
+T3 sequence (60 fps):
 
-| Frame | Isi |
+| Frame | Content |
 |---|---|
-| 0 | Hitstop mulai. `fx_impact = 1` (dunia jadi siluet hitam-krem). Di `%FxLayer`: speed lines radial hitam penuh + siluet karakter putih |
-| 1 | Sama, invert (krem ↔ tinta) — "kedip" khas anime |
-| 2 | (opsional) frame ilustrasi **pre-drawn** 640×360, 1 per Signature |
-| 3+ | `fx_impact = 0`, flash putih α 0.6 → 0 dalam 0.15 s, shake trauma 0.8, partikel meledak, angka besar slam |
+| 0 | Hitstop starts. `fx_impact = 1` (the world becomes a black/cream silhouette). In `%FxLayer`: full black radial speed lines + white character silhouette |
+| 1 | Same, inverted (cream ↔ ink): the classic anime "blink" |
+| 2 | (optional) a **pre-drawn** 640×360 illustration frame, 1 per Signature |
+| 3+ | `fx_impact = 0`, white flash α 0.6 → 0 over 0.15 s, shake trauma 0.8, particles burst, big number slam |
 
-- Versi **Reduce Flashing**: lewati frame 1 (invert) dan flash; pakai desaturasi + speed lines saja.
-- Impact frame diatur berdasarkan **waktu nyata** (`impact_frame × 1/60 s`), bukan jumlah frame render, supaya sama di 30 dan 144 Hz.
+- **Reduce Flashing** version: skip frame 1 (invert) and the flash; use desaturation + speed lines only.
+- Impact frames are timed in **real time** (`impact_frame × 1/60 s`), not rendered frame count, so they look the same at 30 and 144 Hz.
 
 ### 5.3 Speed lines & rays
 
-- Sudah ada shader `CutInRays`. Jadikan satu **shader procedural serbaguna** (`fx_lines.gdshader`): mode radial (fokus), mode horizontal (dash), mode konsentris (shockwave). Semua procedural, **tanpa tekstur**.
-- Satu `ColorRect` layar penuh di `%FxLayer`, `visible = false` saat tidak dipakai (tidak ada biaya saat hidden).
+- The `CutInRays` shader already exists. Turn it into one **general procedural shader** (`fx_lines.gdshader`): radial mode (focus), horizontal mode (dash), concentric mode (shockwave). All procedural, **no textures**.
+- One full-screen `ColorRect` in `%FxLayer`, `visible = false` when unused (no cost while hidden).
 
-### 5.4 Partikel
+### 5.4 Particles
 
-| Kebutuhan | Pilihan | Alasan |
+| Need | Choice | Reason |
 |---|---|---|
-| Remah, uap, puff (2D di atas HUD) | `GPUParticles2D`, 8–40 partikel, tekstur atlas 8×8 / 16×16 | Murah di GPU, tidak membebani GDScript |
-| Uap/asap di meja 3D | `GPUParticles3D` dengan **quad billboard** + material unshaded | Kelihatan pixel karena viewport low-res |
-| Burst sangat kecil (≤ 6) | `CPUParticles2D` | Tidak perlu shader baru; aman kalau GPU particles bermasalah di driver tertentu |
-| Dilarang | Sub-emitter, trail, collision, attractor, turbulence | Mahal atau tidak didukung penuh di Compatibility |
+| Crumbs, steam, puffs (2D over the HUD) | `GPUParticles2D`, 8–40 particles, 8×8 / 16×16 atlas texture | Cheap on the GPU, no GDScript load |
+| Steam/smoke on the 3D table | `GPUParticles3D` with a **billboard quad** + unshaded material | Looks pixelated because the viewport is low-res |
+| Very small bursts (≤ 6) | `CPUParticles2D` | No new shader needed; safe if GPU particles misbehave on some drivers |
+| Not allowed | Sub-emitters, trails, collision, attractors, turbulence | Expensive or not fully supported in Compatibility |
 
-Semua partikel: `one_shot`, `explosiveness` tinggi, `lifetime` ≤ 0.8 s, `fixed_fps = 30` (cukup untuk gaya pixel, separuh biaya).
+All particles: `one_shot`, high `explosiveness`, `lifetime` ≤ 0.8 s, `fixed_fps = 30` (enough for the pixel style, half the cost).
 
-> **Keputusan F1:** partikel HUD memakai **`CPUParticles2D`**, bukan GPU. Dengan 12–20 partikel per burst biaya CPU-nya
-> kecil sekali, dan tidak ada shader partikel yang harus dikompilasi WebGL saat Serve pertama. Tanpa tekstur:
-> tiap partikel kotak pixel yang di-scale (cocok dengan gaya pixel, tidak ada atlas untuk diunduh). Atlas tetap
-> opsional kalau nanti butuh bentuk (bintang, api).
+> **Decision F1:** HUD particles use **`CPUParticles2D`**, not GPU. At 12–20 particles per burst the CPU cost is
+> tiny, and there is no particle shader for WebGL to compile on the first Serve. No textures:
+> each particle is a scaled pixel square (fits the pixel style, no atlas to download). An atlas stays
+> optional if shapes are needed later (stars, flames).
 
-### 5.5 "Bloom" dan aura tanpa glow
+### 5.5 "Bloom" and aura without glow
 
-- Aura Signature: 2 sprite additive (lingkaran lembut + api flipbook 4 frame) di belakang Apis, bukan `Environment.glow`.
-- Kilau kartu/emas: shader `CanvasItem` dengan pita diagonal yang bergerak (procedural, sudah mirip `_pulse`).
+- Signature aura: 2 additive sprites (soft circle + 4-frame flame flipbook) behind Apis, not `Environment.glow`.
+- Card/gold shine: a `CanvasItem` shader with a moving diagonal band (procedural, similar to `_pulse`).
 
-### 5.6 Angka & teks
+### 5.6 Numbers & text
 
-- Angka Pressure: pop besar → tahan → jatuh, warna sesuai tier. T2/T3 memakai **slam** yang sama dengan announcer.
-- Teks SFX ala manga ("SIZZLE!", "CHOP!", "BAM!") sebagai Label dengan outline tinta, 1 font, dipool. Murah dan sangat "anime".
+- Damage numbers: big pop → hold → fall, colored by tier. T2/T3 use the same **slam** as the announcer.
+- Manga-style SFX text ("SIZZLE!", "CHOP!", "BAM!") as a Label with an ink outline, 1 font, pooled. Cheap and very "anime".
 
 ---
 
-## 6. Cutscene
+## 6. Cutscenes
 
-### 6.1 Prinsip
+### 6.1 Principles
 
-- **Real-time di engine, bukan video.** Godot hanya memutar Theora `.ogv`; di web itu decode di CPU single-thread, berat, dan file besar. Real-time juga otomatis cocok dengan karakter/hidangan yang sedang dipakai.
-- **Satu scene per cutscene**, dimainkan oleh `CutscenePlayer` (`AnimationPlayer`) dengan track: kamera (`CutCamera` transform/FOV), visibilitas node, method call (`chef.perform("victory")`, `Audio.sfx`, `FxDirector.impact()`), properti UI di `%FxLayer`.
-- **Selalu bisa di-skip** (klik / Space / Esc). Skip = loncat ke frame akhir, state duel tidak tergantung cutscene.
-- **Pendek.** Juri jam bermain 1–2 run; Signature yang sama akan terlihat beberapa kali. Versi panjang hanya **sekali per run**, berikutnya versi pendek (≤ 1.2 s).
-- **Letterbox** (2 ColorRect hitam masuk dari atas/bawah) = sinyal "cutscene" yang murah dan efektif.
+- **Real time in the engine, not video.** Godot only plays Theora `.ogv`; on the web that decodes on a single CPU thread, is heavy, and the files are big. Real time also automatically matches the characters/dishes in play.
+- **One scene per cutscene**, played by `CutscenePlayer` (`AnimationPlayer`) with tracks for: camera (`CutCamera` transform/FOV), node visibility, method calls (`chef.perform("victory")`, `Audio.sfx`, `FxDirector.impact()`), UI properties in `%FxLayer`.
+- **Always skippable** (click / Space / Esc). Skip = jump to the last frame; duel state never depends on a cutscene.
+- **Short.** Jam judges play 1–2 runs and will see the same Signature several times. The long version plays **once per run**, after that the short version (≤ 1.2 s).
+- **Letterbox** (2 black ColorRects sliding in from top/bottom) = a cheap, effective "cutscene" signal.
 
-### 6.2 Signature Dish (T3, ±2.5 s penuh / ±1.2 s pendek)
+### 6.2 Signature Dish (T3, ±2.5 s long / ±1.2 s short)
 
-> **Keputusan F3:** versi panjang 2.3 s, pendek 1.0 s, panjang **sekali per sesi**. Dunia dibekukan selama close-up
-> (`HitStop.cutscene_factor = 0.02`), sementara `AnimationPlayer` cutscene (mode manual), Apis (`Chef.set_anim_speed`),
-> cut-in, dan kata SLASH berjalan di waktu nyata. `FxDirector.hold` menahan cue damage/KO sampai beat impact, jadi angka
-> dan reaksi rival mendarat tepat di impact frame. Kamera kembali ke duel **di** impact frame (siluet dua warna menutupi
-> potongannya). Voice line belum ada (menunggu aset).
+> **Decision F3:** long version 2.3 s, short 1.0 s, long version **once per session**. The world is frozen during the close-up
+> (`HitStop.cutscene_factor = 0.02`), while the cutscene `AnimationPlayer` (manual mode), Apis (`Chef.set_anim_speed`),
+> the cut-in and the SLASH word run in real time. `FxDirector.hold` holds the damage/KO cues until the impact beat, so the numbers
+> and the rival's reaction land exactly on the impact frame. The camera returns to the duel **on** the impact frame (the two-color
+> silhouette hides the cut). No voice line yet (waiting for assets).
 
-| t (s) | Kamera / dunia | Overlay 2D | Audio |
+| t (s) | Camera / world | 2D overlay | Audio |
 |---|---|---|---|
-| 0.00 | Hitstop, dunia desaturasi, letterbox masuk | Speed lines radial, teks "SIGNATURE!" slam | whoosh |
-| 0.25 | Cut ke `CutCamera` close-up Apis (low angle), aura menyala | Panel cut-in miring (bar yang sudah ada) dengan nama hidangan | voice line Apis |
-| 0.90 | Apis `perform("chop")` dipercepat, partikel api/uap | Teks manga "SLASH! SLASH!" | chop ×3 |
-| 1.40 | **Impact frame** (§5.2) | Siluet hitam-krem | hit berat |
-| 1.55 | Cut kembali ke kamera duel, hidangan muncul di meja, rival flinch + Shocked | Angka Pressure ×2 slam, flash | crowd roar |
-| 2.30 | Letterbox keluar, kontrol kembali | — | — |
+| 0.00 | Hitstop, world desaturated, letterbox in | Radial speed lines, "SIGNATURE!" slam | whoosh |
+| 0.25 | Cut to `CutCamera` close-up on Apis (low angle), aura on | Slanted cut-in panel (the existing bar) with the dish name | Apis voice line |
+| 0.90 | Apis `perform("chop")` sped up, fire/steam particles | Manga text "SLASH! SLASH!" | chop ×3 |
+| 1.40 | **Impact frame** (§5.2) | Black/cream silhouette | heavy hit |
+| 1.55 | Cut back to the duel camera, dish appears on the table, rival flinches + Shocked | Damage number ×2 slam, flash | crowd roar |
+| 2.30 | Letterbox out, control returns | — | — |
 
-Versi pendek: lompati 0.25–0.90 (close-up), langsung ke impact frame.
+Short version: skip 0.25–0.90 (the close-up) and go straight to the impact frame.
 
-### 6.3 Finish / KO (T3, ±2 s, lalu announcer yang sudah ada)
+### 6.3 Finish / KO (T3, ±2 s, then the existing announcer)
 
-> **Keputusan F4:** `FinishCutscene` (win 1.5 s, lose 1.8 s) memakai base class `FxCutscene` yang sama dengan
-> Signature. Kamera mulai **dari transform kamera duel** lalu meluncur ke marker (tanpa potongan). HUD memudar
-> selama cutscene; announcer menunggu `FxDirector.finish_pending()`. KO lewat Signature: Finish ditahan sampai
-> impact Signature.
+> **Decision F4:** `FinishCutscene` (win 1.5 s, lose 1.8 s) uses the same `FxCutscene` base class as the
+> Signature. The camera starts **from the duel camera's transform** and glides to the marker (no cut). The HUD fades
+> during the cutscene; the announcer waits for `FxDirector.finish_pending()`. A KO by Signature: the Finish is held until
+> the Signature impact.
 
-- **Menang:** hitstop panjang 0.25 s pada Serve terakhir → impact frame → slow-mo (`cutscene_factor = 0.3`) 0.6 s sambil kamera dorong pelan ke rival → rival `perform("lose")` → time scale normal → `FINISHED` → `YOU WINS!` (Announcer).
-- **Kalah:** tanpa impact frame. Desaturasi bertahap, kamera turun pelan ke Apis berlutut, crowd diam (berhenti bob). Lalu `LOSER` yang sudah ada.
+- **Win:** a long 0.25 s hitstop on the last Serve → impact frame → slow motion (`cutscene_factor = 0.3`) for 0.6 s while the camera slowly pushes toward the rival → rival `perform("lose")` → normal time scale → `FINISHED` → `YOU WINS!` (Announcer).
+- **Loss:** no impact frame. Gradual desaturation, the camera slowly lowers toward Apis kneeling, the crowd goes quiet (stops bobbing). Then the existing `LOSER`.
 
-### 6.4 Intro VS (T2, ±2 s, sebelum 3·2·1)
+### 6.4 VS intro (T2, ±2 s, before 3·2·1)
 
-> **Keputusan F4:** potret dirender dari GLB dengan `tests/portrait_render.gd` (360×420, transparan), bukan digambar. *(Diganti 4 Des: rig 2D `ChefPortrait`; PNG dan skripnya dihapus.)*
-> Baru Apis dan Tony; rival lain tampil nama + gelar saja sampai modelnya ada.
+> **Decision F4:** portraits were rendered from the GLB (360×420, transparent), not drawn. *(Replaced 4 Dec: the 2D rig `ChefPortrait`; the PNGs and their render script were removed.)*
+> Only Apis and Tony at first; other rivals show name + title until their models exist.
 
-- Split-screen diagonal di `%FxLayer`: kiri Apis, kanan rival. Pakai **potret 2D pre-render** dari model 3D
-  (1 PNG per chef, dibuat sekali), bukan render live ke SubViewport tambahan: tidak ada pass 3D ekstra.
-- Nama chef slam, "VS" berputar, garis horizontal bergerak. Semua 2D, biaya hampir nol.
+- Diagonal split screen in `%FxLayer`: Apis on the left, the rival on the right. Uses **pre-rendered 2D portraits**
+  (1 PNG per chef, made once), not a live render into an extra SubViewport: no extra 3D pass.
+- Chef names slam, "VS" spins, horizontal lines move. All 2D, almost no cost.
 
 ### 6.5 Stretch
 
-- Bruno fase 2: kamera berputar 180° di sekitar meja (Marker3D path), lampu `Sun` berubah merah.
-- Crowd "wave" (fase sinus per kolom) saat Hype penuh.
+- Bruno phase 2: the camera orbits 180° around the table (Marker3D path), the `Sun` light turns red.
+- Crowd "wave" (sine phase per column) when Hype is full.
 
 ---
 
-## 7. Checklist optimasi Web
+## 7. Web optimization checklist
 
-### 7.1 Prewarm shader & material (wajib)
-- Saat loading (di belakang layar cookbook / sebelum 3·2·1): tampilkan **semua** material FX, partikel (`restart()` + 1 frame), shader `fx_lines`, dan set setiap uniform `fx_*` ke nilai > 0 selama 1 frame di bawah overlay hitam.
-- Tujuannya agar WebGL mengompilasi semua varian sebelum momen penting. Tanpa ini, Signature pertama akan patah-patah.
+### 7.1 Shader & material prewarm (required)
+- While loading (behind the Recipe Book / before 3·2·1): show **every** FX material, particle (`restart()` + 1 frame), the `fx_lines` shader, and set every `fx_*` uniform to a value > 0 for 1 frame under a black overlay.
+- The goal is for WebGL to compile every variant before the big moments. Without this, the first Signature stutters.
 
-### 7.2 Lain-lain
-- [ ] StageViewport ke 640×360 (atau 960×540 sebagai kompromi), `msaa_3d` off.
-- [ ] `render_target_update_mode`: viewport 3D yang tidak terlihat (CutCamera tidak dipakai) **tidak** di-render. Pakai satu viewport dan ganti `current` kamera, jangan dua viewport.
-- [ ] Tekstur FX: satu atlas, filter `nearest`, tanpa mipmap.
-- [ ] Semua node FX `visible = false` saat idle (CanvasItem hidden tidak digambar).
-- [ ] Partikel `fixed_fps = 30`, `one_shot`, `local_coords` sesuai kebutuhan.
-- [ ] Tidak ada `instantiate()`, `load()`, atau `new()` node di jalur hit. `preload` semua.
-- [ ] Audio FX `.ogg` mono, pendek. Voice line di-preload sebelum Signature tersedia.
-- [ ] Overlay debug **F3**: FPS, `Performance.TIME_PROCESS`, draw calls, partikel aktif. Dipakai saat tes build Web.
-- [ ] **FX Quality Low** (otomatis atau manual): partikel ×0.5, `fx_chroma`/`fx_radial` off, cutscene versi pendek, crowd tidak bob.
-- [ ] Tes di build Web sungguhan (bukan editor): Chrome + Firefox, laptop iGPU, tab 1600×900 dan 1280×720.
+### 7.2 Other
+- [ ] StageViewport at 640×360 (or 960×540 as a compromise), `msaa_3d` off.
+- [ ] `render_target_update_mode`: a 3D viewport that is not visible (CutCamera unused) is **not** rendered. Use one viewport and switch the `current` camera, not two viewports.
+- [ ] FX textures: one atlas, `nearest` filter, no mipmaps.
+- [ ] Every FX node `visible = false` when idle (hidden CanvasItems are not drawn).
+- [ ] Particles `fixed_fps = 30`, `one_shot`, `local_coords` as needed.
+- [ ] No `instantiate()`, `load()` or node `new()` on the hit path. `preload` everything.
+- [ ] FX audio as short mono `.ogg`. Voice lines preloaded before the Signature is available.
+- [ ] **F3** debug overlay: FPS, `Performance.TIME_PROCESS`, draw calls, active particles. Used when testing the Web build.
+- [ ] **FX Quality Low** (automatic or manual): particles ×0.5, `fx_chroma`/`fx_radial` off, short cutscene version, crowd does not bob.
+- [ ] Test in a real Web build (not the editor): Chrome + Firefox, laptop iGPU, 1600×900 and 1280×720 tabs.
 
 ---
 
-### 7.3 Hasil F5 (24 Nov 2026)
+### 7.3 F5 results (24 Nov 2026)
 
-| Ukuran | Sebelum | Sesudah | Catatan |
+| Measure | Before | After | Notes |
 |---|---|---|---|
-| Draw call saat duel, desktop 1280×720 | 254 | 169 | Penonton 32 kapsul → 1 MultiMesh (−85). Sisa terbesar: HUD ±130 |
-| Draw call saat duel, build Web | 272 | 174–188 | Overlay F3 di Chromium |
-| Lonjakan frame pertama kali (fx_drive) | – | ×1.9–2.2 median | Batas ×4; prewarm bekerja |
-| Median frame dengan FX vs diam | – | +3–5 ms (renderer software) | Kecil |
-| Partikel skenario terburuk | – | 92 / 150 | fx_check |
+| Draw calls during a duel, desktop 1280×720 | 254 | 169 | Crowd of 32 capsules → 1 MultiMesh (−85). Biggest remainder: HUD ±130 |
+| Draw calls during a duel, Web build | 272 | 174–188 | F3 overlay in Chromium |
+| First-use frame spike (fx_drive) | – | ×1.9–2.2 median | Limit ×4; prewarm works |
+| Median frame with FX vs idle | – | +3–5 ms (software renderer) | Small |
+| Worst-case particles | – | 92 / 150 | fx_check |
 
-- Build Web diuji di Chromium (WebGL 2, SwiftShader = render di CPU): termuat, VS, duel, drag kartu, Serve + FX, tanpa
-  error di console. FPS di sana (±7) tidak mewakili GPU sungguhan, jadi auto-quality langsung memilih Low: **perlu tes
-  di laptop sungguhan** untuk angka FPS.
-- Ditemukan dan diperbaiki: export Web menghapus `RecipeDef.requires` (konversi teks→biner Godot 4.7.2); konversi
-  dimatikan di `project.godot`.
-- Catatan terbuka: Chromium melapor "GPU stall due to ReadPixels" saat start (dilaporkan 4× lalu disembunyikan). Belum
-  diketahui sumbernya (kemungkinan salinan layar `hint_screen_texture`/depth di `pixel_post`); cek di GPU sungguhan.
-- HUD (±130 draw call) adalah kandidat optimasi berikutnya, di luar lingkup FX.
+- Web build tested in Chromium (WebGL 2, SwiftShader = CPU rendering): loads, VS, duel, card drag, Serve + FX, no
+  console errors. FPS there (±7) does not represent a real GPU, so auto-quality picked Low right away: **needs a test
+  on a real laptop** for FPS numbers.
+- Found and fixed: the Web export dropped `RecipeDef.requires` (Godot 4.7.2 text→binary conversion); the conversion
+  is turned off in `project.godot` (`export/convert_text_resources_to_binary=false`, see [RELEASE.md](RELEASE.md)).
+- Open note: Chromium reports "GPU stall due to ReadPixels" at start (reported 4× then hidden). Source unknown
+  (possibly the `hint_screen_texture`/depth copy in `pixel_post`); check on a real GPU.
+- The HUD (±130 draw calls) is the next optimization candidate, outside the FX scope.
 
-## 8. Aset yang dibutuhkan
+## 8. Assets needed
 
-| Aset | Jumlah | Format | Sumber |
+| Asset | Count | Format | Source |
 |---|---|---|---|
-| Atlas partikel (remah per tag, uap, asap, bintang, percikan, api 4 frame) | 1 atlas 128×128 | PNG, nearest | Gambar tangan / Nano Banana lalu dibersihkan ke palet 24 warna |
-| Crack bar Confidence | 3 tahap | PNG kecil | Gambar tangan |
-| Potret VS (Apis, Tony, Rosa, Marco, Élodie, Bruno) | 6 | PNG 320×360 | Render model 3D + pixel filter, tangkap layar |
-| Ilustrasi impact frame Signature (opsional) | 1–2 | PNG 640×360, 2 warna | Gambar tangan |
-| Font teks manga SFX | 1 | font pixel tebal | Sudah ada theme, cek apakah cukup |
-| SFX: whoosh, hit berat, clang, sizzle, crowd roar/gasp, glass crack | ±8 | OGG | ElevenLabs SFX |
-| Voice: Signature shout Apis, KO line per rival | 1 + 6 | OGG | ElevenLabs |
+| Particle atlas (crumbs per tag, steam, smoke, star, sparks, 4-frame flame) | 1 atlas 128×128 | PNG, nearest | Hand-drawn / Nano Banana, then cleaned to the 24-color palette |
+| Confidence bar crack | 3 stages | small PNG | Hand-drawn |
+| VS portraits (Apis, Tony, Rosa, Marco, Élodie, Bruno) | 6 | PNG 320×360 | 3D model render + pixel filter, screen capture |
+| Signature impact frame illustration (optional) | 1–2 | PNG 640×360, 2 colors | Hand-drawn |
+| Manga SFX text font | 1 | bold pixel font | The theme exists; check whether it is enough |
+| SFX: whoosh, heavy hit, clang, sizzle, crowd roar/gasp, glass crack | ±8 | OGG | ElevenLabs SFX |
+| Voice: Apis Signature shout, KO line per rival | 1 + 6 | OGG | ElevenLabs |
 
-Shader (semua procedural, tanpa tekstur): `pixel_post` (diperluas), `fx_lines`, `fx_shine`, `fx_flash_ui`.
+Shaders (all procedural, no textures): `pixel_post` (extended), `fx_lines`, `fx_shine`, `fx_flash_ui`.
 
 ---
 
 ## 9. Roadmap
 
-Diurutkan dari **dampak terbesar per jam kerja**. Setiap fase selesai = commit + tes + merge ke `main` (CLAUDE.md).
+Ordered by **biggest impact per hour of work**. Every finished phase = commit + tests + merge into `main` (CLAUDE.md).
 
-| Fase | Isi | Perkiraan | Hasil yang terlihat |
+| Phase | Content | Estimate | Visible result |
 |---|---|---|---|
-| **F0 Fondasi** ✅ | `FxDirector` + `HitStop` (pemilik time scale, TurnDirector disesuaikan) + `Shake` trauma + `FxCue` resource + uniform flash/desat di `pixel_post` + prewarm | 1 hari | Serve terasa "berat" walau tanpa partikel |
-| **F1 Juice T0–T2** ✅ | Partikel pool (remah, uap, asap), angka slam per tier, punch zoom, teks manga SFX, crack bar, crowd lompat serentak | 1–1.5 hari | Setiap aksi punya umpan balik, Perfect terasa beda dari Cooked |
-| **F2 Impact frame** ✅ | `fx_impact`, `fx_chroma`, `fx_lines` serbaguna, versi Reduce Flashing | 0.5 hari | Momen "anime" pertama |
-| **F3 Cutscene Signature** ✅ | `CutCamera`, `CutscenePlayer`, letterbox, versi panjang + pendek, skip | 1–1.5 hari | GDD §4.5 terpenuhi |
-| **F4 Finish + Intro VS** ✅ | KO win/lose, VS screen 2D | 1 hari | Awal dan akhir duel terasa seperti acara TV |
-| **F5 Optimasi & QA** ✅ | Viewport 640×360, overlay F3, FX Quality Low, tes build Web 2 browser | 0.5–1 hari | ≥ 45 fps di iGPU |
-| **Stretch** | Bruno fase 2, crowd wave, ilustrasi impact frame pre-drawn | — | — |
+| **F0 Foundation** ✅ | `FxDirector` + `HitStop` (time scale owner, TurnDirector adjusted) + trauma `Shake` + `FxCue` resource + flash/desat uniforms + prewarm | 1 day | Serve feels "heavy" even without particles |
+| **F1 Juice T0–T2** ✅ | Particle pool (crumbs, steam, smoke), number slam per tier, punch zoom, manga SFX text, bar crack, crowd jumps together | 1–1.5 days | Every action has feedback; Perfect feels different from Cooked |
+| **F2 Impact frame** ✅ | `fx_impact`, `fx_chroma`, general `fx_lines`, Reduce Flashing version | 0.5 day | The first "anime" moment |
+| **F3 Signature cutscene** ✅ | `CutCamera`, `CutscenePlayer`, letterbox, long + short versions, skip | 1–1.5 days | GDD Signature moment delivered |
+| **F4 Finish + VS intro** ✅ | KO win/lose, 2D VS screen | 1 day | Duel start and end feel like a TV show |
+| **F5 Optimization & QA** ✅ | 640×360 viewport, F3 overlay, FX Quality Low, Web build test in 2 browsers | 0.5–1 day | ≥ 45 fps on an iGPU |
+| **Stretch** | Bruno phase 2, crowd wave, pre-drawn impact frame illustrations | — | — |
 
-> F5 sebaiknya dikerjakan sebagian **sebelum F1** (viewport + overlay F3), supaya semua FX dinilai di kondisi akhir.
+> Part of F5 was best done **before F1** (viewport + F3 overlay), so every FX is judged in its final conditions.
 
-**Urutan potong kalau mundur:** Stretch → Intro VS (pakai banner teks saja) → versi panjang cutscene Signature
-(pakai versi pendek saja) → `fx_radial`/`fx_chroma` → teks manga. **Jangan dipotong:** hitstop, shake, impact frame,
-prewarm. Itu yang paling murah dan paling terasa.
+**Cut order if time runs short:** Stretch → VS intro (text banner only) → long Signature cutscene
+(short version only) → `fx_radial`/`fx_chroma` → manga text. **Never cut:** hitstop, shake, impact frame,
+prewarm. They are the cheapest and the most felt.
 
 ---
 
-## 10. Tes
+## 10. Tests
 
-| Tes | Jenis | Isi |
+| Test | Kind | Content |
 |---|---|---|
-| `tests/fx_check.gd` (baru) | headless | Semua `data/fx/*.tres` valid, tier ↔ anggaran (mis. T0 tidak boleh punya flash), setiap signal `Duel` di §3.2 punya cue |
-| `tests/fx_drive.gd` (baru) | window | Mainkan Serve Cooked / Perfect / Signature / KO, simpan screenshot di frame impact, ukur frame time maksimum (gagal jika ada frame > 50 ms setelah prewarm) |
-| `tests/ui_drive.gd` (ada) | window | Pastikan FX tidak menghalangi drag/klik (FxLayer `mouse_filter = IGNORE`) |
-| `tests/hit_probe.gd` (ada) | window | Shake UI tidak menggeser area klik secara permanen |
+| `tests/fx_check.gd` | headless | Every `data/fx/*.tres` is valid, tier ↔ budget (e.g. T0 may not have a flash), every `Duel` signal in §3.2 has a cue |
+| `tests/fx_drive.gd` | window | Plays Serve Cooked / Perfect / Signature / KO, saves screenshots on the impact frame, measures the max frame time (fails on any frame > 50 ms after prewarm) |
+| `tests/ui_drive.gd` | window | FX never blocks drag/click (FxLayer `mouse_filter = IGNORE`) |
+| `tests/hit_probe.gd` | window | UI shake does not move click areas permanently |
 
 ---
 
-## 11. Pertanyaan terbuka
+## 11. Open questions
 
-- [x] ~~Impact frame: 2 warna atau hitam-putih?~~ → **tinta/krem**, F2.
-- [ ] Rival boleh punya mini cut-in (T2) saat Serve besar, atau Signature tetap eksklusif Apis secara visual juga?
-- [ ] Voice line: berapa yang realistis dari ElevenLabs sebelum 13 Des?
-- [x] ~~Cutscene panjang "sekali per run" atau "sekali per duel"?~~ → sekali per sesi (`long_once`), F3.
+- [x] ~~Impact frame: 2 colors or black and white?~~ → **ink/cream**, F2.
+- [ ] May rivals have a mini cut-in (T2) on a big Serve, or does the Signature stay visually exclusive to Apis?
+- [ ] Voice lines: how many are realistic from ElevenLabs before 13 Dec?
+- [x] ~~Long cutscene "once per run" or "once per duel"?~~ → once per session (`long_once`), F3.

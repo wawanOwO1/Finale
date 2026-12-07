@@ -1,8 +1,7 @@
-# FINALE — Godot 4.7 version
+# FINALE — Godot 4.7 project
 
-A port of the Vite + TypeScript + Three.js version (`../src`). The duel logic is already 1:1 (all `sim` tests pass,
-bot statistics match the TS version). The old web version stays as a reference until the Godot version is
-equivalent, then it may be deleted.
+The jam game. Rules and current design: [`../GDD.md`](../GDD.md) (source of truth). The old Vite/TS version in
+`../src` is reference only.
 
 ## Open the project
 
@@ -10,29 +9,28 @@ equivalent, then it may be deleted.
 2. Project Manager → **Import** → choose `godot/project.godot`.
 3. Press **F5**. Main scene: `scenes/main.tscn`.
 
-The duel setup (replacing the old URL params) is in the **Main** node's Inspector:
+What F5 starts is set on the **Main** node in the Inspector:
 
-| Before (web) | Now (`Main` Inspector) |
+| `Main` export | Effect |
 |---|---|
-| `?enemy=rosa` | `Enemy Id` |
-| `?deck=dev` | `Dev Deck` |
-| `?hype=100` | `Start Hype` |
+| `Use Course` + `Calendar` (both on, default) | The calendar season (GDD §5): title → Market Street hub → Arena duels → Championship, via `SeasonDirector` |
+| `Use Course` on, `Calendar` off | The old Course Path run (`RunDirector`, superseded, kept for `course_drive`) |
+| `Use Course` off | One single duel against `Enemy Id` (dev/practice) |
+| `Dev Deck`, `Start Hype` | Debug deck / start with Hype filled |
+| `Combo Stack` | On = the Combo Stack duel (GDD §4). Off = the old two-Station duel (legacy) |
+| Balance / Cuisine / Combo Stack groups | Tunables, measured with `tests/combo_balance.gd` |
 
-**How to play:** cards are **dragged**. Ingredient → drag onto one of the **3 Stations**. Technique → drag up
-out of the hand and release. A plain click on a card only shows the hint "Drag a card to play it".
+**How to play (Combo Stack, GDD §4):** cards are **dragged**. Ingredient → drag onto the **Counter**; it goes on the
+right end and order matters. Technique → drag up out of the hand and release. Recipes found as contiguous runs in the
+Counter are **dishes**; the live `Base × Mult = damage` slot shows what a **Serve** (the bell, 1 Heat) would deal.
+Every card adds Overcook; ending a turn **On Fire** burns the Counter. **Clear** empties it for free once per turn.
 
-**Station Stack** (see `../ART_DIRECTION.md` §6):
-- Ingredients stack downward like solitaire. Older cards show only a name ribbon + tag icon, the newest card is fully visible (gold frame).
-- The Order Ticket above each station hints at the recipe and the next step. An exact order from the first card = **Perfect** ×1.5,
-  all ingredients but a different order = **Cooked** ×1, ingredients after the recipe is complete = **Garnish**, no match = Improvised.
-- Each station has a **Serve** button (1 Heat, once per turn) and a **Clear** button.
-- The top card can be dragged to another station, **once per turn** (Clear also uses this allowance).
+Match flow: VS screen → 3 · 2 · 1 → ROUND N / FIGHT! → YOUR TURN / RIVAL'S TURN banners → FINISHED → YOU WINS! or LOSER
+(`scripts/ui/announcer.gd`; the announcer blocks clicks while it plays). The rival shows emotes beside its head
+(`scripts/ui/emote_bubble.gd`).
 
-Match flow: 3 · 2 · 1 → ROUND N / FIGHT! at the start, FINISHED → YOU WINS! or LOSER at the end (`scripts/ui/announcer.gd`).
-The opponent shows an emote beside their head (`scripts/ui/emote_bubble.gd`): Smug when your Confidence is ≤30%,
-Shocked when hit for ≥15, Angry when the opponent is ≤25%, Sad when the opponent loses, Confident when an intent is ≥10.
-
-In-game shortcuts: **E** = End Turn, **hold click / Space** during the rival's turn = ×3 speed, **S** = Serve the best station, **P** = pixel filter, **F11** = fullscreen.
+In-game shortcuts: **E** = End Turn, **S** = Serve, **hold click / Space** during the rival's turn or the Serve count-up = ×3 speed,
+**P** = pixel filter, **F11** = fullscreen, **F3** = FX debug overlay, **Shift+F3** = FX Quality Low.
 
 The design resolution is 1920x1080 (`canvas_items` stretch + `expand`), but the window opens at **1600x900**
 (`window_*_override`) so the window + title bar fit on a 1080p screen. The UI follows any window size;
@@ -50,36 +48,33 @@ The design resolution is 1920x1080 (`canvas_items` stretch + `expand`), but the 
 ```
 godot/
   project.godot           Renderer: Compatibility (required for Web export)
-  export_presets.cfg      "Web" preset → build/web/index.html
+  export_presets.cfg      "Web" preset → build/web/index.html (see ../RELEASE.md)
   data/                   ALL content, 1 .tres file per item (edit in the Inspector)
-    cards/ recipes/ enemies/ books/ decks/
-  assets/icons/           White SVG icons (from src/ui/icons.ts), colored via self_modulate
-  assets/ui_theme.tres    Project theme: font + default text color
+    cards/ recipes/ enemies/ books/ decks/ modifiers/ fx/ …
+  assets/                 icons/, characters/ (GLB), shaders/, fx/pixelfx/, audio, ui_theme.tres
   scripts/
-    data/                 Resource classes: CardDef, RecipeDef, EffectDef, EnemyDef, IntentDef, BookDef, DeckDef, StatusDefs
-    core/                 Pure logic, no nodes: Duel, RecipeMatch, SeededRng, CardInstance
+    main.gd               Entry point: wires the system nodes, starts the season / Course / single duel
+    season_director.gd    Calendar run (GDD §5): days, Arena, Championship, save
+    run_director.gd       Old Course Path run (superseded; still used for rewards)
+    almanac_keeper.gd     Almanac persistence
     game_db.gd            GameDB: loads every .tres in data/ then looks up by id
+    core/                 Pure logic, no nodes: Duel, RecipeMatch, RivalAI, SeededRng, CardInstance, RunState
+    data/                 Resource classes: CardDef, RecipeDef, EffectDef, EnemyDef, IntentDef, FxCue, …
     stage/                Stage (3D diorama), Chef
-    ui/                   DuelUI (HUD + drag), CardView, Ui (panel/icon builder), Pal (color palette), Keywords
-    ui/hud/               HudPanel (panel + tab), HpBar, SegBar, DiamondBadge: HUD v2 widgets placed in the .tscn
-    main.gd               Entry point: cookbook → duel
+    ui/                   DuelUI (HUD + drag), TurnDirector, CardView, Announcer, Ui (builder), Pal (palette), Keywords
+    ui/hud/               HUD widgets placed in duel_ui.tscn (counter marks, Overcook meter, bars, badges)
+    ui/town/              TownView: title, Market Street hub, shops, Arena screens
+    fx/                   FxDirector, HitStop, Shake, FxHud, cutscenes, VS intro
+    audio/                Audio autoload
   scenes/
-    main.tscn             Stage + DuelUI
-    stage/                stage.tscn, chef.tscn, counter.tscn  ← set position/camera/lights in the 3D editor
-    ui/                   duel_ui.tscn, card_view.tscn        ← set the HUD layout in the 2D editor
-  tests/sim.gd            Headless logic test (port of scripts/sim.ts)
-  tests/ui_drive.gd       UI test with simulated mouse input + screenshots
-  tests/course_drive.gd   Course Path run drive (pick, win, continue, Rest, lose, new run)
-  tests/season_check.gd   Headless calendar run checks (GDD §5: days, Arena, levels, Championship, shops, save)
-  tests/season_drive.gd   Calendar run drive through the town screens (title, street, Market, Arena lobby/board/VS, loss, Continue, Championship bracket)
-  tests/gimmick_drive.gd  Rival gimmick HUD (Marco Showtime glow, Bruno flare countdown + phase 2)
-  tests/hit_probe.gd      Checks every button's click area at several window sizes
-  tests/balance.gd        Balancing: hundreds of bot vs rival duels, win rate + duel length (-- sweep)
-  tests/run_balance.gd    Whole Market Street runs with both bots (-- grid, levers hp= conf= rest= win_heal= dmg=, per rival tony=0.6/44)
-  tests/glb_check.gd      Headless: character models (apis/tony.glb) contain 5 clips + loop flags
-  tests/chef_drive.gd     Window: chef clips follow duel events in the real game + screenshots
-  tests/chef_rig_drive.gd Window: the 2D chef rig (named chefs, rolled grunts, level ladder, pixelated) as PNG sheets
+    main.tscn             Stage + DuelUI + town + system nodes (FxDirector, TurnDirector, SeasonDirector, …)
+    stage/                stage.tscn, chef.tscn, counter.tscn  ← position/camera/lights in the 3D editor
+    ui/                   duel_ui.tscn (layout D), card_view.tscn, town/town.tscn, …  ← layout in the 2D editor
+  tests/                  See "Tests" below
 ```
+
+Principles (GDD §9): **data-driven**, **composable effects**, **logic separated from visuals**
+(`Duel` is a `RefCounted` with no nodes; visuals only listen to its signals). Systems are nodes in scenes with `@export` tunables.
 
 ### 3D characters
 
@@ -88,24 +83,6 @@ In `stage.tscn`, each chef (`Player`, `Rival`) has child models named after the 
 `Chef.character` chooses which one shows, and without a matching model (e.g. Rosa) a capsule placeholder appears.
 The model's scale and height are set in that child's transform. Clips follow duel events (`main.gd` → `_bind_chefs`):
 card played → `chop`, dish served → `busy`, duel finished → `victory` / `lose` (held until the next duel).
-
-### TS → Godot map
-
-| TypeScript | Godot |
-|---|---|
-| `core/types.ts` | `scripts/data/*_def.gd` (Resource, editable in the Inspector) |
-| `data/cards.ts`, `recipes.ts`, `enemies.ts` | `data/**/*.tres` |
-| `data/statuses.ts` | `scripts/data/status_defs.gd` |
-| `core/duel.ts` | `scripts/core/duel.gd` (class `Duel`) |
-| `core/events.ts` (EventBus) | Godot's built-in **signals** on `Duel` (`duel.changed.connect(...)`) |
-| `core/recipes.ts` | `scripts/core/recipe_match.gd` |
-| `core/rng.ts` | `scripts/core/seeded_rng.gd` (mulberry32, bit-exact with TS) |
-| `render3d/stage.ts` | `scenes/stage/stage.tscn` + `scripts/stage/stage.gd` |
-| `ui/hud.ts` | `scenes/ui/duel_ui.tscn` + `scripts/ui/duel_ui.gd` |
-| `scripts/sim.ts` | `tests/sim.gd` |
-
-The GDD §9 principles still hold: **data-driven**, **composable effects**, **logic separated from visuals**
-(`Duel` is a `RefCounted` with no nodes; visuals only listen to signals).
 
 ## Adding / changing content
 
@@ -122,123 +99,103 @@ once for the migration; running it again will **overwrite** edits made in Godot.
 
 ## Tests
 
-```powershell
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --script res://tests/sim.gd
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --script res://tests/fx_check.gd
-```
-
-Balancing (GRAND_DESIGN §8.2): prints the current numbers, or `-- sweep` to try other values
-(`hp=`, `tony=`, `rosa=`, `flow=`, `n=`). The numbers are changed in the rival `.tres` files and in `Main` Inspector → Balance.
+From the repo root, one command runs them all and prints a summary table (logs and screenshots go to `%TEMP%\finale_tests`):
 
 ```powershell
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --script res://tests/balance.gd
+powershell -File tools\run_tests.ps1 -Quick      # sim + season_check + ui_drive, ~4 min: run before every merge
+powershell -File tools\run_tests.ps1 -Headless   # all headless tests, ~7 min
+powershell -File tools\run_tests.ps1             # everything, ~15 min (window drives open a game window)
+powershell -File tools\run_tests.ps1 -Only sim,hit_probe
 ```
 
-Chef animations in the game (needs a window):
+A fresh checkout or worktree has no `.godot/` class cache yet; the runner imports first. By hand:
+`& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --import`.
 
-```powershell
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/chef_drive.gd -- "$env:TEMP"
-```
+| Test | Kind | Time | Covers |
+|---|---|---|---|
+| `sim.gd` | headless | ~2 min | Duel logic: cards, recipes, statuses, rival AI, Chef's Flow, bot duels |
+| `combo_sim.gd` | headless | ~4 min | Combo Stack scoring, dishes, Links, Overcook |
+| `season_check.gd` | headless | <1 s | Calendar run: days, Arena, levels, Championship, shops, save |
+| `audio_check.gd` | headless | 1 s | Audio keys and signal wiring (an exit-time "resources still in use" error is harmless) |
+| `fx_check.gd` | headless | ~35 s | FX cue budgets per tier, signal mapping, particle limits |
+| `glb_check.gd` | headless | 1 s | apis/tony.glb contain the 5 clips with loop flags |
+| `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure) |
+| `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
+| `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board/VS, loss, Continue, Championship |
+| `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
+| `gimmick_drive.gd` | window | ~20 s | Rival gimmick HUD (Marco Showtime, Bruno flare + phase 2) |
+| `chef_drive.gd` | window | ~20 s | Chef clips follow duel events |
+| `chef_rig_drive.gd` | window | ~10 s | 2D chef rig sheets (PNG output, always exits 0) |
+| `fx_drive.gd` | window | ~1 min | Every FX cue + cutscene once; fails on a frame spike > 4× median |
 
-If you just cloned (the `.godot/` folder does not exist yet), run this once first:
+Not tests (measurements and tools, run by hand):
 
-```powershell
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --import
-```
+| Script | What it does |
+|---|---|
+| `combo_balance.gd` | Combo Stack win rate and duel length per rival tier (the current balance harness, GDD §5.10) |
+| `balance.gd`, `run_balance.gd` (+ `balance_runner.gd`) | Old two-Station duel / Course Path balance; numbers no longer describe the game |
+| `gameplay_demo.gd` | Plays one duel for a Movie Maker recording (needs a window, never exits on its own headless) |
+| `glb_render.gd` | Renders the character models to PNG sheets |
 
 ## Web export for the jam
 
-1. Editor → *Editor → Manage Export Templates* → **Download and Install** (4.7.2). Not installed yet.
-2. *Project → Export* → the **Web** preset already exists → **Export Project** → `godot/build/web/index.html`.
-3. Upload the contents of `build/web/` (with `index.html` at the root).
+See [`../RELEASE.md`](../RELEASE.md): export steps, size budget and the upload checklist.
 
-Jam requirement notes (GDD §9):
-- **Compatibility** renderer (WebGL 2) — already set. Do not switch to Forward+.
-- **Thread Support is off** in the preset, so no COOP/COEP headers (SharedArrayBuffer) are needed from the host.
-- Size: the Godot web engine is ±35–40 MB (wasm, not gzipped). Still under 50 MB, but watch the asset size.
-- Check "First frame < 10 seconds" after exporting, on the jam host.
-- The `og:ready` signal: call it through `JavaScriptBridge.eval(...)` after the first duel is shown
-  (the OpenGame SDK API is not integrated yet, same as the web version).
+## UI notes
 
-## UI port status
-
-HUD v2 (the "HUD v2" board on the canvas, see ART_DIRECTION §4): dark tabbed panels that stay on screen.
-Top bar ROUND + segmented Hype, rival panel at the top right (intent diamond, name, Confidence bar with a
-blue Composure cap, statuses), STATIONS panel at the top left (jagged ticket, solitaire stack, SERVE/Clear),
-PLAYER panel at the bottom left (portrait diamond, Confidence bar, Heat pips), draw/discard piles, dark cards
-in the "Card v2" style (teal cost block, name banner, per-type art window, Quality bar, keyword tooltips),
-drag & drop with a slanted ghost, a "Release to play" zone, floating numbers, a dish banner, the Signature
-Dish cut-in, Recipe Book v2 (one recipe per page, cooking order, chapter ribbons), Victory/Defeat screens, tooltips on every element, a pixel filter (top-right button / P).
-
-Small remaining differences:
-- Font: uses the SystemFont "Trebuchet MS" (Windows). In the **Web** build, SystemFont is unavailable and falls
-  back to Godot's built-in font. For the jam, add an OFL font file (e.g. Nunito Black) to `assets/` and set it in
-  `assets/ui_theme.tres`.
-- CSS soft gradients (cards, play zone) were replaced with flat colors.
-- The intent pill does not "bob" up and down.
-- The 3D lighting is calibrated by hand: in the Compatibility renderer, the shadow-casting sun is rendered as a separate
-  pass that is added after the sRGB conversion, so its energy is deliberately small (sun 0.35, ambient 0.15).
-
-UI tests (need a window, not headless):
-
-```powershell
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1920x1080 --script res://tests/ui_drive.gd -- "$env:TEMP"
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/course_drive.gd -- "$env:TEMP"
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --script res://tests/season_check.gd
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/season_drive.gd -- "$env:TEMP"
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1366x768 --script res://tests/hit_probe.gd
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --resolution 1600x900 --script res://tests/fx_drive.gd
-```
+- Font: the theme uses the SystemFont "Trebuchet MS" (Windows). The **Web** build has no system fonts and falls back to
+  Godot's built-in font. For the jam, add an OFL font file to `assets/` and set it in `assets/ui_theme.tres`.
+- The 3D lighting is calibrated by hand: in the Compatibility renderer the shadow-casting sun is rendered as a separate
+  pass added after the sRGB conversion, so its energy is deliberately small (sun 0.35, ambient 0.15).
 
 ## FX (hitstop, shake, flash)
 
-Node **`FxDirector`** di `main.tscn` (`scripts/fx/`, lihat `../FX_MASTERPLAN.md`) mendengarkan signal `Duel`.
-Rasa tiap momen = satu `FxCue` di `data/fx/*.tres` (hitstop, trauma shake, flash, desaturasi, punch zoom, partikel,
-kata manga, crowd melompat, retak bar Confidence), diatur di Inspector.
-Anak node: **`HitStop`** (satu-satunya yang menulis `Engine.time_scale`; TurnDirector hanya mengisi `fast_forward`)
-dan **`Shake`** (offset kamera stage + offset CanvasLayer HUD, dibulatkan ke grid 3 px).
-Flash/desaturasi lewat `%FxScreen` di `duel_ui.tscn` (`assets/shaders/fx_screen.gdshader`), tersembunyi saat tidak dipakai.
-Partikel dan kata manga lewat `%FxHud` (`scripts/fx/fx_hud.gd`): 2 `CPUParticles2D` per jenis (`Crumbs`, `Steam`, `Sparks`,
-`Smoke`, `Shards`, dipakai bergiliran, tanpa tekstur) + label `Word1`/`Word2`. Atur bentuk partikel langsung di node-nya.
-Angka Pressure ≥ `DuelUI.slam_number_at` (15) di-*slam* besar, bukan melayang biasa.
-**Impact frame** (Signature, menang): 3 frame siluet dua warna tinta/krem di `%FxScreen`, frame ke-2 terbalik. Tiap frame
-minimal 1/60 s dan 1 frame tergambar. Dengan *Reduce Flashing* diganti desaturasi singkat. Speed lines / cincin kejut lewat
-`%FxLines` (`assets/shaders/fx_lines.gdshader`, prosedural, grid 3 px); chromatic split juga di `%FxScreen`.
+The **`FxDirector`** node in `main.tscn` (`scripts/fx/`, see `../FX_MASTERPLAN.md`) listens to `Duel` signals.
+The feel of every moment is one `FxCue` in `data/fx/*.tres` (hitstop, trauma shake, flash, desaturation, punch zoom,
+particles, manga word, crowd jump, Confidence bar crack), tuned in the Inspector.
+Child nodes: **`HitStop`** (the only writer of `Engine.time_scale`; TurnDirector only sets `fast_forward`)
+and **`Shake`** (stage camera offset + HUD CanvasLayer offset, rounded to a 3 px grid).
+Flash/desaturation go through `%FxScreen` in `duel_ui.tscn` (`assets/shaders/fx_screen.gdshader`), hidden while unused.
+Particles and manga words go through `%FxHud` (`scripts/fx/fx_hud.gd`): 2 `CPUParticles2D` per kind (`Crumbs`, `Steam`,
+`Sparks`, `Smoke`, `Shards`, used in turn, no textures) + labels `Word1`/`Word2`. Shape the particles on the nodes themselves.
+Damage numbers ≥ `DuelUI.slam_number_at` (15) are *slammed* big instead of floating.
+**Impact frame** (Signature, win): 3 two-color ink/cream silhouette frames in `%FxScreen`, the 2nd inverted. Each frame
+lasts at least 1/60 s and 1 drawn frame. With *Reduce Flashing* it becomes a short desaturation. Speed lines / shock rings
+go through `%FxLines` (`assets/shaders/fx_lines.gdshader`, procedural, 3 px grid); the chromatic split is in `%FxScreen` too.
 
-| Momen | Cue | Tier | Isi |
+| Moment | Cue | Tier | Content |
 |---|---|---|---|
-| Bahan ditaruh di station | `place` | T0 | remah warna tag |
-| Serve yang kena | `serve` | T1 | uap, "CLANG!", crowd kecil |
-| Perfect, atau Serve ≥ `big_pressure` (15) | `serve_big` | T2 | uap + percikan, "BAM!!", speed lines singkat, flash krem, punch zoom, crowd |
-| Serve Burnt | `serve_burnt` | T1 | asap, "FSSHH...", desaturasi singkat |
-| Kehilangan ≥ 25% Confidence sekali kena | `big_hit` | T2 | serpihan merah + "CRACK!" di bar yang retak, flash merah, chromatic |
-| Signature Dish | `signature` | T3 | **impact frame**, speed lines, chromatic, flash emas, percikan + uap, punch zoom, crowd penuh |
-| Menang / kalah | `win` / `lose` | T3 | **impact frame** + speed lines + serpihan + retak bar lawan / asap + desaturasi panjang |
+| Ingredient placed | `place` | T0 | crumbs in the tag color |
+| A Serve that lands | `serve` | T1 | steam, "CLANG!", small crowd reaction |
+| Big Serve (≥ `big_pressure`, 15) | `serve_big` | T2 | steam + sparks, "BAM!!", short speed lines, cream flash, punch zoom, crowd |
+| Burnt Serve | `serve_burnt` | T1 | smoke, "FSSHH...", short desaturation |
+| Losing ≥ 25% Confidence in one hit | `big_hit` | T2 | red shards + "CRACK!" on the cracked bar, red flash, chromatic |
+| Signature Dish | `signature` | T3 | **impact frame**, speed lines, chromatic, gold flash, sparks + steam, punch zoom, full crowd |
+| Win / loss | `win` / `lose` | T3 | **impact frame** + speed lines + shards + rival bar crack / smoke + long desaturation |
 
-**Cutscene Signature Dish** (`SignatureCutscene` di `main.tscn`, `scripts/fx/signature_cutscene.gd`): beat-nya adalah
-method key di `AnimationPlayer` anaknya (`long` 2.3 s, `short` 1.0 s); geser key di editor animasi untuk mengatur
-tempo. Versi panjang sekali per sesi (`long_once`), lalu versi pendek. Urutan panjang: cut-in + letterbox, dunia
-dibekukan (`HitStop.cutscene_factor`) → kamera close-up `CutCamera` bergerak dari `CutMarkers/SigFrom` ke `SigTo`
-(atur posisinya di `stage.tscn`), HUD memudar, "SLASH!" ×2 → impact frame, kembali ke kamera duel, semua cue yang
-ditahan `FxDirector` (damage, KO) mendarat bersamaan → letterbox keluar. Klik / Space / Esc = lompat ke impact.
-Cut-in, letterbox, dan semua overlay FX ada di `%FxLayer` (CanvasLayer di atas HUD) supaya HUD bisa memudar sendiri.
+**Signature Dish cutscene** (`SignatureCutscene` in `main.tscn`, `scripts/fx/signature_cutscene.gd`): its beats are
+method keys in the child `AnimationPlayer` (`long` 2.3 s, `short` 1.0 s); move the keys in the animation editor to change
+the tempo. The long version plays once per session (`long_once`), then the short one. Long sequence: cut-in + letterbox,
+the world freezes (`HitStop.cutscene_factor`) → the `CutCamera` close-up moves from `CutMarkers/SigFrom` to `SigTo`
+(position them in `stage.tscn`), the HUD fades, "SLASH!" ×2 → impact frame, back to the duel camera, every cue held by
+`FxDirector` (damage, KO) lands together → letterbox out. Click / Space / Esc = jump to the impact.
+The cut-in, letterbox and every FX overlay live in `%FxLayer` (a CanvasLayer above the HUD) so the HUD can fade on its own.
 
-**Cutscene Finish** (`FinishCutscene` di `main.tscn`, animasi `win` 1.5 s / `lose` 1.8 s): main sebelum announcer
-FINISHED. Menang: impact frame KO, slow-mo ×0.3, kamera meluncur dari pandangan duel ke `CutMarkers/KoWin` (rival),
-penonton bersorak. Kalah: slow-mo ×0.5, layar pudar, kamera turun ke `KoLose` (Apis), penonton diam. Kalau
-Signature yang menamatkan duel, Finish mulai tepat di impact Signature. Klik untuk skip. Kedua cutscene memakai
-base class `FxCutscene` (`scripts/fx/fx_cutscene.gd`).
+**Finish cutscene** (`FinishCutscene` in `main.tscn`, animations `win` 1.5 s / `lose` 1.8 s): plays before the FINISHED
+announcer. Win: KO impact frame, slow motion ×0.3, the camera glides from the duel view to `CutMarkers/KoWin` (the rival),
+the crowd cheers. Loss: slow motion ×0.5, the screen fades, the camera lowers to `KoLose` (Apis), the crowd goes quiet. If
+a Signature ends the duel, the Finish starts exactly on the Signature impact. Click to skip. Both cutscenes use the
+`FxCutscene` base class (`scripts/fx/fx_cutscene.gd`).
 
-**Layar VS** (`%VsIntro` di `duel_ui.tscn`, `scripts/fx/vs_intro.gd`): ±2 s sebelum 3·2·1, layar dibagi diagonal,
-kedua chef digambar oleh rig 2D (`ChefPortrait`, ART_DIRECTION §2.4); grunt memakai look hasil acakannya
-(`next_look`, diisi Main). Rival tanpa look hanya tampil namanya.
-Klik untuk skip.
+**VS screen** (`%VsIntro` in `duel_ui.tscn`, `scripts/fx/vs_intro.gd`): ±2 s before 3·2·1, a diagonal split screen,
+both chefs drawn by the 2D rig (`ChefPortrait`, ART_DIRECTION §2.4); grunts use their rolled look (`next_look`, set by
+Main). A rival without a look shows only its name. Click to skip.
 
-**Debug & kualitas:** **F3** = overlay (FPS, frame time, draw call, partikel, status FX). **Shift+F3** = FX Quality
-Low (partikel ×0.5, tanpa chromatic, Signature selalu versi pendek). Di build Web, `FxDirector` pindah ke Low sendiri
-kalau FPS rata-rata < 45 selama 3 s (`auto_quality`, hanya di Web). Penonton digambar sebagai satu MultiMesh.
-Test `tests/fx_drive.gd` (butuh window): semua cue + cutscene sekali, gagal kalau ada lonjakan frame > 4× median
-(shader yang baru dikompilasi saat dipakai pertama kali).
+**Debug & quality:** **F3** = overlay (FPS, frame time, draw calls, particles, FX state). **Shift+F3** = FX Quality
+Low (particles ×0.5, no chromatic, Signature always short). In the Web build `FxDirector` switches to Low by itself
+when the average FPS is < 45 for 3 s (`auto_quality`, Web only). The crowd is drawn as one MultiMesh.
+`tests/fx_drive.gd` (window): every cue + cutscene once, fails on a frame spike > 4× the median
+(a shader compiled on first use).
 
 **pixelfx sprites:** `FxCue.pixel_fx` (`hit_spark`, `crit_hit`, `collect_burst`, `poof`, `smite`, `firework_burst`) plays a pixel-art effect from
 [patch-gg/pixelfx](https://github.com/patch-gg/pixelfx) (MIT) at the cue's spot, on top of the particles. Sheets live in
@@ -249,12 +206,9 @@ Cues using it: `serve` (hit_spark), `serve_big` (collect_burst), `big_hit` (crit
 with `tools/render.mjs <id> --sheet --no-actor`, add two nodes in `duel_ui.tscn`, add the kind to the `pixel_fx` enum.
 Never use effects that bake in pixelfx's stock dummy (`status/`, `moves/`, acts).
 
-**Export Web:** `project.godot` mematikan `editor/export/convert_text_resources_to_binary`. Konversi teks→biner
-di Godot 4.7.2 menghapus `RecipeDef.requires` (PackedStringArray), sehingga di build Web semua resep tidak butuh bahan.
-
-Beberapa cue di frame yang sama tidak menumpuk: nilai terkuat per field yang dipakai.
-Test: `tests/fx_check.gd` (headless) memeriksa anggaran tiap tier, pemetaan signal, hitstop, shake, overlay, batas partikel
-(≤ 150 hidup), satu kata per frame, retak, punch zoom, crowd, dan angka slam.
+Several cues on the same frame do not stack: the strongest value per field wins.
+Test: `tests/fx_check.gd` (headless) checks each tier's budget, the signal mapping, hitstop, shake, overlay, the particle
+limit (≤ 150 alive), one word per frame, the crack, punch zoom, crowd and slammed numbers.
 
 ## Audio
 
@@ -309,3 +263,5 @@ Movie Maker, then add the "PROTOTYPE 1 / WORK IN PROGRESS" title and badge with 
 & "H:\Godot_v4.7.2-stable_win64_console.exe" --path godot --fixed-fps 60 --write-movie "$env:TEMP\raw.avi" --script res://tests/gameplay_demo.gd
 sh tools/video_overlay.sh "$env:TEMP\raw.avi" media/finale_prototype1_gameplay.mp4
 ```
+
+`media/` is git-ignored; keep finished videos outside the repo (e.g. `P:\PROJECT\OpenGameJam_media`).

@@ -1,8 +1,10 @@
 # Grand Design v2 — Realtime Table Showdown
 
+> **Archived 8 Dec 2026.** The realtime duel was prototyped and dropped; the game uses the Combo Stack (GDD §4, [COMBO_STACK.md](../../COMBO_STACK.md)). Kept for history only.
+
 > Written 29 Nov 2026 after several playtests of the turn-based Station Stack duel. This document **replaces the duel
-> mechanics** in [GDD.md §4](GDD.md) and [GRAND_DESIGN.md §1–5](GRAND_DESIGN.md). Theme, premise, characters, the
-> Course Path ([LEVEL_DESIGN.md](LEVEL_DESIGN.md)) and the visual direction ([ART_DIRECTION.md](ART_DIRECTION.md)) stay.
+> mechanics** in [GDD.md §4](../../GDD.md) and [GRAND_DESIGN.md §1–5](../../GRAND_DESIGN.md). Theme, premise, characters, the
+> Course Path ([LEVEL_DESIGN.md](../../LEVEL_DESIGN.md)) and the visual direction ([ART_DIRECTION.md](../../ART_DIRECTION.md)) stay.
 > Status marks: ✅ in the code · 🧪 in the HTML prototype · ⏳ not done yet · ✂️ cut.
 >
 > **v2.1 (29 Nov):** the first v2 draft was a Clash-Royale-style arena (dishes walking down lanes, towers). Playtest
@@ -11,10 +13,10 @@
 > two chefs, facing Stations, plates that stay put and **out-taste** each other. The arena draft lives in git history
 > (commit `20c7dd9`).
 >
-> HTML prototypes (core gameplay only, open in a browser, no build step): `prototype/realtime/duel.html`
-> (the duel) and `prototype/realtime/deckbuilder.html` (building the 8-card deck). Card data is shared in
-> `prototype/realtime/cards.js` and is the source of truth for numbers until the Godot port.
-> Run `node prototype/realtime/serve.mjs` (or the `realtime-proto` launch config) and open http://localhost:5190/.
+> HTML prototypes (core gameplay only, open in a browser, no build step): `docs/archive/prototype_realtime/duel.html`
+> (the duel) and `docs/archive/prototype_realtime/deckbuilder.html` (building the 8-card deck). Card data is shared in
+> `docs/archive/prototype_realtime/cards.js` and is the source of truth for numbers until the Godot port.
+> Run `node docs/archive/prototype_realtime/serve.mjs` (or the `realtime-proto` launch config) and open http://localhost:5190/.
 
 ## 0. Decisions
 
@@ -212,11 +214,11 @@ Ticks every `reaction` seconds (Tony 1.2 s … Bruno 0.5 s), with a `mistake` ch
 
 ## 11. Prototype → Godot
 
-### 11.1 HTML prototype 🧪 (`prototype/realtime/`)
+### 11.1 HTML prototype 🧪 (`docs/archive/prototype_realtime/`)
 
 - `cards.js`: `KC.RULES`, `KC.FLAVORS`, `KC.STYLES`, `KC.CARDS`, `KC.RECIPES`, `KC.RIVALS`, `validateDeck`.
 - `engine.js`: the pure duel logic + AI (`KCEngine.createDuel`), no DOM; this is what the Godot `table_duel.gd` ports.
-- `sim.mjs`: headless AI-vs-AI smoke test, `node prototype/realtime/sim.mjs [runs] [stations] [showdown|rush]`.
+- `sim.mjs`: headless AI-vs-AI smoke test, `node docs/archive/prototype_realtime/sim.mjs [runs] [stations] [showdown|rush]`.
 - `rush.html` + `rush.js`: the Kitchen Rush variant (§13).
 - `duel.html`: the table duel. Drag a card onto a Station (or click card → click Station). Keys: 1–4 pick a card,
   Q/E (Q/W/E with 3 Stations) play it on that Station. URL: `#deck=a,b,…&rival=tony&stations=2`. `?sim` runs AI vs AI.

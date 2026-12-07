@@ -1,8 +1,8 @@
 # FINALE — Combo Stack (Grand Design v3)
 
-> Status: **direction draft v0.2, 7 Dec 2026**. Mockup layout D and the scoring prototype (`tests/combo_sim.gd`, §1.8) are done. For review with the user before any game code.
-> Replaces the 2-station model of GDD §4.2–§4.4 and the station parts of [UI_REDESIGN.md](UI_REDESIGN.md) §4–§4.6 once approved. Turn order, Heat, hand, Confidence, Composure, Hype and Chef's Flow stay as in the GDD unless this doc says otherwise.
-> Numbers marked *(guess)* are first guesses to be tuned in `tests/sim.gd` and `tests/run_balance.gd`.
+> Status: **implemented and tuned, 7 Dec 2026** (Combo Stack + layout D are in the game). [GDD.md §4](GDD.md) is the rules summary; this doc keeps the design reasoning, sim results and open questions.
+> Replaced the 2-station model of the old GDD §4.2–§4.4 and the station parts of [UI_REDESIGN.md](UI_REDESIGN.md) §4–§4.6. Turn order, Heat, hand, Confidence, Composure, Hype and Chef's Flow stay as in the GDD unless this doc says otherwise.
+> Numbers marked *(guess)* were first guesses; the shipped numbers live in the `.tres` data and `Main` Inspector, measured by `tests/combo_balance.gd`.
 
 ---
 

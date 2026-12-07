@@ -1,4 +1,4 @@
-// Headless AI-vs-AI smoke test: node prototype/realtime/sim.mjs [runsPerRival] [stations] [showdown|rush]
+// Headless AI-vs-AI smoke test: node docs/archive/prototype_realtime/sim.mjs [runsPerRival] [stations] [showdown|rush]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const dir = fileURLToPath(new URL('.', import.meta.url));
