@@ -1,0 +1,78 @@
+# RELEASE — Web build & jam upload checklist
+
+OpenGame Game Jam #1 · first upload target **14 Dec 2026** · deadline **18 Dec 2026, 23:59 PT** (≈ 19 Dec 14:59 WIB).
+Jam requirements come from GDD §9 ("Jam requirements checklist"); this file is the hands-on procedure.
+
+## 1. One-time setup
+
+- Export templates for **Godot 4.7.2** must be installed in `%APPDATA%\Godot\export_templates\4.7.2.stable\`
+  (Editor → *Manage Export Templates* → *Download and Install*, or unzip the official
+  `Godot_v4.7.2-stable_export_templates.tpz`; only `web_nothreads_debug.zip` / `web_nothreads_release.zip` are needed).
+- The **Web** preset in `godot/export_presets.cfg` is ready:
+  - Compatibility renderer (WebGL 2). Never switch the project to Forward+.
+  - `variant/thread_support=false`, so the host needs no COOP/COEP headers (no SharedArrayBuffer).
+  - `exclude_filter="tests/*"`: test scripts are not shipped.
+- `project.godot` keeps `editor/export/convert_text_resources_to_binary=false`. Godot 4.7.2's text→binary
+  conversion on export drops `RecipeDef.requires` (a PackedStringArray), so every recipe would need nothing in
+  the Web build. Do not turn it back on.
+
+## 2. Export
+
+From the repo root:
+
+```powershell
+& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --export-release "Web" build/web/index.html
+```
+
+The path is relative to `godot/`, so the build lands in `godot/build/web/` (git-ignored). Create that folder
+first (`mkdir godot\build\web`); otherwise the exporter fails with "Target folder does not exist". Check:
+
+- [ ] Export log has no errors (warnings about unused files are fine).
+- [ ] `index.html` sits at the root of `build/web/` next to `index.pck`, `index.wasm`, `index.js`.
+- [ ] Size: record it below. The jam limit is < 50 MB for the initial download. Uncompressed the build is ~67 MB
+      (`index.wasm` 39.5 MB is the Godot engine itself), **~34 MB gzipped**; check that the host serves it compressed.
+      The pck (28 MB) is mostly audio and textures: that is the part to shrink if needed.
+
+## 3. Local browser test
+
+Serve the folder over HTTP (opening `index.html` from disk does not work): the `web-build` config in
+`.claude/launch.json`, or:
+
+```powershell
+python -m http.server 8060 --directory godot\build\web
+```
+
+Open http://localhost:8060/ in Chrome and Firefox and check:
+
+- [ ] First frame < 10 s; title screen appears.
+- [ ] A full day: Market Street → Arena → duel (drag cards, Serve, End Turn, Signature) → result → back to the street.
+      Card dragging needs a real mouse: automated browser tools cannot drive Godot's drag (synthetic events are ignored).
+- [ ] Recipes match in the Web build (a dish forms on the Counter; guards the binary-conversion bug above).
+- [ ] Audio plays after the first click (browsers block audio before a user gesture).
+- [ ] No errors in the browser console. F3 overlay: ≥ 45 fps on a real laptop GPU (SwiftShader numbers do not count).
+- [ ] Window sizes: 1920×1080, 1366×768, 1280×720 (resize the browser; every button clickable).
+- [ ] Text uses a real font, not Godot's fallback (the theme's SystemFont "Trebuchet MS" does not exist on the web;
+      ship an OFL font in `assets/` and set it in `assets/ui_theme.tres` before the upload).
+- [ ] Save/Continue survives a page reload (`user://` maps to IndexedDB on the web).
+
+## 4. Upload (jam page)
+
+- [ ] Zip the **contents** of `godot/build/web/` (not the folder itself) so `index.html` is at the zip root.
+- [ ] Upload as an HTML/Web game; viewport 1920×1080 (or 1600×900), fullscreen button on, "SharedArrayBuffer support" **off**.
+- [ ] Page: title, short pitch, controls (drag cards, E = End Turn, S = Serve, hold click = fast-forward, P = pixel filter, F11 = fullscreen),
+      3–5 screenshots, the gameplay video (kept in `P:\PROJECT\OpenGameJam_media`, not in git).
+- [ ] Track: **05 Strategy**. Sponsors: **fal** (3D/2D assets), **ElevenLabs** (music, SFX, voices).
+- [ ] Credits on the page and in-game: fal, ElevenLabs, pixelfx (MIT, `godot/assets/fx/pixelfx/README`), Lumina SFX
+      sources (CC0), fonts (OFL, with their license files), Godot Engine (MIT).
+- [ ] Check the fal and ElevenLabs terms for commercial/jam use of generated assets.
+- [ ] No login, ads, tracking or API keys in the build (`grep -ri "key" godot/build/web/*.js` finds nothing of ours).
+- [ ] `og:ready` signal via the OpenGame SDK (⏳ not integrated: call it through `JavaScriptBridge.eval(...)` once the
+      first screen is shown).
+- [ ] Play the uploaded build once on the jam host itself (first frame < 10 s there too).
+- [ ] Tag the commit: `git tag jam-upload-1` (and `jam-final` for the last upload).
+
+## 5. Export log
+
+| Date | Commit | Size (MB) | Result |
+|---|---|---|---|
+| 8 Dec 2026 | workflow-audit branch | 67 raw / ~34 gzip | Dry run in Chromium (Claude browser pane): title → Day 1 → VS → Recipe Book (recipe steps intact) → duel → End Turn → rival turn, no console errors. Not checked: dragging cards, a full duel, FPS on a real GPU, Firefox. |

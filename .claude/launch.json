@@ -54,6 +54,18 @@
         "const h=require('http'),f=require('fs'),p=require('path');const r='art/character_mockup';h.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const fp=p.join(r,u);f.readFile(fp,(e,d)=>{if(e){s.writeHead(404);s.end();return}s.writeHead(200,{'Content-Type':fp.endsWith('.png')?'image/png':'text/html'});s.end(d)})}).listen(5183)"
       ],
       "port": 5183
+    },
+    {
+      "name": "web-build",
+      "runtimeExecutable": "C:/Users/ahmad/AppData/Local/Programs/Python/Python314/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8060",
+        "--directory",
+        "godot/build/web"
+      ],
+      "port": 8060
     }
   ]
 }
