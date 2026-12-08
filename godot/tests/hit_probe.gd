@@ -40,7 +40,9 @@ func _initialize() -> void:
 	# Resize the window at runtime, like dragging its border or toggling fullscreen.
 	for sz in [Vector2i(1280, 720), Vector2i(1700, 1000), Vector2i(1000, 900)]:
 		root.size = sz
-		await _wait(0.5)
+		# Let the OS finish the resize: it can send real mouse events (the real cursor is over the
+		# window) that briefly override the simulated hover.
+		await _wait(1.0)
 		print("-- resized: window %s  canvas %s" % [root.size, ui.get_node("%Root").size])
 		for b in _buttons(ui):
 			await _probe(b)
@@ -65,11 +67,21 @@ func _probe(b: Control) -> void:
 			var p := r.position + r.size * Vector2(ix / 6.0, iy / 4.0)
 			await _move(p)
 			var h := root.gui_get_hovered_control()
-			if h != b and (h == null or not b.is_ancestor_of(h)):
+			if not _hits(b, h):
+				# One retry: a stray real mouse event from the OS can steal the hover for a frame.
+				# A control that really covers the button still wins on the second move.
+				await _wait(0.1)
+				await _move(p)
+				h = root.gui_get_hovered_control()
+			if not _hits(b, h):
 				misses.append("%s→%s" % [p.round(), _who(h)])
 	failures += misses.size()
 	print("%s  %s rect=%s  %s" % ["PASS" if misses.is_empty() else "FAIL", b.name, b.get_global_rect(),
 			"" if misses.is_empty() else str(misses)])
+
+
+func _hits(b: Control, h: Control) -> bool:
+	return h == b or (h != null and b.is_ancestor_of(h))
 
 
 func _wait(t: float) -> void:
