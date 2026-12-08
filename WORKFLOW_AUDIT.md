@@ -98,3 +98,19 @@ New items from the run:
 4. W6 Web export dry run + release checklist.
 5. C5 rival damage tuning.
 6. After the jam upload: C1–C4 code cleanup, R1 legacy web removal.
+
+## 8. Status after the refinement session (8 Dec)
+
+| Item | Status |
+|---|---|
+| T1 | Not a game bug: the "cover" was the Announcer's YOUR TURN banner (a deliberate click blocker) still playing when the probe started. `hit_probe` now waits for it and names blockers by path/script/rect. |
+| G1/G2 | Done: 34 worktrees + branches removed, incl. `duel-logic-progress-dda77c`. Kept: this session's, `game-asset-layout-design`, `ingredient-card-balance` (live sessions). |
+| G3 | Video and `art/the_pass/raw` moved to `P:\PROJECT\OpenGameJam_media` (outside git); pixel-font edits and `nano-banana.ts` discarded (user's call). |
+| G4 | Done: `main` pushed. |
+| G5/W4 | Done: all `.uid` tracked (main's values), editor `.import`/`project.godot` committed. |
+| W2 | Done: `tools/run_tests.ps1` (`-Quick`, `-Headless`, `-Only`); counts FAIL lines and script errors too. |
+| D1–D8, W1, W5, R3 | Done: GDD = source of truth, realtime duel archived, banners fixed, FX docs translated, README + CLAUDE.md rewritten, `/media/` ignored. |
+| W6 | Done: templates installed, Web export works (67 MB raw / ~34 MB gzip), dry run in Chromium OK. See RELEASE.md for what is still unchecked. |
+| C5 | Done: `hard_pressure` 1.7, `elite_pressure` 2.3 (GDD §4.1). |
+| T2 | Done: ui_drive waits on state; the root cause of the failures was Tony sometimes dying to the big example Serve. |
+| Open | C1–C4, R1 (after the jam upload), T3, W3, R2. Fixed in this session: the Recipe Book footer said "any order still cooks". New: the rival "..." think bubble looked placed over Apis's slab in the Web build (check). |

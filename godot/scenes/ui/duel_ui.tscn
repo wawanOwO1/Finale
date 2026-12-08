@@ -2168,7 +2168,7 @@ scroll_active = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
 theme_override_font_sizes/font_size = 14
-text = "Exact order = PERFECT x1.5 · any order still cooks"
+text = "Only this exact order, in one row on the Counter, makes the dish"
 horizontal_alignment = 1
 
 [node name="BookRibbons" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow"]
