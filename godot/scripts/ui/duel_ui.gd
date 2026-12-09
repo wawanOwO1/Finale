@@ -25,10 +25,13 @@ uniform float aspect = 1.7778;
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(aspect, 1.0);
 	float r = length(p) / aspect * 1.6;
-	vec3 c = mix(vec3(1.0, 0.824, 0.353), vec3(0.949, 0.439, 0.165), smoothstep(0.0, 0.45, r));
-	c = mix(c, vec3(0.847, 0.204, 0.173), smoothstep(0.45, 1.0, r));
+	// Canvas cut-in (duel_moments.html): dark kitchen, wide gold wedges fading out, a warm core.
+	vec3 dark = vec3(0.137, 0.110, 0.098);
+	vec3 gold = vec3(0.627, 0.431, 0.169);
 	float a = degrees(atan(p.y, p.x)) + 180.0 + spin;
-	if (mod(a, 5.0) > 4.0) c = mix(c, vec3(1.0), 0.8);
+	float wedge = step(mod(a, 30.0), 15.0) * (1.0 - smoothstep(0.1, 1.1, r));
+	vec3 c = mix(dark, gold, wedge * 0.85);
+	c = mix(c, vec3(0.851, 0.635, 0.243), (1.0 - smoothstep(0.0, 0.35, r)) * 0.5);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -77,7 +80,7 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 ## Recipe step icons on the Order Ticket paper (em).
 @export var ticket_icon_em := 1.5
 ## Cuisine emblems on the rival's HOME / WEAK / KNOWS badges (px; a multiple of the 32 px art stays crisp).
-@export var cuisine_emblem_px := 64
+@export var cuisine_emblem_px := 42
 @export_group("Layout D Counter")
 ## Counter card size (px) and its top edge inside %Counter (brackets sit above it).
 @export var counter_card_size := Vector2(120, 164)
@@ -501,14 +504,18 @@ func _build_static() -> void:
 		_square_button(b, Pal.INK_SOFT)
 	%PrevPage.pressed.connect(func() -> void: _show_book_page(_book_page - 1))
 	%NextPage.pressed.connect(func() -> void: _show_book_page(_book_page + 1))
-	Ui.style_button(%RestartButton, Pal.RED, Color.WHITE, 1.1, 1.6, 0.6)
+	Ui.px_button(%RestartButton, "big", 30, 36.0, 0.0)
+	%RestartButton.custom_minimum_size = Vector2(360, 78)
+	%RestartButton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	%ResultTitle.add_theme_font_size_override("font_size", 45)
+	%ResultText.add_theme_font_size_override("font_size", 15)
+	%ResultText.add_theme_color_override("font_color", Color("#54433a"))
 	# Cut-in background
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = CUTIN_SHADER
 	mat.shader = sh
 	%CutInRays.material = mat
-	%CutInSfx.add_theme_font_override("font", Ui.italic_font())
 	# Combo Stack HUD (GDD §4.3–4.9): the nodes live in duel_ui.tscn, the pixel skin is set here.
 	# (ComboScore, the slabs and the pass use the layout D styleboxes in duel_ui.tscn.)
 	%RivalIntentBubble.add_theme_stylebox_override("panel", Ui.pad(HudKit.box(Pal.PAPER, Pal.RED, 0.2, 0.4), 0.5, 0.3))
@@ -609,7 +616,7 @@ func _refresh() -> void:
 	if d.over() and _result_done:
 		var won := d.phase == "won"
 		%ResultTitle.text = "Victory" if won else "Defeat"
-		%ResultTitle.add_theme_color_override("font_color", Pal.RED if won else Pal.INK_SOFT)
+		%ResultTitle.add_theme_color_override("font_color", Color("#76352f") if won else Color("#54433a"))
 		%ResultText.text = ("%s gives up in %d turns. Confidence left: %d." % [d.enemy_def.name, d.turn, d.player.confidence]) \
 				if won else ("%s out-cooked you this time." % d.enemy_def.name)
 		if run_mode and won and d.enemy_def.tips > 0:
@@ -1131,11 +1138,27 @@ func _fill_rival_cuisine() -> void:
 
 
 ## Cuisine badge: the cuisine emblem (pixel art) and one short word; details in the tooltip.
+## Canvas intent box (duel_hud.html rivalPanel): a dark well, the cuisine emblem over its word.
+## `bg` tints the well (Home grey, Weak green once known).
 func _emblem_chip(word: String, cuisine: String, bg: Color) -> PanelContainer:
-	var row := Ui.hbox(0.25)
-	row.add_child(Ui.icon("cuisine:" + cuisine, Color.WHITE, cuisine_emblem_px / Pal.EM))
-	row.add_child(Ui.label(word, 0.8, Pal.CREAM))
-	var p := Ui.panel(Ui.pad(Ui.box(bg, Pal.INK, 0.12, 0.3, 0.0), 0.2, 0.05), row)
+	var row := Ui.vbox(0.0)
+	row.add_theme_constant_override("separation", 3)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ic := Ui.icon("cuisine:" + cuisine, Color.WHITE, cuisine_emblem_px / Pal.EM)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+	var l := Ui.label(word, 0.9, Color("#c3a284"), HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_font_size_override("font_size", 15)
+	row.add_child(l)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#1d1817").lerp(bg, 0.18)
+	sb.border_color = Color("#100d0d")
+	sb.border_width_top = 3
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 3
+	sb.anti_aliasing = false
+	var p := Ui.panel(sb, row)
+	p.custom_minimum_size = Vector2(114, 84)
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
 

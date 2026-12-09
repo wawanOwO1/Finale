@@ -30,7 +30,7 @@ func _init() -> void:
 	Ui.fill(_dim)
 	add_child(_dim)
 	_strip = ColorRect.new()
-	_strip.color = Color(Pal.INK, 0.82)
+	_strip.color = Color("#1d1817", 0.9)  # canvas DEEP band (duel_start.html)
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_strip)
 	_kicker = Ui.outlined("", 1.6, Pal.GOLD, 0.12)
@@ -123,8 +123,9 @@ func _slam(text: String, color: Color, hold: float, shadow := Pal.INK, skew := f
 	_big.text = text
 	_big.add_theme_color_override("font_color", color)
 	_big.add_theme_color_override("font_shadow_color", shadow)
-	_big.add_theme_constant_override("shadow_offset_x", roundi(Pal.em(0.35)))
-	_big.add_theme_constant_override("shadow_offset_y", roundi(Pal.em(0.35)))
+	# Pixel shadow: whole grid pixels straight down (canvas text shadow).
+	_big.add_theme_constant_override("shadow_offset_x", 0)
+	_big.add_theme_constant_override("shadow_offset_y", 9)
 	_layout()
 	_big.pivot_offset = _big.size / 2.0
 	_big.rotation_degrees = -4.0 if skew else 0.0

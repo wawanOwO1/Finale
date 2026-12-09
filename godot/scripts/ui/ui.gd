@@ -11,7 +11,7 @@ const CARD_ART_DIR := "res://assets/pixel/card_art/%s.png"
 const CUISINE_DIR := "res://assets/pixel/cuisine/%s.png"
 
 ## Keyword / tooltip box width (detail text stays at least ~20 px at 1080p).
-const TIP_W_EM := 17.0
+const TIP_W_EM := 22.2
 
 ## Pixel UI pieces from the approved canvas kit (art/canvas/export_ui.mjs), drawn at 3x so one grid pixel
 ## is 3 px on the 1920x1080 town Stage.
@@ -21,11 +21,10 @@ const PX_SCALE := 3
 const PX_MARGINS := {
 	"frame": [5, 5, 6, 7], "frame_board": [8, 8, 9, 10], "chip": [3, 3, 4, 5], "button": [3, 3, 4, 5],
 	"big_button": [4, 4, 5, 7], "paper": [4, 4, 5, 6], "poster": [3, 3, 5, 6], "tag": [2, 2, 3, 4],
-	"pill": [3, 3, 3, 3], "tab": [3, 3, 4, 5], "banner": [26, 0, 27, 0], "day_page": [4, 31, 5, 6], "stamp": [2, 2, 2, 3],
+	"pill": [3, 3, 3, 3], "tab": [3, 3, 4, 5], "banner": [26, 0, 27, 0], "day_page": [4, 31, 5, 6], "frame_tip": [3, 3, 4, 5], "stamp": [2, 2, 2, 3],
 }
 
 static var _icons := {}
-static var _italic: FontVariation
 
 
 ## A pixel piece as a 9-patch (frame_wood, button_gold, banner_red, ...). The content margin is the
@@ -268,18 +267,26 @@ static func req_chip(req: String) -> PanelContainer:
 
 ## Dark keyword tooltip box (title with icon in gold, text below).
 static func tip_box(title: String, text: String, icon_name: String, width_em := TIP_W_EM) -> PanelContainer:
-	var col := vbox(0.25)
+	# The canvas tooltip (duel_hud.html): a tan pixel frame, dark inside, 5 px font at x3 (size 15).
+	var col := vbox(0.0)
+	col.add_theme_constant_override("separation", 6)
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var head := hbox(0.4)
+	var head := hbox(0.0)
+	head.add_theme_constant_override("separation", 9)
 	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head.add_child(icon(icon_name, Pal.GOLD, 1.6))
-	head.add_child(label(title, 1.3, Pal.GOLD))
+	head.add_child(icon(icon_name, Pal.GOLD, 1.3))
+	var t := label(title.to_upper(), 1.0, Color("#f0c56a"))
+	t.add_theme_font_size_override("font_size", 15)
+	pixel_shadow(t, Color("#100d0d"), 15)
+	head.add_child(t)
 	col.add_child(head)
-	var body := rich(Keywords.highlight(text, Pal.GOLD), 1.2, Pal.TIP_TEXT)
-	body.custom_minimum_size.x = Pal.em(width_em - 1.6)
+	var body := rich(Keywords.highlight(text, Pal.GOLD), 1.0, Color("#f0e2c8"))
+	body.add_theme_font_size_override("normal_font_size", 15)
+	body.add_theme_font_size_override("bold_font_size", 15)
+	body.add_theme_constant_override("line_separation", 6)
+	body.custom_minimum_size.x = Pal.em(width_em) - 48.0
 	col.add_child(body)
-	var s := box(Pal.TIP_BG, Color.BLACK, 0.16, 0.45, 0.0)
-	var p := panel(pad(s, 0.8, 0.55), col)
+	var p := panel(px_box("frame_tip", 15, 9), col)
 	p.custom_minimum_size.x = Pal.em(width_em)
 	return p
 
@@ -302,10 +309,3 @@ static func style_button(b: Button, bg: Color, fg: Color, font_em := 1.1, pad_x_
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-
-static func italic_font() -> FontVariation:
-	if _italic == null:
-		_italic = FontVariation.new()
-		_italic.base_font = ThemeDB.get_project_theme().default_font if ThemeDB.get_project_theme() else ThemeDB.fallback_font
-		_italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
-	return _italic
