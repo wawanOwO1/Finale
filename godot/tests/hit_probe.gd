@@ -50,9 +50,9 @@ func _initialize() -> void:
 	quit(1 if failures else 0)
 
 
-## End Turn, pixel toggle and every station button (Serve, Clear).
+## End Turn and every station button (Serve, Clear).
 func _buttons(ui: Node) -> Array[Control]:
-	var out: Array[Control] = [ui.get_node("%EndTurn"), ui.get_node("%PixelButton")]
+	var out: Array[Control] = [ui.get_node("%EndTurn")]
 	for col in ui._cols:
 		for b in col.find_children("*", "Button", true, false):
 			out.append(b)

@@ -30,7 +30,7 @@ Match flow: VS screen → 3 · 2 · 1 → ROUND N / FIGHT! → YOUR TURN / RIVAL
 (`scripts/ui/emote_bubble.gd`).
 
 In-game shortcuts: **E** = End Turn, **S** = Serve, **hold click / Space** during the rival's turn or the Serve count-up = ×3 speed,
-**P** = pixel filter, **F11** = fullscreen, **F3** = FX debug overlay, **Shift+F3** = FX Quality Low.
+**F11** = fullscreen, **F3** = FX debug overlay, **Shift+F3** = FX Quality Low.
 
 The design resolution is 1920x1080 (`canvas_items` stretch + `expand`), but the window opens at **1600x900**
 (`window_*_override`) so the window + title bar fit on a 1080p screen. The UI follows any window size;
@@ -143,8 +143,12 @@ See [`../RELEASE.md`](../RELEASE.md): export steps, size budget and the upload c
 
 ## UI notes
 
-- Font: the theme uses the SystemFont "Trebuchet MS" (Windows). The **Web** build has no system fonts and falls back to
-  Godot's built-in font. For the jam, add an OFL font file to `assets/` and set it in `assets/ui_theme.tres`.
+- Font: the approved 5 px canvas font as a bitmap font, `assets/fonts/pixel5.fnt` (+ `.png`), exported by
+  `node art/canvas/export_font.mjs` and set as the theme default (`assets/ui_theme.tres`, cards: `card_view.tscn`). It is
+  caps-only (lowercase draws as capitals) and imported with integer scaling: a label draws at round(size / 5) × the
+  5 px glyphs, so sizes 10–12 give ×2, 13–17 ×3, 18–22 ×4. Bitmap fonts draw no outline, so text over art uses a hard
+  drop shadow one font pixel down-right (`Ui.pixel_shadow`). Same file on Web, no system font needed.
+- Canvas textures default to **Nearest** filtering (project setting) so the pixel font and pixel art stay sharp.
 - The 3D lighting is calibrated by hand: in the Compatibility renderer the shadow-casting sun is rendered as a separate
   pass added after the sRGB conversion, so its energy is deliberately small (sun 0.35, ambient 0.15).
 

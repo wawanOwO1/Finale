@@ -66,6 +66,15 @@
         "godot/build/web"
       ],
       "port": 8060
+    },
+    {
+      "name": "art-canvas",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "art/canvas/serve.mjs",
+        "5184"
+      ],
+      "port": 5184
     }
   ]
 }

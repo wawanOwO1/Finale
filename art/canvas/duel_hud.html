@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel HUD</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Duel HUD</h1>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Backdrop only</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html">Street</a><a href="kitchen_duel.html">Kitchen (duel)</a><a href="duel_hud.html" class="here">Duel HUD</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/duelhud.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// The duel HUD on the approved kitchen backdrop. The HUD uses a 640x360 grid (x3 at 1080p) so the
+// 5 px font stays readable on cards; the backdrop keeps its 320x180 grid (x6). Layout D positions.
+// A mid-turn state: two ingredients on the Counter, Tomato lifted in the hand with its tooltip.
+
+let hideHud = false;
+function draw() {
+  W = 320; H = 180; Z = 2;
+  drawKitchen();
+  W = 640; H = 360; Z = 1;
+  if (hideHud) return;
+  rivalPanel(); rivalBoard(); cornerButtons();
+  scoreBand();
+  playerPanel(); counter(); piles(); endButton();
+  hand(); tooltip();
+}
+function hudOverlay() {}
+if (typeof document.getElementById === "function")
+  document.getElementById("bHud").addEventListener("click", () => { hideHud = !hideHud; });
+startViewer(draw, "duel_hud");
+</script>
+</body>
+</html>

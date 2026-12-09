@@ -58,6 +58,7 @@ func _layout() -> void:
 	stack.add_theme_color_override("font_color", stack_color)
 	stack.add_theme_color_override("font_outline_color", Pal.INK)
 	stack.add_theme_constant_override("outline_size", maxi(4, roundi(font * 0.3)))
+	Ui.pixel_shadow(stack, Pal.INK, font)
 	var box := Vector2.ONE * font * 1.4
 	stack.size = box
 	stack.position = %Art.position + socket_center * s - box / 2.0

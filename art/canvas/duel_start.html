@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel start</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Duel start</h1>
+  <button id="bPrev">◀ Prev</button>
+  <span id="sName" class="note"></span>
+  <button id="bNext">Next ▶</button>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Overlay only</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="duel_hud.html">Duel HUD</a><a href="characters.html">Characters</a><a href="almanac.html">Almanac</a><a href="duel_start.html" class="here">Duel start</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/duelhud.js"></script>
+<script src="lib/fx.js"></script>
+<script src="lib/chibi.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// The start of a duel, after FIGHT on the VS screen (Announcer.intro, FX_MASTERPLAN §6.4), frame by
+// frame: 1 the VS slam over the kitchen, 2 the 3·2·1 count over the dimmed HUD (hand still face down),
+// 3 FIGHT!, 4 the first turn banner. Each frame is one held key pose of the animation.
+
+function handBacks() {
+  for (let i = 0; i < 5; i++) cardBack(150 + i * 66, 268, CW, CH);
+}
+function hudBase(opts = {}) {
+  W = 320; H = 180; Z = 2;
+  drawKitchen();
+  W = 640; H = 360; Z = 1;
+  if (overlayOnly) { R(0, 0, W, H, "#3a322e"); return; }
+  rivalPanel(); rivalBoard(); cornerButtons();
+  if (opts.score !== false) scoreBand();
+  playerPanel(); counter(); piles(); endButton();
+  if (opts.backs) handBacks(); else hand();
+}
+
+// ---- 1: VS slam --------------------------------------------------------------------------------
+function vsSlam() {
+  hudBase();
+  dim(0.55);
+  letterbox(28);
+  // Diagonal band: warm left (player), dark red right (rival), a bright seam.
+  const top = 28, bot = 332;
+  for (let y = top; y < bot; y++) {
+    const cut = Math.round(380 - (y - top) * 0.5);
+    R(0, y, cut, 1, "#4a3420");
+    R(cut, y, 4, 1, K.litHi);
+    R(cut + 4, y, W, 1, "#2b1918");
+  }
+  R(0, top, W, 2, K.shadow); R(0, bot - 2, W, 2, K.shadow);
+  seed = 5; speedLines(top + 4, bot - 4, "#5a4030", 18);
+  seed = 9; for (let i = 0; i < 14; i++) { const y = top + 6 + Math.floor(rnd() * (bot - top - 12)); R(400 + Math.floor(rnd() * 200), y, 40 + Math.floor(rnd() * 80), 1, "#3d2422"); }
+  // Chefs at x4, cropped by the band.
+  CLIP = [0, top + 2, W, bot - top - 4];
+  drawChibi(130, 344, NAMED.apis, 4);
+  drawChibi(512, 344, Object.assign({}, NAMED.tony, { flip: true }), 4);
+  CLIP = null;
+  slamText("APIS", 150, 74, 6, CREAM, K.shadow, -1);
+  slamText("TONY", 492, 74, 6, GOLD, K.shadow, -1);
+  text("LEVEL 1 · 100 HP", 150 - Math.floor(textW("LEVEL 1 · 100 HP") / 2), 116, K.l2);
+  text("STREET NOODLE COOK", 492 - Math.floor(textW("STREET NOODLE COOK") / 2), 116, K.l2);
+  // VS mark, tilted, with a burst behind.
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; for (let r = 48; r < 72; r++) P(Math.round(320 + Math.cos(a) * r), Math.round(180 + Math.sin(a) * r * 0.75), i % 2 ? K.litLo : K.lit); }
+  ellipse(320, 180, 50, 36, K.redLo); ellipse(319, 179, 47, 33, K.red);
+  vsMark(275, 157);
+  ctext("ROUND 1 · THE FIRST DUEL OF THE SEASON", 320, 342, K.l2, false);
+}
+
+// ---- 2: countdown -------------------------------------------------------------------------------
+function countdown() {
+  hudBase({ backs: true });
+  radialDim(320, 160, 260, 0.45, 0.82);
+  // Ring + digit on a dark disc.
+  ellipse(321, 162, 58, 58, K.shadow); ellipse(320, 160, 57, 57, DEEP);
+  for (let i = 0; i < 360; i++) { const a = -Math.PI / 2 + i / 360 * Math.PI * 2; for (let r = 58; r < 63; r++) P(Math.round(320 + Math.cos(a) * r), Math.round(160 + Math.sin(a) * r), i < 240 ? (r < 60 ? K.goldHi : K.gold) : K.d3); }
+  slamText("3", 318, 128, 12, CREAM, K.shadow, 0, 4);
+  ctext("ROUND 1", 320, 76, K.goldHi);
+  R(286, 86, 68, 1, K.goldLo);
+  ctext("DRAWING YOUR HAND...", 320, 240, K.l1, false);
+}
+
+// ---- 3: FIGHT! ---------------------------------------------------------------------------------
+function fight() {
+  hudBase({ backs: true });
+  radialDim(320, 160, 260, 0.35, 0.75);
+  seed = 21; speedLines(110, 214, "#5a2a26", 40);
+  // A red slash band behind the word.
+  for (let j = 0; j < 70; j++) { const y = 126 + j, x0 = 60 + Math.round((70 - j) * 0.9); R(x0, y, 520, 1, j < 3 ? K.redHi : j > 66 ? K.redLo : K.red); }
+  R(0, 124, W, 1, K.shadow); R(0, 197, W, 1, K.shadow);
+  slamText("FIGHT!", 318, 136, 10, CREAM, K.redLo, 2, 5);
+  ctext("ROUND 1", 320, 106, K.goldHi);
+  S(208, 204, 224, 15, DEEP, 2);
+  ctext("COOK, SERVE, BREAK THEIR CONFIDENCE", 320, 209, K.text);
+}
+
+// ---- 4: first turn ------------------------------------------------------------------------------
+function yourTurn() {
+  hudBase();
+  dim(0.3);
+  const y = 111, h = 58;
+  S(0, y + 3, W, h, K.shadow, 0);
+  R(0, y, W, h, TEALT.lo); R(0, y + 2, W, h - 6, TEALT.base); R(0, y + 2, W, 1, TEALT.hi);
+  for (let i = 0; i < 12; i++) R(40 + i * 50, y + 6 + (i % 3) * 14, 26, 1, TEALT.hi);
+  slamText("YOUR TURN", 320, y + 8, 5, CREAM, "#22322f", 0, 3);
+  ctext("DRAW 5  ·  3 HEAT  ·  TONY WAITS", 320, y + 44, K.text);
+  // Pointer at the hand.
+  for (let j = 0; j < 7; j++) R(320 - (6 - j), 236 + j, 2 * (6 - j) + 1, 1, j < 2 ? K.goldHi : K.gold);
+}
+
+const SCREENS = [["VS slam", "vs", vsSlam], ["3·2·1", "count", countdown], ["FIGHT!", "fight", fight], ["Your turn", "turn", yourTurn]];
+let cur = typeof RENDER_SCREEN !== "undefined" ? RENDER_SCREEN : 0, overlayOnly = false;
+function draw() { seed = 11; SCREENS[cur][2](); }
+function hudOverlay() {}
+if (typeof document.getElementById === "function") {
+  const label = () => { document.getElementById("sName").textContent = `${cur + 1}/${SCREENS.length} ${SCREENS[cur][0]}`; location.hash = cur + 1; };
+  const go = (d) => { cur = (cur + d + SCREENS.length) % SCREENS.length; label(); dispatchEvent(new Event("resize")); };
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= SCREENS.length) cur = h - 1;
+  document.getElementById("bPrev").onclick = () => go(-1);
+  document.getElementById("bNext").onclick = () => go(1);
+  document.getElementById("bHud").addEventListener("click", () => { overlayOnly = !overlayOnly; });
+  label();
+}
+startViewer(draw, () => "duel_start_" + SCREENS[cur][1]);
+</script>
+</body>
+</html>

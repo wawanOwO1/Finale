@@ -1,18 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/card_view.gd" id="1"]
+[ext_resource type="FontFile" uid="uid://p2c8xdgay30t" path="res://assets/fonts/pixel5.fnt" id="pixel5"]
+[ext_resource type="FontFile" uid="uid://p2c8xdgay30t" path="res://assets/fonts/pixel5.fnt" id="pixel5"]
 [ext_resource type="Texture2D" path="res://assets/pixel/icons/quality.png" id="2_quality"]
 [ext_resource type="Texture2D" path="res://assets/icons/serve.svg" id="4"]
 [ext_resource type="Texture2D" path="res://assets/pixel/cards/card_back_full.png" id="5_back"]
 
-[sub_resource type="SystemFont" id="card_font"]
-font_names = PackedStringArray("Trebuchet MS", "Segoe UI", "Arial")
-font_weight = 700
-subpixel_positioning = 0
-multichannel_signed_distance_field = true
-
 [sub_resource type="Theme" id="card_theme"]
-default_font = SubResource("card_font")
+default_font = ExtResource("pixel5")
 default_font_size = 17
 Label/colors/font_color = Color(0.231, 0.141, 0.078, 1)
 RichTextLabel/colors/default_color = Color(0.231, 0.141, 0.078, 1)
@@ -267,6 +263,9 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 5
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 6
+theme_override_constants/shadow_offset_y = 6
 theme_override_font_sizes/font_size = 32
 text = "1"
 vertical_alignment = 1

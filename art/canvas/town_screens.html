@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Town Screens</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Town Screens</h1>
+  <button id="bPrev">◀ Prev</button>
+  <span id="sName" class="note"></span>
+  <button id="bNext">Next ▶</button>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Room only</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html">Street</a><a href="kitchen_duel.html">Kitchen (duel)</a><a href="duel_hud.html">Duel HUD</a><a href="town_screens.html" class="here">Town screens</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/street.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/fx.js"></script>
+<script src="lib/chibi.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Every place in town is its own screen (TownView). Same kit as the duel HUD: a dim room at the
+// 320x180 grid (x6), the UI on the 640x360 grid (x3). Each place keeps the accent of its building
+// on the street: Arena red + gold, Notice Board plum, Market sage, Books blue, Practice brick + teal.
+
+const BLUE = { base: "#4f6684", hi: "#647d9c", lo: "#3c4f68" };
+const BRICK = { base: K.brick, hi: K.brickHi, lo: K.brickLo };
+const SKIN = { base: K.l2, hi: K.l3, lo: K.l1 };
+const PAPER = { base: K.l2, hi: K.l3, lo: K.l1 };
+ART_BG.set(BLUE, "#262c38");
+
+// ---- rooms (320x180 grid, drawn at Z = 2) ----------------------------------------------------
+function slabs(y0, y1, t, w = 36, hgt = 22) {
+  R(0, y0, W, y1 - y0, t.base);
+  for (let y = y0, row = 0; y < y1; y += hgt, row++) {
+    R(0, y, W, 1, t.hi); R(0, y + hgt - 1, W, 1, t.lo);
+    for (let x = row % 2 ? w / 2 : 0; x < W; x += w) { R(x + w - 1, y, 1, hgt - 1, t.lo); R(x, y + 1, 1, hgt - 2, t.hi); }
+  }
+}
+function boards(y0, y1, t, step = 8) {
+  R(0, y0, W, y1 - y0, t.base);
+  for (let y = y0, row = 0; y < y1; y += step, row++) {
+    R(0, y, W, 1, t.hi); R(0, y + step - 1, W, 1, t.lo);
+    for (let x = row % 2 ? 30 : 90; x < W; x += 120) R(x, y + 1, 1, step - 2, t.lo);
+  }
+}
+function vplanks(y0, y1, t, step = 14) {
+  R(0, y0, W, y1 - y0, t.base);
+  for (let x = 0; x < W; x += step) { R(x, y0, 1, y1 - y0, t.hi); R(x + step - 1, y0, 1, y1 - y0, t.lo); }
+}
+const FLOOR = { base: "#2a2321", hi: "#332b29", lo: "#201a19" };
+const WALL = { base: "#241e1c", hi: "#2b2422", lo: "#1c1716" };
+
+function hangBanner(x, y, h) {
+  R(x - 2, y - 2, 18, 3, K.goldLo); R(x - 2, y - 2, 18, 1, K.gold);
+  R(x + 1, y + 1, 14, h, K.shadow);
+  R(x, y, 14, h, K.redLo); R(x, y, 12, h, K.red);
+  for (let i = 0; i < 7; i++) { R(x + i, y + h + i, 1, 7 - i, K.red); R(x + 13 - i, y + h + i, 1, 7 - i, K.redLo); }
+  R(x + 5, y + 10, 4, 4, K.gold); R(x + 5, y + 10, 4, 1, K.goldHi);
+}
+
+const ROOMS = {
+  lobby() {
+    slabs(0, 140, ROCK);
+    R(0, 6, W, 1, K.goldLo);
+    for (const x of [18, 288]) hangBanner(x, 10, 70);
+    slabs(140, 180, FLOOR, 40, 10);
+  },
+  board() {
+    vplanks(0, 150, WALL, 16);
+    boards(150, 180, FLOOR, 10);
+  },
+  market() {
+    vplanks(0, 150, { base: "#2c2420", hi: "#342b26", lo: "#221c19" }, 12);
+    // Striped awning along the top, red and sage like the street stall.
+    for (let x = 0, i = 0; x < W; x += 16, i++) {
+      const c = i % 2 ? [K.sageLo, K.sage] : ["#5a2b26", K.redLo];
+      R(x, 0, 16, 12, c[0]); R(x, 0, 16, 1, c[1]);
+      ellipse(x + 8, 12, 8, 3, c[0], false);
+    }
+    R(0, 15, W, 1, K.shadow);
+    // Long counter the cards sit on.
+    block(0, 103, W, 14, WOOD_DK, 0, false);
+    R(0, 117, W, 2, K.shadow);
+    boards(150, 180, FLOOR, 10);
+    // Crates under the counter.
+    for (const x of [8, 268]) { block(x, 124, 40, 26, { base: "#3a2f29", hi: "#463830", lo: "#2c2420" }, 1); R(x + 2, 136, 36, 1, "#2c2420"); }
+  },
+  books() {
+    R(0, 0, W, 150, "#1f1a19");
+    // A wall of shelves, spines in the wood ramp with a few muted accents (dimmed later).
+    const spines = [K.d3, K.d2, "#3a2f2a", BLUE.lo, K.d3, "#463a33", K.d2, "#34404f"];
+    for (let sy = 6; sy < 146; sy += 28) {
+      let x = 2, i = sy;
+      while (x < W - 2) {
+        const w = 3 + (i % 3), h = 18 + (i * 7) % 6;
+        R(x, sy + 24 - h, w, h, spines[i % spines.length]);
+        R(x, sy + 24 - h, w, 1, K.d2);
+        x += w + (i % 5 === 0 ? 1 : 0); i++;
+      }
+      block(0, sy + 24, W, 4, WOOD_DK, 0, false);
+    }
+    boards(150, 180, FLOOR, 10);
+  },
+  practice() {
+    // Brick wall, a tiled band behind the work tops, pans on a rail.
+    R(0, 0, W, 150, BRICK.lo);
+    for (let y = 0, row = 0; y < 96; y += 6, row++) {
+      R(0, y, W, 5, "#5b3830");
+      for (let x = row % 2 ? 0 : 6; x < W; x += 12) R(x, y, 1, 5, BRICK.lo);
+      R(0, y, W, 1, "#6a4136");
+    }
+    for (let y = 96; y < 150; y += 9) for (let x = (y / 9) % 2 ? 0 : 4; x < W; x += 9) { R(x, y, 8, 8, "#3e3a36"); R(x, y, 8, 1, "#4a4540"); }
+    R(0, 8, W, 1, IRON.base);
+    for (const x of [14, 34, 286, 304]) { R(x, 9, 1, 5, IRON.hi); disc(x, 20, 6, COPPER, true); ellipse(x - 0.5, 19.5, 3.5, 3.5, COPPER.lo); }
+    boards(150, 180, FLOOR, 10);
+  },
+  vs() {
+    // Diagonal split: the player's warm side left, the rival's dark red side right.
+    for (let y = 0; y < H; y++) {
+      const cut = Math.round(188 - y * 0.55);
+      R(0, y, cut, 1, "#4a3420");
+      R(cut, y, 3, 1, K.shadow);
+      R(cut + 3, y, W, 1, "#2b1918");
+    }
+    for (let y = 0; y < H; y += 4) { const cut = Math.round(188 - y * 0.55); R(cut - 26, y, 18, 1, "#553c25"); }
+  },
+  street() { seed = 7; drawStreet(); },
+  plain() { R(0, 0, W, H, K.sky0); },
+  confetti() {
+    R(0, 0, W, H, K.sky0);
+    ellipse(160, 104, 70, 14, K.halo);
+    const cs = [K.gold, K.goldHi, K.red, K.sage, K.teal, K.plumHi];
+    for (let i = 0; i < 90; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * 120); R(x, y, 2, 1, cs[i % cs.length]); if (i % 3 === 0) P(x + 1, y + 1, cs[(i + 2) % cs.length]); }
+  },
+  results() {
+    R(0, 0, W, H, K.sky0);
+    ellipse(160, 104, 70, 14, K.halo);
+    ellipse(160, 104, 46, 9, "#2a2321");
+  },
+};
+
+// ---- screen kit (640x360 grid) ----------------------------------------------------------------
+function coin(x, y) {
+  rdisc(x + 4, y + 4, 4, GOLD, false);
+  R(x + 3, y + 2, 2, 5, K.goldLo);
+}
+function bookIcon(x, y, t = REDT) {
+  R(x + 1, y + 1, 8, 10, K.shadow);
+  R(x, y, 8, 10, t.lo); R(x, y, 7, 10, t.base); R(x, y, 7, 1, t.hi); R(x + 6, y + 1, 1, 9, K.l3);
+}
+function chipRow(day = "DAY 2", note = "CHAMPIONSHIP IN 6", lv = ["LV 1", "35/50 XP"]) {
+  const left = [
+    { icon: coin, parts: [["44", K.text], ["TIPS", K.l1]] },
+    { parts: [[lv[0], K.goldHi], [lv[1], K.l1]] },
+    { icon: (x, y) => sprite(x, y - 1, HEART, { r: K.red, R: K.redHi, d: K.redLo }), parts: [["100/100", K.text]] },
+  ];
+  const right = [
+    { parts: [[day, K.text], [note, K.l1]] },
+    { icon: (x, y) => bookIcon(x, y - 1), parts: [["11", K.text], ["DECK", K.l1]] },
+  ];
+  const width = (c) => 10 + (c.icon ? 12 : 0) + c.parts.reduce((a, [s]) => a + textW(s) + 5, -5);
+  const one = (x, c) => {
+    const w = width(c);
+    frame(x, 6, w, 21, STONE_DK, DEEP, 2, 2);
+    let tx = x + 5;
+    if (c.icon) { c.icon(tx, 11); tx += 12; }
+    for (const [s, col] of c.parts) { stext(s, tx, 13, col); tx += textW(s) + 5; }
+    return w;
+  };
+  let x = 8;
+  for (const c of left) x += one(x, c) + 4;
+  x = 632;
+  for (const c of right.slice().reverse()) { x -= width(c); one(x, c); x -= 4; }
+}
+
+// Title ribbon in the place's color, with folded tails.
+// Hovered card: gold halo outside the card rect, plus (optional) a slanted light band at sweep (0 top … 1 bottom).
+function hoverGlow(x0, y0, w, h, sweep = null) {
+  const img = X.getImageData(0, 0, W, H), d = img.data, gold = [0xf0, 0xc5, 0x6a], cream = [0xff, 0xf1, 0xd0];
+  const band = sweep * (h + w * 0.35) - w * 0.175;
+  for (let y = Math.max(0, y0 - 16); y < Math.min(H, y0 + h + 16); y++) for (let x = Math.max(0, x0 - 16); x < Math.min(W, x0 + w + 16); x++) {
+    const o = (y * W + x) * 4, dx = Math.max(x0 - x, 0, x - (x0 + w - 1)), dy = Math.max(y0 - y, 0, y - (y0 + h - 1));
+    let a, c;
+    if (dx || dy) { a = Math.max(0, 1 - Math.hypot(dx, dy) / 20) ** 1.6 * 0.85; c = gold; }
+    else {
+      const edge = Math.min(x - x0, x0 + w - 1 - x, y - y0, y0 + h - 1 - y);
+      if (edge < 4 && d[o] + d[o + 1] + d[o + 2] < 90) { a = 0.8; c = gold; }  // cut corners take the halo
+      else if (sweep === null || d[o] + d[o + 1] + d[o + 2] < 90) continue;
+      else {
+      const v = (y - y0) + (x - x0) * 0.35;
+      a = Math.max(0, 1 - Math.abs(v - band) / 9) * 0.32; c = cream;
+      }
+    }
+    if (a > 0.02) for (let k = 0; k < 3; k++) d[o + k] = Math.round(d[o + k] + (c[k] - d[o + k]) * a);
+  }
+  X.putImageData(img, 0, 0);
+}
+
+// Light pillar: a gold column from the top of the screen to the bottom, as wide as the hovered card,
+// brightest at the card (cy), soft at the sides, with faint streaks and rising motes.
+function pillarGlow(x0, w, cy) {
+  const img = X.getImageData(0, 0, W, H), d = img.data, gold = [0xf0, 0xc5, 0x6a], cream = [0xff, 0xf1, 0xd0];
+  const mid = x0 + w / 2, bloom = 40;
+  for (let y = 0; y < H; y++) for (let x = Math.max(0, x0 - bloom); x < Math.min(W, x0 + w + bloom); x++) {
+    const o = (y * W + x) * 4, dx = Math.max(x0 - x, 0, x - (x0 + w - 1));
+    const ah = dx ? Math.max(0, 1 - dx / bloom) ** 2.2 : 1;          // wide soft bloom at the sides
+    const av = 0.55 + 0.45 * (1 - Math.min(1, Math.abs(y - cy) / 190));
+    const streak = !dx && (x - x0) % 19 < 2 ? 0.08 : 0;
+    const a = Math.min(0.62, (0.4 + streak) * ah * av);
+    const core = Math.max(0, 1 - Math.abs(x - mid) / (w * 0.3)) ** 1.5 * av * 0.32;   // white-hot center line
+    for (let k = 0; k < 3; k++) { let v = d[o + k] + (gold[k] - d[o + k]) * a; d[o + k] = Math.round(v + (cream[k] - v) * core); }
+  }
+  X.putImageData(img, 0, 0);
+  seed = 7;
+  for (let i = 0; i < 90; i++) {
+    const x = x0 - 10 + Math.floor(rnd() * (w + 20)), y = Math.floor(rnd() * H), r = rnd();
+    if (r < 0.12) twinkle(x, y, 2, K.goldHi, K.text);
+    else { P(x, y, r < 0.5 ? K.text : K.goldHi); if (r > 0.7) P(x, y + 1, K.gold); }
+  }
+}
+
+function banner(title, sub, t, ink = CREAM) {
+  const w = 236, h = 40, x = 320 - w / 2, y = 32;
+  const th = h - 10, ty = y + 8, mid = (th - 1) / 2;
+  for (const left of [true, false]) {
+    const tx = left ? x - 18 : x + w - 6;
+    for (let j = 0; j < th; j++) {
+      const notch = Math.max(0, 6 - Math.round(Math.abs(j - mid)));
+      const x0 = left ? tx + notch : tx, len = 24 - notch;
+      R(x0 + 1, ty + j + 2, len, 1, K.shadow);
+      R(x0, ty + j, len, 1, j === 0 ? t.base : t.lo);
+    }
+  }
+  S(x + 1, y + 2, w, h, K.shadow, 3);
+  S(x, y, w, h, t.lo, 3);
+  S(x, y, w, h - 3, t.base, 3);
+  R(x + 3, y, w - 6, 1, t.hi);
+  if (ink === CREAM) bigText(title, 320 - Math.floor(bigTextW(title, 2) / 2), y + 7, 2, ink);
+  else cbigFlat(title, 320, y + 7, 2, ink.base);
+  ink === CREAM ? ctext(sub, 320, y + 25, K.text) : ctext(sub, 320, y + 25, K.d4, false);
+}
+
+// Speech bubble: light paper, dark text, a tail pointing down at the speaker.
+function bubble(x, y, w, lines, tailX) {
+  const h = lines.length * 8 + 9;
+  S(x + 1, y + 2, w, h, K.shadow, 3);
+  S(x, y, w, h, PAPER.lo, 3);
+  S(x, y, w, h - 2, PAPER.base, 3);
+  R(x + 3, y, w - 6, 1, PAPER.hi);
+  for (let i = 0; i < 6; i++) R(tailX + i, y + h - 1 + i, 6 - i, 1, i < 2 ? PAPER.base : PAPER.lo);
+  lines.forEach((s, i) => text(s, x + 7, y + 6 + i * 8, K.d4));
+}
+
+// Round door button back to the street (or lobby).
+function door(label) {
+  const cx = 608, cy = 318;
+  rdisc(cx, cy, 14, { base: K.red, hi: K.redHi, lo: K.redLo });
+  sprite(cx - 7, cy - 5, ["......#....", "......##...", "##########.", "###########", "##########.", "......##...", "......#...."].map((r) => r.replace(/#/g, "c")), { c: K.text });
+  ctext(label, cx, cy + 19);
+}
+
+// Flat big text (no drop shadow) for dark ink on paper.
+function bigFlat(s, x, y, k, c) {
+  s = s.toUpperCase();
+  for (const ch of s) {
+    if (ch === " ") { x += 3 * k; continue; }
+    const g = FONT[ch];
+    for (let j = 0; j < 5; j++) for (let i = 0; i < g[j].length; i++) if (g[j][i] === "#") R(x + i * k, y + j * k, k, k, c);
+    x += (g[0].length + 1) * k;
+  }
+}
+function cbigFlat(s, cx, y, k, c) { bigFlat(s, cx - Math.floor(textW(s) * k / 2), y, k, c); }
+// Darken a region toward the dark inset (locked things read as silhouettes).
+function shade(x, y, w, h, a) {
+  const img = X.getImageData(0, 0, W, H), d = img.data, to = [0x22, 0x1d, 0x1c];
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+    const o = (j * W + i) * 4;
+    for (let k = 0; k < 3; k++) d[o + k] = Math.round(d[o + k] + (to[k] - d[o + k]) * a);
+  }
+  X.putImageData(img, 0, 0);
+}
+function cbig(s, cx, y, k, t) { bigText(s, cx - Math.floor(bigTextW(s, k) / 2), y, k, t); }
+
+// A big primary button: gold block, cream big text.
+function bigButton(x, y, w, h, label) {
+  block(x, y, w, h, GOLD, 3);
+  S(x + 3, y + 3, w - 6, h - 8, K.goldLo, 1);
+  S(x + 3, y + 3, w - 6, h - 9, K.gold, 1);
+  cbig(label, x + w / 2, y + Math.floor((h - 12) / 2), 2, CREAM);
+}
+
+function tag(cx, y, s, t = PAPER, ink = K.d4) {
+  const w = textW(s) + 8;
+  S(cx - w / 2 + 1, y + 2, w, 11, K.shadow, 1);
+  S(cx - w / 2, y, w, 11, t.lo, 1);
+  S(cx - w / 2, y, w, 10, t.base, 1);
+  R(cx - w / 2 + 1, y, w - 2, 1, t.hi);
+  text(s, Math.round(cx - textW(s) / 2), y + 3, ink);
+}
+
+const PADLOCK = ["..ggg..", ".g...g.", ".g...g.", "GGGGGGG", "GoooooG", "Goo.ooG", "Goo.ooG", "GoooooG", "GGGGGGG"];
+function spriteK(x, y, rows, map, k) {
+  rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (map[row[i]]) R(x + i * k, y + j * k, k, k, map[row[i]]); });
+}
+function padlock(cx, y, k = 2) { spriteK(cx - Math.floor(7 * k / 2), y, PADLOCK, { g: K.m2, G: K.goldLo, o: K.gold }, k); }
+
+// Chunky VS mark: two slanted strokes for the V, five beveled bars for the S.
+function vsMark(x, y) {
+  const h = 46, t = 10;
+  for (const pass of [0, 1]) for (let j = 0; j < h; j++) {
+    const off = Math.round(j * 0.33), c = pass ? (j === 0 ? CREAM.hi : j > h - 3 ? CREAM.lo : CREAM.base) : K.shadow;
+    const dx = pass ? 0 : 2, dy = pass ? 0 : 3;
+    R(x + off + dx, y + j + dy, t, 1, c);
+    R(x + 2 * 15 + 10 - off - t + 10 + dx, y + j + dy, t, 1, c);
+  }
+  const sx = x + 56;
+  for (const [bx, by, bw, bh] of [[sx, y, 34, t], [sx, y, t, 24], [sx, y + 18, 34, t], [sx + 24, y + 18, t, 28], [sx, y + 36, 34, t]]) block(bx, by, bw, bh, CREAM, 2);
+}
+
+// A chef bust, lineless. o: top = toque | band | cap | hair, coat, apron.
+function chef(cx, by, s, o = {}) {
+  const coat = o.coat || CREAM, apron = o.apron || { base: K.litLo, hi: K.lit, lo: "#7d5630" };
+  ellipse(cx + 1, by + 2, 22 * s, 16 * s, K.shadow, true);
+  ellipse(cx, by, 22 * s, 16 * s, coat.lo, true);
+  ellipse(cx - 2 * s, by, 19 * s, 14 * s, coat.base, true);
+  ellipse(cx - 9 * s, by - 6 * s, 6 * s, 4 * s, coat.hi, true);
+  S(cx - 8 * s, by - 11 * s, 16 * s, 11 * s, apron.base, Math.max(1, Math.round(s)));
+  R(cx - 8 * s + 1, by - 11 * s, 16 * s - 2, 1, apron.hi);
+  R(cx - 4 * s, by - 18 * s, 8 * s, 5 * s, SKIN.lo);
+  const hy = by - 27 * s, r = 11 * s;
+  ellipse(cx - r, hy + 1 * s, 2.5 * s, 3 * s, SKIN.lo); ellipse(cx + r, hy + 1 * s, 2.5 * s, 3 * s, SKIN.lo);
+  ellipse(cx, hy, r, r, SKIN.lo);
+  ellipse(cx - 1.2 * s, hy - 1.2 * s, r - 1.2 * s, r - 1.2 * s, SKIN.base);
+  ellipse(cx - r * 0.45, hy - r * 0.45, r * 0.3, r * 0.22, SKIN.hi);
+  const top = o.top || "toque";
+  if (top === "toque") {
+    for (const [dx, dy, rr] of [[-6, -16, 7], [6, -16, 7], [0, -20, 8]]) { ellipse(cx + dx * s, hy + dy * s, rr * s, rr * s, CREAM.lo); ellipse(cx + dx * s - 1, hy + dy * s - 1, rr * s - 1, rr * s - 1, CREAM.base); }
+    S(cx - 10 * s, hy - 12 * s, 20 * s, 5 * s, CREAM.lo, 1); R(cx - 10 * s + 1, hy - 12 * s, 20 * s - 2, 1, CREAM.hi);
+    if (o.band) R(cx - 10 * s, hy - 8 * s, 20 * s, 2 * s, o.band);
+  } else if (top === "band") {
+    ellipse(cx, hy - 3 * s, r + 1, r - 2 * s, "#1f1a19", true);
+    rdisc(cx, hy - r - 3 * s, 4 * s, { base: "#2a2422", hi: "#3a3230", lo: "#1a1615" }, false);
+    R(cx - r, hy - 6 * s, 2 * r + 1, 3 * s, K.red); R(cx - r, hy - 6 * s, 2 * r + 1, 1, K.redHi);
+    for (let i = 0; i < 6 * s; i++) R(cx - r - i, hy - 5 * s + i * 0.5, 2 * s, 2, K.redLo);
+  } else if (top === "cap") {
+    ellipse(cx, hy - 3 * s, r + 2, r - 1, K.goldLo, true);
+    ellipse(cx - 1, hy - 4 * s, r, r - 3 * s, K.gold, true);
+    R(cx - r - 2, hy - 4 * s, 2 * r + 5, 2 * s, K.goldLo);
+  } else if (top === "bald") {
+    ellipse(cx - r * 0.3, hy - r * 0.6, r * 0.35, r * 0.2, SKIN.hi);
+  } else {
+    ellipse(cx, hy - 2 * s, r + 1, r, o.hair || "#4a3020", true);
+    ellipse(cx - 1, hy - 3 * s, r - 1, r - 3 * s, "#5c3c28", true);
+  }
+  const ey = hy + 1 * s;
+  for (const ex of [-5, 3]) {
+    R(cx + ex * s, ey, Math.max(2, 2 * s), Math.max(2, 3 * s), K.d4);
+    if (s >= 2) P(cx + ex * s, ey, K.l3);
+  }
+  if (o.glasses) { for (const ex of [-5, 3]) { R(cx + ex * s - 2, ey - 2, 2 * s + 4, 1, K.d3); R(cx + ex * s - 2, ey + 3 * s + 1, 2 * s + 4, 1, K.d3); } }
+  R(cx - 8 * s, ey + 4 * s, 3 * s, Math.max(1, s), "#c98a76");
+  R(cx + 5 * s, ey + 4 * s, 3 * s, Math.max(1, s), "#c98a76");
+  R(cx - 2 * s, ey + 6 * s, 4 * s, Math.max(1, s), K.d3);
+  if (o.beard) { for (let y = ey + 5 * s; y < hy + r + 4 * s; y++) { const hw = Math.round((r - 2 * s) * Math.sqrt(Math.max(0, 1 - ((y - ey - 5 * s) / (r)) ** 2))); R(cx - hw, y, 2 * hw, 1, y === Math.round(ey + 5 * s) ? "#4a3020" : "#3a2418"); } R(cx - 2 * s, ey + 6 * s, 4 * s, Math.max(1, s), K.d4); }
+}
+
+function portrait(x, y, w, h, o, s = 1.6) {
+  frame(x, y, w, h, WOOD, "#2c2421");
+  ellipse(x + w / 2, y + h - 6, w / 2 - 8, 6, "#3a2f2a");
+  chef(x + w / 2, y + h - 4, s, o);
+}
+
+// ---- extra food icons ---------------------------------------------------------------------------
+Object.assign(ICON, {
+  garlic(cx, cy, k) {
+    for (const dx of [-6, 6, 0]) { ellipse(cx + dx * k + 1, cy + 2, 6 * k, 9 * k, K.shadow); }
+    for (const dx of [-6, 6, 0]) { ellipse(cx + dx * k, cy, 6 * k, 9 * k, K.l1); ellipse(cx + dx * k - 1, cy - 1, 4 * k, 7 * k, K.l3); }
+    R(cx - 1, cy - 13 * k, 3, 5 * k, K.l1);
+  },
+  tortilla(cx, cy, k) {
+    for (let i = 2; i >= 0; i--) { ellipse(cx + 1, cy + 2 + i * 3, 15 * k, 6 * k, K.shadow); ellipse(cx, cy + i * 3, 15 * k, 6 * k, i ? K.litLo : K.lit); }
+    for (const [dx, dy] of [[-6, -1], [3, 1], [8, -2], [-1, -3]]) P(cx + dx * k, cy + dy, "#8a5a33");
+  },
+  stock(cx, cy, k) {
+    R(cx - 13 * k + 1, cy - 4 * k + 2, 26 * k, 16 * k, K.shadow);
+    S(cx - 13 * k, cy - 4 * k, 26 * k, 16 * k, COPPER.lo, 2); S(cx - 13 * k, cy - 4 * k, 26 * k, 14 * k, COPPER.base, 2);
+    R(cx - 12 * k, cy - 4 * k, 24 * k, 1, COPPER.hi);
+    ellipse(cx, cy - 4 * k, 12 * k, 3 * k, "#3a221c"); ellipse(cx, cy - 4 * k, 10 * k, 2 * k, K.litLo);
+    R(cx - 16 * k, cy - 1 * k, 3 * k, 2, COPPER.lo); R(cx + 13 * k, cy - 1 * k, 3 * k, 2, COPPER.lo);
+    for (const dx of [-5, 1, 6]) for (let j = 0; j < 3; j++) P(cx + dx * k + (j % 2), cy - 9 * k - j * 3, K.l1);
+  },
+  soy(cx, cy, k) {
+    R(cx - 6 * k + 1, cy - 6 * k + 2, 12 * k, 20 * k, K.shadow);
+    S(cx - 6 * k, cy - 6 * k, 12 * k, 20 * k, "#2a1a16", 2); R(cx - 5 * k, cy - 5 * k, 2, 17 * k, "#4a3028");
+    R(cx - 3 * k, cy - 14 * k, 6 * k, 8 * k, "#2a1a16"); R(cx - 3 * k, cy - 17 * k, 6 * k, 3 * k, K.red);
+    R(cx - 6 * k, cy + 1 * k, 12 * k, 7 * k, K.l3); R(cx - 6 * k, cy + 1 * k, 12 * k, 1, K.text);
+  },
+  onion(cx, cy, k) {
+    const r = 11 * k;
+    rdisc(cx, cy + 1, r, PLUMT);
+    for (let i = 1; i < 4; i++) ellipse(cx - 0.5, cy + 0.5, r - i * 3 * k, r - i * 3 * k, i % 2 ? K.plumHi : K.plum);
+    R(cx - 1, cy - r - 3, 2, 4, K.sage);
+  },
+  cloche(cx, cy, k) {
+    const r = 16 * k;
+    R(cx - r - 4, cy + 2, 2 * r + 9, 3, K.shadow);
+    R(cx - r - 5, cy, 2 * r + 10, 3, K.l1); R(cx - r - 5, cy, 2 * r + 10, 1, K.l3);
+    ellipse(cx, cy, r, r, K.goldLo, true);
+    ellipse(cx - 1, cy - 1, r - 2, r - 2, K.gold, true);
+    ellipse(cx - r * 0.35, cy - r * 0.55, r * 0.25, r * 0.18, K.goldHi);
+    rdisc(cx, cy - r - 2, 3, GOLD, false);
+  },
+});
+
+// ---- screens -------------------------------------------------------------------------------------
+const SCREENS = [
+  ["Arena lobby", "lobby", () => {
+    chipRow();
+    banner("THE GRAND PLATE", "ARENA LOBBY", REDT);
+    bubble(36, 100, 168, ["WELCOME BACK, APIS! A DAILY", "DUEL TO EARN YOUR TIPS?"], 70);
+    portrait(36, 138, 120, 150, { top: "band", coat: CREAM }, 2.6);
+    // Daily Duel: the open choice.
+    frame(240, 100, 168, 214, GOLD, K.inner);
+    ICON.cloche(324, 170, 1.3);
+    cbig("DAILY DUEL", 324, 196, 2, CREAM);
+    ["PICK 1 OF 3 RIVALS.", "THE DAY ENDS AFTER", "THE DUEL."].forEach((s, i) => ctext(s, 324, 220 + i * 8, K.l2));
+    button(276, 282, 96, "ENTER", true);
+    // Championship: locked until Day 8.
+    frame(424, 100, 168, 214, STONE_DK, "#211c1b");
+    padlock(508, 140);
+    cbig("CHAMPIONSHIP", 508, 196, 2, { base: K.m2, hi: K.l1, lo: K.m1 });
+    ["3 QUALIFIERS, ELODIE,", "THEN IRON BRUNO."].forEach((s, i) => ctext(s, 508, 220 + i * 8, K.m2));
+    ctext("OPENS ON DAY 8 · 6 DAYS LEFT", 508, 292, K.gold);
+    door("STREET");
+  }],
+  ["Duel board", "board", () => {
+    chipRow();
+    // Cork board under the ribbon.
+    frame(52, 62, 536, 252, WOOD, "#4d3a2d", 6, 4);
+    seed = 5; for (let i = 0; i < 500; i++) { const x = 60 + Math.floor(rnd() * 520), y = 70 + Math.floor(rnd() * 250); P(x, y, i % 3 ? "#423126" : "#5a4535"); }
+    banner("TODAY'S DUELS", "THE DAY ENDS AFTER THE DUEL", PLUMT);
+    const posters = [
+      ["EASY", SAGE, "HUGO", "1", "DISHWASHER", "SHOWMAN · FRENCH", "+40 TIPS · +20 XP", "", { top: "toque" }],
+      ["EVEN", TEALT, "JACQUES", "1", "DISHWASHER", "TRICKSTER · FRENCH", "+70 TIPS · +35 XP", "+ PICK A CARD", { top: "hair", glasses: true, apron: { base: BLUE.base, hi: BLUE.hi, lo: BLUE.lo } }],
+      ["HARD", REDT, "BUCK", "3", "LINE COOK", "SHOWMAN · AMERICAN", "+110 TIPS · +55 XP", "+ PICK A CARD", { top: "cap", apron: { base: BLUE.lo, hi: BLUE.base, lo: "#2c3a4d" } }],
+    ];
+    posters.forEach(([diff, t, name, lv, role, style, reward, extra, look], i) => {
+      const x = 92 + i * 156, y = 96, w = 140, h = 200;
+      S(x + 2, y + 3, w, h, K.shadow, 2);
+      S(x, y, w, h, PAPER.lo, 2); S(x, y, w, h - 2, PAPER.base, 2); R(x + 2, y, w - 4, 1, PAPER.hi);
+      S(x + 5, y + 8, w - 10, 17, t.lo, 1); S(x + 5, y + 8, w - 10, 16, t.base, 1); R(x + 6, y + 8, w - 12, 1, t.hi);
+      ctext(diff, x + w / 2, y + 13, K.text);
+      R(x + 10, y + 30, w - 20, 80, "#3a302b"); R(x + 10, y + 30, w - 20, 1, K.shadow);
+      ellipse(x + w / 2, y + 106, 34, 5, "#2e2623");
+      chef(x + w / 2, y + 109, 1.5, look);
+      cbigFlat(name + " · LV " + lv, x + w / 2, y + 118, 2, K.d4);
+      ctext(role, x + w / 2, y + 136, K.d2, false);
+      ctext(style, x + w / 2, y + 145, K.d2, false);
+      ctext("WEAK: ???", x + w / 2, y + 154, K.d2, false);
+      R(x + 14, y + 166, w - 28, 1, K.l1);
+      ctext(reward, x + w / 2, y + 174, K.d4, false);
+      if (extra) ctext(extra, x + w / 2, y + 184, K.redLo, false);
+      rdisc(x + w / 2, y + 3, 3, REDT, true);
+    });
+    door("LOBBY");
+  }],
+  ["Market", "market", () => {
+    chipRow();
+    banner("MARKET", "STOCK REFRESHES EVERY MORNING", SAGE);
+    bubble(12, 92, 112, ["FRESH TODAY!", "BETTER STUFF ONCE", "YOU LEVEL UP."], 50);
+    portrait(12, 138, 112, 140, { top: "hair", apron: { base: K.sageLo, hi: K.sage, lo: "#45532f" } }, 2.4);
+    const stock = [
+      ["GARLIC", REDT, "garlic", "56", "2", "COMPOSURE", false, REDT],
+      ["TORTILLA", SAGE, "tortilla", "55", "1", "QUALITY", true],
+      ["STOCK", SAGE, "stock", "58", "1", "QUALITY", true],
+      ["SOY", SAGE, "soy", "55", "1", "QUALITY", true],
+      ["ONION", PLUMT, "onion", "51", "1", "FLUSTER", false, { base: K.plumHi, hi: "#b39ac4", lo: K.plum }],
+    ];
+    stock.forEach(([name, t, art, price, val, key, star, vt], i) => {
+      const x = 136 + i * 68;
+      card(x, 112, { name, t, art, cost: 0, val, key, star, vt });
+      tag(x + 31, 99, price + " TIPS");
+    });
+    dashed(476, 112, 62, 92, K.m1);
+    padlock(507, 134);
+    ctext("UNCOMMON", 507, 160, K.l1);
+    ctext("LEVEL 2", 507, 169, K.l1);
+    stext("KITCHEN TOOLS", 136, 236, K.l2);
+    frame(136, 248, 230, 58, TAN, K.inner);
+    bookIcon(146, 258, SAGE);
+    stext("FAMILY RECIPE", 162, 258, K.text);
+    text("RECIPES THAT RESTORE", 162, 270, K.l1);
+    text("CONFIDENCE RESTORE 3 MORE.", 162, 279, K.l1);
+    tag(330, 288, "150 TIPS", GOLD, K.d4);
+    door("STREET");
+  }],
+  ["Bookshop", "books", () => {
+    chipRow();
+    banner("BOOKSHOP", "ONE BOOK ON SALE EACH DAY", BLUE);
+    const books = [
+      ["GRILL MASTER'S NOTES", "CLASSIC STEAK · SKEWERS · MIXED GRILL · BURGER", "203", REDT, false],
+      ["SPICE ROUTE JOURNAL", "ARRABBIATA · HOT WINGS · TACOS", "200", SAGE, false],
+      ["COMFORT FOOD DIARY", "WARM SOUP · MAC AND CHEESE · RISOTTO · RAMEN", "119", PLUMT, true],
+    ];
+    books.forEach(([title, recipes, price, t, sale], i) => {
+      const x = 28, y = 90 + i * 56, w = 372, h = 48;
+      frame(x, y, w, h, sale ? GOLD : WOOD, K.inner);
+      R(x + 10, y + 10, 16, 26, K.shadow);
+      S(x + 9, y + 8, 16, 26, t.lo, 1); S(x + 9, y + 8, 14, 26, t.base, 1); R(x + 10, y + 8, 12, 1, t.hi);
+      R(x + 21, y + 9, 2, 24, K.l3); R(x + 12, y + 14, 8, 2, K.gold);
+      stext(title, x + 34, y + 12, K.text);
+      text(recipes, x + 34, y + 25, K.l1);
+      if (sale) tag(x + 34 + textW(title) + 26, y + 10, "ON SALE", GOLD, K.d4);
+      tag(x + w - 34, y + 18, price + " TIPS");
+    });
+    frame(420, 88, 192, 220, WOOD, "#3a2e27");
+    cbig("RIVAL NOTES", 516, 98, 2, CREAM);
+    dashed(434, 122, 164, 170, K.m1);
+    padlock(516, 176);
+    ctext("SOLD FROM DAY 3", 516, 204, K.l1);
+    door("STREET");
+  }],
+  ["Practice kitchen", "practice", () => {
+    chipRow();
+    banner("PRACTICE KITCHEN", "SPEND TIPS ON YOUR DECK · ONCE PER DAY EACH", BRICK);
+    const services = [
+      ["UPGRADE", "A CARD", ["+1 QUALITY OR A", "BETTER EFFECT."], "60 TIPS", "up"],
+      ["MASTER", "A RECIPE", ["RAISES THE RECIPE'S", "BASE EFFECT."], "80 TIPS", "book"],
+      ["REMOVE", "A CARD", ["THIN YOUR DECK.", "+25 TIPS EACH TIME."], "50 TIPS", "out"],
+    ];
+    services.forEach(([a, b, desc, price, kind], i) => {
+      const x = 64 + i * 176, y = 96, w = 160, h = 210;
+      frame(x, y, w, h, WOOD, K.inner);
+      R(x + 8, y + 9, w - 16, 74, ART_BG.get(TEALT)); R(x + 8, y + 9, w - 16, 1, K.shadow);
+      const cx = x + w / 2, cy = y + 46;
+      if (kind === "book") {
+        R(cx - 19, cy - 25, 40, 54, K.shadow); S(cx - 21, cy - 28, 40, 54, K.redLo, 2); S(cx - 21, cy - 28, 37, 54, K.red, 2); R(cx - 19, cy - 28, 33, 1, K.redHi); R(cx + 13, cy - 27, 3, 52, K.l3);
+        spriteK(cx - 9, cy - 9, STAR, GOLDMAP, 2);
+      } else {
+        cardBack(cx - 20, cy - 29, 40, 58);
+        const arrow = kind === "up" ? ["...g...", "..ggg..", ".ggggg.", "ggggggg", "..ggg..", "..ggg..", "..ggg.."] : ["rr...rr", ".rr.rr.", "..rrr..", "..rrr..", ".rr.rr.", "rr...rr"];
+        spriteK(cx + 12, cy - 34, arrow, { g: K.goldHi, r: K.redHi }, 2);
+      }
+      cbig(a, cx, y + 94, 2, CREAM);
+      ctext(b, cx, y + 110, K.l2);
+      desc.forEach((s, j) => ctext(s, cx, y + 128 + j * 8, K.l1, false));
+      button(x + 30, y + 176, w - 60, price);
+    });
+    door("STREET");
+  }],
+  ["VS", "vs", () => {
+    chef(140, 366, 3.2, { top: "toque", band: K.litLo });
+    chef(500, 366, 3.2, { top: "band" });
+    bigText("APIS", 20, 16, 4, CREAM);
+    stext("LEVEL 1", 22, 42, K.l2);
+    vsMark(282, 40);
+    bigText("TONY", 620 - bigTextW("TONY", 4), 16, 4, GOLD);
+    rtext("YOUR FIRST DUEL", 620, 42, K.l2);
+    // Scouting tabs + text box.
+    const tabs = ["RECIPES", "CUISINE", "TRIVIA"];
+    tabs.forEach((s, i) => {
+      const x = 212 + i * 72, on = i === 1;
+      S(x + 1, 190, 68, 16, K.shadow, 2);
+      S(x, 188, 68, 16, on ? K.l3 : K.goldLo, 2);
+      R(x + 2, 188, 64, 1, on ? K.text : K.gold);
+      ctext(s, x + 34, 193, on ? K.d4 : K.text, !on);
+    });
+    S(213, 205, 216, 58, K.shadow, 3);
+    S(212, 202, 216, 58, PAPER.lo, 3); S(212, 202, 216, 56, K.l3, 3);
+    text("SPECIALTY: ASIAN", 222, 212, K.d4);
+    text("YOUR ASIAN DISHES HIT SOFTER.", 222, 222, K.d2);
+    text("WEAKNESS: ???", 222, 236, K.d4);
+    bigButton(272, 272, 96, 26, "FIGHT!");
+    button(20, 330, 60, "BACK");
+  }],
+  ["Results", "results", () => {
+    cbig("APIS BEATS TONY", 320, 34, 3, CREAM);
+    chef(320, 212, 2.4, { top: "toque", band: K.litLo });
+    bigButton(448, 172, 120, 26, "CONTINUE");
+    frame(110, 232, 420, 96, WOOD, K.inner);
+    coin(286, 248);
+    stext("+100 TIPS", 300, 249, K.text);
+    stext("XP", 136, 270, K.tealHi);
+    bar(152, 268, 250, 0.7, TEALT, "");
+    stext("+35 · 35/50", 412, 270, K.l2);
+    ctext("+ PICK A CARD FROM TONY'S KITCHEN", 320, 296, K.gold);
+  }],
+  ["Day card", "street", () => {
+    // A tear-off calendar page over the sleeping street.
+    const x = 240, y = 64, w = 160, h = 186;
+    S(x + 2, y + 3, w, h, K.shadow, 3);
+    S(x, y, w, h, PAPER.lo, 3); S(x, y, w, h - 2, PAPER.base, 3); R(x + 3, y, w - 6, 1, PAPER.hi);
+    S(x, y, w, 30, REDT.lo, 3); S(x, y, w, 28, REDT.base, 3); R(x + 3, y, w - 6, 1, REDT.hi);
+    for (const rx of [x + 36, x + w - 36]) { rdisc(rx, y + 1, 5, { base: K.d3, hi: K.m1, lo: K.d4 }, true); R(rx - 1, y - 8, 3, 9, K.m1); }
+    cbig("DAY", x + w / 2, y + 10, 2, CREAM);
+    cbigFlat("2", x + w / 2 + 1, y + 52, 12, K.d4);
+    R(x + 20, y + 132, w - 40, 1, K.l1);
+    ctext("MARKET STREET WAKES UP", x + w / 2, y + 149, K.d2, false);
+    ctext("CHAMPIONSHIP IN 6 DAYS", x + w / 2, y + 163, K.redLo, false);
+    bigButton(260, 268, 120, 26, "CONTINUE");
+  }],
+  ["Level up", "plain", () => {
+    // Luxe like the Chef's Flow pick: gold rays + glow, popper confetti kept off the text and cards.
+    const xs = [92, 248, 404], cy0 = 112, cw = 140, ch = 166;
+    flowLight(320, 196, xs.map((x, i) => [x + cw / 2, cy0 + 80, i === 1 ? 130 : 105, 0.32]));
+    seed = 33;
+    const avoid = (x, y) => y < 32 || (x > 170 && x < 470 && y < 80) || (x > 150 && x < 490 && y > 84 && y < 104)
+      || xs.some((cx) => x > cx - 6 && x < cx + cw + 6 && y > cy0 - 6 && y < cy0 + ch + 6) || (x > 282 && x < 358 && y > 292 && y < 324);
+    partyBurst(avoid);
+    chipRow("DAY 3", "CHAMPIONSHIP IN 5", ["LV 2", "20/75 XP"]);
+    banner("LEVEL 2!", "+10 MAX CONFIDENCE", REDT, CREAM);
+    const note = "PICK A RUN MODIFIER. IT IS ACTIVE FROM TURN 1 OF EVERY DUEL THIS RUN.", nw = textW(note) + 16;
+    S(320 - nw / 2, 88, nw, 13, K.shadow, 2); S(320 - nw / 2, 87, nw, 13, K.d4, 2);
+    ctext(note, 320, 91, K.text);
+    const mods = [
+      ["HOT PAN", ["EVERY SERVE DEALS", "+3 PRESSURE."], (cx, cy) => spriteK(cx - 13, cy - 17, FLAME, FIRE, 3)],
+      ["STEADY HANDS", ["+1 COMPOSURE EACH", "TIME YOU PLACE AN", "INGREDIENT."], (cx, cy) => spriteK(cx - 13, cy - 14, SHIELD, { b: K.tealLo, T: K.tealHi, t: K.teal }, 3)],
+      ["ENCORE", ["PERFECT ORDER", "MULTIPLIER +0.25."], (cx, cy) => spriteK(cx - 10, cy - 11, STAR, GOLDMAP, 3)],
+    ];
+    mods.forEach(([name, lines, icon], i) => {
+      const x = xs[i], y = cy0, w = cw, h = ch;
+      frame(x, y, w, h, i === 1 ? GOLD : TAN, K.inner);
+      rdisc(x + w / 2, y + 44, 26, { base: "#3a2f2a", hi: "#463a33", lo: "#2c2421" }, false);
+      icon(x + w / 2, y + 44);
+      cbig(name, x + w / 2, y + 86, 2, CREAM);
+      lines.forEach((l, j) => ctext(l, x + w / 2, y + 112 + j * 9, K.l1, false));
+      if (i === 1) tag(x + w / 2, y + h - 22, "PICK", GOLD, K.d4);
+    });
+    for (const [x, y, s] of [[90, 110, 3], [246, 108, 4], [392, 110, 3], [544, 276, 3], [230, 278, 2], [176, 40, 3], [462, 40, 3], [320, 286, 2], [40, 150, 2], [600, 180, 3]]) twinkle(x, y, s);
+    button(290, 300, 60, "SKIP");
+    popper(14, 358, 1); popper(626, 358, -1);
+  }],
+  ["Card picker", "plain", () => {
+    // Hover = the middle card: a full-height gold light pillar behind it (drawn first, under the UI).
+    const hx = (43 + 86) * 2, hw = CW * 2;
+    pillarGlow(hx, hw, 46 * 2 + CH);
+    chipRow();
+    banner("PICK A CARD", "ADD ONE TO YOUR DECK, OR SKIP", TEALT);
+    const offers = [
+      { name: "BREAD", t: SAGE, art: "bread", cost: 0, star: true, val: "1", key: "QUALITY" },
+      { name: "NOODLES", t: SAGE, art: "bowl", cost: 1, star: true, val: "2", key: "QUALITY", from: true },
+      { name: "CHOP", t: TEALT, art: "knife", cost: 1, val: "6", key: "PRESSURE", vt: { base: K.tealHi, hi: "#7fa8a1", lo: K.teal } },
+    ];
+    // Cards at double size: draw them on the 320 grid with Z = 2.
+    // The hovered card pops up 4 px with a gold halo (motion notes in README).
+    offers.forEach((c, i) => {
+      const hover = i === 1, x = 43 + i * 86, y = hover ? 46 : 50;
+      Z = 2; card(x, y, c, hover); Z = 1;
+      if (hover) {
+        hoverGlow(x * 2, y * 2, CW * 2, CH * 2);
+        for (const [tx, ty, ts] of [[x * 2 - 4, y * 2 + 10, 4], [x * 2 + CW * 2 + 3, y * 2 + 60, 3], [x * 2 + CW * 2 + 2, y * 2 + CH * 2 - 8, 4], [x * 2 - 3, y * 2 + CH * 2 - 40, 3]]) twinkle(tx, ty, ts);
+      }
+      if (c.from) tag(x * 2 + 62, y * 2 - 14, "FROM TONY'S KITCHEN", GOLD, K.d4);
+    });
+    button(290, 304, 60, "SKIP");
+  }],
+  ["Championship poster", "street", () => {
+    const x = 196, y = 16, w = 248, h = 300;
+    S(x + 3, y + 4, w, h, K.shadow, 3);
+    S(x, y, w, h, PAPER.lo, 3); S(x, y, w, h - 2, PAPER.base, 3); R(x + 3, y, w - 6, 1, PAPER.hi);
+    for (const [px, py] of [[x + 8, y + 6], [x + w - 10, y + 6]]) rdisc(px, py, 3, REDT, true);
+    cbigFlat("THE GRAND PLATE", x + w / 2, y + 16, 2, K.redLo);
+    ctext("CHAMPIONSHIP · DAY 8", x + w / 2, y + 34, K.d2, false);
+    // Portrait: the approved chibi Bruno (lib/chibi.js), waist up, on red boss rays.
+    const fx = x + 16, fy = y + 46, fw = w - 32, fh = 136;
+    R(fx, fy, fw, fh, "#3a1513"); rays(fx, fy, fw, fh, REDT, fy + 50);
+    CLIP = [fx, fy, fw, fh]; drawChibi(x + w / 2 + 6, fy + fh + 18, NAMED.bruno, 2); CLIP = null;
+    R(fx, fy, fw, 1, K.shadow); R(fx, fy + fh - 1, fw, 1, PAPER.hi);
+    cbigFlat("IRON BRUNO", x + w / 2, y + 194, 3, K.d4);
+    ctext("SPECIALTY AMERICAN · WEAKNESS ???", x + w / 2, y + 218, K.d2, false);
+    // "In 6 days" stamp, slightly crooked.
+    const sx = x + w / 2 - 50, sy = y + 238;
+    for (let j = 0; j < 30; j++) R(sx + Math.round(j * 0.1), sy + j, 100, 1, j < 2 || j > 27 ? REDT.lo : REDT.base);
+    cbig("IN 6 DAYS", x + w / 2 + 2, sy + 9, 2, CREAM);
+    ctext("THE POSTER REMINDS YOU WHAT YOU ARE BUILDING FOR.", 320, 328, K.l2);
+    ctext("RIVAL NOTES FROM THE BOOKSHOP FILL IN THE WEAKNESS.", 320, 337, K.l2);
+    door("STREET");
+  }],
+  ["Championship bracket", "lobby", () => {
+    chipRow("DAY 8", "CHAMPIONSHIP!");
+    banner("CHAMPIONSHIP", "FIVE ROUNDS · NO SHOP · +30% CONFIDENCE PER WIN", REDT);
+    // Rounds 1–3 are qualifiers (scaled regulars = high-level grunts), then Élodie and Bruno (lib/chibi.js).
+    const rounds = [
+      ["PAOLA", "ROUND 1", grunt(41, 6, "ITALIAN")],
+      ["ENZO", "ROUND 2", grunt(17, 6, "MEXICAN")],
+      ["AMELIE", "ROUND 3", grunt(29, 7, "FRENCH")],
+      ["ELODIE", "SEMI-FINAL", NAMED.elodie],
+      ["IRON BRUNO", "FINAL", NAMED.bruno],
+    ];
+    // The road between rounds.
+    R(60, 191, 520, 4, K.shadow); R(60, 190, 520, 3, K.d3); R(60, 190, 104, 3, K.goldLo);
+    rounds.forEach(([name, label, look], i) => {
+      const fin = i === 4, w = fin ? 110 : 96, h = fin ? 150 : 132, x = 30 + i * 118 - (fin ? 7 : 0), y = fin ? 112 : 122;
+      const cur = i === 0, locked = i > 0;
+      frame(x, y, w, h, cur ? GOLD : fin ? REDT : STONE_DK, cur ? "#3a2f2a" : "#221d1c");
+      // Portrait window runs down to the shared name line (y 210), so every name and label lines up.
+      const px = x + 6, py = y + 8, pw = w - 12, ph = 202 - py;
+      R(px, py, pw, ph, cur ? "#4a3c33" : fin ? "#3a1513" : "#2a2422");
+      CLIP = [px, py, pw, ph]; drawChibi(x + w / 2, py + ph + (fin ? 34 : 26), look, 2); CLIP = null;
+      if (locked) shade(px, py, pw, ph, 0.55);
+      ctext(name, x + w / 2, 216, cur ? K.text : K.l1);
+      ctext(label, x + w / 2, 228, cur ? K.goldHi : fin ? K.redHi : K.m2, false);
+    });
+    bigButton(200, 292, 240, 26, "ROUND 1: PAOLA");
+  }],
+  ["End screen", "plain", () => {
+    // The run is won: the luxe pick FX at full strength (gold rays, poppers) and the chibi Apis on a podium.
+    flowLight(320, 150, [[320, 160, 120, 0.4]]);
+    seed = 51;
+    const avoid = (x, y) => (x > 170 && x < 472 && y > 18 && y < 68) || (x > 236 && x < 404 && y > 70 && y < 228)
+      || (x > 144 && x < 496 && y > 226 && y < 298) || (x > 252 && x < 388 && y > 300 && y < 336);
+    partyBurst(avoid);
+    slamText("CHAMPION!", 320, 24, 7, GOLD, K.redLo, 0, 4);
+    // Podium "1".
+    S(282, 202, 80, 26, K.shadow, 2); S(280, 200, 80, 26, K.goldLo, 2); S(280, 200, 80, 24, K.gold, 2); R(282, 200, 76, 1, K.goldHi);
+    cbig("1", 320, 206, 2, CREAM);
+    drawChibi(318, 201, NAMED.apis, 3);
+    for (const [x, y, s2] of [[250, 100, 3], [392, 90, 4], [244, 180, 2], [398, 168, 3], [158, 40, 3], [484, 30, 3]]) twinkle(x, y, s2);
+    frame(150, 232, 340, 60, WOOD, K.inner);
+    ["DAYS: 8 · WINS 11, LOSSES 1", "LEVEL 4 · 1240 TIPS EARNED", "CHAMPIONSHIP ROUND REACHED: 5 OF 5"].forEach((l, i) => ctext(l, 320, 246 + i * 14, i === 2 ? K.goldHi : K.text));
+    bigButton(260, 306, 120, 26, "NEW RUN");
+    popper(14, 358, 1); popper(626, 358, -1);
+  }],
+];
+
+let cur = typeof RENDER_SCREEN !== "undefined" ? RENDER_SCREEN : 0, roomOnly = false;
+function draw() {
+  const [, room, ui] = SCREENS[cur];
+  W = 320; H = 180; Z = 2;
+  seed = 11;
+  ROOMS[room]();
+  W = 640; H = 360; Z = 1;
+  dim({ vs: 0, results: 0, confetti: 0, plain: 0, street: 0.62 }[room] ?? 0.25);
+  if (!roomOnly) ui();
+}
+function hudOverlay() {}
+if (typeof document.getElementById === "function") {
+  const label = () => { document.getElementById("sName").textContent = `${cur + 1}/${SCREENS.length} ${SCREENS[cur][0]}`; location.hash = cur + 1; };
+  const go = (d) => { cur = (cur + d + SCREENS.length) % SCREENS.length; label(); dispatchEvent(new Event("resize")); };
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= SCREENS.length) cur = h - 1;
+  document.getElementById("bPrev").onclick = () => go(-1);
+  document.getElementById("bNext").onclick = () => go(1);
+  document.getElementById("bHud").addEventListener("click", () => { roomOnly = !roomOnly; });
+  label();
+}
+startViewer(draw, () => "town_" + SCREENS[cur][1]);
+</script>
+</body>
+</html>

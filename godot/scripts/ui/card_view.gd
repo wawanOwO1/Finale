@@ -57,7 +57,7 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	%CostLabel.text = str(d.cost)
 	%Name.text = d.name
 	# Long names step down a size instead of being cut.
-	%Name.add_theme_font_size_override("font_size", 17 if d.name.length() <= 9 else 14)
+	%Name.add_theme_font_size_override("font_size", 12)
 
 	var body: StyleBoxFlat = %Body.get_theme_stylebox("panel").duplicate()
 	body.bg_color = rim
@@ -104,8 +104,8 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 		text = ". ".join(extra)
 	%QualityWord.visible = d.is_ingredient() and text == ""
 	%Text.visible = text != ""
-	var small := d.is_ingredient() or text.length() > 18
-	%Text.add_theme_font_size_override("normal_font_size", 14 if small else 18)
+	# Pixel font (scale = size / 5, rounded): effect text stays at x2 (size 12) so "6 Pressure" fits.
+	%Text.add_theme_font_size_override("normal_font_size", 12)
 	%Text.text = "[center]%s[/center]" % Keywords.highlight(text, keyword_color)
 	_show_face()
 

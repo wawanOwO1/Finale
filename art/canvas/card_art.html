@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Art Directions</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Card Art Directions</h1>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Picker size (×2)</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html">Street</a><a href="kitchen_duel.html">Kitchen (duel)</a><a href="duel_hud.html">Duel HUD</a><a href="town_screens.html">Town screens</a><a href="card_art.html" class="here">Card art</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Ways to illustrate the 54x40 art window of a card, for discussion. Same three ingredients in each:
+// NOW (flat icon) and three directions. Rule in every direction: the object says WHAT the card is,
+// the effect around it says what it DOES (Quality = gold sparkle, Spicy = heat).
+
+// ---- the four columns ------------------------------------------------------------------------------
+const PAINT = {
+  // A: still life. Gradient + soft glow behind one big, well-lit object on a board. Calm, readable.
+  A: {
+    tomato(x, y, w, h) {
+      bands(x, y, w, h, ["#2a3222", "#2e3826", "#33402a", "#2e3826"]);
+      glow(x + w / 2, y + 18, 26, 18, ["#3a4a2c", "#425434"]);
+      boardStrip(x, y + 31, w, 9);
+      tomato(x + w / 2, y + 20, 12);
+      spark(x + 9, y + 9, true); spark(x + 46, y + 7); spark(x + 45, y + 26);
+    },
+    bread(x, y, w, h) {
+      bands(x, y, w, h, ["#2e261e", "#342a20", "#3a2f23", "#342a20"]);
+      glow(x + w / 2, y + 18, 26, 18, ["#45372a", "#4f3f2f"]);
+      boardStrip(x, y + 31, w, 9);
+      loaf(x + w / 2, y + 23, 19, 10);
+      spark(x + 8, y + 8, true); spark(x + 47, y + 10);
+    },
+    chili(x, y, w, h) {
+      bands(x, y, w, h, ["#2c1d1b", "#331f1d", "#3a2320", "#331f1d"]);
+      glow(x + w / 2, y + 20, 26, 18, ["#46261f", "#522c23"]);
+      boardStrip(x, y + 31, w, 9);
+      chili(x + 10, y + 14, 36, 0.25, 6, 5);
+      for (const hx of [20, 30, 40]) for (let j = 0; j < 7; j++) if (j % 2 === 0) P(x + hx + (j % 4 ? 1 : 0), y + 8 - j, "#7a4035");
+    },
+  },
+  // B: burst. Rays from the centre in the card's color, the object in action (cut, flying, burning).
+  B: CARD_ART,
+  C: {
+    tomato(x, y, w, h) {
+      R(x, y, w, h, "#2b2420");
+      for (let j = 0; j < h; j++) R(x + 6 + j * 0.6, y + j, 14, 1, "#332b26");
+      for (let j = 0; j < 22; j++) R(x - 4 + j * 2.2, y + 18 + j, 70, 1, j === 0 ? K.m1 : K.d2);
+      R(x + 18, y + 6, 1, 9, LEAF2.lo); R(x + 18, y + 6, 18, 1, LEAF2.lo); R(x + 35, y + 6, 1, 6, LEAF2.lo);
+      tomato(x + 18, y + 20, 7); tomato(x + 35, y + 17, 6); tomato(x + 27, y + 27, 8);
+      R(x + 40, y + 31, 14, 2, K.l2); R(x + 40, y + 31, 14, 1, K.l3); R(x + 36, y + 31, 5, 2, K.d3);
+      tomatoHalf(x + 7, y + 33, 5);
+    },
+    bread(x, y, w, h) {
+      R(x, y, w, h, "#2b2420");
+      for (let j = 0; j < h; j++) R(x + 6 + j * 0.6, y + j, 14, 1, "#332b26");
+      // checked cloth
+      for (let j = 0; j < 16; j++) for (let i = 0; i < w; i++) {
+        const cell = (Math.floor(i / 5) + Math.floor(j / 4)) % 2;
+        P(x + i, y + 24 + j, cell ? "#6a3a33" : "#c3a284");
+      }
+      R(x, y + 24, w, 1, "#d8bb98");
+      loaf(x + 22, y + 22, 17, 9);
+      breadSlice(x + 38, y + 20, 11, 13);
+      breadSlice(x + 42, y + 23, 11, 13);
+      steam(x + 18, y + 11, 8); steam(x + 27, y + 10, 9);
+    },
+    chili(x, y, w, h) {
+      R(x, y, w, h, "#2b2420");
+      for (let j = 0; j < h; j++) R(x + 30 + j * 0.6, y + j, 12, 1, "#332b26");
+      // a string of dried chilies hanging from a nail, and a dish of flakes
+      R(x + 12, y + 1, 1, 30, K.l1);
+      for (let k = 0; k < 4; k++) chili(x + 12, y + 5 + k * 7, 11, 2.6 - (k % 2) * 1.0, 2, 2.4);
+      boardStrip(x, y + 33, w, 7);
+      ellipse(x + 36, y + 31, 12, 5, "#1f1916");
+      ellipse(x + 35, y + 29, 12, 5, K.slateLo); ellipse(x + 35, y + 28, 10, 3, K.redLo);
+      for (let k = 0; k < 18; k++) P(x + 27 + ((k * 7) % 17), y + 26 + (k % 3), k % 2 ? K.red : K.redHi);
+      chili(x + 30, y + 19, 18, -0.15, -2, 3);
+      for (const hx of [42, 48]) for (let j = 0; j < 8; j++) if (j % 2 === 0) P(x + hx + (j % 4 ? 1 : 0), y + 14 - j, "#7a4035");
+    },
+  },
+};
+
+const CARDS = [
+  { name: "TOMATO", t: SAGE, art: "tomato", cost: 0, star: true, val: "1", key: "QUALITY" },
+  { name: "BREAD", t: SAGE, art: "bread", cost: 0, star: true, val: "1", key: "QUALITY" },
+  { name: "CHILI", t: REDT, art: "chili", cost: 1, val: "2", key: "SPICY", vt: REDT },
+];
+const COLS = [
+  ["NOW", "FLAT ICON", null],
+  ["A · STILL LIFE", "GLOW + ONE LIT OBJECT", "A"],
+  ["B · BURST", "RAYS + ACTION + EFFECT", "B"],
+  ["C · SCENE", "A KITCHEN MOMENT", "C"],
+];
+
+let big = false;
+function draw() {
+  R(0, 0, W, H, K.sky0);
+  if (!big) {
+    COLS.forEach(([title, sub, dir], c) => {
+      const x0 = 12 + c * 156;
+      stext(title, x0, 10, dir ? K.goldHi : K.l1);
+      text(sub, x0, 19, K.m2);
+      CARDS.forEach((card0, r) => {
+        const cardDef = Object.assign({}, card0, dir ? { paint: PAINT[dir][card0.art] } : { flat: true });
+        const cx = x0 + (r % 2) * 70, cy = r < 2 ? 32 : 132;
+        card(r < 2 ? cx : x0 + 35, cy, cardDef);
+      });
+    });
+    ctext("THE OBJECT SAYS WHAT THE CARD IS · THE EFFECT AROUND IT SAYS WHAT IT DOES", 320, 238, K.l2);
+    ctext("QUALITY = GOLD SPARKLE · SPICY = HEAT · CROWD = CONFETTI · PRESSURE = SPEED LINES", 320, 248, K.m2);
+    // The tomato of each column at x2 below, so the detail is easy to judge.
+    COLS.forEach(([, , dir], c) => {
+      const x0 = 12 + c * 156 + 21, y0 = 262;
+      S(x0 + 1, y0 + 2, 112, 84, K.shadow, 2);
+      CLIP = [x0, y0, 112, 84];
+      Z = 2;
+      const hx = x0 / 2, hy = y0 / 2;
+      CLIP = [hx, hy, 56, 42];
+      if (dir) PAINT[dir].tomato(hx + 1, hy + 1, 54, 40);
+      else { R(hx, hy, 56, 42, ART_BG.get(SAGE)); ICON.tomato(hx + 28, hy + 21, 1); }
+      Z = 1; CLIP = null;
+    });
+  } else {
+    // Picker size: the three directions' cards at x2.
+    COLS.slice(1).forEach(([title, , dir], c) => {
+      const x0 = 20 + c * 102;
+      Z = 2;
+      card(x0, 30, Object.assign({}, CARDS[c], { paint: PAINT[dir][CARDS[c].art] }));
+      Z = 1;
+      stext(title, x0 * 2, 40, K.goldHi);
+    });
+  }
+}
+function hudOverlay() {}
+if (typeof document.getElementById === "function")
+  document.getElementById("bHud").addEventListener("click", () => { big = !big; });
+startViewer(draw, "card_art");
+</script>
+</body>
+</html>

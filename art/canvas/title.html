@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title Screen</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Title Screen</h1>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">HUD area</button>
+  <button id="bPng">Export PNG (320×180)</button>
+  <nav><a href="title.html" class="here">Title</a><a href="town_street.html">Street</a><a href="kitchen_duel.html">Kitchen (duel)</a><a href="duel_hud.html">Duel HUD</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script src="lib/pixel.js"></script>
+<script src="lib/street.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Title screen (approved 9 Dec 2026): a plain dark background, nothing behind the menu; the logo
+// and buttons sit centered. Game nodes: Logo, Tagline, ContinueButton (+ ContinueInfo), NewRunButton.
+function draw() {
+  R(0, 0, W, H, K.sky0);
+  // Logo on a plum ribbon, gold letters.
+  const logo = "FINALE", k = 3;
+  const lw = bigTextW(logo, k);
+  ribbon(160 - 62, 36, 124, 25);
+  bigText(logo, 160 - Math.floor(lw / 2), 40, k, GOLD);
+  const tag = "THE GRAND PLATE · MARKET STREET";
+  text(tag, 160 - Math.floor(textW(tag) / 2), 70, K.l2);
+  // Buttons: Continue is the primary one, its run info under it.
+  button(112, 96, 96, "CONTINUE", true);
+  const info = "DAY 2 · LEVEL 1 · 100 TIPS";
+  text(info, 160 - Math.floor(textW(info) / 2), 115, K.l1);
+  button(112, 126, 96, "NEW RUN");
+}
+startViewer(draw, "title");
+</script>
+</body>
+</html>

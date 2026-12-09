@@ -186,6 +186,9 @@ theme_override_font_sizes/font_size = 150
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 18
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 30
+theme_override_constants/shadow_offset_y = 30
 
 [node name="Tagline" type="Label" parent="Stage/Title"]
 layout_mode = 0
@@ -322,37 +325,21 @@ texture_filter = 1
 [node name="HotArena" type="Button" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 735.0
-offset_top = 70.0
-offset_right = 1315.0
-offset_bottom = 670.0
+offset_left = 636.0
+offset_top = 132.0
+offset_right = 1284.0
+offset_bottom = 948.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotArenaSign" type="Label" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 852.0
-offset_top = 412.0
-offset_right = 1192.0
-offset_bottom = 464.0
-text = "THE GRAND PLATE"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
-theme_override_font_sizes/font_size = 38
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 6
-
 [node name="HotArenaTag" type="Label" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 765.0
-offset_top = 580.0
-offset_right = 1285.0
-offset_bottom = 630.0
+offset_left = 700.0
+offset_top = 966.0
+offset_right = 1220.0
+offset_bottom = 1016.0
 text = "The Grand Plate  ·  duels & Championship"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -363,37 +350,21 @@ mouse_filter = 2
 [node name="HotMarket" type="Button" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 20.0
-offset_top = 140.0
-offset_right = 640.0
-offset_bottom = 970.0
+offset_left = 12.0
+offset_top = 306.0
+offset_right = 516.0
+offset_bottom = 912.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotMarketSign" type="Label" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 116.0
-offset_top = 244.0
-offset_right = 426.0
-offset_bottom = 300.0
-text = "MARKET"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
-theme_override_font_sizes/font_size = 44
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 6
-
 [node name="HotMarketTag" type="Label" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 70.0
-offset_top = 880.0
-offset_right = 590.0
-offset_bottom = 930.0
+offset_left = 4.0
+offset_top = 966.0
+offset_right = 524.0
+offset_bottom = 1016.0
 text = "Market  ·  cards & Kitchen Tools"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -404,37 +375,21 @@ mouse_filter = 2
 [node name="HotBoard" type="Button" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 668.0
-offset_top = 528.0
-offset_right = 958.0
-offset_bottom = 868.0
+offset_left = 516.0
+offset_top = 552.0
+offset_right = 726.0
+offset_bottom = 948.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotBoardSign" type="Label" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 722.0
-offset_top = 546.0
-offset_right = 922.0
-offset_bottom = 580.0
-text = "NOTICE BOARD"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
-theme_override_font_sizes/font_size = 24
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 6
-
 [node name="HotBoardTag" type="Label" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 553.0
-offset_top = 778.0
-offset_right = 1073.0
-offset_bottom = 828.0
+offset_left = 361.0
+offset_top = 966.0
+offset_right = 881.0
+offset_bottom = 1016.0
 text = "Notice Board  ·  the Championship"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -445,38 +400,21 @@ mouse_filter = 2
 [node name="HotPractice" type="Button" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1228.0
-offset_top = 300.0
-offset_right = 1594.0
-offset_bottom = 860.0
+offset_left = 1224.0
+offset_top = 360.0
+offset_right = 1608.0
+offset_bottom = 912.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotPracticeSign" type="Label" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1286.0
-offset_top = 500.0
-offset_right = 1436.0
-offset_bottom = 552.0
-text = "PRACTICE KITCHEN"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
-theme_override_font_sizes/font_size = 20
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 6
-autowrap_mode = 3
-
 [node name="HotPracticeTag" type="Label" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1151.0
-offset_top = 770.0
-offset_right = 1671.0
-offset_bottom = 820.0
+offset_left = 1156.0
+offset_top = 966.0
+offset_right = 1676.0
+offset_bottom = 1016.0
 text = "Practice Kitchen  ·  remove a card"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -487,37 +425,21 @@ mouse_filter = 2
 [node name="HotBooks" type="Button" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1604.0
-offset_top = 60.0
-offset_right = 1920.0
-offset_bottom = 970.0
+offset_left = 1602.0
+offset_top = 330.0
+offset_right = 1914.0
+offset_bottom = 912.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotBooksSign" type="Label" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1640.0
-offset_top = 404.0
-offset_right = 1860.0
-offset_bottom = 452.0
-text = "BOOKS"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.953, 0.824, 1)
-theme_override_font_sizes/font_size = 34
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 6
-
 [node name="HotBooksTag" type="Label" parent="Stage/Street"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1502.0
-offset_top = 880.0
-offset_right = 2022.0
-offset_bottom = 930.0
+offset_left = 1394.0
+offset_top = 966.0
+offset_right = 1914.0
+offset_bottom = 1016.0
 text = "Bookshop  ·  Recipe Books & Rival Notes"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -529,9 +451,9 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1846.0
-offset_top = 280.0
+offset_top = 342.0
 offset_right = 1896.0
-offset_bottom = 330.0
+offset_bottom = 392.0
 text = "!"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -540,6 +462,9 @@ theme_override_font_sizes/font_size = 34
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 8
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 6
+theme_override_constants/shadow_offset_y = 6
 
 [node name="Lobby" type="Control" parent="Stage"]
 unique_name_in_owner = true
@@ -583,6 +508,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Lobby/Ribbon/RibbonText"]
@@ -702,6 +630,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Board/Ribbon/RibbonText"]
@@ -783,6 +714,9 @@ theme_override_font_sizes/font_size = 80
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 14
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 16
+theme_override_constants/shadow_offset_y = 16
 
 [node name="VsApisLevel" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
@@ -799,6 +733,9 @@ theme_override_font_sizes/font_size = 34
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 8
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 6
+theme_override_constants/shadow_offset_y = 6
 
 [node name="VsRivalName" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
@@ -815,6 +752,9 @@ theme_override_font_sizes/font_size = 84
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 14
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 16
+theme_override_constants/shadow_offset_y = 16
 
 [node name="VsRivalSub" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
@@ -831,6 +771,9 @@ theme_override_font_sizes/font_size = 34
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 8
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 6
+theme_override_constants/shadow_offset_y = 6
 
 [node name="VsWord" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
@@ -847,6 +790,9 @@ theme_override_font_sizes/font_size = 190
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 22
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 38
+theme_override_constants/shadow_offset_y = 38
 
 [node name="VsTabs" type="HBoxContainer" parent="Stage/Vs"]
 unique_name_in_owner = true
@@ -958,6 +904,9 @@ theme_override_font_sizes/font_size = 76
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 14
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 15
+theme_override_constants/shadow_offset_y = 15
 
 [node name="ResultsFace" parent="Stage/Results" instance=ExtResource("portrait")]
 unique_name_in_owner = true
@@ -1036,6 +985,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/LevelUp/Ribbon/RibbonText"]
@@ -1123,6 +1075,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Picker/Ribbon/RibbonText"]
@@ -1205,6 +1160,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Market/Ribbon/RibbonText"]
@@ -1340,6 +1298,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Bookshop/Ribbon/RibbonText"]
@@ -1436,6 +1397,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Practice/Ribbon/RibbonText"]
@@ -1514,6 +1478,9 @@ theme_override_font_sizes/font_size = 62
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 12
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 12
+theme_override_constants/shadow_offset_y = 12
 
 [node name="PosterSub" type="Label" parent="Stage/Poster/PosterSheet"]
 layout_mode = 0
@@ -1552,6 +1519,9 @@ theme_override_font_sizes/font_size = 58
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 12
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 11
+theme_override_constants/shadow_offset_y = 11
 
 [node name="PosterCuisine" type="Label" parent="Stage/Poster/PosterSheet"]
 unique_name_in_owner = true
@@ -1637,6 +1607,9 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 10
+theme_override_constants/shadow_offset_y = 10
 theme_override_font_sizes/font_size = 50
 
 [node name="Sub" type="Label" parent="Stage/Bracket/Ribbon/RibbonText"]
@@ -1703,6 +1676,9 @@ theme_override_font_sizes/font_size = 110
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 16
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 22
+theme_override_constants/shadow_offset_y = 22
 
 [node name="EndLines" type="Label" parent="Stage/EndScreen"]
 unique_name_in_owner = true
@@ -1767,6 +1743,9 @@ theme_override_font_sizes/font_size = 24
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
 theme_override_constants/outline_size = 8
+theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 4
 
 [node name="Toast" type="Label" parent="Stage"]
 unique_name_in_owner = true

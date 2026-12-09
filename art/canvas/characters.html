@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Characters</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Characters</h1>
+  <button id="bPrev">◀ Prev</button>
+  <span id="sName" class="note"></span>
+  <button id="bNext">Next ▶</button>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Plain background</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html">Street</a><a href="kitchen_duel.html">Kitchen (duel)</a><a href="duel_hud.html">Duel HUD</a><a href="town_screens.html">Town screens</a><a href="card_art.html">Card art</a><a href="characters.html" class="here">Characters</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/chibi.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Chibi chefs (lib/chibi.js), 640x360 grid at x3. A chibi pixel is 2 grid pixels (k=2), the same size
+// as a backdrop pixel; the VS screen draws them at k=4. Screens: the six named chefs, random grunts
+// (modular, from a seed + cuisine), one grunt's gear per level, and three VS screens.
+
+function cbig(s, cx, y, k, t) { bigText(s, cx - Math.floor(bigTextW(s, k) / 2), y, k, t); }
+function bigButton(x, y, w, h, label) {
+  block(x, y, w, h, GOLD, 3);
+  S(x + 3, y + 3, w - 6, h - 8, K.goldLo, 1);
+  S(x + 3, y + 3, w - 6, h - 9, K.gold, 1);
+  cbig(label, x + w / 2, y + Math.floor((h - 12) / 2), 2, CREAM);
+}
+const PAPER = { base: K.l2, hi: K.l3, lo: K.l1 };
+function tag(cx, y, s, t = PAPER, ink = K.d4) {
+  const w = textW(s) + 8;
+  S(cx - w / 2 + 1, y + 2, w, 11, K.shadow, 1);
+  S(cx - w / 2, y, w, 11, t.lo, 1);
+  S(cx - w / 2, y, w, 10, t.base, 1);
+  R(cx - w / 2 + 1, y, w - 2, 1, t.hi);
+  text(s, cx - Math.floor(textW(s) / 2), y + 3, ink);
+}
+function vsMark(x, y) {
+  const h = 46, t = 10;
+  for (const pass of [0, 1]) for (let j = 0; j < h; j++) {
+    const off = Math.round(j * 0.33), c = pass ? (j === 0 ? CREAM.hi : j > h - 3 ? CREAM.lo : CREAM.base) : K.shadow;
+    const dx = pass ? 0 : 2, dy = pass ? 0 : 3;
+    R(x + off + dx, y + j + dy, t, 1, c);
+    R(x + 2 * 15 + 10 - off - t + 10 + dx, y + j + dy, t, 1, c);
+  }
+  const sx = x + 56;
+  for (const [bx, by, bw, bh] of [[sx, y, 34, t], [sx, y, t, 24], [sx, y + 18, 34, t], [sx + 24, y + 18, t, 28], [sx, y + 36, 34, t]]) block(bx, by, bw, bh, CREAM, 2);
+}
+
+// ---- backdrops (drawn on the 320 grid at Z=2) ---------------------------------------------------
+function lineup(xs, floorY) {
+  R(0, 0, W, H, K.sky0);
+  R(0, floorY, W, H - floorY, "#1f1a19"); R(0, floorY, W, 1, "#2b2422");
+  for (let y = floorY + 6; y < H; y += 7) R(0, y, W, 1, "#1c1817");
+  for (const x of xs) ellipse(x, floorY, 24, 5, K.halo);
+}
+function vsRoom(rivalT) {
+  for (let y = 0; y < H; y++) {
+    const cut = Math.round(188 - y * 0.55);
+    R(0, y, cut, 1, "#4a3420");
+    R(cut, y, 3, 1, K.shadow);
+    R(cut + 3, y, W, 1, rivalT);
+  }
+  for (let y = 0; y < H; y += 4) { const cut = Math.round(188 - y * 0.55); R(cut - 26, y, 18, 1, "#553c25"); }
+  ellipse(55, 172, 40, 6, "#3b2a1a"); ellipse(265, 172, 40, 6, K.shadow);
+}
+
+function vsScreen(rivalName, rivalLook, sub, lines, rivalT, nameT = GOLD) {
+  W = 320; H = 180; Z = 2; vsRoom(rivalT); W = 640; H = 360; Z = 1;
+  if (plain) R(0, 0, W, H, "#3a322e");
+  drawChibi(140, 344, NAMED.apis, 4);
+  drawChibi(530, 344, Object.assign({}, rivalLook, { flip: true }), 4);
+  bigText("APIS", 20, 16, 4, CREAM);
+  stext("LEVEL 1", 22, 42, K.l2);
+  vsMark(282, 40);
+  bigText(rivalName, 620 - bigTextW(rivalName, 4), 16, 4, nameT);
+  rtext(sub, 620, 42, K.l2);
+  ["RECIPES", "CUISINE", "TRIVIA"].forEach((s, i) => {
+    const x = 212 + i * 72, on = i === 1;
+    S(x + 1, 190, 68, 16, K.shadow, 2);
+    S(x, 188, 68, 16, on ? K.l3 : K.goldLo, 2);
+    R(x + 2, 188, 64, 1, on ? K.text : K.gold);
+    ctext(s, x + 34, 193, on ? K.d4 : K.text, !on);
+  });
+  S(213, 205, 216, 58, K.shadow, 3);
+  S(212, 202, 216, 58, PAPER.lo, 3); S(212, 202, 216, 56, K.l3, 3);
+  lines.forEach((l, i) => text(l, 222, 212 + i * 12, i % 2 ? K.d2 : K.d4));
+  bigButton(272, 272, 96, 26, "FIGHT!");
+  button(20, 330, 60, "BACK");
+}
+
+const GEAR = ["STARTER", "+ NECKWEAR", "+ TOWEL, MITT OR PENS", "+ KNIFE BELT, SCAR", "+ PADS OR MEDAL, GOLD TRIM", "+ AURA, GUARDS", "+ STEAM, SHADES"];
+const GRUNTS = [[3, 1, "ASIAN"], [8, 2, "MEXICAN"], [21, 1, "ITALIAN"], [5, 2, "FRENCH"], [12, 1, "AMERICAN"], [40, 3, "ASIAN"],
+  [17, 3, "MEXICAN"], [9, 2, "ITALIAN"], [33, 3, "FRENCH"], [26, 2, "AMERICAN"], [51, 1, "MEXICAN"], [64, 2, "ITALIAN"]];
+
+const SCREENS = [
+  ["Named chefs", "cast", () => {
+    const xs = [54, 158, 256, 350, 444, 582];
+    W = 320; H = 180; Z = 2; lineup(xs.map((x) => x / 2), 151); W = 640; H = 360; Z = 1;
+    if (plain) R(0, 0, W, H, "#3a322e");
+    cbig("THE CAST", 320, 18, 3, CREAM);
+    ctext("PLAYER + THE FIVE RIVALS · BRUNO IS THE BOSS, A HEAD TALLER", 320, 44, K.l1);
+    ["apis", "tony", "rosa", "marco", "elodie", "bruno"].forEach((id, i) => {
+      drawChibi(xs[i], 303, NAMED[id], 3);
+      tag(xs[i], 318, id.toUpperCase(), i === 0 ? GOLD : PAPER, K.d4);
+    });
+  }],
+  ["Grunts (random)", "grunts", () => {
+    const xs = [60, 164, 268, 372, 476, 580];
+    W = 320; H = 180; Z = 2; R(0, 0, W, H, K.sky0);
+    for (const fy of [85, 167]) { R(0, fy, W, 1, "#2b2422"); for (const x of xs) ellipse(x / 2, fy, 22, 4, K.halo); }
+    W = 640; H = 360; Z = 1;
+    if (plain) R(0, 0, W, H, "#3a322e");
+    cbig("FILLER RIVALS", 320, 10, 3, CREAM);
+    ctext("ONE RIG, PARTS ROLLED FROM A SEED + CUISINE THEME", 320, 34, K.l1);
+    GRUNTS.forEach(([sd, lv, cu], i) => {
+      const x = xs[i % 6], fy = i < 6 ? 170 : 334;
+      drawChibi(x, fy, grunt(sd, lv, cu), 2);
+      const ct = tones(CUISINE_COLORS[cu]);
+      tag(x, fy + 6, cu + " LV" + lv, ct, K.text);
+    });
+  }],
+  ["Grunt gear by level", "gear", () => {
+    const xs = [56, 144, 232, 320, 408, 496, 584];
+    W = 320; H = 180; Z = 2; lineup(xs.map((x) => x / 2), 130); W = 640; H = 360; Z = 1;
+    if (plain) R(0, 0, W, H, "#3a322e");
+    cbig("SAME GRUNT, LEVEL 1 TO 7", 320, 18, 3, CREAM);
+    ctext("EACH LEVEL ADDS GEAR, SAME SEED", 320, 44, K.l1);
+    xs.forEach((x, i) => {
+      drawChibi(x, 260, grunt(17, i + 1, "ITALIAN"), 2);
+      tag(x, 276, "LV " + (i + 1), i >= 5 ? GOLD : PAPER);
+      const words = GEAR[i].split(", ");
+      words.forEach((w, j) => ctext(w + (j < words.length - 1 ? "," : ""), x, 296 + j * 9, i === 0 ? K.l1 : K.text, false));
+    });
+  }],
+  ["VS: first duel", "vs_tony", () => vsScreen("TONY", NAMED.tony, "YOUR FIRST DUEL", ["SPECIALTY: ASIAN", "YOUR ASIAN DISHES HIT SOFTER.", "", "WEAKNESS: ???"], "#2b1918")],
+  ["VS: grunt", "vs_grunt", () => vsScreen("LINE COOK", grunt(17, 3, "MEXICAN"), "DAY 3 · MEXICAN · LV 3", ["SPECIALTY: MEXICAN", "SPICY CARDS BURN HOTTER.", "", "WEAKNESS: QUALITY"], "#2c1c14", CREAM)],
+  ["VS: Bruno (boss)", "vs_bruno", () => vsScreen("BRUNO", NAMED.bruno_rage, "THE CHAMPIONSHIP FINAL", ["SPECIALTY: EVERYTHING", "ENRAGES AT HALF HEALTH.", "", "WEAKNESS: ???"], "#3a1513", REDT)],
+];
+
+let cur = typeof RENDER_SCREEN !== "undefined" ? RENDER_SCREEN : 0, plain = false;
+function draw() {
+  seed = 11;
+  SCREENS[cur][2]();
+}
+function hudOverlay() {}
+if (typeof document.getElementById === "function") {
+  const label = () => { document.getElementById("sName").textContent = `${cur + 1}/${SCREENS.length} ${SCREENS[cur][0]}`; location.hash = cur + 1; };
+  const go = (d) => { cur = (cur + d + SCREENS.length) % SCREENS.length; label(); dispatchEvent(new Event("resize")); };
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= SCREENS.length) cur = h - 1;
+  document.getElementById("bPrev").onclick = () => go(-1);
+  document.getElementById("bNext").onclick = () => go(1);
+  document.getElementById("bHud").addEventListener("click", () => { plain = !plain; });
+  label();
+}
+startViewer(draw, () => "characters_" + SCREENS[cur][1]);
+</script>
+</body>
+</html>

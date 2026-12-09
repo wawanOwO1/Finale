@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Town Street</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Town Street</h1>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">HUD area</button>
+  <button id="bPng">Export PNG (320×180)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html" class="here">Street</a><a href="kitchen_duel.html">Kitchen (duel)</a><a href="duel_hud.html">Duel HUD</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script src="lib/pixel.js"></script>
+<script src="lib/street.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Approved 9 Dec 2026: the style reference for every other canvas.
+function draw() { seed = 7; drawStreet(); }
+startViewer(draw, "street");
+</script>
+</body>
+</html>

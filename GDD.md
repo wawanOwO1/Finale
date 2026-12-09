@@ -247,7 +247,7 @@ New Run → Intro (story panels, skippable) → Day 1: tutorial duel vs Tony
 - Losing a regular duel is **not** the end of the run (§5.3). Only a Championship loss ends it. There are no checkpoints: a new run starts with a new Apis, the starter deck and 0 Tips.
 
 ### 5.2 Hub: Market Street
-One illustrated street (`assets/ui/town/street.png`, later a 3D diorama shot) with clickable buildings. Every place is **its own screen**, with a round door button back to the street (TownView, `scenes/ui/town/town.tscn`, mocked up in `art/progression_mockup/`). The player returns here after every free-day duel. Screens: title (Continue / New Run), day card, street, Arena lobby → duel board (3 posters) → VS, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
+One street in a flat front view with clickable buildings: `assets/ui/town/street.png`, 320×180 pixel art drawn in code on the canvas pages in `art/canvas/` (no image generation; style guide `art/canvas/README.md`), shown ×6. The Grand Plate (gold cloche dome, two towers) is the tallest, brightest shape; Market, Notice Board, Practice Kitchen and Books each have their own color and a framed sign whose pixel-font text is part of the art; the Godot labels on the street are only the hover tags. Every place is **its own screen**, with a round door button back to the street (TownView, `scenes/ui/town/town.tscn`, mocked up in `art/progression_mockup/`). The player returns here after every free-day duel. Screens: title (Continue / New Run), day card, street, Arena lobby → duel board (3 posters) → VS, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
 
 | Place | What it does |
 |---|---|
@@ -452,7 +452,8 @@ Optional: some mornings the hub opens with an event instead of the day card. Sho
 ## 7. Visuals & presentation
 The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announcer and asset list are in [ART_DIRECTION.md](ART_DIRECTION.md). In short:
 
-- **Warm pixel diorama:** the low-poly 3D world is rendered at 640×360 (SubViewport, nearest) then scaled ×3. The pixel filter is **on by default** (`P` toggles it). "Market Street" palette: wood, cream, red/orange accents.
+- **Warm pixel diorama:** the low-poly 3D world is rendered at 640×360 (SubViewport, nearest) then scaled ×3. The pixel filter is **always on** (no player toggle). "Market Street" palette: wood, cream, red/orange accents.
+- **One pixel font everywhere:** the approved 5 px caps font from `art/canvas/` is the game's only font (`assets/fonts/pixel5.fnt`), drawn at whole-number scales; text over art gets a hard pixel drop shadow instead of an outline.
 - **Fixed, high-angle diorama camera.** Two cooking tables facing each other, the rival on the right, the audience as silhouette blocks.
 - **The table is the stage.** The HUD feels physical (wooden boards, paper, ribbons), with diamond badges for portraits and a segmented gauge for Hype.
 - **Faces that talk.** The rival reacts through emotes (Smug, Shocked, Angry, Sad, Confident, Wary).
@@ -477,7 +478,7 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 
 ### 7.1 Assets (fal track)
 - **3D:** the Market Street stage, the MC, 5 chefs, and ±13 dish models that appear on Serve. Characters: GLBs with a Mixamo rig. ✅ **Apis** and **Tony** (idle, chop, busy, victory, lose animations). ⏳ Rosa, Marco, Élodie, Bruno, the stage, the dishes. Made through image-to-3D on **fal** from concept art, then cleaned up, or modeled as simple low-poly if the result falls short.
-- **2D:** card illustrations, modifier icons and dialogue portraits from **fal** / Nano Banana, with a fixed style reference for consistency. The prompt sheets are already in the repo. White SVG icons for tags and statuses ✅.
+- **2D:** card illustrations, modifier icons and dialogue portraits from **fal** / Nano Banana, with a fixed style reference for consistency. **Being replaced** by lineless pixel art drawn in code on canvas pages (`art/canvas/`). Every scene is approved there (all approved 9 Dec 2026); the game takes them over in phases: 1 the pixel font and the street (done), then the town screens, the duel HUD and overlays, the Almanac, the chibi portraits and the Burst card art. The prompt sheets are already in the repo. White SVG icons for tags and statuses ✅.
 - **Minimum animations per chef:** idle, chop, busy, victory, lose. If rigging is too expensive, use procedural animation.
 - **Required moments:** Signature Dish cut-in (3D close-up render + 2D speed-line overlay), the opponent's reaction when Confidence hits zero, the VS screen (a special version before Bruno).
 

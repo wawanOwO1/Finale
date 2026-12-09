@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almanac</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Almanac</h1>
+  <button id="bPrev">◀ Prev</button>
+  <span id="sName" class="note"></span>
+  <button id="bNext">Next ▶</button>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Book only</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="duel_hud.html">Duel HUD</a><a href="town_screens.html">Town screens</a><a href="card_art.html">Card art</a><a href="characters.html">Characters</a><a href="almanac.html" class="here">Almanac</a><a href="duel_start.html">Duel start</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/duelhud.js"></script>
+<script src="lib/fx.js"></script>
+<script src="lib/chibi.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// The Almanac (GDD §4.10): a leather book over the paused duel. Bookmark tabs on top, the entry
+// list on the left page, the selected entry on the right page; the Recipes tab adds the combination
+// finder and chapter ribbons (one per Recipe Book). Undiscovered entries are dark "?" tiles.
+// Same kit as the HUD; paper + ink instead of stone, one leather color for the cover.
+
+const LEATHER = { base: "#6a4128", hi: "#82543a", lo: "#4a2c1c" };
+const PAGE = "#e4cba6", PAGE_DK = "#d2b48b", PAGE_LO = "#b89a74", INKP = K.d4, INKS = "#6e5848";
+const LOCKED = { base: "#4a3322", hi: "#6e4e38", lo: "#35241a" };
+const TAGT = {
+  PROTEIN: REDT, CARB: BRASS, VEGGIE: SAGE, FAT: GOLD, DAIRY: { base: "#c9c0a8", hi: "#e2dac4", lo: "#a39a84" },
+  SPICE: { base: "#b5653c", hi: "#cc7e52", lo: "#8a4a2a" }, SAUCE: PLUMT,
+};
+const BOOKS = [["ALL", { base: K.m2, hi: K.l1, lo: K.m1 }, null], ["BASICS", SAGE, "tomato"], ["GRILL", REDT, "knife"], ["SPICE", TAGT.SPICE, "chili"], ["COMFORT", BRASS, "bowl"]];
+
+// Card art (made for the 54x40 card window) at k x size.
+function artK(name, x, y, k) {
+  const z0 = Z;
+  Z = z0 * k; CLIP = [x / k, y / k, 54, 40];
+  CARD_ART[name](x / k, y / k, 54, 40);
+  Z = z0; CLIP = null;
+}
+function rule(x, y, w, label) {
+  if (label) { text(label, x, y, INKS); x += textW(label) + 4; w -= textW(label) + 4; }
+  R(x, y + 2, w, 1, PAGE_LO);
+}
+function shadeBox(x, y, w, h, a) {
+  const img = X.getImageData(0, 0, W, H), d = img.data, to = [0x35, 0x24, 0x1a];
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+    const o = (j * W + i) * 4;
+    for (let c = 0; c < 3; c++) d[o + c] = Math.round(d[o + c] + (to[c] - d[o + c]) * a);
+  }
+  X.putImageData(img, 0, 0);
+}
+
+// ---- the book ---------------------------------------------------------------------------------
+function book(active, ribbons = false) {
+  // Bookmark tabs behind the cover's top edge; the open one is page colored and joins the page.
+  ["INGREDIENTS", "TECHNIQUES", "RECIPES", "RIVALS", "KEYWORDS"].forEach((s, i) => {
+    const x = 56 + i * 86, on = s === active, y = on ? 24 : 28;
+    S(x + 1, y + 2, 80, 26, K.shadow, 3);
+    S(x, y, 80, 26, on ? PAGE_LO : LEATHER.lo, 3);
+    S(x, y, 80, 25, on ? PAGE : "#5a3722", 3);
+    R(x + 3, y, 74, 1, on ? "#f0dcbc" : LEATHER.hi);
+    ctext(s, x + 40, y + 8, on ? INKP : K.l2, !on);
+    if (s === "RECIPES" && !on) { rdisc(x + 74, y + 3, 3, REDT, false); }
+  });
+  // Cover.
+  S(35, 45, 574, 306, K.shadow, 6);
+  S(34, 42, 574, 306, LEATHER.lo, 6);
+  S(34, 42, 574, 303, LEATHER.base, 6);
+  R(40, 42, 562, 1, LEATHER.hi);
+  for (const [x, y] of [[40, 48], [596, 48], [40, 336], [596, 336]]) { R(x, y, 6, 6, K.goldLo); R(x, y, 6, 1, K.gold); }
+  // Pages.
+  for (const [x, w] of [[46, 274], [320, 276]]) {
+    S(x, 52, w, 288, PAGE_LO, 3);
+    S(x, 52, w, 285, PAGE, 3);
+    R(x + 3, 52, w - 6, 1, "#f0dcbc");
+  }
+  for (let i = 0; i < 6; i++) { R(320 - i, 54, 1, 282, i < 3 ? PAGE_DK : PAGE); R(320 + i, 54, 1, 282, i < 2 ? PAGE_LO : i < 4 ? PAGE_DK : PAGE); }
+  R(319, 52, 2, 288, LEATHER.lo);
+  // Chapter ribbons out of the right edge (Recipes tab), one per Recipe Book: color + icon.
+  if (ribbons) BOOKS.forEach(([s, t, art], i) => {
+    const y = 70 + i * 30, on = i === 3, x = 598, w = on ? 38 : 30;
+    S(x + 1, y + 2, w, 22, K.shadow, 1);
+    S(x, y, w, 22, t.lo, 1); S(x, y, w, 21, t.base, 1); R(x + 1, y, w - 2, 1, t.hi);
+    for (let j = 0; j < 11; j++) { R(x + w, y + j, 4 - Math.floor(j / 3), 1, t.lo); R(x + w, y + 21 - j, 4 - Math.floor(j / 3), 1, t.lo); }
+    if (art) ICON[art](x + 16 + (on ? 4 : 0), y + 10, 0.42); else sprite(x + 12, y + 7, STAR, GOLDMAP);
+  });
+  // Close.
+  block(586, 26, 26, 24, REDT, 3);
+  cflatBig("X", 599, 33, 2, K.text);
+  stext("TAB  CLOSE", 40, 350, K.l1);
+}
+function pageTitle(s, right) {
+  flatBig(s, 60, 64, 2, INKP);
+  if (right) text(right, 304 - textW(right), 68, INKS);
+  R(60, 80, 244, 1, PAGE_LO);
+}
+
+// ---- tiles -------------------------------------------------------------------------------------
+function entryTile(x, y, w, h, o) {
+  const t = o.known ? { base: "#f0e2c8", lo: PAGE_LO, hi: "#fff4dc" } : LOCKED;
+  S(x + 1, y + 2, w, h, "#a88a66", 2);
+  S(x, y, w, h, o.sel ? K.goldLo : t.lo, 2);
+  S(x, y, w, h - 1, o.sel ? K.gold : t.lo, 2);
+  S(x + 2, y + 2, w - 4, h - 4, t.base, 1);
+  if (o.known) {
+    if (o.art) { CLIP = [x + 4, y + 4, w - 8, h - 18]; CARD_ART[o.art](x + 4, y + 4, w - 8, h - 18); CLIP = null; }
+    if (o.chibi) { CLIP = [x + 3, y + 3, w - 6, h - 16]; R(x + 3, y + 3, w - 6, h - 16, "#3a2a22"); o.chibi(); CLIP = null; }
+    ctext(o.name, x + w / 2, y + h - 11, INKP, false);
+    if (o.isNew) pill(x + 3, y + 3, "NEW", REDT);
+  } else {
+    if (o.chibi) { CLIP = [x + 3, y + 3, w - 6, h - 16]; R(x + 3, y + 3, w - 6, h - 16, LOCKED.lo); o.chibi(); CLIP = null; shadeBox(x + 3, y + 3, w - 6, h - 16, 0.93); }
+    else cflatBig("?", x + w / 2, y + Math.floor((h - 26) / 2), 3, LOCKED.hi);
+    ctext("???", x + w / 2, y + h - 11, "#8a6a52", false);
+  }
+}
+// Ingredient step tile for a recipe: tag (colored) or key ingredient (gold), optional finder ring.
+function stepTile(x, y, req, ring) {
+  const key = req.startsWith("card:"), tag = key ? null : req;
+  const t = key ? GOLD : TAGT[tag];
+  if (ring) S(x - 1, y - 1, 46, 26, ring, 2);
+  S(x, y, 44, 24, t.lo, 1); S(x, y, 44, 23, t.base, 1); R(x + 1, y, 42, 1, t.hi);
+  const art = key ? req.slice(5) : { VEGGIE: "tomato", CARB: "bread", SPICE: "chili", SAUCE: "bowl" }[tag];
+  if (art && ICON[art]) ICON[art](x + 22, y + 8, 0.42);
+  else cflatBig((key ? req.slice(5) : tag)[0].toUpperCase(), x + 22, y + 2, 2, key ? K.d3 : K.text);
+  const s = key ? req.slice(5).toUpperCase() : tag;
+  const sw = textW(s);
+  text(s, x + 22 - Math.floor(sw / 2), y + 16, key ? INKP : K.text);
+}
+
+// ---- screens ----------------------------------------------------------------------------------
+const ING = [
+  { name: "TOMATO", art: "tomato", known: true, sel: true }, { name: "BREAD", art: "bread", known: true }, { name: "CHILI", art: "chili", known: true },
+  { name: "GARLIC", art: "garlic", known: true, isNew: true }, { name: "ONION", art: "onion", known: true }, { name: "TORTILLA", art: "tortilla", known: true },
+  { name: "STOCK", art: "stock", known: true }, { name: "SOY SAUCE", art: "soy", known: true, isNew: true },
+  {}, {}, {}, {}, {}, {}, {}, {},
+];
+
+function ingredients() {
+  book("INGREDIENTS");
+  pageTitle("INGREDIENTS", "8/16 FOUND");
+  ING.forEach((o, i) => entryTile(60 + (i % 4) * 62, 88 + Math.floor(i / 4) * 61, 58, 57, o));
+  // Right page: the selected entry.
+  const x = 334, w = 248;
+  S(x, 64, 112, 84, INKP, 2);
+  artK("tomato", x + 2, 66, 2);
+  text("INGREDIENT", x + 122, 68, K.sageLo);
+  flatBig("TOMATO", x + 122, 80, 3, INKP);
+  let py = 104;
+  for (const [s, t, ink] of [["COST 0 HEAT", BRASS, INKP], ["VEGGIE", SAGE, K.text], ["QUALITY 1", GOLD, INKP]]) { pill(x + 122, py, s, t, ink); py += 15; }
+  ["QUALITY 1: ADDS 1 TO THE FIRST EFFECT OF", "ANY DISH IT IS COOKED INTO."].forEach((s, i) => text(s, x, 160 + i * 9, INKP));
+  text("A RIPE STARTER. EVERY BASICS SALAD WANTS ONE.", x, 184, INKS);
+  rule(x, 202, w, "USED IN");
+  [["FRESH SALAD", "BASICS COOKBOOK", SAGE], ["OMELETTE", "BASICS COOKBOOK", SAGE], ["ARRABBIATA", "SPICE ROUTE JOURNAL", TAGT.SPICE]].forEach(([n, b, t], i) => {
+    const y = 214 + i * 16;
+    S(x, y, w, 13, PAGE_DK, 1);
+    R(x, y, 3, 13, t.base);
+    text(n, x + 8, y + 4, INKP);
+    text(b, x + w - 6 - textW(b), y + 4, INKS);
+  });
+  text("+ 2 UNDISCOVERED", x, 266, INKS);
+  text("IN YOUR DECK: 2", x + w - textW("IN YOUR DECK: 2"), 266, K.sageLo);
+}
+
+const RECIPES = [
+  { name: "ARRABBIATA", req: ["SPICE", "SAUCE", "CARB"], cov: [1, 0, 0], book: TAGT.SPICE, art: "chili", stats: "8 PRESSURE · SPICY 4 · +30 HYPE", sel: true },
+  { name: "HOT WINGS", req: ["card:chicken", "SPICE", "SPICE"], cov: [0, 1, 1], book: TAGT.SPICE, art: "chili", stats: "6 PRESSURE · SPICY 6 · +25 HYPE" },
+  { name: "OMELETTE", req: ["FAT", "card:egg", "VEGGIE"], cov: [0, 0, 1], book: SAGE, art: "tomato", stats: "4 PRESSURE · 4 COMPOSURE · +15 HYPE" },
+];
+function recipes() {
+  book("RECIPES", true);
+  pageTitle("SPICE ROUTE JOURNAL");
+  // Finder chips (VEGGIE and SPICE picked).
+  const rows = [["PROTEIN", "CARB", "VEGGIE", "FAT"], ["DAIRY", "SPICE", "SAUCE", "CLEAR"]];
+  rows.forEach((row, r) => {
+    let fx = 60;
+    const fy = 86 + r * 14;
+    for (const tag of row) {
+      const on = tag === "VEGGIE" || tag === "SPICE", w = textW(tag) + 8;
+      if (tag === "CLEAR") { pill(304 - w, fy, tag, { base: "#f0e2c8", hi: "#fff4dc", lo: PAGE_LO }, INKP); continue; }
+      if (on) S(fx - 1, fy - 1, w + 2, 13, K.sageLo, 2);
+      pill(fx, fy, tag, on ? TAGT[tag] : { base: PAGE_DK, hi: "#e4cba6", lo: PAGE_LO }, on ? K.text : INKS);
+      fx += w + 4;
+    }
+  });
+  const fy = 100;
+  text("GREEN STEPS ARE YOUR PICKS, ORANGE ARE NEEDED.", 60, fy + 17, INKS);
+  RECIPES.forEach((r, i) => {
+    const y = 130 + i * 68, bx = 60;
+    S(bx + 1, y + 2, 244, 62, "#a88a66", 2);
+    S(bx, y, 244, 62, r.sel ? K.goldLo : PAGE_LO, 2);
+    S(bx, y, 244, 61, r.sel ? K.gold : PAGE_LO, 2);
+    S(bx + 2, y + 2, 240, 57, PAGE_DK, 1);
+    // Dish plate in the chapter color.
+    S(bx + 6, y + 8, 46, 46, r.book.lo, 2); S(bx + 8, y + 10, 42, 42, "#f0e2c8", 1);
+    CLIP = [bx + 8, y + 10, 42, 42]; CARD_ART[r.art](bx + 8, y + 10, 42, 42); CLIP = null;
+    // Name ribbon.
+    S(bx + 58, y + 6, 178, 12, INKP, 1);
+    text(r.name, bx + 63, y + 9, K.text);
+    r.req.forEach((q, j) => stepTile(bx + 58 + j * 47, y + 21, q, r.cov[j] ? K.sage : K.lit));
+    text(r.stats, bx + 58, y + 50, INKS);
+  });
+  // Right page: the selected recipe.
+  const x = 334, w = 248, cx = x + w / 2;
+  ctext("SPICE ROUTE JOURNAL · ITALIAN CUISINE", cx, 64, INKS, false);
+  cflatBig("ARRABBIATA", cx, 76, 3, K.redLo);
+  const tw = textW("ARRABBIATA") * 3;
+  for (const dx of [-Math.ceil(tw / 2) - 13, Math.floor(tw / 2) + 6]) for (let j = 0; j < 7; j++) R(cx + dx + Math.abs(3 - j), 80 + j, 7 - 2 * Math.abs(3 - j), 1, j < 3 ? K.redHi : K.red);
+  S(cx - 56, 94, 112, 84, TAGT.SPICE.lo, 2);
+  artK("chili", cx - 54, 96, 2);
+  rule(x, 186, w, "COOKING ORDER, BOTTOM FIRST");
+  // The stack: step 3 on top, step 1 at the bottom.
+  [["3", "CARB", "ANY CARB"], ["2", "SAUCE", "ANY SAUCE"], ["1", "SPICE", "ANY SPICE"]].forEach(([n, tag, s], i) => {
+    const y = 197 + i * 19, t = TAGT[tag], sx = x + 30 + i * 6, sw = w - 60 - i * 12;
+    S(sx, y, sw, 17, t.lo, 2); S(sx, y, sw, 16, t.base, 2); R(sx + 2, y, sw - 4, 1, t.hi);
+    rdisc(sx + 10, y + 8, 5, { base: "#f0e2c8", hi: "#fff4dc", lo: PAGE_LO }, false);
+    ctext(n, sx + 10, y + 6, INKP, false);
+    text(s, sx + 20, y + 6, K.text);
+  });
+  R(x + 22, 255, w - 44, 3, PAGE_LO);
+  for (const [i, [label, t]] of [["8 PRESSURE", TEALT], ["RIVAL SPICY 4", TAGT.SPICE], ["HYPE +30", GOLD], ["PERFECT ×1.5", SAGE]].entries()) {
+    const sx = x + (i % 2) * 126, y = 264 + Math.floor(i / 2) * 14;
+    rdisc(sx + 5, y + 5, 4, t, false);
+    text(label, sx + 22, y + 3, INKP);
+  }
+  ["THE FIRST EFFECT ALSO GETS THE QUALITY OF", "EVERY INGREDIENT ON THE PLATE. ANY OTHER", "ORDER STILL COOKS, AT ×1."].forEach((s, i) => text(s, x, 296 + i * 9, INKS));
+}
+
+const RIVALS = [["TONY", "tony", true, true], ["ROSA", "rosa", true], ["MARCO", "marco", true], ["???", "elodie", false], ["???", "bruno", false]];
+function rivals() {
+  book("RIVALS");
+  pageTitle("RIVALS", "3/5 MET");
+  RIVALS.forEach(([n, id, known, sel], i) => {
+    const x = 60 + (i % 3) * 83, y = 88 + Math.floor(i / 3) * 112;
+    entryTile(x, y, 78, 106, { name: n, known, sel, chibi: () => drawChibi(x + 39, y + 88, NAMED[id], 2) });
+  });
+  text("GRUNTS ARE NOT LISTED: THEY ROLL A NEW FACE", 60, 316, INKS);
+  text("EVERY DAY.", 60, 325, INKS);
+  // Right page: Tony.
+  const x = 334, w = 248;
+  S(x, 64, 96, 108, INKP, 2);
+  CLIP = [x + 2, 66, 92, 104]; R(x + 2, 66, 92, 104, "#3a2a22"); ellipse(x + 48, 160, 36, 6, K.shadow); drawChibi(x + 48, 162, NAMED.tony, 2); CLIP = null;
+  text("STREET NOODLE COOK", x + 104, 66, K.redLo);
+  flatBig("TONY", x + 104, 78, 3, INKP);
+  let py = 100;
+  for (const [s, t, ink] of [["CONFIDENCE 54", REDT, K.text], ["HEAT 2", BRASS, INKP], ["HAND 4", TEALT, K.text]]) { pill(x + 104, py, s, t, ink); py += 15; }
+  text("BEATEN 1 OF 1", x + 104, 150, K.sageLo);
+  rule(x, 182, w, "CUISINE");
+  text("HOME: ASIAN. YOUR ASIAN DISHES HIT", x, 194, INKP);
+  text("FOR LESS.", x, 203, INKP);
+  text("WEAK TO: ???", x, 215, K.redLo);
+  text("'JUST DON'T ASK ME FOR ANYTHING", x, 226, INKS);
+  text("WITH BUTTER AND A FANCY NAME.'", x, 235, INKS);
+  rule(x, 250, w, "GIMMICK");
+  ["GREEDY: SERVES THE MOMENT ANY RECIPE FITS", "AND RARELY BLOCKS. COOKS FROM BASICS WITH", "2 HEAT AND 4 CARDS A TURN."].forEach((s, i) => text(s, x, 262 + i * 9, INKP));
+  rule(x, 294, w, "SEEN SERVING");
+  [["bowl", "FRIED RICE"], ["tomato", "FRESH SALAD"]].forEach(([a, n], i) => {
+    const sx = x + i * 124, y = 306;
+    S(sx, y, 26, 22, SAGE.lo, 1); S(sx, y, 26, 21, "#f0e2c8", 1); ICON[a](sx + 13, y + 10, 0.45);
+    text(n, sx + 32, y + 8, INKP);
+  });
+}
+
+// ---- Techniques + Keywords --------------------------------------------------------------------
+function spriteK(x, y, rows, map, k) { rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (map[row[i]]) R(x + i * k, y + j * k, k, k, map[row[i]]); }); }
+// Burst art for the techniques that have no card art yet (same 54×40 window as CARD_ART).
+Object.assign(CARD_ART, {
+  flambe(x, y, w, h) {
+    rays(x, y, w, h, REDT, y + 18);
+    ellipse(x + 28, y + 35, 18, 4, "#1f1916");
+    ellipse(x + 26, y + 32, 15, 4, "#2a2422"); ellipse(x + 26, y + 31, 13, 3, "#3e3634"); R(x + 40, y + 30, 13, 3, "#2a2422");
+    spriteK(x + 17, y + 6, FLAME, FIRE, 2);
+    spark(x + 8, y + 8, true); spark(x + 46, y + 10); spark(x + 42, y + 4);
+  },
+  breath(x, y, w, h) {
+    rays(x, y, w, h, TEALT, y + 20);
+    spriteK(x + 18, y + 6, SHIELD, { b: K.d4, T: K.text, t: K.l2 }, 2);
+    for (const [dx, dy, n] of [[4, 14, 8], [6, 24, 10], [42, 18, 8], [40, 28, 10]]) { R(x + dx, y + dy, n, 1, K.l2); P(x + dx + n, y + dy - 1, K.l2); }
+  },
+  mise(x, y, w, h) {
+    rays(x, y, w, h, SAGE, y + 20);
+    for (const [dx, dy] of [[12, 10], [24, 6]]) { S(x + dx + 1, y + dy + 2, 18, 26, "#1f1916", 1); S(x + dx, y + dy, 18, 26, K.tealLo, 1); S(x + dx + 2, y + dy + 2, 14, 22, K.teal, 1); R(x + dx + 8, y + dy + 10, 2, 6, K.goldHi); R(x + dx + 6, y + dy + 12, 6, 2, K.goldHi); }
+    flatBig("+2", x + 40, y + 26, 2, K.goldHi);
+  },
+  stare(x, y, w, h) {
+    rays(x, y, w, h, PLUMT, y + 20);
+    for (const ex of [17, 37]) {
+      ellipse(ex + x, y + 22, 8, 6, K.text); ellipse(ex + x + 1, y + 23, 3, 3, K.d4); P(ex + x, y + 21, K.text);
+      for (let j = 0; j < 8; j++) R(x + ex - 8 + j * 2, y + 12 + (ex < 30 ? Math.floor(j / 2) : 3 - Math.floor(j / 2)), 2, 2, K.d4);
+    }
+    for (const dx of [6, 48]) { R(x + dx, y + 30, 1, 3, K.plumHi); R(x + dx - 1, y + 31, 3, 1, K.plumHi); }
+  },
+});
+
+const TECH = [
+  { name: "QUICK CHOP", art: "knife", known: true, sel: true }, { name: "CROWD PLEASER", art: "crowd", known: true }, { name: "FLAMBE", art: "flambe", known: true },
+  { name: "DEEP BREATH", art: "breath", known: true }, { name: "MISE EN PLACE", art: "mise", known: true, isNew: true }, { name: "STARE DOWN", art: "stare", known: true },
+  {}, {}, {}, {}, {}, {},
+];
+function techniques() {
+  book("TECHNIQUES");
+  pageTitle("TECHNIQUES", "6/12 FOUND");
+  TECH.forEach((o, i) => entryTile(60 + (i % 3) * 83, 88 + Math.floor(i / 3) * 61, 78, 57, o));
+  const x = 334, w = 248;
+  S(x, 64, 112, 84, INKP, 2);
+  artK("knife", x + 2, 66, 2);
+  text("TECHNIQUE", x + 122, 68, K.tealLo);
+  flatBig("QUICK", x + 122, 80, 3, INKP);
+  flatBig("CHOP", x + 122, 101, 3, INKP);
+  let py = 124;
+  for (const [s, t, ink] of [["COST 1 HEAT", BRASS, INKP], ["6 PRESSURE", REDT, K.text]]) { pill(x + 122, py, s, t, ink); py += 15; }
+  ["6 PRESSURE: HITS THE RIVAL'S COMPOSURE FIRST,", "THEN THEIR CONFIDENCE."].forEach((s, i) => text(s, x, 160 + i * 9, INKP));
+  text("FAST HANDS, LOUD BOARD. THE CROWD HEARS IT.", x, 184, INKS);
+  rule(x, 202, w, "HOW IT PLAYS");
+  [["PLAY", "DRAG IT UP AND OUT OF THE HAND"], ["EFFECT", "AT ONCE, NOT ON THE COUNTER"], ["AFTER", "GOES TO THE DISCARD PILE"]].forEach(([k, v], i) => {
+    const y = 214 + i * 16;
+    S(x, y, w, 13, PAGE_DK, 1);
+    R(x, y, 3, 13, K.teal);
+    text(k, x + 8, y + 4, INKP);
+    text(v, x + w - 6 - textW(v), y + 4, INKS);
+  });
+  text("IN THE STARTER DECK", x, 266, INKS);
+  text("IN YOUR DECK: 1", x + w - textW("IN YOUR DECK: 1"), 266, K.sageLo);
+}
+
+// Keyword icon chip: a small colored badge with a sprite or letter.
+function kwIcon(cx, cy, icon) {
+  const m = {
+    pressure: [REDT, () => { R(cx - 3, cy - 1, 5, 3, K.text); for (let j = 0; j < 4; j++) R(cx + 2, cy - 3 + j, 1 + (j < 2 ? j : 3 - j), 1, K.text); }],
+    composure: [TEALT, () => sprite(cx - 4, cy - 4, SHIELD, { b: K.tealLo, T: K.text, t: K.l2 })],
+    confidence: [REDT, () => sprite(cx - 4, cy - 4, HEART, { r: K.text, R: "#fff4dc", d: K.l2 })],
+    heat: [BRASS, () => sprite(cx - 4, cy - 6, FLAME, FIRE)],
+    hype: [GOLD, () => sprite(cx - 3, cy - 3, STAR, { h: K.text, o: K.goldHi })],
+    serve: [GOLD, () => { R(cx - 4, cy + 2, 9, 2, K.text); ellipse(cx, cy + 1, 4, 4, K.goldHi); R(cx - 4, cy + 2, 9, 2, K.text); P(cx, cy - 4, K.text); }],
+    check: [SAGE, () => { for (let j = 0; j < 3; j++) R(cx - 4 + j, cy + j - 1, 2, 2, K.text); for (let j = 0; j < 5; j++) R(cx - 1 + j, cy + 1 - j, 2, 2, K.text); }],
+    leaf: [SAGE, () => sprite(cx - 2, cy - 3, LEAF, { g: K.text, G: "#fff4dc" })],
+    crown: [GOLD, () => { R(cx - 4, cy, 9, 3, K.text); for (const dx of [-4, 0, 4]) R(cx + dx, cy - 3, 1, 3, K.text); P(cx - 2, cy - 1, K.text); P(cx + 2, cy - 1, K.text); }],
+    pan: [BRASS, () => { ellipse(cx - 1, cy + 1, 4, 2, K.d4); R(cx + 2, cy, 4, 2, K.d4); }],
+    burnt: [{ base: K.m2, hi: K.l1, lo: K.m1 }, () => { ellipse(cx, cy + 1, 4, 3, K.d4); for (const [dx, dy] of [[-2, -4], [1, -5], [2, -3]]) P(cx + dx, cy + dy, K.l2); }],
+    draw: [TEALT, () => { S(cx - 3, cy - 4, 6, 8, K.text, 1); R(cx - 1, cy - 1, 2, 2, K.teal); }],
+    gem: [BRASS, () => { for (let dy = -4; dy <= 4; dy++) { const hw = 4 - Math.abs(dy); R(cx - hw, cy + dy, 2 * hw + 1, 1, dy < 0 ? K.text : K.l2); } }],
+    letter: [{ base: K.m2, hi: K.l1, lo: K.m1 }, null],
+  }[icon] || [{ base: K.m2, hi: K.l1, lo: K.m1 }, null];
+  S(cx - 6, cy - 6, 13, 13, m[0].lo, 2); S(cx - 6, cy - 6, 13, 12, m[0].base, 2);
+  if (m[1]) m[1]();
+}
+const KW = [
+  ["BASICS", [["PRESSURE", "pressure"], ["COMPOSURE", "composure"], ["CONFIDENCE", "confidence"], ["HEAT", "heat"], ["QUALITY", "gem"], ["HYPE", "hype"], ["SERVE", "serve"], ["DRAW", "draw"]]],
+  ["COOKING", [["PERFECT ORDER", "check", true], ["COOKED", "pan"], ["GARNISH", "leaf"], ["IMPROVISED DISH", "burnt"], ["CHEF'S FLOW", "crown"]]],
+];
+function keywords() {
+  book("KEYWORDS");
+  pageTitle("KEYWORDS", "15 WORDS");
+  let y = 88;
+  for (const [group, rows] of KW) {
+    text(group, 60, y + 2, K.goldLo);
+    R(60 + textW(group) + 6, y + 4, 244 - textW(group) - 6, 1, PAGE_LO);
+    y += 12;
+    rows.forEach(([name, icon, sel], i) => {
+      const col = i % 2, rx = 60 + col * 124, ry = y + Math.floor(i / 2) * 18;
+      if (sel) { S(rx - 1, ry - 1, 122, 17, K.goldLo, 2); S(rx, ry, 120, 15, K.gold, 2); }
+      else S(rx, ry, 120, 15, PAGE_DK, 2);
+      kwIcon(rx + 9, ry + 7, icon);
+      text(name, rx + 20, ry + 5, INKP);
+    });
+    y += Math.ceil(rows.length / 2) * 18 + 8;
+  }
+  text("HOVER A WORD ON ANY CARD TO SEE IT HERE.", 60, 322, INKS);
+
+  // Right page: the selected keyword, with a worked example.
+  const x = 334, w = 248;
+  text("COOKING RULE", x, 68, K.goldLo);
+  kwIcon(x + 7, 88, "check");
+  flatBig("PERFECT ORDER", x + 20, 80, 3, INKP);
+  ["A RECIPE'S STEPS STACKED IN RECIPE BOOK ORDER,", "BOTTOM TO TOP. ITS EFFECT IS ×1.5."].forEach((s, i) => text(s, x, 112 + i * 10, INKP));
+  rule(x, 140, w, "EXAMPLE: ARRABBIATA");
+  // Two stacks side by side: in order (×1.5) and out of order (×1).
+  for (const [ox, order, label, mult, t] of [[x + 8, ["SPICE", "SAUCE", "CARB"], "PERFECT", "×1.5", GOLD], [x + 134, ["SAUCE", "SPICE", "CARB"], "COOKED", "×1", { base: K.m2, hi: K.l1, lo: K.m1 }]]) {
+    order.slice().reverse().forEach((tag, j) => stepTile(ox + 30, 154 + j * 27, tag));
+    for (let j = 0; j < 3; j++) text(String(3 - j), ox + 18, 162 + j * 27, INKS);
+    pill(ox + 52 - Math.floor((textW(label + " " + mult) + 8) / 2), 238, label + " " + mult, t, t === GOLD ? INKP : K.text);
+  }
+  R(x + w / 2, 154, 1, 96, PAGE_LO);
+  rule(x, 262, w, "SEE ALSO");
+  let px = x;
+  for (const s of ["COOKED", "GARNISH", "CHEF'S FLOW"]) px += pill(px, 274, s, { base: PAGE_DK, hi: "#e4cba6", lo: PAGE_LO }, INKP) + 5;
+}
+
+const SCREENS = [["Ingredients", "ingredients", ingredients], ["Techniques", "techniques", techniques], ["Recipes + finder", "recipes", recipes], ["Rivals", "rivals", rivals], ["Keywords", "keywords", keywords]];
+let cur = typeof RENDER_SCREEN !== "undefined" ? RENDER_SCREEN : 0, bookOnly = false;
+function draw() {
+  W = 320; H = 180; Z = 2;
+  drawKitchen();
+  W = 640; H = 360; Z = 1;
+  duelHud(false);
+  dim(bookOnly ? 1 : 0.62, 0.62);
+  seed = 11;
+  SCREENS[cur][2]();
+}
+function hudOverlay() {}
+if (typeof document.getElementById === "function") {
+  const label = () => { document.getElementById("sName").textContent = `${cur + 1}/${SCREENS.length} ${SCREENS[cur][0]}`; location.hash = cur + 1; };
+  const go = (d) => { cur = (cur + d + SCREENS.length) % SCREENS.length; label(); dispatchEvent(new Event("resize")); };
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= SCREENS.length) cur = h - 1;
+  document.getElementById("bPrev").onclick = () => go(-1);
+  document.getElementById("bNext").onclick = () => go(1);
+  document.getElementById("bHud").addEventListener("click", () => { bookOnly = !bookOnly; });
+  label();
+}
+startViewer(draw, () => "almanac_" + SCREENS[cur][1]);
+</script>
+</body>
+</html>

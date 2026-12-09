@@ -593,8 +593,9 @@ func _bracket_node(e: EnemyDef, look: Dictionary, round_name: String, state: Str
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(face)
 	var fg := Pal.HUD_INK if state == "current" else Pal.CREAM
-	col.add_child(Ui.label(e.name, 1.8, fg, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(Ui.label(round_name + ("  ✓" if state == "done" else ""), 1.3, fg, HORIZONTAL_ALIGNMENT_CENTER))
+	# Pixel font: names wrap inside the fixed node width instead of widening the row.
+	col.add_child(_wrap(Ui.label(e.name, 1.3, fg, HORIZONTAL_ALIGNMENT_CENTER)))
+	col.add_child(Ui.label(round_name + ("  ✓" if state == "done" else ""), 1.0, fg, HORIZONTAL_ALIGNMENT_CENTER))
 	p.add_child(col)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore_mouse(col)

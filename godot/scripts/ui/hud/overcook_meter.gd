@@ -52,7 +52,13 @@ func _draw() -> void:
 	var y0 := cap_h
 	var h := size.y - cap_h - foot_h
 	var sh := (h - gap * (cap - 1)) / cap
-	draw_string(font, Vector2(0, font_size), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, MUTED)
+	# The pixel font is wide: step the caption down (whole 5 px font steps) until it fits, then center it,
+	# letting it spill past the narrow meter rather than cutting it.
+	var cs := font_size
+	while cs > 10 and font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x > size.x:
+		cs -= 5
+	var cw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x
+	draw_string(font, Vector2((size.x - cw) / 2.0, font_size), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, cs, MUTED)
 	for i in cap:
 		var y := y0 + h - (i + 1) * sh - i * gap
 		var r := Rect2(x, y, bar_width, sh)

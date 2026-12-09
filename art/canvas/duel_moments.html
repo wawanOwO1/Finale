@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel moments</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Duel moments</h1>
+  <button id="bPrev">◀ Prev</button>
+  <span id="sName" class="note"></span>
+  <button id="bNext">Next ▶</button>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Overlay only</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="duel_hud.html">Duel HUD</a><a href="almanac.html">Almanac</a><a href="duel_start.html">Duel start</a><a href="duel_moments.html" class="here">Duel moments</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/duelhud.js"></script>
+<script src="lib/fx.js"></script>
+<script src="lib/chibi.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// The rest of the duel's overlays, same kit as the HUD and the Almanac:
+// 1 Recipe Book (one recipe per spread), 2 the Serve banner over the Counter, 3 the Signature cut-in,
+// 4 Chef's Flow pick (1 of 3 modifiers), 5 Victory, 6 Defeat.
+
+const LEATHER = { base: "#6a4128", hi: "#82543a", lo: "#4a2c1c" };
+const PAGE = "#e4cba6", PAGE_DK = "#d2b48b", PAGE_LO = "#b89a74", INKP = K.d4, INKS = "#6e5848";
+const PAPERT = { base: "#f0e2c8", hi: "#fff4dc", lo: PAGE_LO };
+const SPICE = { base: "#b5653c", hi: "#cc7e52", lo: "#8a4a2a" };
+
+function cbig(s, cx, y, k, t) { bigText(s, cx - Math.floor(bigTextW(s, k) / 2), y, k, t); }
+function bigButton(x, y, w, h, label) {
+  block(x, y, w, h, GOLD, 3);
+  S(x + 3, y + 3, w - 6, h - 8, K.goldLo, 1);
+  S(x + 3, y + 3, w - 6, h - 9, K.gold, 1);
+  cbig(label, x + w / 2, y + Math.floor((h - 12) / 2), 2, CREAM);
+}
+function hintPill(s, cx, y, c = K.l2) {
+  const w = textW(s) + 16;
+  S(Math.round(cx - w / 2), y, w, 13, "#1d1817", 3);
+  ctext(s, cx, y + 4, c, false);
+}
+function arrowDown(cx, y, c) { for (let j = 0; j < 5; j++) R(cx - (4 - j), y + j, 2 * (4 - j) + 1, 1, c); }
+function arrowSide(x, cy, dir, c) { for (let j = 0; j < 5; j++) R(dir > 0 ? x + j : x + 4 - j, cy - (4 - j), 1, 2 * (4 - j) + 1, c); }
+function hudBase() {
+  W = 320; H = 180; Z = 2;
+  drawKitchen();
+  W = 640; H = 360; Z = 1;
+  if (overlayOnly) { R(0, 0, W, H, "#3a322e"); return; }
+  duelHud(false);
+}
+function paperPanel(x, y, w, h) {
+  S(x + 2, y + 3, w, h, K.shadow, 4);
+  S(x, y, w, h, LEATHER.lo, 4); S(x, y, w, h - 2, LEATHER.base, 4); R(x + 4, y, w - 8, 1, LEATHER.hi);
+  S(x + 6, y + 6, w - 12, h - 14, PAGE_LO, 3); S(x + 6, y + 6, w - 12, h - 16, PAGE, 3); R(x + 9, y + 6, w - 18, 1, "#f0dcbc");
+}
+
+// ---- 1: Recipe Book ----------------------------------------------------------------------------
+function recipeBook() {
+  hudBase();
+  dim(0.62, 0.62);
+  // Chapter ribbons out of the right edge (behind the cover), the open chapter sticks out further.
+  [["BASICS", SAGE], ["GRILL", REDT], ["SPICE", SPICE], ["COMFORT", BRASS]].forEach(([s, t], i) => {
+    const on = s === "SPICE", y = 70 + i * 30, w = on ? 84 : 74;
+    S(520 + 1, y + 2, w, 22, K.shadow, 1);
+    S(520, y, w, 22, t.lo, 1); S(520, y, w, 21, t.base, 1); R(521, y, w - 2, 1, t.hi);
+    for (let j = 0; j < 11; j++) { R(520 + w, y + j, 4 - Math.floor(j / 3), 1, t.lo); R(520 + w, y + 21 - j, 4 - Math.floor(j / 3), 1, t.lo); }
+    text(s, 520 + w - 6 - textW(s), y + 8, on ? K.text : K.l3);
+  });
+  // Cover + pages.
+  S(111, 45, 420, 296, K.shadow, 6);
+  S(110, 42, 420, 296, LEATHER.lo, 6); S(110, 42, 420, 293, LEATHER.base, 6); R(116, 42, 408, 1, LEATHER.hi);
+  for (const [x, w] of [[120, 200], [320, 200]]) { S(x, 52, w, 278, PAGE_LO, 3); S(x, 52, w, 275, PAGE, 3); R(x + 3, 52, w - 6, 1, "#f0dcbc"); }
+  for (let i = 0; i < 6; i++) { R(320 - i, 54, 1, 272, i < 3 ? PAGE_DK : PAGE); R(320 + i, 54, 1, 272, i < 2 ? PAGE_LO : i < 4 ? PAGE_DK : PAGE); }
+  R(319, 52, 2, 278, LEATHER.lo);
+  // Title tab on top + close.
+  S(244, 22, 152, 26, K.shadow, 3); S(243, 20, 152, 26, LEATHER.lo, 3); S(243, 20, 152, 25, LEATHER.base, 3); R(246, 20, 146, 1, LEATHER.hi);
+  ctext("RECIPE BOOK", 319, 29, K.text);
+  block(506, 26, 26, 24, REDT, 3); cflatBig("X", 519, 33, 2, K.text);
+
+  // Left page: the dish, piled on a plate (first step at the bottom).
+  text("SPICE ROUTE JOURNAL", 134, 64, INKS);
+  text("2 / 9", 306 - textW("2 / 9"), 64, INKS);
+  const cx = 220;
+  ellipse(cx + 1, 172, 66, 18, "#a88a66"); ellipse(cx, 170, 66, 18, PAPERT.lo); ellipse(cx, 168, 62, 15, PAPERT.base); ellipse(cx, 168, 46, 10, "#e8d6b6");
+  ICON.chili(cx, 154, 1.5);
+  ICON.bowl(cx - 2, 132, 1.3);
+  ICON.bread(cx + 2, 110, 1.2);
+  cflatBig("ARRABBIATA", cx, 204, 3, K.redLo);
+  ctext("3 STEPS · ITALIAN CUISINE", cx, 228, INKS, false);
+  let px = cx - 60;
+  for (const [s, t, ink] of [["HOME: NONE", { base: PAGE_DK, hi: "#e4cba6", lo: PAGE_LO }, INKS], ["NEW", REDT, K.text]]) px += pill(px, 244, s, t, ink) + 4;
+  // Pager.
+  R(134, 300, 172, 1, PAGE_LO);
+  arrowSide(134, 314, -1, INKP); text("PREV", 144, 312, INKP);
+  text("NEXT", 296 - textW("NEXT"), 312, INKP); arrowSide(298, 314, 1, INKP);
+
+  // Right page: the cooking order, top to bottom.
+  text("COOKING ORDER", 334, 64, INKP);
+  text("BOTTOM OF THE STACK FIRST", 334, 74, INKS);
+  R(334, 84, 172, 1, PAGE_LO);
+  [["1", "SPICE", "chili", SPICE], ["2", "SAUCE", "bowl", PLUMT], ["3", "CARB", "bread", BRASS]].forEach(([n, s, art, t], i) => {
+    const y = 94 + i * 42;
+    S(334, y, 172, 30, t.lo, 2); S(334, y, 172, 29, PAPERT.base, 2); R(336, y, 168, 1, PAPERT.hi);
+    S(338, y + 4, 22, 22, t.base, 1); ICON[art](349, y + 14, 0.5);
+    text("ANY " + s, 368, y + 8, INKP);
+    text("STEP " + n, 368, y + 17, INKS);
+    if (i < 2) arrowDown(420, y + 33, INKS);
+  });
+  R(334, 226, 172, 1, PAGE_LO);
+  ctext("8 PRESSURE, RIVAL SPICY 4", 420, 236, K.redLo, false);
+  ctext("+30 HYPE", 420, 248, K.goldLo, false);
+  S(334, 266, 172, 30, PAGE_DK, 2);
+  ctext("IN THIS ORDER: PERFECT ×1.5", 420, 272, INKP, false);
+  ctext("ANY OTHER ORDER STILL COOKS", 420, 283, INKS, false);
+  hintPill("TAB  CLOSE   ·   ARROWS  TURN THE PAGE", 320, 343, K.l1);
+}
+
+// ---- 2: Serve banner ---------------------------------------------------------------------------
+function serveBanner() {
+  hudBase();
+  radialDim(320, 214, 200, 0.25, 0.7);
+  const cx = 320;
+  const w = 300, x = cx - w / 2, y = 176;
+  S(x + 2, y + 3, w, 76, K.shadow, 4);
+  S(x, y, w, 76, K.goldLo, 4); S(x, y, w, 75, K.gold, 4);
+  S(x + 3, y + 3, w - 6, 69, INK.base, 3); R(x + 6, y + 3, w - 12, 1, INK.hi);
+  ctext("COMBO SERVED", cx, y + 10, K.goldHi);
+  cbig("BRUSCHETTA + SALAD", cx, y + 22, 2, CREAM);
+  const tags = [["12 × 2 = 24", GOLD, INKP], ["1 LINK", { base: K.m1, hi: K.m2, lo: K.d2 }, K.text], ["CHAIN ×1.5", BRASS, INKP]];
+  const tw = tags.reduce((a, [s]) => a + textW(s) + 8, 0) + 4 * (tags.length - 1);
+  let tx = cx - tw / 2;
+  for (const [s, t, ink] of tags) tx += pill(tx, y + 48, s, t, ink) + 4;
+  // The hit lands on the rival: a damage pop by the rival panel.
+  slamText("-36", 150, 26, 4, REDT, K.shadow, 0, 3);
+  for (const [dx, dy] of [[-30, -8], [30, -10], [-26, 22], [32, 20]]) R(150 + dx, 38 + dy, 6, 2, K.lit);
+}
+
+// ---- 3: Signature cut-in -----------------------------------------------------------------------
+function cutIn() {
+  hudBase();
+  dim(0.5);
+  // Spinning rays (one frame), gold on dark.
+  const cx = 320, cy = 180;
+  const img = X.getImageData(0, 0, W, H), d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = Math.atan2(y - cy, (x - cx) / 1.4) + 0.12, seg = Math.floor((a + Math.PI) / (Math.PI / 14));
+    if (seg % 2 === 0) {
+      const o = (y * W + x) * 4, t = Math.min(1, Math.hypot((x - cx) / 1.6, y - cy) / 220);
+      const c = [0xa0, 0x6e, 0x2b];
+      for (let k = 0; k < 3; k++) d[o + k] = Math.round(d[o + k] + (c[k] - d[o + k]) * (0.55 - 0.35 * t));
+    }
+  }
+  X.putImageData(img, 0, 0);
+  // Ink bar, slanted, slammed across.
+  const top = 132, h = 84;
+  for (let j = 0; j < h; j++) {
+    const off = Math.round((h - j) * 0.35);
+    R(-10 + off, top + j, W + 20, 1, j < 3 ? "#3a302c" : j > h - 3 ? K.shadow : "#1d1817");
+  }
+  R(0, top - 3, W, 2, K.goldHi); R(0, top + h + 1, W, 2, K.goldHi);
+  // Apis breaks out of the bar on the left.
+  CLIP = [0, 40, W, top + h - 40];
+  drawChibi(116, 260, NAMED.apis, 4);
+  CLIP = null;
+  text("SIGNATURE DISH", 236, top + 12, K.goldHi);
+  slamText("SUNDAY RAGOUT", 236 + Math.floor(bigTextW("SUNDAY RAGOUT", 4) / 2), top + 26, 4, CREAM, K.goldLo, 1, 3);
+  pill(236, top + 58, "×2 DAMAGE", GOLD, INKP);
+  pill(236 + textW("×2 DAMAGE") + 12, top + 58, "+50 HYPE", BRASS, INKP);
+  letterbox(24);
+}
+
+// ---- 4: Chef's Flow pick -----------------------------------------------------------------------
+const MODS = [
+  { name: "HOT PAN", rare: false, text: ["EVERY SERVE DEALS", "+3 PRESSURE."], stack: "STACK 0 TO 1", icon: "pan" },
+  { name: "ENCORE", rare: false, text: ["PERFECT ORDER", "MULTIPLIER +0.25."], stack: "STACK 1 TO 2", icon: "star", hover: true },
+  { name: "FREE MOVE", rare: true, text: ["MOVE A TOP CARD UP", "TO 2 TIMES A TURN."], stack: "NEW", icon: "move" },
+];
+function modCard(x, y, m) {
+  const w = 136, h = 184, t = m.rare ? PLUMT : TEALT;
+  if (m.hover) y -= 8;
+  S(x + 2, y + 4, w, h, K.shadow, 4);
+  if (m.hover) S(x - 3, y - 3, w + 6, h + 6, K.goldHi, 5);
+  S(x, y, w, h, t.lo, 4); S(x, y, w, h - 2, t.base, 4); R(x + 4, y, w - 8, 1, t.hi);
+  S(x + 6, y + 6, w - 12, h - 14, PAGE_LO, 3); S(x + 6, y + 6, w - 12, h - 16, PAGE, 3);
+  // Emblem on a plate.
+  const cx = x + w / 2;
+  ellipse(cx + 1, y + 50, 30, 30, PAGE_LO); ellipse(cx, y + 48, 30, 30, PAPERT.lo); ellipse(cx, y + 47, 27, 27, PAPERT.base); ellipse(cx, y + 47, 20, 20, "#e8d6b6");
+  if (m.icon === "pan") {
+    R(cx + 8, y + 49, 16, 3, IRONC.lo); ellipse(cx - 2, y + 51, 13, 5, IRONC.lo); ellipse(cx - 2, y + 50, 12, 4, IRONC.base); R(cx - 9, y + 48, 8, 1, IRONC.hi);
+    spriteK(cx - 11, y + 28, FLAME, FIRE, 2);
+  } else if (m.icon === "star") spriteK(cx - 7, y + 40, STAR, GOLDMAP, 2);
+  else { for (const [dx, dir] of [[-14, -1], [9, 1]]) { R(cx + dx, y + 46, 6, 3, t.base); arrowSide(cx + dx + (dir > 0 ? 6 : -5), y + 47, dir, t.base); } S(cx - 6, y + 38, 12, 18, t.lo, 1); R(cx - 6, y + 38, 12, 1, t.hi); }
+  // Ribbon.
+  const ry = y + 82;
+  S(x - 4, ry, w + 8, 14, t.lo, 1); S(x - 4, ry, w + 8, 13, m.rare ? K.plumHi : t.base, 1);
+  ctext(m.rare ? "RARE" : "COMMON", cx, ry + 4, K.text, false);
+  cflatBig(m.name, cx, ry + 24, 2, INKP);
+  m.text.forEach((s, i) => ctext(s, cx, ry + 44 + i * 10, INKP, false));
+  R(x + 14, y + h - 28, w - 28, 1, PAGE_LO);
+  ctext(m.stack, cx, y + h - 22, m.stack === "NEW" ? K.redLo : INKS, false);
+}
+function spriteK(x, y, rows, map, k) { rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (map[row[i]]) R(x + i * k, y + j * k, k, k, map[row[i]]); }); }
+function flowPick() {
+  hudBase();
+  dim(0.8, 0.7);
+  const xs = [106, 252, 398];
+  flowLight(320, 190, xs.map((x, i) => [x + 68, 196, i === 1 ? 130 : 105, MODS[i].rare ? 0.45 : 0.32]));
+  // Confetti burst from the two poppers, kept off the card faces so the text stays clean.
+  seed = 21;
+  const inText = (x, y) => (x > 236 && x < 404 && ((y > 20 && y < 36) || (y > 74 && y < 92))) || (x > 140 && x < 500 && y > 34 && y < 76);
+  const inCard = (x, y) => inText(x, y) || xs.some((cx, i) => x > cx - 6 && x < cx + 142 && y > (MODS[i].hover ? 88 : 96) && y < 292);
+  partyBurst(inCard);
+  // Title on a gold ribbon with folded tails.
+  const bw = 300, bx = 320 - bw / 2, by = 40;
+  for (const [tx, dir] of [[bx - 22, 1], [bx + bw - 6, -1]]) {
+    S(tx, by + 8, 28, 26, K.redLo, 1); R(tx, by + 8, 28, 1, K.goldLo); R(tx, by + 33, 28, 1, K.goldLo);
+    for (let j = 0; j < 13; j++) { const n = 6 - Math.abs(j - 6); R(dir > 0 ? tx : tx + 28 - n, by + 8 + j * 2, n, 2, K.d4); }
+  }
+  S(bx + 2, by + 4, bw, 30, K.shadow, 2);
+  S(bx, by, bw, 30, K.goldLo, 2); S(bx, by, bw, 29, K.gold, 2); R(bx + 2, by, bw - 4, 1, K.goldHi);
+  S(bx + 3, by + 3, bw - 6, 23, K.redLo, 1); S(bx + 3, by + 3, bw - 6, 22, K.red, 1); R(bx + 4, by + 3, bw - 8, 1, "#d9675c");
+  slamText("PICK A MODIFIER", 320, by + 7, 3, CREAM, K.redLo, 0, 2);
+  ctext("CHEF'S FLOW IS FULL", 320, 26, K.goldHi);
+  ctext("IT LASTS FOR THE REST OF THE DUEL", 320, 80, K.text, false);
+  MODS.forEach((m, i) => modCard(xs[i], 104, m));
+  // Twinkles on card corners and around the ribbon.
+  for (const [x, y, s] of [[104, 102, 3], [244, 288, 2], [250, 94, 4], [390, 92, 3], [398, 290, 2], [536, 104, 4], [136, 36, 3], [506, 34, 3], [470, 76, 2], [168, 78, 2], [320, 300, 2], [60, 160, 2], [586, 200, 3]]) twinkle(x, y, s);
+  hintPill("CLICK A CARD", 320, 306);
+  popper(14, 358, 1); popper(626, 358, -1);
+}
+
+// ---- 5 / 6: end of the duel --------------------------------------------------------------------
+function resultBox(title, tColor, lines, button) {
+  const w = 300, x = 320 - w / 2, y = 168;
+  paperPanel(x, y, w, 136);
+  cflatBig(title, 320, y + 20, 3, tColor);
+  R(x + 30, y + 42, w - 60, 1, PAGE_LO);
+  lines.forEach(([s, c], i) => ctext(s, 320, y + 52 + i * 11, c, false));
+  bigButton(320 - 60, y + 98, 120, 26, button);
+}
+function victory() {
+  hudBase();
+  radialDim(320, 120, 260, 0.35, 0.8);
+  seed = 4;
+  const cs = [K.gold, K.goldHi, K.red, K.sage, K.teal, K.plumHi, K.text];
+  for (let i = 0; i < 140; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * 170); R(x, y, 3, 2, cs[i % cs.length]); if (i % 3 === 0) P(x + 1, y + 2, cs[(i + 3) % cs.length]); }
+  slamText("YOU WINS!", 320, 70, 7, GOLD, K.redLo, 0, 4);
+  hintPill("FINISHED · TURN 6", 320, 115, K.l2);
+  resultBox("VICTORY", K.redLo, [["TONY GIVES UP IN 6 TURNS.", INKP], ["CONFIDENCE LEFT: 72", INKS], ["+40 TIPS  ·  +35 XP", K.goldLo]], "CONTINUE");
+}
+function defeat() {
+  hudBase();
+  // Drained: dim + desaturate.
+  const img = X.getImageData(0, 0, W, H), d = img.data;
+  for (let o = 0; o < d.length; o += 4) { const g = (d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11) * 0.42; d[o] = g + 6; d[o + 1] = g + 4; d[o + 2] = g + 4; }
+  X.putImageData(img, 0, 0);
+  // LOSER letters, fallen at slightly different heights.
+  const letters = "LOSER", k = 7, step = 6 * k;
+  [...letters].forEach((ch, i) => slamText(ch, 320 - 2 * step + i * step, 66 + [0, 6, 2, 9, 4][i], k, { base: K.m2, hi: K.l1, lo: K.m1 }, K.shadow, 0, 4));
+  hintPill("FINISHED · TURN 9", 320, 119, K.l1);
+  resultBox("DEFEAT", INKS, [["TONY'S NOODLES WON THE CROWD.", INKP], ["THE RUN ENDS HERE.", INKS], ["DAYS: 3  ·  WINS: 2", K.goldLo]], "NEW RUN");
+}
+
+const SCREENS = [["Recipe Book", "book", recipeBook], ["Serve banner", "serve", serveBanner], ["Signature cut-in", "cutin", cutIn],
+  ["Chef's Flow pick", "flow", flowPick], ["Victory", "win", victory], ["Defeat", "lose", defeat]];
+let cur = typeof RENDER_SCREEN !== "undefined" ? RENDER_SCREEN : 0, overlayOnly = false;
+function draw() { seed = 11; SCREENS[cur][2](); }
+function hudOverlay() {}
+if (typeof document.getElementById === "function") {
+  const label = () => { document.getElementById("sName").textContent = `${cur + 1}/${SCREENS.length} ${SCREENS[cur][0]}`; location.hash = cur + 1; };
+  const go = (d) => { cur = (cur + d + SCREENS.length) % SCREENS.length; label(); dispatchEvent(new Event("resize")); };
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= SCREENS.length) cur = h - 1;
+  document.getElementById("bPrev").onclick = () => go(-1);
+  document.getElementById("bNext").onclick = () => go(1);
+  document.getElementById("bHud").addEventListener("click", () => { overlayOnly = !overlayOnly; });
+  label();
+}
+startViewer(draw, () => "duel_moments_" + SCREENS[cur][1]);
+</script>
+</body>
+</html>

@@ -58,7 +58,8 @@ extends Node
 @export var carry_confidence := true
 ## Vertical resolution of the 3D view when the pixel filter is on.
 @export var pixel_height := 270
-## Start with the pixel filter on (P / the HUD button toggles it). Only the 3D view; the HUD stays sharp.
+## The pixel filter is always on for players (no toggle). Only the 3D view; the HUD stays sharp.
+## Off is for test screenshots only (chef_drive).
 @export var pixel_on_start := true
 ## Front edge of the back counter (2D, drawn over the 3D view) so the rival stands behind it.
 ## Hidden while a cutscene camera is live.
@@ -104,7 +105,6 @@ var round_number := 1
 
 func _ready() -> void:
 	ui.restart_requested.connect(_on_result_button)
-	ui.pixel_toggled.connect(func() -> void: _set_pixel(not pixelated))
 	ui.card_hovered.connect(Audio.card_hover)
 	view.resized.connect(func() -> void: _set_pixel(pixelated))
 	_set_pixel(pixel_on_start)
@@ -418,7 +418,6 @@ func _set_pixel(on: bool) -> void:
 	vp.msaa_3d = Viewport.MSAA_DISABLED if on else Viewport.MSAA_2X
 	stage.pixel_post.visible = on
 	stage.cut_pixel_post.visible = on
-	ui.set_pixel_on(on)
 
 
 # ================================================================ calendar run (GDD §5)

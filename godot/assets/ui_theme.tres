@@ -1,12 +1,9 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" load_steps=2 format=3]
 
-[sub_resource type="SystemFont" id="ui_font"]
-font_names = PackedStringArray("Trebuchet MS", "Segoe UI", "Arial")
-font_weight = 700
-subpixel_positioning = 0
+[ext_resource type="FontFile" uid="uid://p2c8xdgay30t" path="res://assets/fonts/pixel5.fnt" id="pixel5"]
 
 [resource]
-default_font = SubResource("ui_font")
+default_font = ExtResource("pixel5")
 default_font_size = 17
 Label/colors/font_color = Color(0.231, 0.141, 0.078, 1)
 RichTextLabel/colors/default_color = Color(0.231, 0.141, 0.078, 1)

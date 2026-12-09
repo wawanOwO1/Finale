@@ -6,10 +6,9 @@ extends CanvasLayer
 ##
 ## Cards are DRAGGED: ingredients onto a Station (solitaire stack), techniques up out of the hand.
 ## The top card of a station can be dragged onto another station (once per turn).
-## Shortcuts: E = End Turn, S = Serve the best station, P = pixel filter.
+## Shortcuts: E = End Turn, S = Serve the best station.
 
 signal restart_requested
-signal pixel_toggled
 ## The pointer just moved onto a different card of the hand (the card lifts).
 signal card_hovered
 
@@ -160,7 +159,6 @@ func _ready() -> void:
 		_result_done = false
 		%Overlay.hide()
 		restart_requested.emit())
-	%PixelButton.pressed.connect(func() -> void: pixel_toggled.emit())
 	%AlmanacButton.pressed.connect(toggle_almanac)
 	%BookAlmanac.pressed.connect(toggle_almanac)
 	%Almanac.closed.connect(_refresh_almanac_dot)
@@ -471,21 +469,14 @@ func _emote_on_intent() -> void:
 		_emote.pop("confident")
 
 
-func set_pixel_on(on: bool) -> void:
-	var b: Button = %PixelButton
-	Ui.style_button(b, Pal.HUD_PANEL, Pal.CREAM, 1.0, 0.3, 0.3)
-	_square_button(b, Pal.GOLD.darkened(0.35) if on else Pal.HUD_PANEL)
-	%PixelIcon.self_modulate = Pal.GOLD if on else Pal.CREAM
 # ================================================================ static build
 
 func _build_static() -> void:
 	# Top bar
 	_tip(%HypeBar, "Hype", Keywords.BASE.Hype.text, "hype")
-	_tip(%PixelButton, "Pixel filter", "Toggle the low-res pixel look. Shortcut: P.", "pixel")
 	_tip(%AlmanacButton, "Almanac", "Everything you have discovered: ingredients, techniques, recipes and rivals. Pauses the duel. Shortcut: Tab.", "book")
 	Ui.style_button(%BookAlmanac, Pal.PAPER, Pal.INK, 1.4, 1.2, 0.5)
 	_square_button(%BookAlmanac, Pal.PAPER)
-	set_pixel_on(false)
 	_tip(%PlayerHp, "Confidence", Keywords.BASE.Confidence.text + "\nBlue cap: Composure.", "confidence")
 	_tip(%RivalHp, "Confidence", Keywords.BASE.Confidence.text + "\nBlue cap: Composure.", "confidence")
 	_tip(%HeatFlame, "Heat", Keywords.BASE.Heat.text, "heat")
@@ -821,7 +812,7 @@ func _refresh_counter() -> void:
 	var w := counter_card_size.x
 	if n == 0:
 		var ph := HudKit.Dashed.new()
-		var hint := Ui.label("Drop ingredients here", 1.0, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
+		var hint := Ui.label("Drop ingredients here", 0.7, Pal.HUD_DASH, HORIZONTAL_ALIGNMENT_CENTER)
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 		ph.add_child(hint)
@@ -1625,8 +1616,6 @@ func _unhandled_input(event: InputEvent) -> void:
 						_serve(best)
 					else:
 						_reject("Nothing to serve.")
-			KEY_P:
-				pixel_toggled.emit()
 		return
 	var mb := event as InputEventMouseButton
 	if mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _hover and not _locked():

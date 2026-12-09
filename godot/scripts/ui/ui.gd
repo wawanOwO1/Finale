@@ -135,7 +135,17 @@ static func outlined(text: String, size_em: float, color := Color.WHITE, outline
 	var l := label(text, size_em, color, HORIZONTAL_ALIGNMENT_CENTER)
 	l.add_theme_color_override("font_outline_color", Pal.INK)
 	l.add_theme_constant_override("outline_size", roundi(Pal.em(outline_em)))
+	pixel_shadow(l, Pal.INK, roundi(Pal.em(size_em)))
 	return l
+
+
+## The pixel font is a bitmap font, which draws no outline: text over art gets a hard drop shadow
+## one font pixel down-right instead (the font draws at round(size / 5) x its 5 px glyphs).
+static func pixel_shadow(l: Control, color: Color, font_size: int) -> void:
+	var k := maxi(1, roundi(font_size / 5.0))
+	l.add_theme_color_override("font_shadow_color", color)
+	l.add_theme_constant_override("shadow_offset_x", k)
+	l.add_theme_constant_override("shadow_offset_y", k)
 
 
 static func rich(bbcode: String, size_em := 1.0, color := Pal.INK, centered := false) -> RichTextLabel:

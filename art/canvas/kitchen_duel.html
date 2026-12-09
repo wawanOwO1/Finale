@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen Duel Backdrop</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>Kitchen Duel Backdrop</h1>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">HUD layout</button>
+  <button id="bPng">Export PNG (320×180)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html">Street</a><a href="kitchen_duel.html" class="here">Kitchen (duel)</a><a href="duel_hud.html">Duel HUD</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+function draw() { drawKitchen(); }
+
+// The duel HUD as it is now (layout D, from ui_drive 2_duel.png), in art px.
+const HUD = [
+  ["rival", 11, 8, 46, 58], ["rival board", 63, 30, 194, 35], ["divider + score", 11, 69, 298, 12],
+  ["player", 11, 86, 46, 86], ["counter", 63, 86, 194, 42], ["hand", 76, 128, 164, 52],
+  ["piles", 266, 100, 40, 22], ["END", 276, 138, 30, 30], ["almanac", 295, 24, 17, 16],
+];
+function hudOverlay(V, s) {
+  V.font = `${Math.max(10, 2 * s)}px system-ui`;
+  for (const [name, x, y, w, h] of HUD) {
+    V.fillStyle = "rgba(240,226,200,0.16)"; V.fillRect(x * s, y * s, w * s, h * s);
+    V.strokeStyle = "rgba(240,226,200,0.6)"; V.strokeRect(x * s + 0.5, y * s + 0.5, w * s - 1, h * s - 1);
+    V.fillStyle = "rgba(240,226,200,0.85)"; V.fillText(name, x * s + 4, y * s + 2.5 * s);
+  }
+}
+
+startViewer(draw, "kitchen_duel");
+</script>
+</body>
+</html>
