@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All Cards</title>
+<link rel="stylesheet" href="lib/page.css">
+</head>
+<body>
+<header>
+  <h1>All Cards</h1>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">HUD layout</button>
+  <button id="bPng">Export PNG (640×360)</button>
+  <nav><a href="title.html">Title</a><a href="town_street.html">Street</a><a href="duel_hud.html">Duel HUD</a><a href="town_screens.html">Town screens</a><a href="card_art.html">Card art</a><a href="cards.html" class="here">All cards</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/cardart_more.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Every card in the game (godot/data/cards + the Signature Dish), direction B "Burst" (approved
+// 9 Dec 2026 on card_art.html). export_cards.mjs renders each one as godot/assets/ui/cards/<id>.png.
+// The card tone follows what the card does: Quality sage, Spicy / Rattled red, Hype / Fluster plum,
+// Pressure / Composure / Draw teal, Signature gold. An ingredient with a second effect shows that
+// effect as its value (the approved Chili: 2 SPICY); its Quality is in the keyword tip.
+const VT = new Map([[REDT, REDT], [PLUMT, { base: K.plumHi, hi: "#b39ac4", lo: K.plum }], [TEALT, { base: K.tealHi, hi: "#7fa8a1", lo: K.teal }]]);
+const Q = (id, name, cost, q, t = SAGE, key = "QUALITY") => ({ id, name, t, art: id, cost, star: true, val: String(q), key });
+const GAME_CARDS = [
+  Q("beef", "BEEF", 1, 2), Q("bread", "BREAD", 0, 1), Q("butter", "BUTTER", 0, 1), Q("cheese", "CHEESE", 1, 2),
+  Q("chicken", "CHICKEN", 1, 2),
+  { id: "chili", name: "CHILI", t: REDT, art: "chili", cost: 0, val: "2", key: "SPICY" },
+  Q("egg", "EGG", 0, 1), { id: "fish", name: "FISH", t: TEALT, art: "fish", cost: 1, val: "3", key: "COMPOSURE" },
+  { id: "garlic", name: "GARLIC", t: REDT, art: "garlic", cost: 0, val: "2", key: "COMPOSURE", vt: VT.get(TEALT) },
+  Q("mushroom", "MUSHROOM", 1, 2), { ...Q("noodles", "NOODLES", 1, 2), art: "bowl" },
+  { id: "onion", name: "ONION", t: PLUMT, art: "onion", cost: 0, val: "1", key: "FLUSTERED" }, Q("pasta", "PASTA", 1, 2), { id: "rice", name: "RICE", t: SAGE, art: "rice", cost: 0, val: "1", key: "DRAW", vt: VT.get(TEALT) },
+  { ...Q("soySauce", "SOY SAUCE", 0, 1), art: "soy" }, Q("stock", "STOCK", 0, 1), Q("tomato", "TOMATO", 0, 1),
+  Q("tomatoSauce", "SAUCE", 1, 2), Q("tortilla", "TORTILLA", 0, 1),
+  { id: "crowdPleaser", name: "CROWD", t: PLUMT, art: "crowd", cost: 1, val: "+20", key: "HYPE" },
+  { id: "deepBreath", name: "BREATHE", t: TEALT, art: "deepBreath", cost: 1, val: "5", key: "COMPOSURE" },
+  { id: "flambe", name: "FLAMBE", t: REDT, art: "flambe", cost: 2, lines: ["12 PRESSURE", "+10 HYPE"] },
+  { id: "miseEnPlace", name: "MISE", t: TEALT, art: "miseEnPlace", cost: 0, val: "2", key: "DRAW" },
+  { id: "quickChop", name: "CHOP", t: TEALT, art: "knife", cost: 1, val: "6", key: "PRESSURE" },
+  { id: "stareDown", name: "STARE", t: REDT, art: "stareDown", cost: 1, val: "2", key: "RATTLED" },
+  { id: "signature", name: "SIGNATURE", t: GOLD, art: "signature", cost: 0, lines: ["NEXT SERVE", "X2 EFFECT", "ONCE A DUEL"] },
+];
+
+// One game card: the approved card() plus small text lines for cards with more than one effect.
+function gameCard(x, y, c, lifted = false) {
+  const d = Object.assign({ vt: VT.get(c.t) }, c);
+  if (c.lines) { d.val = ""; d.key = ""; }
+  card(x, y, d, lifted);
+  if (c.lines) {
+    const y0 = y + 59 + Math.floor((27 - c.lines.length * 7) / 2) + 1;
+    c.lines.forEach((s, i) => ctext(s, x + CW / 2, y0 + i * 7, i ? K.l2 : K.goldHi));
+  }
+}
+function cardById(id) { return GAME_CARDS.find((c) => c.id === id); }
+
+function draw() {
+  R(0, 0, W, H, K.sky0);
+  GAME_CARDS.forEach((c, i) => gameCard(8 + (i % 9) * 70, 6 + Math.floor(i / 9) * 118, c));
+  GAME_CARDS.forEach((c, i) => ctext(c.id.toUpperCase(), 8 + (i % 9) * 70 + CW / 2, 6 + Math.floor(i / 9) * 118 + 99, K.m2, false));
+}
+function hudOverlay() {}
+startViewer(draw, "cards");
+</script>
+</body>
+</html>

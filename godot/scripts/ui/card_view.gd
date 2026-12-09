@@ -3,22 +3,15 @@ extends Control
 ## One card in hand. Layout lives in card_view.tscn; this fills it from a CardInstance and
 ## owns the card's own motion (fan pose, hover lift, deal-in, shake). DuelUI does the drag.
 
-## Card v3 (art/focus_mockup step 4): rim in the card type color (ingredient tag color, violet
-## Technique, gold Signature), a round cost gem, name banner, big art window, tag chip, and one
-## big effect line (ingredients: the Quality number).
-## Illustration window of a 62x86 full card sprite (CardDef.card_sprite), cropped into the art.
-const SPRITE_ART := Rect2(8, 16, 42, 30)
-const HOVER_LIFT_EM := 4.4
+## Canvas card (art/canvas/cards.html, direction B "Burst"): each face is one pixel image drawn
+## at 1 grid px per texel (art/canvas/export_cards.mjs), shown at 2x here; the hand scales it 1.5x
+## (= 3x, the HUD grid), the picker 3x. Nearest filtering keeps every pixel square.
+const FACE_DIR := "res://assets/ui/cards/%s.png"
+## Hover lift: 22 HUD grid px (duel_hud.html, the lifted Tomato).
+const HOVER_LIFT_EM := 3.94
 
-## Pixel card back (62x86, tools/make_back_template.gd + compose_card.gd). Empty = the flat
-## teal panel back.
-@export var back_sprite: Texture2D
-## Rim of Technique cards (ingredients use their tag color, Signatures gold).
-@export var technique_rim := Color("#9b84d0")
-## Keyword color in the effect line.
-@export var keyword_color := Color("#f0a040")
 ## Hover grows the card by this much on top of base_scale, so its text reads at a glance.
-@export_range(1.0, 1.8, 0.01) var hover_scale := 1.3
+@export_range(1.0, 1.8, 0.01) var hover_scale := 1.0
 
 var card: CardInstance
 var playable := true
@@ -39,74 +32,15 @@ var _tween: Tween
 
 
 func _ready() -> void:
-	if back_sprite:
-		%Back.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		$Back/BackInner.visible = false
-		$Back/BackIcon.visible = false
-		%BackSprite.texture = back_sprite
-		%BackSprite.visible = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	card = card_
 	playable = playable_
 	var d := card.def
-	var sig := d.special == "signature"
-	var tag := d.first_tag() if d.is_ingredient() else "technique"
-	var rim := Pal.GOLD if sig else (Pal.tag_color(tag) if d.is_ingredient() else technique_rim)
-	%CostLabel.text = str(d.cost)
-	%Name.text = d.name
-	# Long names step down a size instead of being cut.
-	%Name.add_theme_font_size_override("font_size", 12)
-
-	var body: StyleBoxFlat = %Body.get_theme_stylebox("panel").duplicate()
-	body.bg_color = rim
-	%Body.add_theme_stylebox_override("panel", body)
-	var bg: GradientTexture2D = %ArtBg.texture.duplicate()
-	bg.gradient = bg.gradient.duplicate()
-	bg.gradient.colors = PackedColorArray([rim.lerp(Color.WHITE, 0.45), rim, rim.darkened(0.45)])
-	%ArtBg.texture = bg
-
-	# Art: a Technique's own illustration (cropped from its full sprite), an ingredient's
-	# picture, else the tag icon.
-	var pic: Texture2D = null
-	var cover := false
-	if d.card_sprite and not d.is_ingredient():
-		var at := AtlasTexture.new()
-		at.atlas = d.card_sprite
-		at.region = SPRITE_ART
-		pic = at
-		cover = true
-	elif d.art:
-		pic = d.art
-	elif d.is_ingredient():
-		pic = Ui.icon_tex("card:" + d.id)
-	else:
-		pic = Ui.icon_tex("crown" if sig else tag)
-	%ArtPic.texture = pic
-	%ArtPic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var inset := 0.0 if cover else 4.0
-	%ArtPic.offset_left = inset
-	%ArtPic.offset_top = inset
-	%ArtPic.offset_right = -inset
-	%ArtPic.offset_bottom = -inset
-	%TagIcon.texture = Ui.icon_tex("crown" if sig else tag)
-
-	# Effect: ingredients show Quality big; any extra (Key for..., Rival Spicy 2) goes small below.
-	var text := d.text
-	%QualityRow.visible = d.is_ingredient()
-	if d.is_ingredient():
-		%QualityNum.text = str(d.quality)
-		var extra: PackedStringArray = []
-		for part in d.text.split(". "):
-			if not part.begins_with("Quality"):
-				extra.append(part)
-		text = ". ".join(extra)
-	%QualityWord.visible = d.is_ingredient() and text == ""
-	%Text.visible = text != ""
-	# Pixel font (scale = size / 5, rounded): effect text stays at x2 (size 12) so "6 Pressure" fits.
-	%Text.add_theme_font_size_override("normal_font_size", 12)
-	%Text.text = "[center]%s[/center]" % Keywords.highlight(text, keyword_color)
+	var path := FACE_DIR % d.id
+	%Face.texture = load(path) if ResourceLoader.exists(path) else load(FACE_DIR % "back")
 	_show_face()
 
 	# Keyword tips beside the card (left side for cards right of center).
@@ -119,7 +53,6 @@ func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
 	set_base_scale(base_scale)
 
 	modulate = Color.WHITE if playable else Color(0.86, 0.83, 0.8)
-
 
 func _tip(k: Dictionary) -> Control:
 	return Ui.tip_box(k.name, k.text, k.icon)
@@ -198,8 +131,7 @@ func set_face_down(on: bool) -> void:
 ## The back (face_down) or the face.
 func _show_face() -> void:
 	%Back.visible = face_down
-	for n: Control in [%Body, %Face, %TagChip, %Cost]:
-		n.visible = not face_down
+	%Face.visible = not face_down
 
 
 ## Turn over to the face: squash to an edge, swap sides, pop back with a small lift.

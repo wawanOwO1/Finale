@@ -178,7 +178,7 @@ func _start_duel(shot := "") -> void:
 		while not ui.get_node("%VsIntro").visible and Time.get_ticks_msec() - t0 < 5000:
 			await _wait(0.05)
 		await _wait(0.6)
-		_check("the duel's VS intro draws the rolled rival", ui.get_node("%VsIntro/Right/Portrait").visible)
+		_check("the duel's VS intro draws the rolled rival", ui.get_node("%VsIntro/Clip/RightPic").visible)
 		_shot(shot)
 	while (ui._busy or main.duel.phase != "player") and Time.get_ticks_msec() - t0 < 15000:
 		await _wait(0.1)
@@ -188,9 +188,11 @@ func _finish(win: bool) -> void:
 	main.duel._lose_confidence("enemy" if win else "player", 999, "pressure")
 	main.duel.changed.emit()
 	var t0 := Time.get_ticks_msec()
-	while not ui.get_node("%Overlay").visible and Time.get_ticks_msec() - t0 < 12000:
+	while not ui.get_node("%EndBox").is_visible_in_tree() and Time.get_ticks_msec() - t0 < 12000:
 		await _wait(0.1)
 	_check("result overlay shows (%s)" % ("win" if win else "loss"), ui.get_node("%Overlay").visible)
+	if not win:
+		_shot("s6a_duel_defeat")
 
 
 func _check(label: String, ok: bool) -> void:

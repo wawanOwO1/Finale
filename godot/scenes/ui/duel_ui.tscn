@@ -73,6 +73,33 @@
 [ext_resource type="Texture2D" path="res://assets/ui/px/box_teal.png" id="px_box_teal"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/box_red.png" id="px_box_red"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/duel/dim_victory.png" id="m_dim_victory"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/victory_confetti.png" id="m_confetti"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/paper_panel.png" id="m_paper_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/hint_pill.png" id="m_hint_pill"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/gold_button.png" id="m_gold_button"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/gold_button_hover.png" id="m_gold_button_hover"]
+[ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="pixel_text"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/duel/vs_band.png" id="m_vs_band"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/vs_mark.png" id="m_vs_mark"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/duel/cutin_bar.png" id="m_cutin_bar"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/pill_gold.png" id="m_pill_gold"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/pill_brass.png" id="m_pill_brass"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/pill_grey.png" id="m_pill_grey"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/serve_frame.png" id="m_serve_frame"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/duel/dim_serve.png" id="m_dim_serve"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/duel/flow_fx.png" id="m_flow_fx"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/flow_ribbon.png" id="m_flow_ribbon"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/duel/book_spread.png" id="m_book_spread"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/duel/almanac_cover.png" id="m_alm_cover"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/alm_tab_off.png" id="m_alm_tab"]
+
 
 [sub_resource type="StyleBoxEmpty" id="pass_empty"]
 
@@ -439,14 +466,128 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="Shader" id="desat_shader"]
+code = "shader_type canvas_item;
+// Defeat (duel_moments.html 6): the table drained to a dark grey.
+uniform sampler2D screen : hint_screen_texture, filter_nearest;
+void fragment() {
+	vec3 c = texture(screen, SCREEN_UV).rgb;
+	float g = (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * 0.42;
+	COLOR = vec4(g + 6.0 / 255.0, g + 4.0 / 255.0, g + 4.0 / 255.0, 1.0);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="desat_mat"]
+shader = SubResource("desat_shader")
+
+[sub_resource type="StyleBoxTexture" id="m_paper"]
+content_margin_left = 18.0
+content_margin_top = 21.0
+content_margin_right = 24.0
+content_margin_bottom = 33.0
+texture = ExtResource("m_paper_panel")
+texture_margin_left = 6.0
+texture_margin_top = 7.0
+texture_margin_right = 8.0
+texture_margin_bottom = 11.0
+
+[sub_resource type="StyleBoxTexture" id="m_pill"]
+content_margin_left = 9.0
+content_margin_top = 9.0
+content_margin_right = 9.0
+content_margin_bottom = 9.0
+texture = ExtResource("m_hint_pill")
+texture_margin_left = 3.0
+texture_margin_top = 3.0
+texture_margin_right = 3.0
+texture_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxTexture" id="m_btn"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 15.0
+content_margin_bottom = 24.0
+texture = ExtResource("m_gold_button")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 5.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="m_btn_hover"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 15.0
+content_margin_bottom = 24.0
+texture = ExtResource("m_gold_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 5.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="m_btn_pressed"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 15.0
+content_margin_bottom = 24.0
+texture = ExtResource("m_gold_button")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 5.0
+texture_margin_bottom = 8.0
+expand_margin_top = -3.0
+
+[sub_resource type="StyleBoxTexture" id="m_pill_g"]
+content_margin_left = 9.0
+content_margin_top = 9.0
+content_margin_right = 9.0
+content_margin_bottom = 9.0
+texture = ExtResource("m_pill_gold")
+texture_margin_left = 3.0
+texture_margin_top = 3.0
+texture_margin_right = 3.0
+texture_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxTexture" id="m_pill_b"]
+content_margin_left = 9.0
+content_margin_top = 9.0
+content_margin_right = 9.0
+content_margin_bottom = 9.0
+texture = ExtResource("m_pill_brass")
+texture_margin_left = 3.0
+texture_margin_top = 3.0
+texture_margin_right = 3.0
+texture_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxTexture" id="m_pill_k"]
+content_margin_left = 9.0
+content_margin_top = 9.0
+content_margin_right = 9.0
+content_margin_bottom = 9.0
+texture = ExtResource("m_pill_grey")
+texture_margin_left = 3.0
+texture_margin_top = 3.0
+texture_margin_right = 3.0
+texture_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxTexture" id="m_serve"]
+content_margin_left = 18.0
+content_margin_top = 21.0
+content_margin_right = 24.0
+content_margin_bottom = 33.0
+texture = ExtResource("m_serve_frame")
+texture_margin_left = 6.0
+texture_margin_top = 7.0
+texture_margin_right = 8.0
+texture_margin_bottom = 11.0
+
 [node name="DuelUI" type="CanvasLayer"]
 rival_back_step = 40.0
 rival_back_size = Vector2(76, 104)
 script = ExtResource("1")
 hand_card_scale = 1.5
-hand_max_width = 0.47
-hand_sink_em = -0.8
-hand_offset_em = 0.0
+hand_max_width = 0.6
+hand_sink_em = 0.0
+hand_offset_em = -1.25
 
 [node name="Root" type="Control" parent="."]
 unique_name_in_owner = true
@@ -1870,39 +2011,73 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DishBanner" type="PanelContainer" parent="Root"]
+[node name="DishBanner" type="Control" parent="Root"]
 z_index = 95
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ink_box")
 
-[node name="VBox" type="VBoxContainer" parent="Root/DishBanner"]
-layout_mode = 2
+[node name="Dim" type="TextureRect" parent="Root/DishBanner"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
-theme_override_constants/separation = 2
+texture = ExtResource("m_dim_serve")
+expand_mode = 1
 
-[node name="DishKicker" type="Label" parent="Root/DishBanner/VBox"]
+[node name="Box" type="Panel" parent="Root/DishBanner"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 0.7)
-theme_override_font_sizes/font_size = 12
-text = "DISH SERVED"
+layout_mode = 0
+offset_left = 510.0
+offset_top = 528.0
+offset_right = 1416.0
+offset_bottom = 765.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("m_serve")
+
+[node name="DishKicker" type="Label" parent="Root/DishBanner/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 30.0
+offset_right = 906.0
+offset_bottom = 54.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.941, 0.773, 0.416, 1)
+theme_override_font_sizes/font_size = 15
+text = "COMBO SERVED"
 horizontal_alignment = 1
 
-[node name="DishName" type="Label" parent="Root/DishBanner/VBox"]
+[node name="DishName" type="Control" parent="Root/DishBanner/Box"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_font_sizes/font_size = 28
-text = "Omelette"
-horizontal_alignment = 1
-
-[node name="DishTags" type="HBoxContainer" parent="Root/DishBanner/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 0.0
+offset_top = 66.0
+offset_right = 906.0
+offset_bottom = 108.0
 mouse_filter = 2
-theme_override_constants/separation = 5
+script = ExtResource("pixel_text")
+text = "OMELETTE"
+k = 2
+style = 1
+align = 1
+
+[node name="DishTags" type="HBoxContainer" parent="Root/DishBanner/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 144.0
+offset_right = 906.0
+offset_bottom = 180.0
+mouse_filter = 2
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Toast" type="PanelContainer" parent="Root"]
@@ -2004,47 +2179,116 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="CutInDim" type="ColorRect" parent="FxLayer/CutIn"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.086, 0.075, 0.071, 0.5)
+
 [node name="CutInRays" type="ColorRect" parent="FxLayer/CutIn"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="CutInBar" type="PanelContainer" parent="FxLayer/CutIn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(2304, 0)
 layout_mode = 0
-rotation = -0.10472
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("cutin_bar")
 
-[node name="VBox" type="VBoxContainer" parent="FxLayer/CutIn/CutInBar"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="CutInSfx" type="Label" parent="FxLayer/CutIn/CutInBar/VBox"]
+[node name="CutInBar" type="Control" parent="FxLayer/CutIn"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.824, 0.353, 1)
-theme_override_colors/font_shadow_color = Color(0.847, 0.204, 0.173, 1)
-theme_override_constants/shadow_offset_x = 5
-theme_override_constants/shadow_offset_y = 5
-theme_override_font_sizes/font_size = 84
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="Bar" type="TextureRect" parent="FxLayer/CutIn/CutInBar"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 387.0
+offset_right = 1920.0
+offset_bottom = 657.0
+mouse_filter = 2
+texture = ExtResource("m_cutin_bar")
+expand_mode = 1
+
+[node name="Clip" type="Control" parent="FxLayer/CutIn/CutInBar"]
+clip_contents = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 120.0
+offset_right = 1920.0
+offset_bottom = 648.0
+mouse_filter = 2
+
+[node name="CutInChef" parent="FxLayer/CutIn/CutInBar/Clip" instance=ExtResource("chef_portrait")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -324.0
+offset_top = -756.0
+offset_right = 1020.0
+offset_bottom = 780.0
+
+[node name="CutInSfx" type="Label" parent="FxLayer/CutIn/CutInBar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 708.0
+offset_top = 432.0
+offset_right = 1608.0
+offset_bottom = 456.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.941, 0.773, 0.416, 1)
+theme_override_font_sizes/font_size = 15
 text = "SIGNATURE DISH"
-horizontal_alignment = 1
 
-[node name="CutInDish" type="Label" parent="FxLayer/CutIn/CutInBar/VBox"]
+[node name="CutInDish" type="Control" parent="FxLayer/CutIn/CutInBar"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 30
-text = "Omelette"
-horizontal_alignment = 1
+layout_mode = 0
+offset_left = 708.0
+offset_top = 474.0
+offset_right = 1848.0
+offset_bottom = 546.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "OMELETTE"
+k = 4
+style = 2
+shadow = Color(0.627, 0.431, 0.169, 1)
+slant = 1.0
+depth = 3
+align = 0
+
+[node name="CutInPills" type="HBoxContainer" parent="FxLayer/CutIn/CutInBar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 708.0
+offset_top = 570.0
+offset_right = 1608.0
+offset_bottom = 606.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Letterbox" type="ColorRect" parent="FxLayer/CutIn"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 72.0
+mouse_filter = 2
+color = Color(0.063, 0.051, 0.051, 1)
+
+[node name="Letterbox2" type="ColorRect" parent="FxLayer/CutIn"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 1008.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.063, 0.051, 0.051, 1)
 
 [node name="Cookbook" type="Control" parent="Root"]
 z_index = 150
@@ -2057,204 +2301,284 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Dim" type="ColorRect" parent="Root/Cookbook"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.11, 0.067, 0.04, 0.88)
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.086, 0.075, 0.071, 0.62)
 
-[node name="Center" type="CenterContainer" parent="Root/Cookbook"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Column" type="VBoxContainer" parent="Root/Cookbook/Center"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 26
-alignment = 1
-
-[node name="BookRow" type="HBoxContainer" parent="Root/Cookbook/Center/Column"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="BookBox" type="PanelContainer" parent="Root/Cookbook/Center/Column/BookRow"]
+[node name="BookRibbons" type="Control" parent="Root/Cookbook"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_styles/panel = SubResource("book_cover")
-
-[node name="Spread" type="HBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox"]
-layout_mode = 2
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
-theme_override_constants/separation = 0
 
-[node name="LeftPage" type="PanelContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread"]
-custom_minimum_size = Vector2(560, 660)
-layout_mode = 2
-theme_override_styles/panel = SubResource("page_left")
+[node name="BookBox" type="TextureRect" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 324.0
+offset_top = 54.0
+offset_right = 1602.0
+offset_bottom = 1032.0
+texture = ExtResource("m_book_spread")
+expand_mode = 1
 
-[node name="VBox" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage"]
-layout_mode = 2
+[node name="BookTitle" type="Label" parent="Root/Cookbook"]
+layout_mode = 0
+offset_left = 729.0
+offset_top = 87.0
+offset_right = 1185.0
+offset_bottom = 111.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+text = "RECIPE BOOK"
+horizontal_alignment = 1
+
+[node name="BookNote" type="Label" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 402.0
+offset_top = 192.0
+offset_right = 918.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "BASICS COOKBOOK"
+
+[node name="PageNum" type="Label" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 402.0
+offset_top = 192.0
+offset_right = 918.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "1 / 9"
+horizontal_alignment = 2
+
+[node name="PageDishArt" type="Control" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 360.0
+offset_top = 252.0
+offset_right = 960.0
+offset_bottom = 522.0
+mouse_filter = 2
+
+[node name="PageDishName" type="Control" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 360.0
+offset_top = 612.0
+offset_right = 960.0
+offset_bottom = 675.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "ARRABBIATA"
+k = 3
+style = 0
+base = Color(0.463, 0.208, 0.184, 1)
+
+[node name="PageDishBook" type="Label" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 360.0
+offset_top = 684.0
+offset_right = 960.0
+offset_bottom = 708.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "3 STEPS · ITALIAN CUISINE"
+horizontal_alignment = 1
+
+[node name="DishPills" type="HBoxContainer" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 360.0
+offset_top = 732.0
+offset_right = 960.0
+offset_bottom = 768.0
 mouse_filter = 2
 theme_override_constants/separation = 12
-
-[node name="BookNote" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.29, 0.212, 0.149, 1)
-theme_override_font_sizes/font_size = 18
-text = "Stack the ingredients in this order, first one on top."
-autowrap_mode = 3
-
-[node name="PageDishArt" type="CenterContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 280)
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="PageDishName" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.165, 0.102, 0.063, 1)
-theme_override_font_sizes/font_size = 60
-text = "BURGER"
-horizontal_alignment = 1
-uppercase = true
-
-[node name="PageDishBook" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
-theme_override_font_sizes/font_size = 20
-text = "Grill · 5 steps"
-horizontal_alignment = 1
-
-[node name="Pager" type="HBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 18
 alignment = 1
 
-[node name="PrevPage" type="Button" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox/Pager"]
+[node name="PrevPage" type="Button" parent="Root/Cookbook"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 44)
-layout_mode = 2
-text = "<"
+layout_mode = 0
+offset_left = 390.0
+offset_top = 918.0
+offset_right = 522.0
+offset_bottom = 966.0
+mouse_default_cursor_shape = 2
+flat = true
 
-[node name="PageNum" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox/Pager"]
+[node name="PrevLabel" type="Label" parent="Root/Cookbook"]
+layout_mode = 0
+offset_left = 432.0
+offset_top = 936.0
+offset_right = 522.0
+offset_bottom = 960.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
+text = "PREV"
+
+[node name="NextPage" type="Button" parent="Root/Cookbook"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(90, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
-theme_override_font_sizes/font_size = 20
-text = "1 / 13"
+layout_mode = 0
+offset_left = 798.0
+offset_top = 918.0
+offset_right = 930.0
+offset_bottom = 966.0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="NextLabel" type="Label" parent="Root/Cookbook"]
+layout_mode = 0
+offset_left = 780.0
+offset_top = 936.0
+offset_right = 888.0
+offset_bottom = 960.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
+text = "NEXT"
+horizontal_alignment = 2
+
+[node name="OrderTitle" type="Label" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1002.0
+offset_top = 192.0
+offset_right = 1518.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
+text = "COOKING ORDER"
+
+[node name="OrderSub" type="Label" parent="Root/Cookbook"]
+layout_mode = 0
+offset_left = 1002.0
+offset_top = 222.0
+offset_right = 1518.0
+offset_bottom = 246.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "STEP 1 GOES DOWN FIRST"
+
+[node name="BookSteps" type="Control" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="BookEffect" type="Label" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1002.0
+offset_top = 696.0
+offset_right = 1518.0
+offset_bottom = 786.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.463, 0.208, 0.184, 1)
+theme_override_constants/line_spacing = 9
+theme_override_font_sizes/font_size = 15
+text = "8 PRESSURE, RIVAL SPICY 4"
 horizontal_alignment = 1
-vertical_alignment = 1
+autowrap_mode = 2
 
-[node name="NextPage" type="Button" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/LeftPage/VBox/Pager"]
+[node name="PerfectNote" type="Label" parent="Root/Cookbook"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 44)
-layout_mode = 2
-text = ">"
-
-[node name="RightPage" type="PanelContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread"]
-custom_minimum_size = Vector2(560, 660)
-layout_mode = 2
-theme_override_styles/panel = SubResource("page_right")
-
-[node name="VBox" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage"]
-layout_mode = 2
+layout_mode = 0
+offset_left = 1002.0
+offset_top = 816.0
+offset_right = 1518.0
+offset_bottom = 840.0
 mouse_filter = 2
-theme_override_constants/separation = 10
-
-[node name="OrderTitle" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
-theme_override_font_sizes/font_size = 18
-text = "Cooking order"
-
-[node name="BookSteps" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-theme_override_constants/separation = 2
-alignment = 1
-
-[node name="BookEffect" type="RichTextLabel" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/default_color = Color(0.165, 0.102, 0.063, 1)
-theme_override_font_sizes/normal_font_size = 28
-bbcode_enabled = true
-text = "[center]22 Pressure, 6 Composure[/center]"
-fit_content = true
-scroll_active = false
-
-[node name="PerfectNote" type="Label" parent="Root/Cookbook/Center/Column/BookRow/BookBox/Spread/RightPage/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.478, 0.353, 0.243, 1)
-theme_override_font_sizes/font_size = 14
-text = "Only this exact order, in one row on the Counter, makes the dish"
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
+text = "IN THIS ORDER: PERFECT ×1.5"
 horizontal_alignment = 1
 
-[node name="BookRibbons" type="VBoxContainer" parent="Root/Cookbook/Center/Column/BookRow"]
+[node name="PerfectNote2" type="Label" parent="Root/Cookbook"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 1002.0
+offset_top = 849.0
+offset_right = 1518.0
+offset_bottom = 873.0
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "ANY OTHER ORDER STILL COOKS"
+horizontal_alignment = 1
 
-[node name="RibbonGap" type="Control" parent="Root/Cookbook/Center/Column/BookRow/BookRibbons"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
+[node name="StartButton" type="Button" parent="Root/Cookbook"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1518.0
+offset_top = 78.0
+offset_right = 1596.0
+offset_bottom = 150.0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="BookAlmanac" type="Button" parent="Root/Cookbook"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 30.0
+offset_bottom = 30.0
+text = "Almanac"
+
+[node name="BookHint" type="PanelContainer" parent="Root/Cookbook"]
+layout_mode = 0
+offset_left = 540.0
+offset_top = 1029.0
+offset_right = 1380.0
+offset_bottom = 1068.0
 mouse_filter = 2
+theme_override_styles/panel = SubResource("m_pill")
 
-[node name="Buttons" type="HBoxContainer" parent="Root/Cookbook/Center/Column"]
+[node name="Hint" type="Label" parent="Root/Cookbook/BookHint"]
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 24
-
-[node name="BookAlmanac" type="Button" parent="Root/Cookbook/Center/Column/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
-layout_mode = 2
-text = "Almanac (Tab)"
-
-[node name="StartButton" type="Button" parent="Root/Cookbook/Center/Column/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 92)
-layout_mode = 2
-text = "Back to the duel"
+theme_override_colors/font_color = Color(0.659, 0.537, 0.435, 1)
+theme_override_font_sizes/font_size = 15
+text = "TAB  ALMANAC   ·   ARROWS  TURN THE PAGE"
+horizontal_alignment = 1
 
 [node name="Overlay" type="Control" parent="Root"]
 z_index = 150
 unique_name_in_owner = true
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 0
 
-[node name="Dim" type="ColorRect" parent="Root/Overlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.165, 0.102, 0.047, 0.8)
-
-[node name="Center" type="CenterContainer" parent="Root/Overlay"]
+[node name="Desat" type="ColorRect" parent="Root/Overlay"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("desat_mat")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -2263,36 +2587,173 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="EndBox" type="PanelContainer" parent="Root/Overlay/Center"]
+[node name="DimVictory" type="TextureRect" parent="Root/Overlay"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(368, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("modal_box")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("m_dim_victory")
+expand_mode = 1
 
-[node name="VBox" type="VBoxContainer" parent="Root/Overlay/Center/EndBox"]
-layout_mode = 2
-theme_override_constants/separation = 17
+[node name="Confetti" type="TextureRect" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 540.0
+mouse_filter = 2
+texture = ExtResource("m_confetti")
+expand_mode = 1
 
-[node name="ResultTitle" type="Label" parent="Root/Overlay/Center/EndBox/VBox"]
+[node name="WinWord" type="Control" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 210.0
+offset_right = 1920.0
+offset_bottom = 336.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "YOU WINS!"
+k = 7
+style = 2
+base = Color(0.851, 0.635, 0.243, 1)
+hi = Color(0.941, 0.773, 0.416, 1)
+lo = Color(0.627, 0.431, 0.169, 1)
+shadow = Color(0.463, 0.208, 0.184, 1)
+depth = 4
+align = 0
+
+[node name="LoseWord" type="Control" parent="Root/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="FinishPill" type="PanelContainer" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 780.0
+offset_top = 345.0
+offset_right = 1140.0
+offset_bottom = 384.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("m_pill")
+
+[node name="FinishText" type="Label" parent="Root/Overlay/FinishPill"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 50
-text = "Victory"
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "FINISHED · TURN 6"
 horizontal_alignment = 1
 
-[node name="ResultText" type="Label" parent="Root/Overlay/Center/EndBox/VBox"]
+[node name="EndBox" type="Panel" parent="Root/Overlay"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
-layout_mode = 2
-text = "Tony gives up."
-horizontal_alignment = 1
-autowrap_mode = 3
+layout_mode = 0
+offset_left = 510.0
+offset_top = 504.0
+offset_right = 1416.0
+offset_bottom = 921.0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("m_paper")
 
-[node name="RestartButton" type="Button" parent="Root/Overlay/Center/EndBox/VBox"]
+[node name="ResultTitle" type="Control" parent="Root/Overlay/EndBox"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Duel again"
+layout_mode = 0
+offset_left = 0.0
+offset_top = 60.0
+offset_right = 900.0
+offset_bottom = 108.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "VICTORY"
+k = 3
+style = 0
+base = Color(0.463, 0.208, 0.184, 1)
+align = 1
+
+[node name="ResultRule" type="ColorRect" parent="Root/Overlay/EndBox"]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 126.0
+offset_right = 810.0
+offset_bottom = 129.0
+mouse_filter = 2
+color = Color(0.722, 0.604, 0.455, 1)
+
+[node name="ResultText" type="Label" parent="Root/Overlay/EndBox"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 156.0
+offset_right = 906.0
+offset_bottom = 180.0
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="ResultLine2" type="Label" parent="Root/Overlay/EndBox"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 189.0
+offset_right = 906.0
+offset_bottom = 213.0
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="ResultLine3" type="Label" parent="Root/Overlay/EndBox"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 222.0
+offset_right = 906.0
+offset_bottom = 246.0
+theme_override_colors/font_color = Color(0.627, 0.431, 0.169, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="Root/Overlay/EndBox"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 270.0
+offset_top = 294.0
+offset_right = 633.0
+offset_bottom = 378.0
+theme_override_colors/font_color = Color(1, 1, 1, 0)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 0)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 0)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 0)
+theme_override_styles/normal = SubResource("m_btn")
+theme_override_styles/hover = SubResource("m_btn_hover")
+theme_override_styles/pressed = SubResource("m_btn_pressed")
+theme_override_styles/focus = SubResource("m_btn_hover")
+text = "Continue"
+
+[node name="RestartLabel" type="Control" parent="Root/Overlay/EndBox/RestartButton"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 21.0
+offset_right = 360.0
+offset_bottom = 60.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "CONTINUE"
+k = 2
+style = 1
+align = 0
 
 [node name="FlowPick" type="Control" parent="Root"]
 z_index = 140
@@ -2304,58 +2765,97 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Dim" type="ColorRect" parent="Root/FlowPick"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.165, 0.102, 0.047, 0.8)
+[node name="Fx" type="TextureRect" parent="Root/FlowPick"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+texture = ExtResource("m_flow_fx")
+expand_mode = 1
 
-[node name="Center" type="CenterContainer" parent="Root/FlowPick"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="FlowKicker" type="Label" parent="Root/FlowPick"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 78.0
+offset_right = 1920.0
+offset_bottom = 102.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.941, 0.773, 0.416, 1)
+theme_override_font_sizes/font_size = 15
+text = "CHEF'S FLOW IS FULL"
+horizontal_alignment = 1
+
+[node name="FlowBox" type="Control" parent="Root/FlowPick"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 300.0
 mouse_filter = 2
 
-[node name="FlowBox" type="VBoxContainer" parent="Root/FlowPick/Center"]
-unique_name_in_owner = true
-layout_mode = 2
+[node name="Ribbon" type="TextureRect" parent="Root/FlowPick/FlowBox"]
+layout_mode = 0
+offset_left = 432.0
+offset_top = 108.0
+offset_right = 1467.0
+offset_bottom = 213.0
 mouse_filter = 2
-theme_override_constants/separation = 12
+texture = ExtResource("m_flow_ribbon")
+expand_mode = 1
 
-[node name="FlowKicker" type="Label" parent="Root/FlowPick/Center/FlowBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_font_sizes/font_size = 20
-text = "Chef's flow"
-horizontal_alignment = 1
-
-[node name="FlowTitle" type="Label" parent="Root/FlowPick/Center/FlowBox"]
+[node name="FlowTitle" type="Control" parent="Root/FlowPick/FlowBox"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 40
-text = "Pick a modifier"
+layout_mode = 0
+offset_left = 0.0
+offset_top = 141.0
+offset_right = 1920.0
+offset_bottom = 201.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "PICK A MODIFIER"
+k = 3
+style = 2
+shadow = Color(0.463, 0.208, 0.184, 1)
+depth = 2
+
+[node name="FlowSub" type="Label" parent="Root/FlowPick"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 240.0
+offset_right = 1920.0
+offset_bottom = 264.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+text = "IT LASTS FOR THE REST OF THE DUEL"
 horizontal_alignment = 1
 
-[node name="FlowSub" type="Label" parent="Root/FlowPick/Center/FlowBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 0.8)
-theme_override_font_sizes/font_size = 14
-text = "It lasts the rest of this duel. Picking one you have adds a stack."
-horizontal_alignment = 1
-
-[node name="FlowChoices" type="HBoxContainer" parent="Root/FlowPick/Center/FlowBox"]
+[node name="FlowChoices" type="Control" parent="Root/FlowPick"]
 unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="HintPill" type="PanelContainer" parent="Root/FlowPick"]
+layout_mode = 0
+offset_left = 852.0
+offset_top = 918.0
+offset_right = 1068.0
+offset_bottom = 957.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("m_pill")
+
+[node name="Hint" type="Label" parent="Root/FlowPick/HintPill"]
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 24
-alignment = 1
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "CLICK A CARD"
+horizontal_alignment = 1
 
 [node name="CoursePath" type="Control" parent="Root"]
 z_index = 145
@@ -2451,204 +2951,330 @@ grow_vertical = 2
 script = ExtResource("9")
 
 [node name="Dim" type="ColorRect" parent="Root/Almanac"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.165, 0.102, 0.047, 0.85)
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.086, 0.075, 0.071, 0.62)
 
-[node name="Center" type="CenterContainer" parent="Root/Almanac"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="AlmanacTabs" type="Control" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
 
-[node name="BookRow" type="HBoxContainer" parent="Root/Almanac/Center"]
-layout_mode = 2
+[node name="Ingredients" type="TextureButton" parent="Root/Almanac/AlmanacTabs"]
+layout_mode = 0
+offset_left = 168.0
+offset_top = 84.0
+offset_right = 411.0
+offset_bottom = 168.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("m_alm_tab")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="Root/Almanac/AlmanacTabs/Ingredients"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 21.0
+offset_right = 240.0
+offset_bottom = 45.0
 mouse_filter = 2
-theme_override_constants/separation = 0
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "INGREDIENTS"
+horizontal_alignment = 1
 
-[node name="BookBalance" type="Control" parent="Root/Almanac/Center/BookRow"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
+[node name="New" type="ColorRect" parent="Root/Almanac/AlmanacTabs/Ingredients"]
+visible = false
+layout_mode = 0
+offset_left = 216.0
+offset_top = 3.0
+offset_right = 228.0
+offset_bottom = 15.0
 mouse_filter = 2
+color = Color(0.635, 0.298, 0.263, 1)
 
-[node name="AlmanacBox" type="PanelContainer" parent="Root/Almanac/Center/BookRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(1260, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("almanac_cover")
+[node name="Techniques" type="TextureButton" parent="Root/Almanac/AlmanacTabs"]
+layout_mode = 0
+offset_left = 426.0
+offset_top = 84.0
+offset_right = 669.0
+offset_bottom = 168.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("m_alm_tab")
+ignore_texture_size = true
+stretch_mode = 0
 
-[node name="VBox" type="VBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox"]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="Head" type="HBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 13
-
-[node name="BookIcon" type="TextureRect" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Head"]
-self_modulate = Color(0.949, 0.714, 0.196, 1)
-custom_minimum_size = Vector2(42, 42)
-layout_mode = 2
-size_flags_vertical = 4
+[node name="Label" type="Label" parent="Root/Almanac/AlmanacTabs/Techniques"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 21.0
+offset_right = 240.0
+offset_bottom = 45.0
 mouse_filter = 2
-texture = ExtResource("8")
-expand_mode = 1
-stretch_mode = 5
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "TECHNIQUES"
+horizontal_alignment = 1
 
-[node name="Titles" type="VBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Head"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-
-[node name="AlmanacTitle" type="Label" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Head/Titles"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 6
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 5
-theme_override_constants/shadow_offset_y = 5
-theme_override_font_sizes/font_size = 28
-text = "ALMANAC"
-
-[node name="AlmanacSub" type="Label" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Head/Titles"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.788, 0.722, 0.639, 1)
-theme_override_font_sizes/font_size = 14
-text = "The duel is paused. Tab or Esc closes the book."
-
-[node name="AlmanacProgress" type="Label" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Head"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-text = "Found 0 / 0"
-
-[node name="AlmanacClose" type="Button" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Head"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-text = "Close"
-
-[node name="TabsGap" type="Control" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox"]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
+[node name="New" type="ColorRect" parent="Root/Almanac/AlmanacTabs/Techniques"]
+visible = false
+layout_mode = 0
+offset_left = 216.0
+offset_top = 3.0
+offset_right = 228.0
+offset_bottom = 15.0
 mouse_filter = 2
+color = Color(0.635, 0.298, 0.263, 1)
 
-[node name="AlmanacTabs" type="HBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
+[node name="Recipes" type="TextureButton" parent="Root/Almanac/AlmanacTabs"]
+layout_mode = 0
+offset_left = 684.0
+offset_top = 84.0
+offset_right = 927.0
+offset_bottom = 168.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("m_alm_tab")
+ignore_texture_size = true
+stretch_mode = 0
 
-[node name="Ingredients" type="Button" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/AlmanacTabs"]
-layout_mode = 2
-size_flags_vertical = 8
-text = "Ingredients"
-
-[node name="Techniques" type="Button" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/AlmanacTabs"]
-layout_mode = 2
-size_flags_vertical = 8
-text = "Techniques"
-
-[node name="Recipes" type="Button" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/AlmanacTabs"]
-layout_mode = 2
-size_flags_vertical = 8
-text = "Recipes"
-
-[node name="Rivals" type="Button" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/AlmanacTabs"]
-layout_mode = 2
-size_flags_vertical = 8
-text = "Rivals"
-
-[node name="Keywords" type="Button" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/AlmanacTabs"]
-layout_mode = 2
-size_flags_vertical = 8
-text = "Keywords"
-
-[node name="Body" type="HBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="LeftPage" type="PanelContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("page_left")
-
-[node name="LeftVBox" type="VBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PageTitle" type="Label" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.847, 0.204, 0.173, 1)
-theme_override_font_sizes/font_size = 18
+[node name="Label" type="Label" parent="Root/Almanac/AlmanacTabs/Recipes"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 21.0
+offset_right = 240.0
+offset_bottom = 45.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
 text = "RECIPES"
 horizontal_alignment = 1
 
-[node name="AlmanacFinder" type="VBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="FinderHint" type="Label" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox/AlmanacFinder"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.42, 0.29, 0.196, 1)
-theme_override_font_sizes/font_size = 12
-text = "Find a recipe: pick up to 3 tags or ingredients."
-
-[node name="FinderChips" type="HFlowContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox/AlmanacFinder"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
-
-[node name="Scroll" type="ScrollContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox"]
-custom_minimum_size = Vector2(0, 520)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="AlmanacList" type="VBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/LeftPage/LeftVBox/Scroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="AlmanacDetail" type="PanelContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(450, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("page_right")
-
-[node name="DetailScroll" type="ScrollContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/AlmanacDetail"]
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="DetailBox" type="VBoxContainer" parent="Root/Almanac/Center/BookRow/AlmanacBox/VBox/Body/AlmanacDetail/DetailScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="AlmanacChapters" type="VBoxContainer" parent="Root/Almanac/Center/BookRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-size_flags_vertical = 0
+[node name="New" type="ColorRect" parent="Root/Almanac/AlmanacTabs/Recipes"]
+visible = false
+layout_mode = 0
+offset_left = 216.0
+offset_top = 3.0
+offset_right = 228.0
+offset_bottom = 15.0
 mouse_filter = 2
-theme_override_constants/separation = 6
+color = Color(0.635, 0.298, 0.263, 1)
 
-[node name="ChaptersGap" type="Control" parent="Root/Almanac/Center/BookRow/AlmanacChapters"]
-custom_minimum_size = Vector2(0, 150)
+[node name="Rivals" type="TextureButton" parent="Root/Almanac/AlmanacTabs"]
+layout_mode = 0
+offset_left = 942.0
+offset_top = 84.0
+offset_right = 1185.0
+offset_bottom = 168.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("m_alm_tab")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="Root/Almanac/AlmanacTabs/Rivals"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 21.0
+offset_right = 240.0
+offset_bottom = 45.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "RIVALS"
+horizontal_alignment = 1
+
+[node name="New" type="ColorRect" parent="Root/Almanac/AlmanacTabs/Rivals"]
+visible = false
+layout_mode = 0
+offset_left = 216.0
+offset_top = 3.0
+offset_right = 228.0
+offset_bottom = 15.0
+mouse_filter = 2
+color = Color(0.635, 0.298, 0.263, 1)
+
+[node name="Keywords" type="TextureButton" parent="Root/Almanac/AlmanacTabs"]
+layout_mode = 0
+offset_left = 1200.0
+offset_top = 84.0
+offset_right = 1443.0
+offset_bottom = 168.0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("m_alm_tab")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="Root/Almanac/AlmanacTabs/Keywords"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 21.0
+offset_right = 240.0
+offset_bottom = 45.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "KEYWORDS"
+horizontal_alignment = 1
+
+[node name="New" type="ColorRect" parent="Root/Almanac/AlmanacTabs/Keywords"]
+visible = false
+layout_mode = 0
+offset_left = 216.0
+offset_top = 3.0
+offset_right = 228.0
+offset_bottom = 15.0
+mouse_filter = 2
+color = Color(0.635, 0.298, 0.263, 1)
+
+[node name="Cover" type="TextureRect" parent="Root/Almanac"]
+layout_mode = 0
+offset_left = 102.0
+offset_top = 78.0
+offset_right = 1842.0
+offset_bottom = 1056.0
+mouse_filter = 2
+texture = ExtResource("m_alm_cover")
+expand_mode = 1
+
+[node name="AlmanacClose" type="Button" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1758.0
+offset_top = 78.0
+offset_right = 1836.0
+offset_bottom = 150.0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="CloseHint" type="Label" parent="Root/Almanac"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 1050.0
+offset_right = 720.0
+offset_bottom = 1074.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.659, 0.537, 0.435, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 15
+text = "TAB  CLOSE"
+
+[node name="PageTitle" type="Control" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 192.0
+offset_right = 912.0
+offset_bottom = 234.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
+text = "INGREDIENTS"
+k = 2
+style = 0
+base = Color(0.184, 0.153, 0.141, 1)
+align = 0
+
+[node name="AlmanacProgress" type="Label" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 204.0
+offset_right = 912.0
+offset_bottom = 228.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "8/16 FOUND"
+horizontal_alignment = 2
+
+[node name="TitleRule" type="ColorRect" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 240.0
+offset_right = 912.0
+offset_bottom = 243.0
+mouse_filter = 2
+color = Color(0.722, 0.604, 0.455, 1)
+
+[node name="AlmanacFinder" type="Control" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="FinderChips" type="Control" parent="Root/Almanac/AlmanacFinder"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="FinderHint" type="Label" parent="Root/Almanac/AlmanacFinder"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 351.0
+offset_right = 912.0
+offset_bottom = 375.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431, 0.345, 0.282, 1)
+theme_override_font_sizes/font_size = 15
+text = "GREEN STEPS ARE YOUR PICKS, ORANGE ARE NEEDED."
+
+[node name="AlmanacScroll" type="ScrollContainer" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 168.0
+offset_top = 252.0
+offset_right = 936.0
+offset_bottom = 1020.0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="AlmanacList" type="Control" parent="Root/Almanac/AlmanacScroll"]
+unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="AlmanacDetail" type="Control" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="DetailBox" type="Control" parent="Root/Almanac/AlmanacDetail"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="AlmanacChapters" type="Control" parent="Root/Almanac"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
 
 [node name="Tooltip" type="Control" parent="Root"]
@@ -3029,120 +3655,140 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("vs_intro_script")
 
-[node name="Left" type="Control" parent="FxLayer/VsIntro"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Dim" type="ColorRect" parent="FxLayer/VsIntro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.086, 0.075, 0.071, 0.55)
+
+[node name="Lines" type="TextureRect" parent="FxLayer/VsIntro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 84.0
+offset_right = 1920.0
+offset_bottom = 996.0
+mouse_filter = 2
+texture = ExtResource("m_vs_band")
+expand_mode = 1
+
+[node name="Clip" type="Control" parent="FxLayer/VsIntro"]
+clip_contents = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 90.0
+offset_right = 1920.0
+offset_bottom = 990.0
 mouse_filter = 2
 
-[node name="Bg" type="Polygon2D" parent="FxLayer/VsIntro/Left"]
-
-[node name="Portrait" parent="FxLayer/VsIntro/Left" instance=ExtResource("chef_portrait")]
-z_index = 2
+[node name="LeftPic" parent="FxLayer/VsIntro/Clip" instance=ExtResource("chef_portrait")]
 layout_mode = 0
-pixel_size = 4
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 336.0
+offset_bottom = 384.0
 
-[node name="Name" type="Label" parent="FxLayer/VsIntro/Left"]
-z_index = 2
+[node name="RightPic" parent="FxLayer/VsIntro/Clip" instance=ExtResource("chef_portrait")]
 layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 336.0
+offset_bottom = 384.0
+
+[node name="Letterbox" type="ColorRect" parent="FxLayer/VsIntro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 84.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 24
-theme_override_constants/shadow_offset_x = 8
-theme_override_constants/shadow_offset_y = 8
-theme_override_font_sizes/font_size = 120
+color = Color(0.063, 0.051, 0.051, 1)
+
+[node name="Letterbox2" type="ColorRect" parent="FxLayer/VsIntro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 996.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.063, 0.051, 0.051, 1)
+
+[node name="LeftName" type="Control" parent="FxLayer/VsIntro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 222.0
+offset_right = 600.0
+offset_bottom = 330.0
+mouse_filter = 2
+script = ExtResource("pixel_text")
 text = "APIS"
-horizontal_alignment = 0
+k = 6
+style = 2
+slant = -1.0
+align = 0
 
-[node name="Title" type="Label" parent="FxLayer/VsIntro/Left"]
-z_index = 2
+[node name="RightName" type="Control" parent="FxLayer/VsIntro"]
 layout_mode = 0
+offset_left = 0.0
+offset_top = 222.0
+offset_right = 600.0
+offset_bottom = 330.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 12
-theme_override_constants/shadow_offset_x = 4
-theme_override_constants/shadow_offset_y = 4
-theme_override_font_sizes/font_size = 36
-text = "The Challenger"
-horizontal_alignment = 0
+script = ExtResource("pixel_text")
+text = "TONY"
+k = 6
+style = 2
+slant = -1.0
+base = Color(0.851, 0.635, 0.243, 1)
+hi = Color(0.941, 0.773, 0.416, 1)
+lo = Color(0.627, 0.431, 0.169, 1)
+align = 0
 
-[node name="Right" type="Control" parent="FxLayer/VsIntro"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Bg" type="Polygon2D" parent="FxLayer/VsIntro/Right"]
-
-[node name="Portrait" parent="FxLayer/VsIntro/Right" instance=ExtResource("chef_portrait")]
-z_index = 2
+[node name="LeftTitle" type="Label" parent="FxLayer/VsIntro"]
 layout_mode = 0
-pixel_size = 4
+offset_left = 0.0
+offset_top = 348.0
+offset_right = 900.0
+offset_bottom = 372.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "LEVEL 1 · 100 HP"
 
-[node name="Name" type="Label" parent="FxLayer/VsIntro/Right"]
-z_index = 2
+[node name="RightTitle" type="Label" parent="FxLayer/VsIntro"]
 layout_mode = 0
+offset_left = 0.0
+offset_top = 348.0
+offset_right = 900.0
+offset_bottom = 372.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 24
-theme_override_constants/shadow_offset_x = 8
-theme_override_constants/shadow_offset_y = 8
-theme_override_font_sizes/font_size = 120
-text = "APIS"
-horizontal_alignment = 0
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "STREET NOODLE COOK"
 
-[node name="Title" type="Label" parent="FxLayer/VsIntro/Right"]
-z_index = 2
+[node name="Vs" type="TextureRect" parent="FxLayer/VsIntro"]
 layout_mode = 0
+offset_left = 732.0
+offset_top = 372.0
+offset_right = 1167.0
+offset_bottom = 720.0
+pivot_offset = Vector2(228, 168)
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 12
-theme_override_constants/shadow_offset_x = 4
-theme_override_constants/shadow_offset_y = 4
-theme_override_font_sizes/font_size = 36
-text = "The Challenger"
-horizontal_alignment = 0
+texture = ExtResource("m_vs_mark")
+expand_mode = 1
 
-[node name="Lines" type="ColorRect" parent="FxLayer/VsIntro"]
-z_index = 1
-material = SubResource("vs_lines_mat")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Seam" type="Polygon2D" parent="FxLayer/VsIntro"]
-z_index = 1
-
-[node name="Vs" type="Label" parent="FxLayer/VsIntro"]
-z_index = 3
+[node name="Caption" type="Label" parent="FxLayer/VsIntro"]
 layout_mode = 0
+offset_left = 0.0
+offset_top = 1026.0
+offset_right = 1920.0
+offset_bottom = 1050.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.196, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 36
-theme_override_constants/shadow_offset_x = 12
-theme_override_constants/shadow_offset_y = 12
-theme_override_font_sizes/font_size = 220
-text = "VS"
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
+text = "ROUND 1 · THE FIRST DUEL OF THE SEASON"
 horizontal_alignment = 1
 
 [node name="FxDebug" type="Label" parent="FxLayer"]

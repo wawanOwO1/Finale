@@ -61,7 +61,7 @@ func _run() -> void:
 		await _wait(0.4)
 	# Finish cutscene, announcer, result screen.
 	var t := 0.0
-	while not ui.get_node("%Overlay").visible and t < 15.0:
+	while not ui.get_node("%EndBox").is_visible_in_tree() and t < 15.0:
 		await _wait(0.1)
 		t += 0.1
 	await _wait(3.0)

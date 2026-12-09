@@ -20,19 +20,17 @@ const DRAG_THRESHOLD := 6.0
 const PLAY_ZONE_FRAC := 0.66
 const CUTIN_SHADER := """
 shader_type canvas_item;
+// Canvas cut-in rays (duel_moments.html 3), on the 640x360 grid: 28 wedges round (320, 180), every
+// other one tints the dimmed table gold #a06e2b by 0.55 - 0.35 t (t = distance / 220). Pixel-stepped.
 uniform float spin = 0.0;
 uniform float aspect = 1.7778;
 void fragment() {
-	vec2 p = (UV - 0.5) * vec2(aspect, 1.0);
-	float r = length(p) / aspect * 1.6;
-	// Canvas cut-in (duel_moments.html): dark kitchen, wide gold wedges fading out, a warm core.
-	vec3 dark = vec3(0.137, 0.110, 0.098);
-	vec3 gold = vec3(0.627, 0.431, 0.169);
-	float a = degrees(atan(p.y, p.x)) + 180.0 + spin;
-	float wedge = step(mod(a, 30.0), 15.0) * (1.0 - smoothstep(0.1, 1.1, r));
-	vec3 c = mix(dark, gold, wedge * 0.85);
-	c = mix(c, vec3(0.851, 0.635, 0.243), (1.0 - smoothstep(0.0, 0.35, r)) * 0.5);
-	COLOR = vec4(c, 1.0);
+	vec2 g = floor(UV * vec2(640.0, 360.0)) - vec2(320.0, 180.0);
+	float a = atan(g.y, g.x / 1.4) + 0.12 + radians(spin);
+	float seg = floor((a + 3.14159265) / (3.14159265 / 14.0));
+	float t = min(1.0, length(vec2(g.x / 1.6, g.y)) / 220.0);
+	float on = 1.0 - mod(seg, 2.0);
+	COLOR = vec4(0.627, 0.431, 0.169, on * (0.55 - 0.35 * t));
 }
 """
 
@@ -52,13 +50,17 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 ## Card size in hand (1 = the card_view.tscn size). Hover grows it a little more.
 @export_range(0.5, 3.0, 0.05) var hand_card_scale := 1.9
 ## How much neighbouring cards overlap, as a share of the card width.
-@export_range(0.0, 0.6, 0.01) var hand_overlap := 0.12
+@export_range(-0.2, 0.6, 0.01) var hand_overlap := -0.065
 ## The whole hand may be at most this share of the screen width.
 @export_range(0.3, 1.0, 0.01) var hand_max_width := 0.6
 ## How far the cards sink below the bottom edge (em, before scaling).
 @export var hand_sink_em := 0.8
 ## Moves the hand right of center (em) so it clears the player panel and draw pile.
 @export var hand_offset_em := 1.0
+## Fan: degrees per card away from the middle, and the arc drop (em per card²). The canvas hand
+## (duel_hud.html) is a flat row: both 0.
+@export var hand_fan_deg := 0.0
+@export var hand_arc_em := 0.0
 @export_group("Intro")
 ## The opening hand waits face down through 3 · 2 · 1 and flips after FIGHT!: seconds per card,
 ## and the delay between neighbouring cards.
@@ -140,6 +142,8 @@ var _announcer: Announcer
 var _emote_holder: Control
 var _emote: EmoteBubble
 var _result_done := false
+## The YOU WINS! / LOSER frame is playing (before the result box).
+var _result_playing := false
 ## Recipe Book page shown (index into _book_recipes).
 var _book_recipes: Array[RecipeDef] = []
 var _book_page := 0
@@ -195,7 +199,7 @@ func show_cookbook(recipes: Array[RecipeDef]) -> void:
 	_build_ribbons()
 	_show_book_page(0)
 	%Cookbook.show()
-	_pop_in(%BookBox)
+	_pop_in(%Cookbook)
 	_refresh_almanac_dot()
 	await %StartButton.pressed
 	%Cookbook.hide()
@@ -431,7 +435,7 @@ func _on_duel_ended(winner: String) -> void:
 	# The finish cutscene (FX_MASTERPLAN.md §6.3) plays first; the announcer follows it.
 	while fx and fx.finish_pending() and duel and duel.over():
 		await get_tree().process_frame
-	await _announcer.result(won)
+	await _play_result(won)
 	_busy = false
 	_result_done = true
 	_refresh()
@@ -478,8 +482,6 @@ func _build_static() -> void:
 	# Top bar
 	_tip(%HypeBar, "Hype", Keywords.BASE.Hype.text, "hype")
 	_tip(%AlmanacButton, "Almanac", "Everything you have discovered: ingredients, techniques, recipes and rivals. Pauses the duel. Shortcut: Tab.", "book")
-	Ui.style_button(%BookAlmanac, Pal.PAPER, Pal.INK, 1.4, 1.2, 0.5)
-	_square_button(%BookAlmanac, Pal.PAPER)
 	_tip(%PlayerHp, "Confidence", Keywords.BASE.Confidence.text + "\nBlue cap: Composure.", "confidence")
 	_tip(%RivalHp, "Confidence", Keywords.BASE.Confidence.text + "\nBlue cap: Composure.", "confidence")
 	_tip(%HeatFlame, "Heat", Keywords.BASE.Heat.text, "heat")
@@ -497,19 +499,8 @@ func _build_static() -> void:
 	# Buttons: END and the Almanac use their sprites (styleboxes in duel_ui.tscn).
 	%EndTurn.text = ""
 	_tip(%EndTurn, "End Turn", "Discard your hand and hand the kitchen to the rival. Shortcut: E.", "discard")
-	Ui.style_button(%StartButton, Pal.RED, Pal.CREAM, 1.75, 1.6, 0.5)
-	HudKit.style_red_button(%StartButton)
-	for b: Button in [%PrevPage, %NextPage]:
-		Ui.style_button(b, Pal.INK_SOFT, Pal.CREAM, 1.2, 0.5, 0.1)
-		_square_button(b, Pal.INK_SOFT)
 	%PrevPage.pressed.connect(func() -> void: _show_book_page(_book_page - 1))
 	%NextPage.pressed.connect(func() -> void: _show_book_page(_book_page + 1))
-	Ui.px_button(%RestartButton, "big", 30, 36.0, 0.0)
-	%RestartButton.custom_minimum_size = Vector2(360, 78)
-	%RestartButton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	%ResultTitle.add_theme_font_size_override("font_size", 45)
-	%ResultText.add_theme_font_size_override("font_size", 15)
-	%ResultText.add_theme_color_override("font_color", Color("#54433a"))
 	# Cut-in background
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
@@ -612,19 +603,103 @@ func _refresh() -> void:
 		_smug_armed = true
 
 	# End of duel (after the FINISHED announcer)
-	%Overlay.visible = d.over() and _result_done
+	%Overlay.visible = d.over() and (_result_done or _result_playing)
+	%EndBox.visible = _result_done
 	if d.over() and _result_done:
-		var won := d.phase == "won"
-		%ResultTitle.text = "Victory" if won else "Defeat"
-		%ResultTitle.add_theme_color_override("font_color", Color("#76352f") if won else Color("#54433a"))
-		%ResultText.text = ("%s gives up in %d turns. Confidence left: %d." % [d.enemy_def.name, d.turn, d.player.confidence]) \
-				if won else ("%s out-cooked you this time." % d.enemy_def.name)
-		if run_mode and won and d.enemy_def.tips > 0:
-			%ResultText.text += " +%d Tips." % d.enemy_def.tips
-		if run_mode and won and d.win_heal() > 0:
-			%ResultText.text += " Second Wind: +%d Confidence." % d.win_heal()
-		%RestartButton.text = ("Continue" if won or not loss_ends_run else "New run") if run_mode else "Duel again"
+		_fill_result_box(d)
 		_pop_in(%EndBox)
+
+
+## The result box (duel_moments.html 5 Victory / 6 Defeat): title, a rule, three lines, a gold button.
+func _fill_result_box(d: Duel) -> void:
+	var won := d.phase == "won"
+	%ResultTitle.text = "VICTORY" if won else "DEFEAT"
+	%ResultTitle.base = Color("#76352f") if won else Color("#6e5848")
+	var lines: PackedStringArray = []
+	if won:
+		lines = ["%s gives up in %d turns." % [d.enemy_def.name, d.turn], "Confidence left: %d" % d.player.confidence]
+		var extra: PackedStringArray = []
+		if run_mode and d.enemy_def.tips > 0:
+			extra.append("+%d Tips" % d.enemy_def.tips)
+		if run_mode and d.win_heal() > 0:
+			extra.append("Second Wind: +%d Confidence" % d.win_heal())
+		lines.append("  ·  ".join(extra))
+	else:
+		lines = ["%s out-cooked you this time." % d.enemy_def.name,
+				"The run ends here." if run_mode and loss_ends_run else "Confidence left: 0", ""]
+	%ResultText.text = lines[0]
+	%ResultLine2.text = lines[1]
+	%ResultLine3.text = lines[2]
+	%RestartButton.text = ("Continue" if won or not loss_ends_run else "New run") if run_mode else "Duel again"
+	%RestartLabel.text = %RestartButton.text.to_upper()
+	# cbig centres on the button: x + w / 2 - floor(width / 2).
+	%RestartLabel.position.x = (60 - floorf(PixelText.text_w(%RestartLabel.text) * 2 / 2.0)) * 3.0
+
+
+## The end of the duel plays in the Overlay: Victory = radial dim, confetti and YOU WINS! slammed in;
+## Defeat = the table drains to grey and LOSER falls letter by letter. Then the result box.
+func _play_result(won: bool) -> void:
+	var d := duel
+	_result_playing = true
+	%EndBox.hide()
+	%Overlay.show()
+	%Desat.visible = not won
+	%DimVictory.visible = won
+	%Confetti.visible = won
+	%WinWord.visible = won
+	%LoseWord.visible = not won
+	%FinishText.text = "FINISHED · TURN %d" % d.turn
+	%FinishText.add_theme_color_override("font_color", Color("#c3a284") if won else Color("#a8896f"))
+	var pw := PixelText.text_w(%FinishText.text) + 16
+	%FinishPill.position = Vector2(roundf(320 - pw / 2.0), 115 if won else 119) * 3.0
+	%FinishPill.size = Vector2(pw, 13) * 3.0
+	%FinishPill.modulate.a = 0.0
+	var tw := create_tween()
+	for n: CanvasItem in [%Desat, %DimVictory, %Confetti]:
+		n.modulate.a = 0.0
+		tw.parallel().tween_property(n, "modulate:a", 1.0, 0.3)
+	if won:
+		var ww: float = PixelText.text_w(%WinWord.text) * 7
+		%WinWord.position.x = (320 - floorf(ww / 2.0)) * 3.0
+		%WinWord.pivot_offset = %WinWord.size / 2.0
+		%WinWord.scale = Vector2(1.6, 0.5)
+		tw.tween_property(%WinWord, "scale", Vector2(0.92, 1.12), 0.12).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(%WinWord, "scale", Vector2.ONE, 0.1)
+		_sfx("bell")
+	else:
+		for c in %LoseWord.get_children():
+			c.queue_free()
+		var k := 7
+		var step := 6 * k
+		var letters := "LOSER"
+		for i in letters.length():
+			var t := PixelText.new()
+			t.style = PixelText.Style.SLAM
+			t.k = k
+			t.depth = 4
+			t.align = 0
+			t.text = letters[i]
+			t.base = Color("#8b705b")
+			t.hi = Color("#a8896f")
+			t.lo = Color("#6e5848")
+			t.shadow = Color("#100d0d")
+			var cx := 320 - 2 * step + i * step
+			var land := Vector2(cx - floorf(PixelText.text_w(letters[i]) * k / 2.0), 66 + [0, 6, 2, 9, 4][i]) * 3.0
+			t.position = land - Vector2(0, 60)
+			t.modulate.a = 0.0
+			%LoseWord.add_child(t)
+			tw.tween_property(t, "modulate:a", 1.0, 0.01)
+			tw.tween_property(t, "position", land, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(%FinishPill, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(1.2)
+	await tw.finished
+	_result_playing = false
+
+
+func _sfx(key: String) -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		audio.sfx(key)
 
 
 ## Intent (HUD v2): a big diamond with the main number (red attack, blue block, purple status),
@@ -1580,9 +1655,9 @@ func _layout_hand() -> void:
 	for i in n:
 		var k := i - (n - 1) / 2.0
 		var v := _views[i]
-		v.home_pos = v.pose_at(Vector2(cx + k * step - w / 2.0, top + Pal.em(k * k * 0.3) * s))
+		v.home_pos = v.pose_at(Vector2(cx + k * step - w / 2.0, top + Pal.em(k * k * hand_arc_em) * s))
 		v.base_y = v.pose_at(Vector2(0, top)).y
-		v.home_rot = k * 3.0
+		v.home_rot = k * hand_fan_deg
 		v.z_index = i
 
 
@@ -1654,6 +1729,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
+	if key and key.pressed and %Cookbook.visible and key.keycode in [KEY_LEFT, KEY_RIGHT]:
+		get_viewport().set_input_as_handled()
+		_show_book_page(_book_page + (1 if key.keycode == KEY_RIGHT else -1))
+		return
 	if key and key.pressed and not key.echo and key.keycode == KEY_TAB:
 		get_viewport().set_input_as_handled()
 		toggle_almanac()
@@ -2170,59 +2249,85 @@ func _show_dish(side: String, recipe: RecipeDef, perfect: bool, signature: bool,
 		"known":
 			%DishTags.add_child(_dish_tag("", "Known -%d" % duel.specialty_penalty, Pal.PURPLE, Pal.CREAM))
 	%DishTags.visible = %DishTags.get_child_count() > 0
+	%DishName.text = %DishName.text.to_upper()
+	# Serve frame (duel_moments.html 2): the dimmed table, the box centred, it pops in and fades.
 	var b: Control = %DishBanner
+	var box: Control = %Box
 	b.show()
-	b.reset_size()
-	var board := serve_rect(side)
-	var p := Vector2(board.get_center().x - b.size.x / 2.0, board.position.y - 12.0 - b.size.y)
-	b.position = p
-	b.pivot_offset = b.size / 2.0
-	b.scale = Vector2.ONE * 0.6
 	b.modulate.a = 0.0
+	box.pivot_offset = box.size / 2.0
+	box.scale = Vector2.ONE * 0.6
 	if _banner_tw and _banner_tw.is_valid():
 		_banner_tw.kill()
 	_banner_tw = create_tween()
-	_banner_tw.tween_property(b, "modulate:a", 1.0, 0.23)
-	_banner_tw.parallel().tween_property(b, "scale", Vector2.ONE * 1.08, 0.23)
-	_banner_tw.tween_property(b, "scale", Vector2.ONE, 0.15)
+	_banner_tw.tween_property(b, "modulate:a", 1.0, 0.18)
+	_banner_tw.parallel().tween_property(box, "scale", Vector2.ONE * 1.06, 0.2)
+	_banner_tw.tween_property(box, "scale", Vector2.ONE, 0.12)
 	_banner_tw.tween_interval(1.25)
 	_banner_tw.tween_property(b, "modulate:a", 0.0, 0.28)
-	_banner_tw.parallel().tween_property(b, "position", p - Vector2(0, Pal.em(1)), 0.28)
 	_banner_tw.tween_callback(b.hide)
 
 
-func _dish_tag(icon_name: String, text: String, bg: Color, fg: Color) -> Control:
-	var row := Ui.hbox(0.2)
-	if icon_name != "":
-		row.add_child(Ui.icon(icon_name, fg, 1.0))
-	row.add_child(Ui.label(text, 0.75, fg))
-	return Ui.panel(Ui.pad(Ui.box(bg, bg, 0.0, 0.4, 0.0), 0.45, 0.1), row)
+## A canvas pill (pill(): gold, brass or grey) holding a short line in caps.
+func _dish_tag(_icon_name: String, text: String, bg: Color, _fg: Color) -> Control:
+	var kind := "grey"
+	var fg := Color("#f0e2c8")
+	if bg == Pal.GOLD:
+		kind = "gold"
+		fg = Color("#2f2724")
+	elif bg == Pal.ORANGE or bg == Pal.GREEN:
+		kind = "brass"
+		fg = Color("#2f2724")
+	elif bg == Pal.RED:
+		kind = "brass"
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("res://assets/ui/duel/pill_%s.png" % kind)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		sb.set_texture_margin(side, 3.0)
+	sb.set_content_margin_all(6.0)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	p.add_theme_stylebox_override("panel", sb)
+	var l := Label.new()
+	l.text = text.to_upper()
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", fg)
+	p.add_child(l)
+	return p
 
 
-## Signature Dish cut-in (GDD §4.5): spinning rays, slammed ink banner, fade out.
+## Signature Dish cut-in (duel_moments.html 3): the dimmed table, gold rays, the ink bar with Apis
+## cropped at 4x on the left, SIGNATURE DISH, the dish name slammed in, the bonus pills, letterbox.
 ## Apis only: the Signature Dish is the MC's move (GDD §4.5). Played by FxDirector / SignatureCutscene.
 ## Runs on real time, so it keeps moving while a cutscene freezes the world.
 func play_cutin(dish: String) -> void:
-	%CutInDish.text = dish
+	%CutInDish.text = dish.to_upper()
+	for c in %CutInPills.get_children():
+		c.queue_free()
+	%CutInPills.add_child(_dish_tag("", "×2 Damage", Pal.GOLD, Pal.INK))
+	%CutInPills.add_child(_dish_tag("", "+%d Hype" % 50, Pal.ORANGE, Pal.INK))
+	var chef: ChefPortrait = %CutInChef
+	chef.whole = true
+	chef.pixel_size = 12
+	chef.show_look(ChefLook.named("apis"), "full")
+	chef.size = Vector2(ChibiArt.SIZE) * 12
+	# drawChibi(116, 260, apis, 4) inside the clip that starts at grid y 40.
+	chef.position = Vector2(116 * 3 - ChibiArt.FEET.x * 12, (260 - 40) * 3 - ChibiArt.FEET.y * 12)
 	var c: Control = %CutIn
 	c.show()
 	c.modulate.a = 1.0
 	var area: Vector2 = %Root.size
 	(%CutInRays.material as ShaderMaterial).set_shader_parameter("aspect", area.x / area.y)
 	var bar: Control = %CutInBar
-	bar.reset_size()
-	bar.pivot_offset = bar.size / 2.0
-	var center := Vector2((area.x - bar.size.x) / 2.0, (area.y - bar.size.y) / 2.0)
-	bar.position = center - Vector2(area.x * 1.2, 0)
-	bar.scale = Vector2.ONE
+	bar.position = Vector2(-area.x * 1.2, 0)
 	if _cutin_tw and _cutin_tw.is_valid():
 		_cutin_tw.kill()
 	_cutin_tw = create_tween().set_ignore_time_scale(true)
 	_cutin_tw.tween_method(func(v: float) -> void:
 		(%CutInRays.material as ShaderMaterial).set_shader_parameter("spin", v), 0.0, 25.0, 1.6)
-	_cutin_tw.parallel().tween_property(bar, "position", center, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_cutin_tw.parallel().tween_property(bar, "scale", Vector2.ONE * 1.08, 0.32)
-	_cutin_tw.parallel().tween_property(bar, "scale", Vector2.ONE, 0.16).set_delay(0.32)
+	_cutin_tw.parallel().tween_property(bar, "position", Vector2.ZERO, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_cutin_tw.parallel().tween_property(c, "modulate:a", 0.0, 0.32).set_delay(1.28)
 	_cutin_tw.tween_callback(c.hide)
 
@@ -2247,10 +2352,11 @@ func _pop_in(box: Control) -> void:
 
 # ================================================================ Recipe Book
 
+## Chapter ribbons out of the right edge of the book (duel_moments.html 1), one per cookbook; the
+## open chapter sticks out further. Art: book_ribbon_<id>[_on].png at grid (520, 70 + 30 i).
 func _build_ribbons() -> void:
 	for c in %BookRibbons.get_children():
-		if c is Button:
-			c.queue_free()
+		c.queue_free()
 	var seen: PackedStringArray = []
 	for i in _book_recipes.size():
 		var id := _book_recipes[i].book
@@ -2258,80 +2364,124 @@ func _build_ribbons() -> void:
 			continue
 		seen.append(id)
 		var first := i
-		var b := Button.new()
-		b.text = id.capitalize()
-		var color: Color = BOOK_COLORS.get(id, Pal.INK_SOFT)
-		Ui.style_button(b, color, Pal.CREAM, 1.15, 1.0, 0.55)
-		HudKit.style_ribbon(b, color)
-		b.custom_minimum_size = Vector2(Pal.em(9.5), Pal.em(3.6))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.pressed.connect(func() -> void: _show_book_page(first))
+		var b := TextureButton.new()
 		b.set_meta("book", id)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.ignore_texture_size = true
+		b.stretch_mode = TextureButton.STRETCH_SCALE
+		b.position = Vector2(520, 70 + (seen.size() - 1) * 30) * 3.0
+		b.size = Vector2(90, 24) * 3.0
+		b.pressed.connect(func() -> void: _show_book_page(first))
+		var l := Label.new()
+		l.text = id.to_upper()
+		l.add_theme_font_size_override("font_size", 15)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
 		%BookRibbons.add_child(b)
 
 
-## One recipe per spread: dish + name on the left page, the cooking order top to bottom on the right.
+## One recipe per spread (duel_moments.html 1): the dish piled on the plate, its name, cuisine and
+## pills on the left page; the cooking order, the effect and the order note on the right.
 func _show_book_page(i: int) -> void:
 	if _book_recipes.is_empty():
 		return
 	_book_page = wrapi(i, 0, _book_recipes.size())
 	var r := _book_recipes[_book_page]
-	%PageDishName.text = r.name
-	%PageDishBook.text = "%s · %d steps · %s" % [r.book.capitalize(), r.requires.size(), RecipeDef.cuisine_name(r.cuisine)]
+	%BookNote.text = "%s COOKBOOK" % r.book.to_upper()
 	%PageNum.text = "%d / %d" % [_book_page + 1, _book_recipes.size()]
+	%PageDishName.text = r.name.to_upper()
+	%PageDishName.k = 3 if PixelText.text_w(r.name) * 3 <= 190 else 2
+	%PageDishName.position.y = (204 if %PageDishName.k == 3 else 207) * 3.0
+	%PageDishBook.text = "%d STEPS · %s CUISINE" % [r.requires.size(), RecipeDef.cuisine_name(r.cuisine).to_upper()]
+	for c in %DishPills.get_children():
+		c.queue_free()
+	if duel:
+		match duel.cuisine_reaction(r, "player"):
+			"weak":
+				%DishPills.add_child(_dish_tag("", "Weak spot +%d" % duel.weakness_bonus, Pal.GREEN, Pal.INK))
+			"home":
+				%DishPills.add_child(_dish_tag("", "Their home -%d" % duel.specialty_penalty, Pal.HUD_EMPTY, Pal.CREAM))
+			"known":
+				%DishPills.add_child(_dish_tag("", "Known -%d" % duel.specialty_penalty, Pal.RED, Pal.CREAM))
 	for c in %PageDishArt.get_children():
 		c.queue_free()
-	%PageDishArt.add_child(_dish_art(r))
+	_dish_art(r)
 	for c in %BookSteps.get_children():
 		c.queue_free()
 	for k in r.requires.size():
-		if k > 0:
-			# Containers reset child rotation, so the arrow turns inside a plain holder.
-			var holder := Control.new()
-			holder.custom_minimum_size = Vector2.ONE * Pal.em(1.3)
-			holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var arrow := Ui.icon("arrow", Pal.HUD_INK, 1.3)
-			arrow.size = holder.custom_minimum_size
-			arrow.pivot_offset = arrow.size / 2.0
-			arrow.rotation_degrees = 90.0
-			holder.add_child(arrow)
-			%BookSteps.add_child(holder)
-		%BookSteps.add_child(_book_step(r.requires[k]))
-	%BookEffect.text = "[center]%s[/center]" % Keywords.highlight(r.text, Pal.RED_DARK)
+		_book_step(r.requires[k], k, k < r.requires.size() - 1)
+	%BookEffect.text = r.text.to_upper()
+	%PerfectNote.text = "ONLY THIS EXACT ORDER"
+	%PerfectNote2.text = "IN ONE ROW MAKES THE DISH"
 	for b in %BookRibbons.get_children():
-		if b is Button:
-			var on: bool = b.get_meta("book") == r.book
-			b.position.x = 0.0
-			b.modulate = Color.WHITE if on else Color(0.82, 0.78, 0.74)
+		var on: bool = b.get_meta("book") == r.book
+		var id: String = b.get_meta("book")
+		var path := "res://assets/ui/duel/book_ribbon_%s%s.png" % [id, "_on" if on else ""]
+		b.texture_normal = load(path) if ResourceLoader.exists(path) else load("res://assets/ui/duel/book_ribbon_basics%s.png" % ("_on" if on else ""))
+		var l: Label = b.get_child(0)
+		var w := 84 if on else 74
+		l.position = Vector2(w - 6 - PixelText.text_w(l.text), 7) * 3.0
+		l.add_theme_color_override("font_color", Color("#f0e2c8") if on else Color("#dcbf9c"))
 
 
-## Left-page dish: the recipe's ingredients piled on a plate, first step at the bottom.
-func _dish_art(r: RecipeDef) -> Control:
-	var plate := HudKit.Plate.new()
-	plate.custom_minimum_size = Vector2(Pal.em(15), Pal.em(15))
-	var pile := Ui.vbox(-0.6)
-	for k in range(r.requires.size() - 1, -1, -1):
+## Left-page dish: the recipe's ingredients piled on the plate (grid centre x 220, plate at y 168),
+## first step at the bottom.
+func _dish_art(r: RecipeDef) -> void:
+	var y := 168.0 - 84.0 - 14.0
+	for k in r.requires.size():
 		var tag := _req_tag(r.requires[k])
-		pile.add_child(Ui.icon(tag, Pal.tag_color(tag), 4.2 if k == 0 else 3.4))
-	plate.add_child(pile)
-	return plate
+		var em := 4.2 if k == 0 else 3.4
+		var ic := Ui.icon(tag, Pal.tag_color(tag), em)
+		var px := Pal.em(em)
+		ic.size = Vector2.ONE * px
+		ic.position = Vector2(100 * 3.0 - px / 2.0, y * 3.0 - px / 2.0)
+		%PageDishArt.add_child(ic)
+		y -= 22.0
 
 
-## Right-page step: cream tile with the ingredient icon and its name.
-func _book_step(req: String) -> Control:
+## Right-page step k (duel_moments.html 1): a paper box with a tone square and the icon, "ANY FAT" /
+## the key ingredient, "STEP n", and an arrow down to the next.
+func _book_step(req: String, k: int, arrow: bool) -> void:
 	var tag := _req_tag(req)
 	var key := req.begins_with("card:")
-	var row := Ui.hbox(0.5)
-	row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	row.add_child(Ui.icon(tag, Pal.tag_color(tag), 2.0))
-	row.add_child(Ui.label(_req_name(req), 1.05, Pal.INK))
-	var s := HudKit.box(Pal.GOLD.lightened(0.55) if key else Pal.CREAM, Pal.INK_SOFT, 0.18, 0.15)
-	s.shadow_color = Color("#b99a72")
-	var p := Ui.panel(Ui.pad(s, 0.6, 0.15), row)
-	p.custom_minimum_size = Vector2(Pal.em(13), Pal.em(2.9))
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return p
+	var tone := Pal.tag_color(tag)
+	var y := 94 + k * 42
+	var g := 3.0
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.position = Vector2(334, y) * g
+	box.size = Vector2(172, 34) * g
+	box.draw.connect(func() -> void:
+		_sbox(box, 0, 0, 172, 30, tone.darkened(0.35), 2)
+		_sbox(box, 0, 0, 172, 29, Color("#fff4dc") if key else Color("#f0e2c8"), 2)
+		box.draw_rect(Rect2(Vector2(2, 0) * g, Vector2(168, 1) * g), Color("#fff4dc"))
+		_sbox(box, 4, 4, 22, 22, tone, 1)
+		if arrow:
+			for j in 5:
+				box.draw_rect(Rect2(Vector2(86 - (4 - j), 33 + j) * g, Vector2(2 * (4 - j) + 1, 1) * g), Color("#6e5848")))
+	%BookSteps.add_child(box)
+	var ic := Ui.icon(req if key else tag, Color.WHITE if Ui.is_pixel_icon(tag) else Pal.CREAM, 1.6)
+	ic.size = Vector2.ONE * Pal.em(1.6)
+	ic.position = Vector2(15, 15) * g - ic.size / 2.0
+	box.add_child(ic)
+	for line in [[_req_name(req).to_upper() if key else "ANY " + _req_name(req).to_upper(), 8, Color("#2f2724")],
+			["STEP %d" % (k + 1), 17, Color("#6e5848")]]:
+		var l := Label.new()
+		l.text = line[0]
+		l.position = Vector2(34, line[1] - 2) * g
+		l.add_theme_font_size_override("font_size", 15)
+		l.add_theme_color_override("font_color", line[2])
+		box.add_child(l)
+
+
+## Canvas S(): a filled box with stepped corners of r grid px, drawn on c (3 stage px per grid px).
+func _sbox(c: CanvasItem, x: float, y: float, w: float, h: float, col: Color, r: int) -> void:
+	var g := 3.0
+	for j in r:
+		var inset := r - j
+		c.draw_rect(Rect2(Vector2(x + inset, y + j) * g, Vector2(w - 2 * inset, 1) * g), col)
+		c.draw_rect(Rect2(Vector2(x + inset, y + h - 1 - j) * g, Vector2(w - 2 * inset, 1) * g), col)
+	c.draw_rect(Rect2(Vector2(x, y + r) * g, Vector2(w, h - 2 * r) * g), col)
 
 
 # ================================================================ Chef's Flow (GRAND_DESIGN §5)
@@ -2396,13 +2546,17 @@ func show_flow_pick(choices: Array[ModifierDef]) -> void:
 	for c in %FlowChoices.get_children():
 		c.queue_free()
 	var k := duel.kitchen("player")
-	%FlowTitle.text = "Pick a modifier"
-	for m in choices:
-		%FlowChoices.add_child(_flow_card(m, k.mod(m.id)))
+	# duel_moments.html 4: cards at grid x 106 / 252 / 398, y 104 (the art starts 4 px left of the card).
+	var xs := [106, 252, 398]
+	for j in choices.size():
+		var card := _flow_card(choices[j], k.mod(choices[j].id))
+		%FlowChoices.add_child(card)
+		card.place(Vector2(xs[j % 3] - 4, 104) * 3.0)
 	%FlowPick.show()
 	_pop_in(%FlowBox)
 	var i := 0
 	for card: Control in %FlowChoices.get_children():
+		card.pivot_offset = card.size / 2.0
 		card.scale = Vector2.ONE * 0.7
 		card.modulate.a = 0.0
 		var tw := create_tween().set_parallel()

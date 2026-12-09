@@ -54,7 +54,7 @@ func is_fast() -> bool:
 
 ## Opening banner after the 3 · 2 · 1 FIGHT! intro (hand is already dealt).
 func first_turn() -> void:
-	await ui.announcer().turn_banner("YOUR TURN", Pal.GOLD, "TURN %d" % ui.duel.turn, false)
+	await ui.announcer().turn_banner("YOUR TURN", Pal.GOLD, "TURN %d · %s WAITS" % [ui.duel.turn, ui.duel.enemy_def.name.to_upper()], false)
 	# The opening hand was dealt before the HUD listened, so replay its Mise en Place here.
 	if ui.duel.kitchen("player").mise_used:
 		ui.show_mise("player")
@@ -95,7 +95,7 @@ func rival_turn() -> void:
 		await _wait(end_pause)
 		ui.speed_hint().hide()
 		running = false
-		await ui.announcer().turn_banner("YOUR TURN", Pal.GOLD, "TURN %d" % (d.turn + 1), false)
+		await ui.announcer().turn_banner("YOUR TURN", Pal.GOLD, "TURN %d · %s WAITS" % [d.turn + 1, d.enemy_def.name.to_upper()], false)
 		if _live(d):
 			d.start_player_turn()
 	ui.speed_hint().hide()

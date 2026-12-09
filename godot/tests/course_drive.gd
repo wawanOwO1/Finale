@@ -63,7 +63,7 @@ func _initialize() -> void:
 	main.duel._take_modifier("player", GameDB.modifier("second_wind"))
 	main.duel.player.confidence = 50
 	await _finish(true)
-	_check("the result names Second Wind", "Second Wind: +8 Confidence" in ui.get_node("%ResultText").text)
+	_check("the result names Second Wind", "Second Wind: +8 Confidence" in ui.get_node("%ResultLine3").text)
 	_shot("c3b_second_wind")
 	# Treat this win as an Elite (the drive never reaches Elodie): a Kitchen Tool pick follows the cards.
 	main.run_director.current.kind = "elite"
@@ -138,7 +138,7 @@ func _finish(win: bool) -> void:
 	main.duel._lose_confidence("enemy" if win else "player", 999, "pressure")
 	main.duel.changed.emit()
 	var t0 := Time.get_ticks_msec()
-	while not ui.get_node("%Overlay").visible and Time.get_ticks_msec() - t0 < 12000:
+	while not ui.get_node("%EndBox").is_visible_in_tree() and Time.get_ticks_msec() - t0 < 12000:
 		await _wait(0.1)
 	_check("result overlay shows (%s)" % ("win" if win else "loss"), ui.get_node("%Overlay").visible)
 

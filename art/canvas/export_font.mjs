@@ -82,4 +82,6 @@ const dst = join(here, "../../godot/assets/fonts");
 mkdirSync(dst, { recursive: true });
 writeFileSync(join(dst, "pixel5.png"), png);
 writeFileSync(join(dst, "pixel5.fnt"), fnt);
+// The same glyphs as rows of "#" for PixelText (big beveled canvas text drawn in Godot).
+writeFileSync(join(dst, "pixel5_glyphs.json"), JSON.stringify(glyphs));
 console.log(`pixel5: ${out.length} glyphs, atlas ${AW}x${AH}`);

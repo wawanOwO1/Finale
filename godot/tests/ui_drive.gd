@@ -29,7 +29,7 @@ func _initialize() -> void:
 	_crop("1a_cookbook", Rect2(0.2, 0.1, 0.6, 0.6))
 	var ui = main.get_node("DuelUI")
 	# Almanac from the Recipe Book (GRAND_DESIGN §6.4): always opens before the duel.
-	await _click(ui.get_node("%BookAlmanac").get_global_rect().get_center())
+	_key(KEY_TAB)
 	await _wait(0.3)
 	_check("Almanac opens from the Recipe Book", ui.get_node("%Almanac").visible and paused)
 	_check("your deck is already in it", keeper.almanac.knows_card("bread") and keeper.almanac.knows_recipe("toast"))
@@ -53,7 +53,8 @@ func _initialize() -> void:
 	_check("opening hand waits face down during the countdown",
 			not ui._views.is_empty() and ui._views.all(func(v: CardView) -> bool: return v.face_down))
 	_check("countdown dims the screen", ui._announcer._dim.modulate.a > 0.9)
-	await _wait(1.3)
+	await _until(func() -> bool: return ui._announcer.showing == "FIGHT!", 5.0)
+	await _wait(0.35)
 	_shot("2_intro_fight")
 	await _wait(4.0)
 	_check("intro announcer finished", not ui._announcer.visible)
@@ -166,10 +167,18 @@ func _initialize() -> void:
 	await _wait(1.3)
 	_shot("7b_rival_acting")
 	var t0 := Time.get_ticks_msec()
+	var banner_shot := false
 	while duel.phase == "enemy" and Time.get_ticks_msec() - t0 < 12000:
-		await _wait(0.1)
-	_shot("7c_your_turn_banner")
+		if not banner_shot and ui._announcer.showing == "YOUR TURN":
+			await _wait(0.3)
+			_shot("7c_your_turn_banner")
+			banner_shot = true
+		await _wait(0.05)
 	var normal_ms := Time.get_ticks_msec() - t0 + 1700
+	if not banner_shot:
+		await _until(func() -> bool: return ui._announcer.showing == "YOUR TURN", 1.5)
+		await _wait(0.3)
+		_shot("7c_your_turn_banner")
 	_check("rival turn is paced (2-8 s): %d ms" % normal_ms, normal_ms > 2000 and normal_ms < 8000)
 	await _wait(1.6)
 	_check("end turn button advances the turn", duel.turn == 2)
@@ -211,6 +220,7 @@ func _initialize() -> void:
 	var cards := ui.get_node("%FlowChoices").get_children()
 	_check("Chef's Flow opens a pick of 3", pick.visible and cards.size() == 3)
 	_check("input is locked while picking", ui._locked() and not duel.end_turn().ok)
+	await _wait(0.5)
 	_shot("7e_flow_pick")
 	if pk.offer.size() < 2 or cards.size() < 2:
 		print("ABORT: no Chef's Flow pick to click (offer %d, cards %d)" % [pk.offer.size(), cards.size()])

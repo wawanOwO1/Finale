@@ -24,12 +24,15 @@ const X = {
   putImageData(img) { buf.set(img.data); },
   fillStyle: "#000",
   fillRect(x, y, w, h) {
-    const c = this.fillStyle.replace("#", "");
-    const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+    // "#rrggbb", or "rgba(r,g,b,a)" which writes that alpha (export_moments.mjs: dim layers).
+    let r, g, b, a = 255;
+    const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(this.fillStyle);
+    if (m) { r = +m[1]; g = +m[2]; b = +m[3]; a = Math.round(+m[4] * 255); }
+    else { const c = this.fillStyle.replace("#", ""); r = parseInt(c.slice(0, 2), 16); g = parseInt(c.slice(2, 4), 16); b = parseInt(c.slice(4, 6), 16); }
     for (let j = Math.max(0, y); j < Math.min(H, y + h); j++)
       for (let i = Math.max(0, x); i < Math.min(W, x + w); i++) {
         const o = (j * W + i) * 4;
-        buf[o] = r; buf[o + 1] = g; buf[o + 2] = b; buf[o + 3] = 255;
+        buf[o] = r; buf[o + 1] = g; buf[o + 2] = b; buf[o + 3] = a;
       }
   },
 };

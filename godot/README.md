@@ -149,6 +149,7 @@ See [`../RELEASE.md`](../RELEASE.md): export steps, size budget and the upload c
   caps-only (lowercase draws as capitals) and imported with integer scaling: a label draws at round(size / 5) × the
   5 px glyphs, so sizes 10–12 give ×2, 13–17 ×3, 18–22 ×4. Bitmap fonts draw no outline, so text over art uses a hard
   drop shadow one font pixel down-right (`Ui.pixel_shadow`). Same file on Web, no system font needed.
+- Big pixel words (VS, countdown, FIGHT!, YOUR TURN, YOU WINS!, Almanac names) are `PixelText` nodes (`scripts/ui/pixel_text.gd`, `@tool`): the canvas `bigText` drawn from the font glyphs at k × 3 px, styles FLAT / BIG / SLAM. Chefs are drawn by `ChibiArt` (the canvas chibi rig, 112×128 px, feet at (56, 118)) through `ChefPortrait`; `PxDraw` has the canvas box / ellipse / pill primitives on the 640×360 grid (×3).
 - Canvas textures default to **Nearest** filtering (project setting) so the pixel font and pixel art stay sharp.
 - The 3D lighting is calibrated by hand: in the Compatibility renderer the shadow-casting sun is rendered as a separate
   pass added after the sRGB conversion, so its energy is deliberately small (sun 0.35, ambient 0.15).

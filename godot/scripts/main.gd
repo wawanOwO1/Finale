@@ -492,6 +492,7 @@ func _fight(fight: Dictionary) -> void:
 	season_director.save()
 	enemy_id = season.stand_in(fight)
 	ui.vs_intro().next_look = season.look(fight)
+	ui.vs_intro().caption = "ROUND 1 · THE FIRST DUEL OF THE SEASON" if season.day == 1 and season.wins == 0 else "DAY %d · %d WINS SO FAR" % [season.day, season.wins]
 	town.close()
 	_start_duel()
 

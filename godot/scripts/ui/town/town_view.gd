@@ -10,7 +10,7 @@ extends CanvasLayer
 signal picked(value: Variant)
 
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
-const CARD_PX := Vector2(141, 198)
+const CARD_PX := Vector2(124, 184)
 const PORTRAIT := preload("res://scenes/ui/chef_portrait.tscn")
 const TIER_COLORS := {easy = Color("#73875a"), even = Color("#4c716c"), hard = Color("#a24c43")}
 ## Canvas palette (art/canvas/lib/pixel.js K): text on dark frames, ink on paper, accents.
@@ -31,10 +31,10 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 		"Halfway to the Championship", "The crowd knows your name", "Rivals sharpen their knives",
 		"Tomorrow is the Championship", "Championship Day"]
 
-## Scale of the real cards in the Market (CardView is 141 x 198 at 1x; the canvas card is 62 grid px wide).
-@export var market_scale := 1.25
+## Scale of the real cards in the Market (CardView is 124 x 184 = the 62 x 92 canvas card at 2x; 1.5 = the HUD grid).
+@export var market_scale := 1.5
 ## Scale of the cards in the Card picker (card rewards, the removal picker): the canvas draws them at 2x.
-@export var picker_scale := 2.3
+@export var picker_scale := 3.0
 ## Seconds for a screen to fade in.
 @export var fade_time := 0.22
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
@@ -208,7 +208,7 @@ func pick_card(title: String, sub: String, offers: Array[Dictionary]) -> int:
 	(%Picker.get_node("Ribbon/RibbonText/Sub") as Label).text = sub
 	_clear(%PickerCards)
 	var s := minf(picker_scale, 1800.0 / maxf(1.0, offers.size()) / (CARD_PX.x + 60.0))
-	%PickerCards.add_theme_constant_override("separation", 168 if s >= picker_scale else 24)
+	%PickerCards.add_theme_constant_override("separation", 144 if s >= picker_scale else 24)
 	for i in offers.size():
 		var b := _card_button(offers[i].card, offers[i].get("ribbon", ""), s, picked.emit.bind(i))
 		var holder: Control = b.find_child("Holder", true, false)

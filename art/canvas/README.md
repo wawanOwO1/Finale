@@ -14,6 +14,7 @@ scenes are approved. Then each page's **Export PNG** (or `render.mjs`) gives the
 | `characters.html` | Chibi chefs (Prev/Next): 1 named cast, 2 random grunts, 3 grunt gear LV1–7, 4–6 VS screens (Tony, grunt, Bruno boss). Modular rig in `lib/chibi.js` (ChefLook parts) | Approved for now 9 Dec 2026 (Bruno rage fire as tongues behind the body) |
 | `almanac.html` | Almanac book over the paused duel (Prev/Next): 1 Ingredients, 2 Techniques, 3 Recipes + combination finder + chapter ribbons, 4 Rivals (chibi tiles, silhouettes when unmet), 5 Keywords (icon list + worked example) | Approved for now 9 Dec 2026 |
 | `duel_start.html` | Duel start key frames (Prev/Next): 1 VS slam, 2 countdown 3·2·1, 3 FIGHT!, 4 first YOUR TURN banner | Approved for now 9 Dec 2026 |
+| `cards.html` | Every card in the game with its Burst art (`lib/cardart.js` + `lib/cardart_more.js`) | Burst art approved 9 Dec 2026; in the game as `godot/assets/ui/cards/` |
 | `duel_moments.html` | The rest of the duel overlays (Prev/Next): 1 Recipe Book spread, 2 Serve banner, 3 Signature cut-in, 4 Chef's Flow pick (gold rays, glow, confetti poppers), 5 Victory, 6 Defeat | Approved for now 9 Dec 2026 |
 
 Open a page with `node art/canvas/serve.mjs` (http://localhost:5184/, launch config `art-canvas`); a
@@ -36,12 +37,17 @@ node art/canvas/render.mjs art/canvas/title.html title_value.png 3 --value
 | `lib/kitchen.js` | The kitchen duel backdrop, `drawKitchen()` |
 | `lib/hud.js` | HUD kit on the 640×360 grid: tone sets, `frame`, `stext`/`ctext`, sprites, `badge`, `bar`, food `ICON`s, `card`, `miniCard`, `cardBack` |
 | `lib/cardart.js` | Card illustrations, direction B "Burst": `CARD_ART[art](x, y, 54, 40)` paints the art window (rays in the type color, the ingredient in action, the keyword effect); `card()` uses it unless `flat` |
+| `lib/cardart_more.js` | Burst art for the cards not drawn in `cardart.js` |
+| `lib/chibi.js` | Modular chibi chef rig (ChefLook parts), `drawChibi` |
+| `lib/flow_fx.js` | Chef's Flow pick FX: dim + light rays as alpha, party burst, twinkles, confetti poppers |
 | `lib/viewer.js` | The page viewer (scale, value check, export) |
 | `lib/page.css` | Page chrome |
-| `render.mjs` | Node renderer: runs a page's scripts, writes a PNG |
+| `render.mjs` | Node renderer: runs a page's scripts, writes a PNG (supports `rgba()` fills, written as alpha) |
 | `export_town.mjs` | Exports the town room backdrops (town_screens ROOMS) as `godot/assets/ui/town/room_*.png` |
 | `export_ui.mjs` | Exports frames, buttons, title banners, tags and the door as 9-patch PNGs at ×3 in `godot/assets/ui/px/` (margins in `Ui.PX_MARGINS`) |
 | `export_duel.mjs` | Exports the duel kitchen backdrop (`godot/assets/ui/duel/kitchen.png`), the HUD sprites at ×3 (same names in `godot/assets/ui/pass/ui/`) and the duel 9-patch pieces (`px/`) |
+| `export_cards.mjs` | Exports every card face and its 54×40 art window (`godot/assets/ui/cards/`, `cards/art/<id>.png`) |
+| `export_moments.mjs` | Exports the duel start / moments / Almanac pieces (count ring, FIGHT band, Recipe Book spread and ribbons, Almanac cover, tabs and chapter ribbons, Flow FX) to `godot/assets/ui/duel/` |
 | `export_font.mjs` | Exports the 5 px font as the game's bitmap font `godot/assets/fonts/pixel5.fnt` + `.png` (lowercase = capitals, a few extra glyphs) |
 
 ## Motion notes (for the Godot implementation)
