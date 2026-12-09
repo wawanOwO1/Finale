@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="SfxEvent" load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sfx_event.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/sfx_layer.gd" id="2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_slap_1.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_slap_2.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_slap_3.ogg" id="5"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_punch_1.ogg" id="6"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_punch_2.ogg" id="7"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_punch_3.ogg" id="8"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_punch_4.ogg" id="9"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_kick_1.ogg" id="10"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_kick_2.ogg" id="11"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_kick_3.ogg" id="12"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_crit_1.ogg" id="13"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/hit_crit_2.ogg" id="14"]
+
+[sub_resource type="Resource" id="crack"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
+volume_db = -15.0
+pitch_semitones = 2.0
+volume_jitter_db = 1.5
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])
+volume_db = -14.0
+pitch_semitones = 1.5
+volume_jitter_db = 1.0
+
+[sub_resource type="Resource" id="low"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("10"), ExtResource("11"), ExtResource("12")])
+volume_db = -17.0
+pitch_semitones = 1.0
+
+[sub_resource type="Resource" id="boom"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("13"), ExtResource("14")])
+volume_db = -12.0
+pitch_semitones = 1.0
+min_intensity = 0.55
+
+[resource]
+script = ExtResource("1")
+layers = Array[ExtResource("2")]([SubResource("crack"), SubResource("body"), SubResource("low"), SubResource("boom")])
+pitch_semitones = 0.7
+cooldown_ms = 40
+intensity_db = 5.0
+intensity_semitones = -2.0
+duck_db = 6.0
+duck_time = 0.3

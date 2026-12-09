@@ -81,7 +81,7 @@ func _beat_chop() -> void:
 	var at := Vector2(size.x * (0.3 if n % 2 == 0 else 0.7), size.y * (0.35 + 0.1 * (n % 2)))
 	fx.hud.word(word, at, chop_color, 3, true)
 	fx.shake.add(0.35)
-	_sfx("chop", 1.0 + 0.12 * n)
+	_event("chop", {semitones = 2.0 * n})
 
 
 ## Back to the duel camera on the impact frame (the two-tone frames hide the cut), the world

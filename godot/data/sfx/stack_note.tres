@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SfxEvent" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sfx_event.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/sfx_layer.gd" id="2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/note_glock.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/note_marimba.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/tock_wood_1.ogg" id="5"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/tock_wood_2.ogg" id="6"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/tock_wood_3.ogg" id="7"]
+
+[sub_resource type="Resource" id="glock"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("3")])
+volume_db = -14.0
+volume_jitter_db = 1.0
+
+[sub_resource type="Resource" id="marimba"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("4")])
+volume_db = -14.0
+volume_jitter_db = 1.0
+
+[sub_resource type="Resource" id="tick"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("5"), ExtResource("6"), ExtResource("7")])
+volume_db = -25.0
+pitch_semitones = 2.0
+follow_pitch = false
+
+[resource]
+script = ExtResource("1")
+layers = Array[ExtResource("2")]([SubResource("glock"), SubResource("marimba"), SubResource("tick")])
+ladder = PackedFloat32Array(0, 2, 4, 5, 7, 9, 11)

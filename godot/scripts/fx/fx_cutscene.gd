@@ -239,3 +239,10 @@ func _sfx(key: String, pitch := 1.0) -> void:
 	var audio := get_node_or_null("/root/Audio")
 	if audio:
 		audio.sfx(key, 0.0, pitch)
+
+
+## A layered Audio event (data/sfx/*.tres), same run-time lookup as _sfx.
+func _event(key: String, opts := {}) -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		audio.play_event(key, opts)
