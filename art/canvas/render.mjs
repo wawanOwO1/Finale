@@ -1,7 +1,7 @@
 // Renders a canvas page's art to PNG without a browser, using the same drawing code.
 // It runs the page's scripts in order (lib files + the inline one), with startViewer() stubbed,
 // then calls draw(). Drawing may use fillStyle + fillRect and getImageData/putImageData. Usage:
-//   node art/canvas/render.mjs art/canvas/title.html out.png [scale] [--value] [--screen=N]
+//   node art/canvas/render.mjs art/canvas/title.html out.png [scale] [--value] [--screen=N] [--expr=JS] [--crop=x,y,w,h]
 import { readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
@@ -39,13 +39,23 @@ const document = {
     getContext: () => X,
   }),
 };
-new Function("document", script + "\ndraw();")(document);
+// --expr runs that JS after the page scripts instead of draw() (export_town.mjs: room-only art).
+const exprFlag = flags.find((f) => f.startsWith("--expr="));
+new Function("document", script + "\n" + (exprFlag ? exprFlag.slice(7) : "draw();"))(document);
 
 if (flags.includes("--value"))
   for (let o = 0; o < buf.length; o += 4) {
     const l = Math.round(0.2126 * buf[o] + 0.7152 * buf[o + 1] + 0.0722 * buf[o + 2]);
     buf[o] = buf[o + 1] = buf[o + 2] = l;
   }
+
+// --crop=x,y,w,h keeps only that box (export_ui.mjs: one widget per PNG, the rest stays transparent).
+const cropFlag = flags.find((f) => f.startsWith("--crop="));
+if (cropFlag) {
+  const [cx, cy, cw, ch] = cropFlag.slice(7).split(",").map(Number), out = new Uint8Array(cw * ch * 4);
+  for (let j = 0; j < ch; j++) out.set(buf.subarray(((cy + j) * W + cx) * 4, ((cy + j) * W + cx + cw) * 4), j * cw * 4);
+  W = cw; H = ch; buf = out;
+}
 
 // Nearest upscale + PNG encode.
 const OW = W * scale, OH = H * scale;

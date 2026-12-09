@@ -122,6 +122,7 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure) |
 | `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
 | `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board/VS, loss, Continue, Championship |
+| `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`) |
 | `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
 | `gimmick_drive.gd` | window | ~20 s | Rival gimmick HUD (Marco Showtime, Bruno flare + phase 2) |
 | `chef_drive.gd` | window | ~20 s | Chef clips follow duel events |

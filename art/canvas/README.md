@@ -39,6 +39,8 @@ node art/canvas/render.mjs art/canvas/title.html title_value.png 3 --value
 | `lib/viewer.js` | The page viewer (scale, value check, export) |
 | `lib/page.css` | Page chrome |
 | `render.mjs` | Node renderer: runs a page's scripts, writes a PNG |
+| `export_town.mjs` | Exports the town room backdrops (town_screens ROOMS) as `godot/assets/ui/town/room_*.png` |
+| `export_ui.mjs` | Exports frames, buttons, title banners, tags and the door as 9-patch PNGs at ×3 in `godot/assets/ui/px/` (margins in `Ui.PX_MARGINS`) |
 | `export_font.mjs` | Exports the 5 px font as the game's bitmap font `godot/assets/fonts/pixel5.fnt` + `.png` (lowercase = capitals, a few extra glyphs) |
 
 ## Motion notes (for the Godot implementation)

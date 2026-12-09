@@ -13,8 +13,57 @@ const CUISINE_DIR := "res://assets/pixel/cuisine/%s.png"
 ## Keyword / tooltip box width (detail text stays at least ~20 px at 1080p).
 const TIP_W_EM := 17.0
 
+## Pixel UI pieces from the approved canvas kit (art/canvas/export_ui.mjs), drawn at 3x so one grid pixel
+## is 3 px on the 1920x1080 town Stage.
+const PX_DIR := "res://assets/ui/px/%s.png"
+const PX_SCALE := 3
+## 9-patch margins of each piece family in grid pixels: [left, top, right, bottom] (shadow included).
+const PX_MARGINS := {
+	"frame": [5, 5, 6, 7], "frame_board": [8, 8, 9, 10], "chip": [3, 3, 4, 5], "button": [3, 3, 4, 5],
+	"big_button": [4, 4, 5, 7], "paper": [4, 4, 5, 6], "poster": [3, 3, 5, 6], "tag": [2, 2, 3, 4],
+	"pill": [3, 3, 3, 3], "tab": [3, 3, 4, 5], "banner": [26, 0, 27, 0], "day_page": [4, 31, 5, 6], "stamp": [2, 2, 2, 3],
+}
+
 static var _icons := {}
 static var _italic: FontVariation
+
+
+## A pixel piece as a 9-patch (frame_wood, button_gold, banner_red, ...). The content margin is the
+## piece's border plus pad_x / pad_y (stage px).
+static func px_box(name: String, pad_x := 0.0, pad_y := 0.0) -> StyleBoxTexture:
+	var key := name
+	while not PX_MARGINS.has(key) and key.contains("_"):
+		key = key.substr(0, key.rfind("_"))
+	var m: Array = PX_MARGINS.get(key, [3, 3, 3, 3])
+	var s := StyleBoxTexture.new()
+	s.texture = load(PX_DIR % name)
+	for i in 4:
+		s.set_texture_margin(i as Side, m[i] * PX_SCALE)
+		s.set_content_margin(i as Side, m[i] * PX_SCALE + (pad_x if i % 2 == 0 else pad_y))
+	return s
+
+
+## Pixel button: kind "tan" | "gold" (small sign buttons) or "big" (the gold call-to-action).
+## Hover uses the lighter piece; pressed sinks the label one grid pixel.
+static func px_button(b: Button, kind := "tan", font_size := 15, pad_x := 24.0, pad_y := 3.0) -> void:
+	var base := "big_button" if kind == "big" else "button_" + kind
+	var normal := px_box(base, pad_x, pad_y)
+	var hover := px_box(base + "_hover", pad_x, pad_y)
+	var pressed := px_box(base + "_hover", pad_x, pad_y)
+	pressed.content_margin_top += PX_SCALE
+	pressed.content_margin_bottom -= PX_SCALE
+	var disabled := px_box(base, pad_x, pad_y)
+	disabled.modulate_color = Color(0.55, 0.55, 0.55)
+	for pair in [["normal", normal], ["hover", hover], ["pressed", pressed], ["disabled", disabled],
+			["focus", StyleBoxEmpty.new()], ["hover_pressed", pressed]]:
+		b.add_theme_stylebox_override(pair[0], pair[1])
+	var ink := Pal.CREAM if kind == "big" else Color("#f0e2c8")
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, ink)
+	b.add_theme_color_override("font_disabled_color", Color(ink, 0.5))
+	b.add_theme_font_size_override("font_size", font_size)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 ## Flat rounded box with the cartoon "ink" border and a hard drop shadow below.

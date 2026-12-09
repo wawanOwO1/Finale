@@ -3,109 +3,199 @@
 [ext_resource type="Script" path="res://scripts/ui/town/town_view.gd" id="script"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/street.png" id="street"]
 [ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="portrait"]
+[ext_resource type="Script" path="res://scripts/ui/fx/luxe_fx.gd" id="luxe_fx"]
+[ext_resource type="Script" path="res://scripts/ui/fx/hover_pillar.gd" id="hover_pillar"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/big_button.png" id="px_big_button"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_lobby.png" id="room_lobby"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_board.png" id="room_board"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_market.png" id="room_market"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_books.png" id="room_books"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_practice.png" id="room_practice"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_vs.png" id="room_vs"]
+[ext_resource type="Texture2D" path="res://assets/ui/town/room_results.png" id="room_results"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/frame_wood.png" id="px_frame_wood"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/day_page.png" id="px_day_page"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/pill.png" id="px_pill"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/stamp.png" id="px_stamp"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/paper.png" id="px_paper"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/frame_board.png" id="px_frame_board"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/banner_red.png" id="px_banner_red"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/banner_plum.png" id="px_banner_plum"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/banner_sage.png" id="px_banner_sage"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/banner_blue.png" id="px_banner_blue"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/banner_brick.png" id="px_banner_brick"]
+[ext_resource type="Texture2D" path="res://assets/ui/px/banner_teal.png" id="px_banner_teal"]
 
-[sub_resource type="StyleBoxFlat" id="ribbon"]
-content_margin_left = 40.0
-content_margin_right = 40.0
-content_margin_top = 8.0
-content_margin_bottom = 10.0
-bg_color = Color(1, 1, 1, 1)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.55)
-shadow_size = 1
-shadow_offset = Vector2(0, 7)
+[sub_resource type="StyleBoxTexture" id="banner_red"]
+content_margin_left = 78.0
+content_margin_top = 15.0
+content_margin_right = 81.0
+content_margin_bottom = 0.0
+texture = ExtResource("px_banner_red")
+texture_margin_left = 78.0
+texture_margin_right = 81.0
 
-[sub_resource type="StyleBoxFlat" id="host"]
-bg_color = Color(0.788, 0.541, 0.353, 1)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
+[sub_resource type="StyleBoxTexture" id="banner_plum"]
+content_margin_left = 78.0
+content_margin_top = 15.0
+content_margin_right = 81.0
+content_margin_bottom = 0.0
+texture = ExtResource("px_banner_plum")
+texture_margin_left = 78.0
+texture_margin_right = 81.0
 
-[sub_resource type="StyleBoxFlat" id="bubble"]
-content_margin_left = 26.0
-content_margin_right = 26.0
-content_margin_top = 18.0
+[sub_resource type="StyleBoxTexture" id="banner_sage"]
+content_margin_left = 78.0
+content_margin_top = 15.0
+content_margin_right = 81.0
+content_margin_bottom = 0.0
+texture = ExtResource("px_banner_sage")
+texture_margin_left = 78.0
+texture_margin_right = 81.0
+
+[sub_resource type="StyleBoxTexture" id="banner_blue"]
+content_margin_left = 78.0
+content_margin_top = 15.0
+content_margin_right = 81.0
+content_margin_bottom = 0.0
+texture = ExtResource("px_banner_blue")
+texture_margin_left = 78.0
+texture_margin_right = 81.0
+
+[sub_resource type="StyleBoxTexture" id="banner_brick"]
+content_margin_left = 78.0
+content_margin_top = 15.0
+content_margin_right = 81.0
+content_margin_bottom = 0.0
+texture = ExtResource("px_banner_brick")
+texture_margin_left = 78.0
+texture_margin_right = 81.0
+
+[sub_resource type="StyleBoxTexture" id="banner_teal"]
+content_margin_left = 78.0
+content_margin_top = 15.0
+content_margin_right = 81.0
+content_margin_bottom = 0.0
+texture = ExtResource("px_banner_teal")
+texture_margin_left = 78.0
+texture_margin_right = 81.0
+
+[sub_resource type="StyleBoxTexture" id="day_page"]
+content_margin_left = 12.0
+content_margin_top = 93.0
+content_margin_right = 15.0
 content_margin_bottom = 18.0
-bg_color = Color(1, 1, 1, 1)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_right = 24
-corner_radius_bottom_left = 24
+texture = ExtResource("px_day_page")
+texture_margin_left = 12.0
+texture_margin_top = 93.0
+texture_margin_right = 15.0
+texture_margin_bottom = 18.0
 
-[sub_resource type="StyleBoxFlat" id="cork"]
-bg_color = Color(0.541, 0.353, 0.196, 1)
-border_width_left = 8
-border_width_top = 8
-border_width_right = 8
-border_width_bottom = 8
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-shadow_color = Color(0, 0, 0, 0.6)
-shadow_offset = Vector2(0, 14)
+[sub_resource type="StyleBoxTexture" id="pill"]
+content_margin_left = 27.0
+content_margin_top = 9.0
+content_margin_right = 27.0
+content_margin_bottom = 9.0
+texture = ExtResource("px_pill")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
 
-[sub_resource type="StyleBoxFlat" id="paper"]
-content_margin_left = 28.0
-content_margin_right = 28.0
-content_margin_top = 20.0
-content_margin_bottom = 20.0
-bg_color = Color(0.984, 0.953, 0.886, 1)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+[sub_resource type="StyleBoxTexture" id="stamp"]
+content_margin_left = 30.0
+content_margin_top = 12.0
+content_margin_right = 30.0
+content_margin_bottom = 9.0
+texture = ExtResource("px_stamp")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 9.0
 
-[sub_resource type="StyleBoxFlat" id="dark"]
-content_margin_left = 40.0
-content_margin_right = 40.0
-content_margin_top = 26.0
-content_margin_bottom = 26.0
-bg_color = Color(0.239, 0.141, 0.075, 1)
-border_width_left = 6
-border_width_top = 6
-border_width_right = 6
-border_width_bottom = 6
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
+[sub_resource type="StyleBoxTexture" id="end_frame"]
+content_margin_left = 45.0
+content_margin_top = 33.0
+content_margin_right = 48.0
+content_margin_bottom = 33.0
+texture = ExtResource("px_frame_wood")
+texture_margin_left = 15.0
+texture_margin_top = 15.0
+texture_margin_right = 18.0
+texture_margin_bottom = 21.0
 
-[sub_resource type="StyleBoxFlat" id="poster"]
-bg_color = Color(0.184, 0.541, 0.541, 1)
-border_width_left = 10
-border_width_top = 10
-border_width_right = 10
-border_width_bottom = 10
-border_color = Color(0.102, 0.071, 0.051, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.6)
-shadow_offset = Vector2(0, 16)
+[sub_resource type="StyleBoxTexture" id="podium"]
+texture = ExtResource("px_big_button")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 15.0
+texture_margin_bottom = 21.0
+
+[sub_resource type="StyleBoxTexture" id="host"]
+content_margin_left = 15.0
+content_margin_top = 15.0
+content_margin_right = 18.0
+content_margin_bottom = 21.0
+texture = ExtResource("px_frame_wood")
+texture_margin_left = 15.0
+texture_margin_top = 15.0
+texture_margin_right = 18.0
+texture_margin_bottom = 21.0
+
+[sub_resource type="StyleBoxTexture" id="bubble"]
+content_margin_left = 21.0
+content_margin_top = 15.0
+content_margin_right = 24.0
+content_margin_bottom = 21.0
+texture = ExtResource("px_paper")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 15.0
+texture_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxTexture" id="cork"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 27.0
+content_margin_bottom = 30.0
+texture = ExtResource("px_frame_board")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 27.0
+texture_margin_bottom = 30.0
+
+[sub_resource type="StyleBoxTexture" id="paper"]
+content_margin_left = 30.0
+content_margin_top = 24.0
+content_margin_right = 33.0
+content_margin_bottom = 30.0
+texture = ExtResource("px_paper")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 15.0
+texture_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxTexture" id="dark"]
+content_margin_left = 45.0
+content_margin_top = 33.0
+content_margin_right = 48.0
+content_margin_bottom = 39.0
+texture = ExtResource("px_frame_wood")
+texture_margin_left = 15.0
+texture_margin_top = 15.0
+texture_margin_right = 18.0
+texture_margin_bottom = 21.0
+
+[sub_resource type="StyleBoxTexture" id="poster"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 15.0
+content_margin_bottom = 18.0
+texture = ExtResource("px_paper")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 15.0
+texture_margin_bottom = 18.0
 
 [node name="Town" type="CanvasLayer"]
 layer = 10
@@ -155,7 +245,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.141, 0.086, 0.051, 1)
+color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
 
 [node name="TitleStreet" type="TextureRect" parent="Stage/Title"]
@@ -256,44 +346,104 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 1)
+color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
 
-[node name="DayTitle" type="Label" parent="Stage/DayCard"]
-unique_name_in_owner = true
+[node name="DayStreet" type="TextureRect" parent="Stage/DayCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(0.45, 0.43, 0.42, 1)
+texture = ExtResource("street")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DayPage" type="Panel" parent="Stage/DayCard"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 380.0
-offset_right = 1920.0
-offset_bottom = 530.0
-text = "Day 1"
+offset_left = 720.0
+offset_top = 192.0
+offset_right = 1200.0
+offset_bottom = 750.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("day_page")
+
+[node name="DayTitle" type="Label" parent="Stage/DayCard"]
+layout_mode = 0
+offset_left = 720.0
+offset_top = 222.0
+offset_right = 1200.0
+offset_bottom = 282.0
+text = "Day"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 120
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
 mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="DayNumber" type="Label" parent="Stage/DayCard"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 720.0
+offset_top = 330.0
+offset_right = 1200.0
+offset_bottom = 600.0
+mouse_filter = 2
+text = "2"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 180
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+vertical_alignment = 1
+
+[node name="DayRule" type="ColorRect" parent="Stage/DayCard"]
+layout_mode = 0
+offset_left = 780.0
+offset_top = 588.0
+offset_right = 1140.0
+offset_bottom = 591.0
+mouse_filter = 2
+color = Color(0.659, 0.537, 0.435, 1)
 
 [node name="DayLine" type="Label" parent="Stage/DayCard"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 540.0
-offset_right = 1920.0
-offset_bottom = 600.0
+offset_left = 720.0
+offset_top = 636.0
+offset_right = 1200.0
+offset_bottom = 666.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_colors/font_color = Color(0.329, 0.263, 0.227, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
+
+[node name="DayNote" type="Label" parent="Stage/DayCard"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 720.0
+offset_top = 678.0
+offset_right = 1200.0
+offset_bottom = 708.0
+mouse_filter = 2
+text = ""
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.463, 0.208, 0.184, 1)
 
 [node name="DayContinue" type="Button" parent="Stage/DayCard"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 810.0
-offset_top = 820.0
-offset_right = 1110.0
-offset_bottom = 904.0
+offset_left = 780.0
+offset_top = 804.0
+offset_right = 1140.0
+offset_bottom = 882.0
 text = "Continue"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -476,94 +626,96 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Lobby"]
+[node name="Bg" type="TextureRect" parent="Stage/Lobby"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.231, 0.086, 0.071, 1)
 mouse_filter = 2
+texture = ExtResource("room_lobby")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Lobby"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.847, 0.204, 0.173, 1)
+theme_override_styles/panel = SubResource("banner_red")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Lobby/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Lobby/Ribbon/RibbonText"]
 layout_mode = 2
 text = "The Grand Plate"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Lobby/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Arena lobby"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Host" type="Panel" parent="Stage/Lobby"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 120.0
-offset_top = 430.0
-offset_right = 550.0
-offset_bottom = 1080.0
+offset_left = 108.0
+offset_top = 414.0
+offset_right = 468.0
+offset_bottom = 864.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("host")
 
 [node name="HostFace" parent="Stage/Lobby/Host" instance=ExtResource("portrait")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 10.0
-offset_top = -60.0
-offset_right = 420.0
-offset_bottom = 640.0
+offset_left = 15.0
+offset_top = 15.0
+offset_right = 345.0
+offset_bottom = 429.0
 
 [node name="Bubble" type="PanelContainer" parent="Stage/Lobby"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 140.0
-offset_top = 250.0
-offset_right = 700.0
-offset_bottom = 400.0
+offset_left = 108.0
+offset_top = 300.0
+offset_right = 612.0
+offset_bottom = 375.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("bubble")
 
 [node name="BubbleText" type="Label" parent="Stage/Lobby/Bubble"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(500, 0)
+custom_minimum_size = Vector2(470, 0)
 layout_mode = 2
 text = ""
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
 
 [node name="LobbyDuel" type="Button" parent="Stage/Lobby"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 880.0
+offset_left = 720.0
 offset_top = 300.0
-offset_right = 1300.0
-offset_bottom = 860.0
+offset_right = 1224.0
+offset_bottom = 942.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -571,10 +723,10 @@ mouse_default_cursor_shape = 2
 [node name="LobbyChampionship" type="Button" parent="Stage/Lobby"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1360.0
+offset_left = 1272.0
 offset_top = 300.0
-offset_right = 1780.0
-offset_bottom = 860.0
+offset_right = 1776.0
+offset_bottom = 942.0
 text = ""
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -589,68 +741,70 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Board"]
+[node name="Bg" type="TextureRect" parent="Stage/Board"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.353, 0.216, 0.133, 1)
 mouse_filter = 2
+texture = ExtResource("room_board")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Cork" type="Panel" parent="Stage/Board"]
 layout_mode = 0
-offset_left = 110.0
-offset_top = 190.0
-offset_right = 1810.0
-offset_bottom = 960.0
+offset_left = 156.0
+offset_top = 186.0
+offset_right = 1764.0
+offset_bottom = 942.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("cork")
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Board"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.847, 0.204, 0.173, 1)
+theme_override_styles/panel = SubResource("banner_plum")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Board/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Board/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Today's Duels"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Board/Ribbon/RibbonText"]
 layout_mode = 2
 text = "The day ends after the duel"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="BoardPosters" type="HBoxContainer" parent="Stage/Board"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 160.0
-offset_top = 280.0
-offset_right = 1760.0
-offset_bottom = 920.0
+offset_left = 276.0
+offset_top = 288.0
+offset_right = 1644.0
+offset_bottom = 888.0
 alignment = 1
-theme_override_constants/separation = 60
+theme_override_constants/separation = 48
 mouse_filter = 2
 
 [node name="Vs" type="Control" parent="Stage"]
@@ -663,24 +817,17 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Vs"]
+[node name="Bg" type="TextureRect" parent="Stage/Vs"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.165, 0.059, 0.043, 1)
 mouse_filter = 2
-
-[node name="VsLeft" type="Polygon2D" parent="Stage/Vs"]
-color = Color(0.949, 0.631, 0.153, 1)
-polygon = PackedVector2Array(0, 0, 1190, 0, 730, 1080, 0, 1080)
-
-[node name="VsCut" type="Line2D" parent="Stage/Vs"]
-points = PackedVector2Array(1190, 0, 730, 1080)
-width = 26.0
-default_color = Color(0.102, 0.071, 0.051, 1)
+texture = ExtResource("room_vs")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="VsApis" parent="Stage/Vs" instance=ExtResource("portrait")]
 unique_name_in_owner = true
@@ -702,107 +849,97 @@ mouse_filter = 2
 [node name="VsApisName" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 50.0
-offset_top = 30.0
-offset_right = 750.0
-offset_bottom = 130.0
+offset_left = 60.0
+offset_top = 48.0
+offset_right = 900.0
+offset_bottom = 120.0
 text = "Apis"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 80
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 60
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 14
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 16
-theme_override_constants/shadow_offset_y = 16
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 6
 
 [node name="VsApisLevel" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 56.0
-offset_top = 124.0
-offset_right = 656.0
-offset_bottom = 174.0
+offset_left = 66.0
+offset_top = 126.0
+offset_right = 900.0
+offset_bottom = 156.0
 text = "Level 1"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 8
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 6
-theme_override_constants/shadow_offset_y = 6
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="VsRivalName" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1020.0
-offset_top = 780.0
-offset_right = 1880.0
-offset_bottom = 890.0
+offset_top = 48.0
+offset_right = 1860.0
+offset_bottom = 120.0
 text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
-theme_override_font_sizes/font_size = 84
+theme_override_colors/font_color = Color(0.851, 0.635, 0.243, 1)
+theme_override_font_sizes/font_size = 60
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 14
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 16
-theme_override_constants/shadow_offset_y = 16
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 6
 
 [node name="VsRivalSub" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 1020.0
-offset_top = 880.0
-offset_right = 1880.0
-offset_bottom = 930.0
+offset_top = 126.0
+offset_right = 1860.0
+offset_bottom = 156.0
 text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 8
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 6
-theme_override_constants/shadow_offset_y = 6
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="VsWord" type="Label" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 760.0
-offset_top = 200.0
+offset_top = 110.0
 offset_right = 1160.0
-offset_bottom = 430.0
+offset_bottom = 260.0
 text = "VS"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 190
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 135
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 22
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 38
-theme_override_constants/shadow_offset_y = 38
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 14
 
 [node name="VsTabs" type="HBoxContainer" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 640.0
-offset_top = 590.0
-offset_right = 1280.0
-offset_bottom = 646.0
+offset_left = 636.0
+offset_top = 564.0
+offset_right = 1284.0
+offset_bottom = 618.0
 alignment = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 mouse_filter = 2
 
 [node name="TabRecipes" type="Button" parent="Stage/Vs/VsTabs"]
@@ -829,10 +966,10 @@ text = "Trivia"
 [node name="VsTabBox" type="PanelContainer" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 640.0
-offset_top = 646.0
-offset_right = 1280.0
-offset_bottom = 836.0
+offset_left = 636.0
+offset_top = 606.0
+offset_right = 1284.0
+offset_bottom = 780.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("paper")
 
@@ -843,17 +980,17 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/normal_font_size = 26
-theme_override_font_sizes/bold_font_size = 26
+theme_override_colors/default_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/normal_font_size = 15
+theme_override_font_sizes/bold_font_size = 15
 
 [node name="VsFight" type="Button" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 740.0
-offset_top = 880.0
-offset_right = 980.0
-offset_bottom = 970.0
+offset_left = 816.0
+offset_top = 816.0
+offset_right = 1104.0
+offset_bottom = 894.0
 text = "Fight!"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -861,10 +998,10 @@ mouse_default_cursor_shape = 2
 [node name="VsBack" type="Button" parent="Stage/Vs"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1010.0
-offset_top = 880.0
-offset_right = 1210.0
-offset_bottom = 970.0
+offset_left = 60.0
+offset_top = 990.0
+offset_right = 240.0
+offset_bottom = 1035.0
 text = "Back"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -879,34 +1016,34 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Results"]
+[node name="Bg" type="TextureRect" parent="Stage/Results"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.09, 0.055, 0.031, 1)
 mouse_filter = 2
+texture = ExtResource("room_results")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="ResultsTitle" type="Label" parent="Stage/Results"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
-offset_top = 110.0
+offset_top = 90.0
 offset_right = 1920.0
-offset_bottom = 220.0
+offset_bottom = 160.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 76
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 45
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 14
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 15
-theme_override_constants/shadow_offset_y = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 5
 
 [node name="ResultsFace" parent="Stage/Results" instance=ExtResource("portrait")]
 unique_name_in_owner = true
@@ -919,10 +1056,10 @@ offset_bottom = 670.0
 [node name="ResultsPanel" type="PanelContainer" parent="Stage/Results"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 260.0
-offset_top = 690.0
-offset_right = 1660.0
-offset_bottom = 1010.0
+offset_left = 330.0
+offset_top = 696.0
+offset_right = 1590.0
+offset_bottom = 984.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("dark")
 
@@ -935,10 +1072,10 @@ mouse_filter = 2
 [node name="ResultsContinue" type="Button" parent="Stage/Results"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1460.0
-offset_top = 580.0
-offset_right = 1760.0
-offset_bottom = 670.0
+offset_left = 1344.0
+offset_top = 516.0
+offset_right = 1704.0
+offset_bottom = 594.0
 text = "Continue"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -960,75 +1097,89 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.059, 0.106, 0.149, 1)
+color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
+
+[node name="LuxeFx" type="Control" parent="Stage/LevelUp"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("luxe_fx")
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/LevelUp"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.949, 0.714, 0.196, 1)
+theme_override_styles/panel = SubResource("banner_red")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/LevelUp/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/LevelUp/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Level 2!"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/LevelUp/Ribbon/RibbonText"]
 layout_mode = 2
 text = "+10 max Confidence"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="LevelHint" type="Label" parent="Stage/LevelUp"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 280.0
-offset_right = 1920.0
-offset_bottom = 330.0
+offset_left = 360.0
+offset_top = 258.0
+offset_right = 1560.0
+offset_bottom = 300.0
 text = "Pick a run modifier. It is active from turn 1 of every duel this run."
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_styles/normal = SubResource("pill")
 
 [node name="LevelCards" type="HBoxContainer" parent="Stage/LevelUp"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 160.0
-offset_top = 380.0
-offset_right = 1760.0
-offset_bottom = 840.0
+offset_left = 276.0
+offset_top = 336.0
+offset_right = 1644.0
+offset_bottom = 834.0
 alignment = 1
-theme_override_constants/separation = 60
+theme_override_constants/separation = 48
 mouse_filter = 2
 
 [node name="LevelSkip" type="Button" parent="Stage/LevelUp"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 860.0
+offset_left = 870.0
 offset_top = 900.0
-offset_right = 1060.0
-offset_bottom = 980.0
+offset_right = 1050.0
+offset_bottom = 945.0
 text = "Skip"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -1050,61 +1201,72 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.141, 0.086, 0.051, 1)
+color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
+
+[node name="HoverPillar" type="Control" parent="Stage/Picker"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("hover_pillar")
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Picker"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.247, 0.471, 0.71, 1)
+theme_override_styles/panel = SubResource("banner_teal")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Picker/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Picker/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Reward"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Picker/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Pick a card for your deck"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="PickerCards" type="HBoxContainer" parent="Stage/Picker"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 40.0
-offset_top = 300.0
-offset_right = 1880.0
-offset_bottom = 820.0
+offset_left = 0.0
+offset_top = 246.0
+offset_right = 1920.0
+offset_bottom = 870.0
 alignment = 1
-theme_override_constants/separation = 30
+theme_override_constants/separation = 168
 mouse_filter = 2
 
 [node name="PickerSkip" type="Button" parent="Stage/Picker"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 860.0
-offset_top = 900.0
-offset_right = 1060.0
-offset_bottom = 980.0
+offset_left = 870.0
+offset_top = 912.0
+offset_right = 1050.0
+offset_bottom = 957.0
 text = "Skip"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -1119,87 +1281,75 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Market"]
+[node name="Bg" type="TextureRect" parent="Stage/Market"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.353, 0.216, 0.133, 1)
 mouse_filter = 2
-
-[node name="Awning" type="ColorRect" parent="Stage/Market"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 1920.0
-offset_bottom = 96.0
-color = Color(0.847, 0.204, 0.173, 1)
-mouse_filter = 2
+texture = ExtResource("room_market")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Market"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.847, 0.204, 0.173, 1)
+theme_override_styles/panel = SubResource("banner_sage")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Market/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Market/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Market"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Market/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Stock refreshes every morning"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Vendor" type="Panel" parent="Stage/Market"]
 layout_mode = 0
-offset_left = 60.0
-offset_top = 300.0
-offset_right = 360.0
-offset_bottom = 660.0
+offset_left = 36.0
+offset_top = 414.0
+offset_right = 372.0
+offset_bottom = 834.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("host")
 
-[node name="VendorLabel" type="Label" parent="Stage/Market/Vendor"]
+[node name="VendorFace" parent="Stage/Market/Vendor" instance=ExtResource("portrait")]
+unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 140.0
-offset_right = 300.0
-offset_bottom = 220.0
-text = "VENDOR"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0, 0, 0, 0.45)
-theme_override_font_sizes/font_size = 40
-mouse_filter = 2
+offset_left = 15.0
+offset_top = 15.0
+offset_right = 321.0
+offset_bottom = 399.0
 
 [node name="VendorBubble" type="PanelContainer" parent="Stage/Market"]
 layout_mode = 0
-offset_left = 50.0
-offset_top = 180.0
-offset_right = 380.0
-offset_bottom = 280.0
+offset_left = 36.0
+offset_top = 276.0
+offset_right = 372.0
+offset_bottom = 375.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("bubble")
 
@@ -1208,50 +1358,44 @@ custom_minimum_size = Vector2(290, 0)
 layout_mode = 2
 text = "Fresh today! Better stuff once you level up."
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 24
-
-[node name="Counter" type="ColorRect" parent="Stage/Market"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 700.0
-offset_right = 1920.0
-offset_bottom = 1080.0
-color = Color(0.416, 0.247, 0.133, 1)
-mouse_filter = 2
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 15
 
 [node name="MarketCards" type="HBoxContainer" parent="Stage/Market"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 400.0
-offset_top = 250.0
-offset_right = 1880.0
-offset_bottom = 670.0
+offset_left = 408.0
+offset_top = 282.0
+offset_right = 1700.0
+offset_bottom = 660.0
 alignment = 0
-theme_override_constants/separation = 24
+theme_override_constants/separation = 6
 mouse_filter = 2
 
 [node name="ToolsTitle" type="Label" parent="Stage/Market"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 420.0
-offset_top = 730.0
-offset_right = 1020.0
-offset_bottom = 770.0
+offset_left = 408.0
+offset_top = 702.0
+offset_right = 1100.0
+offset_bottom = 732.0
 text = "Kitchen Tools"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="MarketTools" type="HBoxContainer" parent="Stage/Market"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 420.0
-offset_top = 790.0
-offset_right = 1720.0
-offset_bottom = 960.0
+offset_left = 408.0
+offset_top = 744.0
+offset_right = 1800.0
+offset_bottom = 918.0
 alignment = 0
 theme_override_constants/separation = 24
 mouse_filter = 2
@@ -1266,93 +1410,98 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Bookshop"]
+[node name="Bg" type="TextureRect" parent="Stage/Bookshop"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.247, 0.165, 0.118, 1)
 mouse_filter = 2
+texture = ExtResource("room_books")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Bookshop"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.247, 0.471, 0.71, 1)
+theme_override_styles/panel = SubResource("banner_blue")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Bookshop/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Bookshop/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Bookshop"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Bookshop/Ribbon/RibbonText"]
 layout_mode = 2
 text = "One book on sale each day"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="BookList" type="VBoxContainer" parent="Stage/Bookshop"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 110.0
-offset_top = 260.0
-offset_right = 1150.0
-offset_bottom = 960.0
+offset_left = 84.0
+offset_top = 270.0
+offset_right = 1200.0
+offset_bottom = 918.0
 alignment = 0
-theme_override_constants/separation = 22
+theme_override_constants/separation = 24
 mouse_filter = 2
 
 [node name="NotesBoard" type="Panel" parent="Stage/Bookshop"]
 layout_mode = 0
-offset_left = 1220.0
-offset_top = 230.0
-offset_right = 1840.0
-offset_bottom = 950.0
+offset_left = 1260.0
+offset_top = 264.0
+offset_right = 1836.0
+offset_bottom = 924.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("cork")
 
 [node name="NotesTitle" type="Label" parent="Stage/Bookshop"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1220.0
-offset_top = 250.0
-offset_right = 1840.0
-offset_bottom = 306.0
+offset_left = 1260.0
+offset_top = 294.0
+offset_right = 1836.0
+offset_bottom = 330.0
 text = "Rival Notes"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 30
 mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="NotesList" type="HBoxContainer" parent="Stage/Bookshop"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1250.0
-offset_top = 330.0
-offset_right = 1810.0
-offset_bottom = 910.0
+offset_left = 1302.0
+offset_top = 366.0
+offset_right = 1794.0
+offset_bottom = 876.0
 alignment = 1
-theme_override_constants/separation = 30
+theme_override_constants/separation = 12
 mouse_filter = 2
 
 [node name="Practice" type="Control" parent="Stage"]
@@ -1365,68 +1514,61 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Practice"]
+[node name="Bg" type="TextureRect" parent="Stage/Practice"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.302, 0.208, 0.137, 1)
 mouse_filter = 2
+texture = ExtResource("room_practice")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Practice"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.302, 0.604, 0.29, 1)
+theme_override_styles/panel = SubResource("banner_brick")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Practice/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Practice/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Practice Kitchen"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Practice/Ribbon/RibbonText"]
 layout_mode = 2
 text = "One service per day"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
-
-[node name="PCounter" type="ColorRect" parent="Stage/Practice"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 620.0
-offset_right = 1920.0
-offset_bottom = 1080.0
-color = Color(0.416, 0.247, 0.133, 1)
-mouse_filter = 2
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="PracticeServices" type="HBoxContainer" parent="Stage/Practice"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 160.0
-offset_top = 300.0
-offset_right = 1760.0
-offset_bottom = 760.0
+offset_left = 192.0
+offset_top = 288.0
+offset_right = 1728.0
+offset_bottom = 918.0
 alignment = 1
-theme_override_constants/separation = 60
+theme_override_constants/separation = 48
 mouse_filter = 2
 
 [node name="Poster" type="Control" parent="Stage"]
@@ -1456,10 +1598,10 @@ texture_filter = 1
 [node name="PosterSheet" type="Panel" parent="Stage/Poster"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 560.0
-offset_top = 110.0
-offset_right = 1360.0
-offset_bottom = 990.0
+offset_left = 588.0
+offset_top = 48.0
+offset_right = 1332.0
+offset_bottom = 948.0
 mouse_filter = 2
 rotation = -0.02
 theme_override_styles/panel = SubResource("poster")
@@ -1467,103 +1609,112 @@ theme_override_styles/panel = SubResource("poster")
 [node name="PosterTitle" type="Label" parent="Stage/Poster/PosterSheet"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 24.0
-offset_right = 800.0
-offset_bottom = 104.0
+offset_top = 48.0
+offset_right = 744.0
+offset_bottom = 84.0
 text = "THE GRAND PLATE"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
-theme_override_font_sizes/font_size = 62
+theme_override_colors/font_color = Color(0.463, 0.208, 0.184, 1)
+theme_override_font_sizes/font_size = 30
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 12
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 12
-theme_override_constants/shadow_offset_y = 12
 
 [node name="PosterSub" type="Label" parent="Stage/Poster/PosterSheet"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 104.0
-offset_right = 800.0
-offset_bottom = 154.0
+offset_top = 102.0
+offset_right = 744.0
+offset_bottom = 120.0
 text = "CHAMPIONSHIP  ·  DAY 8"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(0.329, 0.263, 0.227, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
+
+[node name="PosterWell" type="ColorRect" parent="Stage/Poster/PosterSheet"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 138.0
+offset_right = 696.0
+offset_bottom = 546.0
+mouse_filter = 2
+color = Color(0.227, 0.082, 0.075, 1)
 
 [node name="PosterFace" type="Control" parent="Stage/Poster/PosterSheet"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 200.0
-offset_top = 170.0
-offset_right = 600.0
-offset_bottom = 600.0
+offset_left = 48.0
+offset_top = 138.0
+offset_right = 696.0
+offset_bottom = 546.0
 mouse_filter = 2
+clip_contents = true
 
 [node name="PosterName" type="Label" parent="Stage/Poster/PosterSheet"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
-offset_top = 620.0
-offset_right = 800.0
-offset_bottom = 700.0
+offset_top = 576.0
+offset_right = 744.0
+offset_bottom = 630.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 58
+theme_override_colors/font_color = Color(0.184, 0.153, 0.141, 1)
+theme_override_font_sizes/font_size = 45
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 12
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 11
-theme_override_constants/shadow_offset_y = 11
 
 [node name="PosterCuisine" type="Label" parent="Stage/Poster/PosterSheet"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
-offset_top = 706.0
-offset_right = 800.0
-offset_bottom = 756.0
+offset_top = 654.0
+offset_right = 744.0
+offset_bottom = 672.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.329, 0.263, 0.227, 1)
+theme_override_font_sizes/font_size = 15
+mouse_filter = 2
+
+[node name="PosterWhen" type="Label" parent="Stage/Poster/PosterSheet"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 222.0
+offset_top = 714.0
+offset_right = 522.0
+offset_bottom = 804.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
 theme_override_font_sizes/font_size = 30
 mouse_filter = 2
-
-[node name="PosterWhen" type="Label" parent="Stage/Poster/PosterSheet"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 0.0
-offset_top = 776.0
-offset_right = 800.0
-offset_bottom = 836.0
-text = ""
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
-theme_override_font_sizes/font_size = 38
-mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_styles/normal = SubResource("stamp")
+rotation = 0.0
 
 [node name="PosterNote" type="Label" parent="Stage/Poster"]
 layout_mode = 0
-offset_left = 1420.0
-offset_top = 300.0
-offset_right = 1860.0
-offset_bottom = 600.0
-text = "The poster reminds you what you are building for. Rival Notes from the Bookshop fill in the weakness."
-horizontal_alignment = 0
+offset_left = 0.0
+offset_top = 972.0
+offset_right = 1920.0
+offset_bottom = 1020.0
+text = "The poster reminds you what you are building for.
+Rival Notes from the Bookshop fill in the weakness."
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
-theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
 autowrap_mode = 3
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Bracket" type="Control" parent="Stage"]
 unique_name_in_owner = true
@@ -1575,68 +1726,70 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Bracket"]
+[node name="Bg" type="TextureRect" parent="Stage/Bracket"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.231, 0.086, 0.071, 1)
 mouse_filter = 2
+texture = ExtResource("room_lobby")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Bracket"]
 layout_mode = 0
-offset_left = 560.0
+offset_left = 552.0
 offset_top = 96.0
-offset_right = 1360.0
-offset_bottom = 216.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon")
-self_modulate = Color(0.847, 0.204, 0.173, 1)
+theme_override_styles/panel = SubResource("banner_red")
 
 [node name="RibbonText" type="VBoxContainer" parent="Stage/Bracket/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Stage/Bracket/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Championship"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 10
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 10
-theme_override_constants/shadow_offset_y = 10
-theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Sub" type="Label" parent="Stage/Bracket/Ribbon/RibbonText"]
 layout_mode = 2
 text = "Five rounds  ·  no shop in between  ·  +30% Confidence after each win"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 0.886, 0.784, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="BracketRow" type="HBoxContainer" parent="Stage/Bracket"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 40.0
-offset_top = 360.0
-offset_right = 1880.0
-offset_bottom = 690.0
+offset_left = 69.0
+offset_top = 336.0
+offset_right = 1851.0
+offset_bottom = 786.0
 alignment = 1
-theme_override_constants/separation = 40
+theme_override_constants/separation = 66
 mouse_filter = 2
 
 [node name="BracketFight" type="Button" parent="Stage/Bracket"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 660.0
-offset_top = 820.0
-offset_right = 1260.0
-offset_bottom = 916.0
+offset_left = 600.0
+offset_top = 876.0
+offset_right = 1320.0
+offset_bottom = 954.0
 text = "Fight"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -1658,50 +1811,102 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.071, 0.043, 0.024, 1)
+color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
+
+[node name="LuxeFx" type="Control" parent="Stage/EndScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("luxe_fx")
+center = Vector2(320, 150)
+glow_radius = 120.0
+twinkles = Array[Vector3]([Vector3(250, 100, 3), Vector3(392, 90, 4), Vector3(244, 180, 2), Vector3(398, 168, 3), Vector3(158, 40, 3), Vector3(484, 30, 3)])
+
+[node name="Podium" type="Panel" parent="Stage/EndScreen"]
+layout_mode = 0
+offset_left = 840.0
+offset_top = 600.0
+offset_right = 1080.0
+offset_bottom = 678.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("podium")
+
+[node name="PodiumNumber" type="Label" parent="Stage/EndScreen/Podium"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 15.0
+offset_bottom = -12.0
+mouse_filter = 2
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_colors/font_shadow_color = Color(0.627, 0.431, 0.169, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="EndFace" parent="Stage/EndScreen" instance=ExtResource("portrait")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 780.0
+offset_top = 222.0
+offset_right = 1140.0
+offset_bottom = 612.0
 
 [node name="EndTitle" type="Label" parent="Stage/EndScreen"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
-offset_top = 200.0
+offset_top = 60.0
 offset_right = 1920.0
-offset_bottom = 340.0
+offset_bottom = 200.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.882, 0.29, 1)
-theme_override_font_sizes/font_size = 110
+theme_override_colors/font_color = Color(0.941, 0.773, 0.416, 1)
+theme_override_font_sizes/font_size = 105
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 16
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 22
-theme_override_constants/shadow_offset_y = 22
+theme_override_colors/font_shadow_color = Color(0.463, 0.208, 0.184, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 12
 
 [node name="EndLines" type="Label" parent="Stage/EndScreen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 360.0
-offset_top = 400.0
-offset_right = 1560.0
-offset_bottom = 700.0
+offset_left = 450.0
+offset_top = 696.0
+offset_right = 1470.0
+offset_bottom = 876.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
 autowrap_mode = 3
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_styles/normal = SubResource("end_frame")
+theme_override_constants/line_spacing = 18
 
 [node name="EndButton" type="Button" parent="Stage/EndScreen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 810.0
-offset_top = 800.0
-offset_right = 1110.0
-offset_bottom = 896.0
+offset_left = 780.0
+offset_top = 918.0
+offset_right = 1140.0
+offset_bottom = 996.0
 text = "New run"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -1710,19 +1915,19 @@ mouse_default_cursor_shape = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
-offset_top = 20.0
+offset_top = 18.0
 offset_right = 1896.0
-offset_bottom = 94.0
+offset_bottom = 81.0
 alignment = 0
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 mouse_filter = 2
 
 [node name="Door" type="Button" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1768.0
-offset_top = 890.0
-offset_right = 1886.0
+offset_left = 1779.0
+offset_top = 909.0
+offset_right = 1875.0
 offset_bottom = 1008.0
 text = ""
 focus_mode = 0
@@ -1732,20 +1937,18 @@ mouse_default_cursor_shape = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = -60.0
-offset_top = 118.0
-offset_right = 178.0
-offset_bottom = 158.0
+offset_top = 99.0
+offset_right = 156.0
+offset_bottom = 129.0
 text = "Street"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 8
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 4
-theme_override_constants/shadow_offset_y = 4
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
 
 [node name="Toast" type="Label" parent="Stage"]
 unique_name_in_owner = true

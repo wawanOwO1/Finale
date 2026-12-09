@@ -12,15 +12,33 @@ signal picked(value: Variant)
 const CARD_VIEW := preload("res://scenes/ui/card_view.tscn")
 const CARD_PX := Vector2(141, 198)
 const PORTRAIT := preload("res://scenes/ui/chef_portrait.tscn")
-const TIER_COLORS := {easy = Pal.GREEN, even = Pal.BLUE, hard = Pal.RED}
+const TIER_COLORS := {easy = Color("#73875a"), even = Color("#4c716c"), hard = Color("#a24c43")}
+## Canvas palette (art/canvas/lib/pixel.js K): text on dark frames, ink on paper, accents.
+const TXT := Color("#f0e2c8")
+const TXT_SOFT := Color("#c3a284")
+const TXT_DIM := Color("#a8896f")
+const TXT_GREY := Color("#8b705b")
+const INK := Color("#2f2724")
+const INK_SOFT := Color("#54433a")
+const RED_INK := Color("#76352f")
+const SHADOW := Color("#100d0d")
+const K_GOLD := Color("#d9a23e")
+const K_GOLD_HI := Color("#f0c56a")
+const K_RED_HI := Color("#bf6359")
+const K_TEAL_HI := Color("#5f8a84")
+const K_PLUM_HI := Color("#8f72a3")
 const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke over the stalls",
 		"Halfway to the Championship", "The crowd knows your name", "Rivals sharpen their knives",
 		"Tomorrow is the Championship", "Championship Day"]
 
-## Scale of real cards in the Market, rewards and the removal picker (CardView is 141 x 198 at 1x).
-@export var card_scale := 1.35
+## Scale of the real cards in the Market (CardView is 141 x 198 at 1x; the canvas card is 62 grid px wide).
+@export var market_scale := 1.25
+## Scale of the cards in the Card picker (card rewards, the removal picker): the canvas draws them at 2x.
+@export var picker_scale := 2.3
 ## Seconds for a screen to fade in.
 @export var fade_time := 0.22
+## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
+@export var hover_lift := 12.0
 
 var season: Season
 var almanac: Almanac
@@ -32,11 +50,10 @@ var _vs_tabs := {}
 func _ready() -> void:
 	_screens = [%Title, %DayCard, %Street, %Lobby, %Board, %Vs, %Results, %LevelUp, %Picker, %Market,
 			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen]
-	for b: Button in [%ContinueButton, %NewRunButton, %DayContinue, %VsFight, %VsBack, %ResultsContinue,
-			%LevelSkip, %PickerSkip, %BracketFight, %EndButton]:
-		Ui.style_button(b, Pal.GOLD, Pal.HUD_INK, 1.9, 1.2, 0.4)
-	for b: Button in [%NewRunButton, %VsBack, %LevelSkip, %PickerSkip]:
-		Ui.style_button(b, Pal.HUD_PANEL, Pal.CREAM, 1.9, 1.2, 0.4)
+	for b: Button in [%ContinueButton, %NewRunButton, %DayContinue, %VsFight, %ResultsContinue, %BracketFight, %EndButton]:
+		Ui.px_button(b, "big", 30, 36.0, 0.0)
+	for b: Button in [%VsBack, %LevelSkip, %PickerSkip]:
+		Ui.px_button(b, "tan", 15, 30.0, 0.0)
 	%ContinueButton.pressed.connect(picked.emit.bind("continue"))
 	%NewRunButton.pressed.connect(picked.emit.bind("new"))
 	%DayContinue.pressed.connect(picked.emit.bind("ok"))
@@ -51,6 +68,7 @@ func _ready() -> void:
 	%LobbyChampionship.pressed.connect(picked.emit.bind("championship"))
 	_style_door()
 	_show_chef(%HostFace, ChefLook.named("tony"), "full", false)
+	_show_chef(%VendorFace, ChefLook.make({apron = {type = "full", color = "#57693f"}}), "bust", false)
 	for hot: Button in [%HotArena, %HotMarket, %HotBoard, %HotPractice, %HotBooks]:
 		_style_hotspot(hot)
 	for t in ["Recipes", "Cuisine", "Trivia"]:
@@ -86,7 +104,9 @@ func title(saved: Season) -> bool:
 
 
 func day_card(day: int) -> void:
-	%DayTitle.text = "Day %d" % day
+	%DayNumber.text = str(day)
+	var left := season.days_to_championship() if season else -1
+	%DayNote.text = "" if left < 0 else ("Championship day!" if left == 0 else "Championship in %d day%s" % [left, "" if left == 1 else "s"])
 	%DayLine.text = DAY_LINES[clampi(day - 1, 0, DAY_LINES.size() - 1)]
 	_open(%DayCard)
 	await picked
@@ -158,14 +178,14 @@ func results(won: bool, enemy_name: String, res: Dictionary) -> void:
 	%ResultsFace.modulate = Color.WHITE if won else Color(0.55, 0.5, 0.5)
 	_clear(%ResultsLines)
 	if res.get("tips", 0) > 0:
-		%ResultsLines.add_child(_line("tips", "+%d Tips" % res.tips, Pal.CREAM))
+		%ResultsLines.add_child(_line("tips", "+%d Tips" % res.tips, TXT))
 	if res.get("lost_tips", 0) > 0:
-		%ResultsLines.add_child(_line("tips", "−%d Tips (lost duel)" % res.lost_tips, Color("#ff9a8a")))
+		%ResultsLines.add_child(_line("tips", "−%d Tips (lost duel)" % res.lost_tips, K_RED_HI))
 	%ResultsLines.add_child(_xp_bar(res.get("xp", 0)))
 	if res.get("level_ups", 0) > 0:
-		%ResultsLines.add_child(_line("crown", "LEVEL UP! You are level %d." % season.level, Pal.GOLD))
+		%ResultsLines.add_child(_line("crown", "LEVEL UP! You are level %d." % season.level, K_GOLD_HI))
 	if res.get("healed", 0) > 0:
-		%ResultsLines.add_child(_line("confidence", "+%d Confidence before the next round" % res.healed, Pal.CREAM))
+		%ResultsLines.add_child(_line("confidence", "+%d Confidence before the next round" % res.healed, TXT))
 	_open(%Results)
 	await picked
 
@@ -187,9 +207,14 @@ func pick_card(title: String, sub: String, offers: Array[Dictionary]) -> int:
 	(%Picker.get_node("Ribbon/RibbonText/Title") as Label).text = title
 	(%Picker.get_node("Ribbon/RibbonText/Sub") as Label).text = sub
 	_clear(%PickerCards)
-	var s := minf(card_scale, 1800.0 / maxf(1.0, offers.size()) / (CARD_PX.x + 30.0))
+	var s := minf(picker_scale, 1800.0 / maxf(1.0, offers.size()) / (CARD_PX.x + 60.0))
+	%PickerCards.add_theme_constant_override("separation", 168 if s >= picker_scale else 24)
 	for i in offers.size():
-		%PickerCards.add_child(_card_button(offers[i].card, offers[i].get("ribbon", ""), s, picked.emit.bind(i)))
+		var b := _card_button(offers[i].card, offers[i].get("ribbon", ""), s, picked.emit.bind(i))
+		var holder: Control = b.find_child("Holder", true, false)
+		b.mouse_entered.connect(%HoverPillar.show_for.bind(holder))
+		b.mouse_exited.connect(%HoverPillar.fade.bind(holder))
+		%PickerCards.add_child(b)
 	_open(%Picker, true)
 	var v: Variant = await picked
 	return v if v is int else -1
@@ -203,7 +228,7 @@ func market() -> void:
 			var o: Dictionary = season.market_stock()[i]
 			almanac.discover_card(o.card.id) if almanac else null
 			var label := "SOLD" if o.sold else "%d Tips" % o.price
-			%MarketCards.add_child(_card_button(o.card, label, card_scale * 0.85, picked.emit.bind("card:%d" % i),
+			%MarketCards.add_child(_card_button(o.card, label, market_scale, picked.emit.bind("card:%d" % i),
 					o.sold or not season.run.can_afford(o.price)))
 		for r in range(1, CardDef.Rarity.size()):
 			if not season.rarity_unlocked(r):
@@ -212,7 +237,7 @@ func market() -> void:
 				break
 		_clear(%MarketTools)
 		for t in season.tools_for_sale():
-			%MarketTools.add_child(_shop_item(t.name, t.describe(), season.tool_price, "tool:" + t.id, Pal.GOLD))
+			%MarketTools.add_child(_shop_item(t.name, t.describe(), season.tool_price, "tool:" + t.id, Color("#73875a")))
 		if season.tools_for_sale().is_empty():
 			%MarketTools.add_child(_locked_slot("Sold out"))
 		_open(%Market, true, true, "Street")
@@ -232,7 +257,7 @@ func bookshop() -> void:
 			for r in o.book.recipes:
 				names.append(r.name)
 			%BookList.add_child(_shop_item(o.book.name + ("  ·  ON SALE" if o.sale else ""), " · ".join(names),
-					o.price, "book:" + o.book.id, Pal.BLUE, Vector2(1040, 120)))
+					o.price, "book:" + o.book.id, Color("#4f6684"), Vector2(1116, 144), o.sale))
 		if season.books_for_sale().is_empty():
 			%BookList.add_child(_locked_slot("You own every book."))
 		_clear(%NotesList)
@@ -321,6 +346,10 @@ func end_screen(won: bool, lines: PackedStringArray) -> void:
 	%EndTitle.text = "CHAMPION!" if won else "Run over"
 	%EndTitle.add_theme_color_override("font_color", Color("#ffe14a") if won else Color.WHITE)
 	%EndLines.text = "\n".join(lines)
+	_show_chef(%EndFace, ChefLook.named("apis"), "full", false)
+	%EndFace.visible = won
+	%EndScreen.get_node("Podium").visible = won
+	%EndScreen.get_node("LuxeFx").visible = won
 	_open(%EndScreen)
 	await picked
 
@@ -328,7 +357,8 @@ func end_screen(won: bool, lines: PackedStringArray) -> void:
 func toast(text: String) -> void:
 	var t: Label = %Toast
 	t.text = text
-	t.add_theme_stylebox_override("normal", Ui.pad(Ui.box(Pal.CREAM, Pal.HUD_INK, 0.2, 0.6, 0.25), 1.2, 0.4))
+	t.add_theme_stylebox_override("normal", Ui.px_box("paper", 18, 6))
+	t.add_theme_color_override("font_color", INK)
 	t.show()
 	t.modulate.a = 1.0
 	var tw := create_tween()
@@ -357,7 +387,7 @@ func _fill_hud() -> void:
 	_clear(%Hud)
 	var run := season.run
 	%Hud.add_child(_chip("tips", str(run.tips), "Tips"))
-	var lv := _chip("", "Lv %d" % season.level, "%d / %d XP" % [season.xp, season.xp_for_next()], Pal.GOLD)
+	var lv := _chip("", "Lv %d" % season.level, "%d / %d XP" % [season.xp, season.xp_for_next()], K_GOLD_HI)
 	%Hud.add_child(lv)
 	%Hud.add_child(_chip("confidence", str(run.confidence), "/ %d" % run.max_confidence))
 	var gap := Control.new()
@@ -370,15 +400,14 @@ func _fill_hud() -> void:
 	%Hud.add_child(_chip("book", str(run.deck.size()), "Deck" + ("  ·  Known for %s" % RecipeDef.cuisine_name(rep) if rep != "" else "")))
 
 
-func _chip(icon_name: String, value: String, note: String, value_color := Pal.CREAM) -> PanelContainer:
-	var row := Ui.hbox(0.5)
+func _chip(icon_name: String, value: String, note: String, value_color := TXT) -> PanelContainer:
+	var row := Ui.hbox(0.0)
+	row.add_theme_constant_override("separation", 15)
 	if icon_name != "":
-		row.add_child(Ui.icon(icon_name, Pal.CREAM, 2.6))
-	row.add_child(Ui.label(value, 2.0, value_color))
-	var n := Ui.label(note, 1.1, Pal.HUD_MUTED)
-	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(n)
-	var p := Ui.panel(Ui.pad(Ui.box(Pal.HUD_PANEL, Pal.HUD_INK, 0.25, 0.7, 0.3), 0.8, 0.25), row)
+		row.add_child(Ui.icon(icon_name, TXT, 1.45))
+	row.add_child(_t(value, 15, value_color))
+	row.add_child(_t(note, 15, TXT_DIM))
+	var p := Ui.panel(Ui.px_box("chip", 6, 0), row)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
@@ -387,13 +416,12 @@ func _style_hotspot(hot: Button) -> void:
 	hot.flat = true
 	hot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty := StyleBoxEmpty.new()
+	# Hover: a soft gold wash over the building, square like the pixel art (no rounded glow).
 	var glow := StyleBoxFlat.new()
-	glow.bg_color = Color(Pal.GOLD, 0.12)
-	glow.border_color = Pal.GOLD
+	glow.bg_color = Color(K_GOLD_HI, 0.10)
+	glow.border_color = Color(K_GOLD_HI, 0.85)
 	glow.set_border_width_all(6)
-	glow.set_corner_radius_all(16)
-	glow.shadow_color = Color(Pal.GOLD, 0.35)
-	glow.shadow_size = 24
+	glow.anti_aliasing = false
 	for st in ["normal", "pressed", "focus", "disabled"]:
 		hot.add_theme_stylebox_override(st, empty)
 	hot.add_theme_stylebox_override("hover", glow)
@@ -401,76 +429,87 @@ func _style_hotspot(hot: Button) -> void:
 	var place: String = String(hot.name).trim_prefix("Hot").to_lower()
 	hot.pressed.connect(picked.emit.bind(place))
 	var tag: Label = %Street.get_node(String(hot.name) + "Tag")
-	tag.add_theme_stylebox_override("normal", Ui.pad(Ui.box(Pal.CREAM, Pal.HUD_INK, 0.22, 0.6, 0.25), 0.8, 0.25))
+	tag.add_theme_stylebox_override("normal", Ui.px_box("tag", 9, 0))
+	tag.add_theme_color_override("font_color", INK)
+	tag.add_theme_font_size_override("font_size", 15)
+	tag.add_theme_constant_override("shadow_offset_x", 0)
+	tag.add_theme_constant_override("shadow_offset_y", 0)
 	tag.hide()
 	hot.mouse_entered.connect(tag.show)
 	hot.mouse_exited.connect(tag.hide)
 
 
+## The round red door back to the street (or the lobby): the canvas door piece, lighter on hover.
 func _style_door() -> void:
 	var d: Button = %Door
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Pal.RED
-	sb.border_color = Pal.HUD_INK
-	sb.set_border_width_all(6)
-	sb.set_corner_radius_all(59)
-	sb.shadow_color = Color(0, 0, 0, 0.55)
-	sb.shadow_offset = Vector2(0, 7)
-	var hover := sb.duplicate() as StyleBoxFlat
-	hover.bg_color = Pal.RED.lightened(0.15)
+	var normal := StyleBoxTexture.new()
+	normal.texture = load(Ui.PX_DIR % "door")
+	var hover := StyleBoxTexture.new()
+	hover.texture = load(Ui.PX_DIR % "door_hover")
 	for st in ["normal", "pressed", "focus"]:
-		d.add_theme_stylebox_override(st, sb)
+		d.add_theme_stylebox_override(st, normal)
 	d.add_theme_stylebox_override("hover", hover)
+	d.add_theme_stylebox_override("hover_pressed", hover)
 	d.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var center := CenterContainer.new()
-	Ui.fill(center)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := Ui.icon("arrow", Color.WHITE, 3.6)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(ic)
-	d.add_child(center)
 	d.pressed.connect(picked.emit.bind("back"))
 
 
 func _fill_choice(b: Button, icon_name: String, title: String, text: String, lock: String) -> void:
 	for c in b.get_children():
 		c.queue_free()
-	_paper_button(b, Pal.GOLD)
+	_frame_button(b, "frame_stone" if lock != "" else "frame_gold")
 	b.disabled = lock != ""
-	b.modulate = Color(0.55, 0.55, 0.55) if lock != "" else Color.WHITE
-	var col := _column(b, 0.6)
-	col.add_child(_center(Ui.icon("lock" if lock != "" else icon_name, Pal.RED if lock == "" else Pal.HUD_INK, 9.0)))
-	col.add_child(Ui.label(title, 3.0, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(_wrap(Ui.label(text, 1.4, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)))
+	var col := _column(b, 0.0, 36.0)
+	col.add_theme_constant_override("separation", 12)
+	col.add_child(_center(Ui.icon("lock" if lock != "" else icon_name, K_GOLD if lock == "" else TXT_DIM, 4.2)))
+	col.add_child(_gap(12))
+	col.add_child(_t(title, 30, TXT if lock == "" else TXT_GREY))
+	col.add_child(_wrap(_t(text, 15, TXT_SOFT if lock == "" else TXT_GREY, HORIZONTAL_ALIGNMENT_CENTER, false)))
 	if lock != "":
-		col.add_child(_wrap(Ui.label(lock, 1.4, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER)))
+		col.add_child(_gap(24))
+		col.add_child(_wrap(_t(lock, 15, K_GOLD)))
 
 
 func _rival_poster(i: int, o: Dictionary) -> Button:
 	var e := season.enemy_def(o)
 	var b := Button.new()
 	b.name = "Poster%d" % i
-	b.custom_minimum_size = Vector2(430, 620)
-	_paper_button(b, TIER_COLORS.get(o.tier, Pal.GOLD))
-	b.rotation_degrees = [-1.2, 0.8, -0.6][i % 3]
-	var col := _column(b, 0.35, 0.0)
+	b.custom_minimum_size = Vector2(420, 600)
+	_frame_button(b, "poster", "poster")
+	var col := _column(b, 0.0, 15.0)
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var band := Ui.panel(Ui.box(TIER_COLORS.get(o.tier, Pal.GOLD), Pal.HUD_INK, 0.0, 0.5, 0.0),
-			Ui.label(String(o.tier).to_upper(), 2.0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-	band.custom_minimum_size.y = 64
-	col.add_child(band)
+	col.add_theme_constant_override("separation", 6)
+	var tier_col: Color = TIER_COLORS.get(o.tier, K_GOLD)
+	var band_box := StyleBoxFlat.new()
+	band_box.bg_color = tier_col
+	band_box.border_color = tier_col.darkened(0.25)
+	band_box.border_width_bottom = 3
+	band_box.content_margin_top = 9
+	band_box.content_margin_bottom = 6
+	col.add_child(Ui.panel(band_box, _t(String(o.tier).to_upper(), 15, TXT)))
+	var well := StyleBoxFlat.new()
+	well.bg_color = Color("#3a302b")
+	well.border_color = Color("#100d0d")
+	well.border_width_top = 3
+	var face_box := Ui.panel(well)
+	face_box.custom_minimum_size = Vector2(360, 240)
+	face_box.clip_contents = true
 	var face := _face(season.look(o), "bust")
-	face.custom_minimum_size = Vector2(370, 250)
-	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(face)
-	col.add_child(Ui.label("%s  ·  Lv %d" % [e.name, o.level], 2.3, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(Ui.label(e.title, 1.3, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(Ui.label("%s  ·  Weak: %s" % [RecipeDef.cuisine_name(e.specialty), _weakness(e)], 1.3, Pal.INK_SOFT,
-			HORIZONTAL_ALIGNMENT_CENTER))
-	var reward := "+%d Tips  ·  +%d XP" % [season.reward_tips(o), season.reward_xp(o)]
+	face_box.add_child(face)
+	col.add_child(face_box)
+	col.add_child(_gap(6))
+	col.add_child(_t("%s · Lv %d" % [e.name, o.level], 30, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
+	col.add_child(_wrap(_t(e.title, 15, INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, false)))
+	col.add_child(_t("%s · Weak: %s" % [RecipeDef.cuisine_name(e.specialty), _weakness(e)], 15, INK_SOFT,
+			HORIZONTAL_ALIGNMENT_CENTER, false))
+	var rule := ColorRect.new()
+	rule.color = Color("#a8896f")
+	rule.custom_minimum_size = Vector2(0, 3)
+	col.add_child(_gap(6))
+	col.add_child(rule)
+	col.add_child(_t("+%d Tips · +%d XP" % [season.reward_tips(o), season.reward_xp(o)], 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
 	if o.tier != "easy":
-		reward += "\n+ pick a card"
-	col.add_child(Ui.label(reward, 1.4, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
+		col.add_child(_t("+ pick a card", 15, RED_INK, HORIZONTAL_ALIGNMENT_CENTER, false))
 	b.pressed.connect(picked.emit.bind(i))
 	return b
 
@@ -478,32 +517,44 @@ func _rival_poster(i: int, o: Dictionary) -> Button:
 func _modifier_card(i: int, m: ModifierDef) -> Button:
 	var b := Button.new()
 	b.name = "Mod%d" % i
-	b.custom_minimum_size = Vector2(340, 440)
-	_paper_button(b, Pal.PURPLE if m.is_rare() else Pal.GOLD)
-	var col := _column(b, 0.5)
-	col.add_child(Ui.label("RARE" if m.is_rare() else "COMMON", 1.2, Pal.PURPLE if m.is_rare() else Pal.INK_SOFT,
-			HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(_center(Ui.icon(m.icon, Pal.HUD_INK, 8.0)))
-	col.add_child(Ui.label(m.name, 2.3, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(_wrap(Ui.label(m.describe(), 1.35, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)))
+	b.custom_minimum_size = Vector2(420, 498)
+	_frame_button(b, "frame_tan")
+	var col := _column(b, 0.0, 30.0)
+	col.add_theme_constant_override("separation", 9)
+	col.add_child(_t("RARE" if m.is_rare() else "COMMON", 15, K_PLUM_HI if m.is_rare() else TXT_DIM))
+	var disc := StyleBoxFlat.new()
+	disc.bg_color = Color("#3a2f2a")
+	disc.set_corner_radius_all(78)
+	disc.anti_aliasing = false
+	var icon_box := Ui.panel(disc, _center(Ui.icon(m.icon, TXT, 4.6)))
+	icon_box.custom_minimum_size = Vector2(156, 156)
+	col.add_child(_center(icon_box))
+	col.add_child(_gap(6))
+	col.add_child(_wrap(_t(m.name, 30, TXT)))
+	col.add_child(_wrap(_t(m.describe(), 15, TXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)))
 	b.pressed.connect(picked.emit.bind(i))
 	return b
 
 
-## A real card (CardView) as a button with a ribbon above it (a price, "SOLD", "×2").
+## A real card (CardView) as a button with a tag above it (a price, "SOLD", "×2", "From X's kitchen").
+## Hover pops the card up one step; the Card picker adds its light pillar (HoverPillar) on top.
 func _card_button(def: CardDef, ribbon: String, s: float, on_press: Callable, dim := false) -> Button:
 	var px := CARD_PX * s
 	var b := Button.new()
 	b.custom_minimum_size = px + Vector2(24, 64)
 	b.flat = true
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var col := _column(b, 0.3, 0.0)
+	var col := _column(b, 0.0, 0.0)
+	col.add_theme_constant_override("separation", 9)
 	if ribbon != "":
-		var tag := Ui.panel(Ui.pad(Ui.box(Pal.CREAM if not dim else Pal.HUD_MUTED, Pal.HUD_INK, 0.2, 0.5, 0.2), 0.7, 0.15),
-				Ui.label(ribbon, 1.4, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
+		var gold := ribbon.begins_with("From")
+		var tag := Ui.panel(Ui.px_box("tag_gold" if gold else "tag", 9, 0), _t(ribbon, 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
 		tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if dim:
+			tag.modulate = Color(0.6, 0.6, 0.6)
 		col.add_child(tag)
 	var holder := Control.new()
+	holder.name = "Holder"
 	holder.custom_minimum_size = px
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(holder)
@@ -516,29 +567,42 @@ func _card_button(def: CardDef, ribbon: String, s: float, on_press: Callable, di
 		holder.modulate = Color(0.45, 0.45, 0.45)
 	_ignore_mouse(col)
 	b.pressed.connect(on_press)
-	b.mouse_entered.connect(func() -> void: holder.position.y = -12.0)
-	b.mouse_exited.connect(func() -> void: holder.position.y = 0.0)
+	b.mouse_entered.connect(func() -> void:
+		create_tween().tween_property(holder, "position:y", -hover_lift, 0.12))
+	b.mouse_exited.connect(func() -> void:
+		create_tween().tween_property(holder, "position:y", 0.0, 0.15))
 	return b
 
 
-func _shop_item(title: String, text: String, price: int, value: String, color: Color, size := Vector2(420, 160)) -> Button:
+func _shop_item(title: String, text: String, price: int, value: String, color: Color, size := Vector2(690, 174),
+		gold := false) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = size
-	_paper_button(b, color)
-	var row := Ui.hbox(0.8)
+	_frame_button(b, "frame_gold" if gold else "frame_wood")
+	var row := Ui.hbox(0.0)
+	row.add_theme_constant_override("separation", 24)
 	Ui.fill(row)
-	row.offset_left = 24
-	row.offset_right = -24
-	var col := Ui.vbox(0.1)
+	row.offset_left = 30
+	row.offset_right = -30
+	row.offset_top = 15
+	row.offset_bottom = -21
+	var spine := ColorRect.new()
+	spine.color = color
+	spine.custom_minimum_size = Vector2(42, 78)
+	spine.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(spine)
+	var col := Ui.vbox(0.0)
+	col.add_theme_constant_override("separation", 9)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(Ui.label(title, 1.8, Pal.HUD_INK))
-	col.add_child(_wrap(Ui.label(text, 1.2, Pal.INK_SOFT)))
+	col.add_child(_t(title, 15, TXT, HORIZONTAL_ALIGNMENT_LEFT))
+	col.add_child(_wrap(_t(text, 15, TXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, false)))
 	row.add_child(col)
 	var afford := season.run.can_afford(price)
-	var tag := Ui.panel(Ui.pad(Ui.box(Pal.GOLD if afford else Pal.HUD_MUTED, Pal.HUD_INK, 0.2, 0.5, 0.2), 0.7, 0.2),
-			Ui.label("%d Tips" % price, 1.6, Pal.HUD_INK))
+	var tag := Ui.panel(Ui.px_box("tag", 9, 0), _t("%d Tips" % price, 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not afford:
+		tag.modulate = Color(0.6, 0.6, 0.6)
 	row.add_child(tag)
 	b.add_child(row)
 	_ignore_mouse(row)
@@ -549,65 +613,92 @@ func _shop_item(title: String, text: String, price: int, value: String, color: C
 func _note_card(e: EnemyDef, bought: bool) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(250, 420)
-	_paper_button(b, Pal.RED if e.boss else Pal.PURPLE)
+	_frame_button(b, "frame_red" if e.boss else "frame_wood")
 	b.disabled = bought
-	var col := _column(b, 0.4)
+	var col := _column(b, 0.0, 24.0)
+	col.add_theme_constant_override("separation", 9)
 	var face := _face(ChefLook.named(e.id), "bust")
-	face.custom_minimum_size = Vector2(210, 200)
+	face.custom_minimum_size = Vector2(200, 190)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(face)
-	col.add_child(Ui.label(e.name, 1.8, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(_wrap(Ui.label("Weak to %s" % RecipeDef.cuisine_name(e.weakness) if bought else "Reveals the weakness",
-			1.3, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)))
+	col.add_child(_wrap(_t(e.name, 15, TXT)))
+	col.add_child(_wrap(_t("Weak to %s" % RecipeDef.cuisine_name(e.weakness) if bought else "Reveals the weakness",
+			15, TXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)))
 	if not bought:
-		col.add_child(Ui.label("%d Tips" % season.notes_price, 1.7, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
+		var tag := Ui.panel(Ui.px_box("tag", 9, 0), _t("%d Tips" % season.notes_price, 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
+		col.add_child(_center(tag))
 	b.pressed.connect(picked.emit.bind("notes:" + e.id))
 	return b
 
 
 func _service(icon_name: String, title: String, text: String, note: String, enabled: bool, value: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(440, 440)
-	_paper_button(b, Pal.GREEN)
+	b.custom_minimum_size = Vector2(480, 630)
+	_frame_button(b, "frame_wood")
 	b.disabled = not enabled
-	b.modulate = Color.WHITE if enabled else Color(0.6, 0.6, 0.6)
-	var col := _column(b, 0.6)
-	col.add_child(_center(Ui.icon(icon_name, Pal.HUD_INK, 7.0)))
-	col.add_child(Ui.label(title, 2.4, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(_wrap(Ui.label(text, 1.4, Pal.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)))
-	col.add_child(Ui.label(note, 1.6, Pal.HUD_INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var col := _column(b, 0.0, 24.0)
+	col.alignment = BoxContainer.ALIGNMENT_BEGIN
+	col.add_theme_constant_override("separation", 9)
+	var art := StyleBoxFlat.new()
+	art.bg_color = Color("#2f4644")
+	art.border_color = Color("#100d0d")
+	art.border_width_top = 3
+	var art_box := Ui.panel(art, _center(Ui.icon(icon_name, TXT, 5.0)))
+	art_box.custom_minimum_size = Vector2(0, 222)
+	col.add_child(art_box)
+	col.add_child(_gap(15))
+	col.add_child(_wrap(_t(title, 30, TXT if enabled else TXT_GREY)))
+	col.add_child(_gap(6))
+	col.add_child(_wrap(_t(text, 15, TXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(spacer)
+	var price := Ui.panel(Ui.px_box("button_tan", 30, 0), _t(note, 15, TXT))
+	price.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(price)
+	if not enabled:
+		b.modulate = Color(0.7, 0.7, 0.7)
 	b.pressed.connect(picked.emit.bind(value))
 	return b
 
 
 func _bracket_node(e: EnemyDef, look: Dictionary, round_name: String, state: String, boss: bool) -> PanelContainer:
-	var bg := Pal.CREAM if state == "current" else (Color("#1f3a20") if state == "done" else Pal.HUD_PANEL)
-	var border := Pal.GOLD if state == "current" else Pal.HUD_INK
-	var p := Ui.panel(Ui.pad(Ui.box(bg, border, 0.35, 0.9, 0.4), 0.6, 0.6))
-	p.custom_minimum_size = Vector2(300, 320) if boss else Vector2(300, 290)
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var col := Ui.vbox(0.3)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var piece := "frame_gold" if state == "current" else ("frame_red" if boss else "frame_stone")
+	var p := Ui.panel(Ui.px_box(piece, 3, 6))
+	p.custom_minimum_size = Vector2(330, 450) if boss else Vector2(288, 396)
+	p.size_flags_vertical = Control.SIZE_SHRINK_END
+	var col := Ui.vbox(0.0)
+	col.add_theme_constant_override("separation", 6)
+	var well := StyleBoxFlat.new()
+	well.bg_color = Color("#4a3c33") if state == "current" else (Color("#3a1513") if boss else Color("#2a2422"))
+	var face_box := Ui.panel(well)
+	face_box.clip_contents = true
+	face_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var face := _face(look, "bust")
-	face.custom_minimum_size = Vector2(150, 150)
-	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(face)
-	var fg := Pal.HUD_INK if state == "current" else Pal.CREAM
-	# Pixel font: names wrap inside the fixed node width instead of widening the row.
-	col.add_child(_wrap(Ui.label(e.name, 1.3, fg, HORIZONTAL_ALIGNMENT_CENTER)))
-	col.add_child(Ui.label(round_name + ("  ✓" if state == "done" else ""), 1.0, fg, HORIZONTAL_ALIGNMENT_CENTER))
+	face_box.add_child(face)
+	if state == "locked":
+		face.modulate = Color(0.45, 0.45, 0.45)
+	col.add_child(face_box)
+	col.add_child(_wrap(_t(e.name, 15, TXT if state == "current" else TXT_DIM)))
+	var label_col := K_GOLD_HI if state == "current" else (K_RED_HI if boss else TXT_GREY)
+	col.add_child(_t(round_name + ("  ✓" if state == "done" else ""), 15, label_col, HORIZONTAL_ALIGNMENT_CENTER, false))
 	p.add_child(col)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore_mouse(col)
 	return p
 
 
-func _locked_slot(text: String, size := Vector2(220, 300)) -> PanelContainer:
-	var sb := Ui.box(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.35), 0.2, 0.8, 0.0)
-	var col := Ui.vbox(0.4)
+func _locked_slot(text: String, size := Vector2(186, 276)) -> PanelContainer:
+	var sb := StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.border_color = Color("#6e5848")
+	sb.set_border_width_all(3)
+	sb.anti_aliasing = false
+	var col := Ui.vbox(0.0)
+	col.add_theme_constant_override("separation", 12)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(_center(Ui.icon("lock", Pal.HUD_MUTED, 3.2)))
-	col.add_child(_wrap(Ui.label(text, 1.3, Pal.HUD_MUTED, HORIZONTAL_ALIGNMENT_CENTER)))
+	col.add_child(_center(Ui.icon("lock", K_GOLD, 2.6)))
+	col.add_child(_wrap(_t(text, 15, TXT_DIM)))
 	var p := Ui.panel(sb, col)
 	p.custom_minimum_size = size
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -645,43 +736,51 @@ func _show_vs_tab(t: String) -> void:
 	%VsTabText.text = _vs_tabs.get(t, "")
 	for n in ["Recipes", "Cuisine", "Trivia"]:
 		var b: Button = get_node("%Tab" + n)
-		Ui.style_button(b, Pal.CREAM if n == t else Pal.GOLD, Pal.HUD_INK, 1.5, 0.8, 0.2)
+		var on: bool = n == t
+		var sb := Ui.px_box("tab_on" if on else "tab", 0, 0)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(st, sb)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(c, INK if on else TXT)
+		b.add_theme_font_size_override("font_size", 15)
+		b.custom_minimum_size = Vector2(204, 54)
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _line(icon_name: String, text: String, color: Color) -> HBoxContainer:
-	var row := Ui.hbox(0.8)
-	row.add_child(Ui.icon(icon_name, color, 3.0))
-	row.add_child(Ui.label(text, 1.9, color))
+	var row := Ui.hbox(0.0)
+	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(Ui.icon(icon_name, color, 1.45))
+	row.add_child(_t(text, 15, color, HORIZONTAL_ALIGNMENT_LEFT))
 	return row
 
 
 func _xp_bar(gained: int) -> HBoxContainer:
-	var row := Ui.hbox(0.8)
-	row.add_child(Ui.label("XP", 2.2, Color("#7fd3ff")))
+	var row := Ui.hbox(0.0)
+	row.add_theme_constant_override("separation", 30)
+	row.add_child(_t("XP", 15, K_TEAL_HI, HORIZONTAL_ALIGNMENT_LEFT))
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(900, 44)
+	bar.custom_minimum_size = Vector2(750, 24)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.show_percentage = false
 	bar.max_value = season.xp_for_next()
 	bar.value = season.xp
-	bar.add_theme_stylebox_override("background", Ui.box(Pal.HUD_INK, Pal.HUD_INK, 0.2, 0.5, 0.0))
-	bar.add_theme_stylebox_override("fill", Ui.box(Color("#3f78b5"), Pal.HUD_INK, 0.2, 0.5, 0.0))
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#1d1817")
+	bg.border_color = Color("#100d0d")
+	bg.border_width_top = 3
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#4c716c")
+	fill.border_color = Color("#5f8a84")
+	fill.border_width_top = 3
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
 	row.add_child(bar)
-	row.add_child(Ui.label("+%d  ·  %d / %d" % [gained, season.xp, season.xp_for_next()], 1.6, Pal.CREAM))
+	row.add_child(_t("+%d · %d / %d" % [gained, season.xp, season.xp_for_next()], 15, TXT_SOFT, HORIZONTAL_ALIGNMENT_LEFT))
 	return row
-
-
-func _paper_button(b: Button, rim: Color) -> void:
-	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var sb := Ui.box(Pal.CREAM, Pal.HUD_INK, 0.35, 0.9, 0.5)
-	var hover := sb.duplicate() as StyleBoxFlat
-	hover.border_color = rim
-	hover.bg_color = Color("#fffaf0")
-	for st in ["normal", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(st, sb)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("hover_pressed", hover)
 
 
 func _column(b: Button, sep_em: float, pad := 22.0) -> VBoxContainer:
@@ -721,3 +820,44 @@ func _clear(box: Node) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
+
+
+## Dark pixel frame (or paper) as a clickable card: `piece` normally, `hover_piece` under the mouse
+## (the same piece = a brighter tint), dimmed when disabled.
+func _frame_button(b: Button, piece: String, hover_piece := "frame_gold") -> void:
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var sb := Ui.px_box(piece)
+	var hover := Ui.px_box(hover_piece)
+	if hover_piece == piece:
+		hover.modulate_color = Color(1.12, 1.1, 1.06)
+	var off := Ui.px_box(piece)
+	off.modulate_color = Color(0.7, 0.7, 0.7)
+	for st in ["normal", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_stylebox_override("disabled", off)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("hover_pressed", hover)
+
+
+## Pixel-font label: canvas sizes are 15 (one grid pixel = 3 px), 30 (2) and 45 (3). `shadow` = the hard
+## drop shadow one grid pixel down that canvas text has over dark art (off for ink on paper).
+func _t(text: String, size := 15, color := TXT, align := HORIZONTAL_ALIGNMENT_CENTER, shadow := true) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = align
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if shadow:
+		l.add_theme_color_override("font_shadow_color", SHADOW)
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 3 if size < 30 else size / 10)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _gap(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
