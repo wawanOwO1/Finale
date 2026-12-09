@@ -248,12 +248,13 @@ instanced in the Chef's Flow pick (`FlowPick/Fx`, dim 0.8 + a halo behind each c
 - **Light** child: `assets/shaders/luxe_light.gdshader` on a full-screen `ColorRect` (no textures). Gold rays turn
   (`spin`), the glow and card halos breathe (`pulse`, `pulse_speed`), the glow is banded. Worked out per 640×360
   grid cell, so the turning rays stay pixel-stepped. Colors from `art/canvas/lib/fx.js` flowLight.
-- **Confetti** drawn in `_draw` on whole grid pixels: both corner poppers fire when the screen opens (`burst`),
-  then take turns every `volley_every` s (`volley`) with a 0.18 s kick and puff; confetti keeps falling from the
-  top (`fall_rate`) and the strips tumble (flat → edge-on → upright, `tumble`). At most `max_bits` alive.
+- **Confetti** drawn in `_draw` on whole grid pixels, falling slowly like snow: `start_count` pieces are spread
+  over the screen when it opens, more enter at the top (`fall_rate`), each drifts down at `fall_speed` with a
+  side-to-side `sway`, and the strips tumble (flat → edge-on → upright, `tumble`). At most `max_bits` alive.
+  No corner poppers (dropped 10 Dec 2026, with their sprite).
 - **Twinkles** blink in turn (`twinkles`, `twinkle_speed`).
 - Hidden → `_process` off and the confetti array is freed. The node runs with `process_mode = Always`.
-- **FX Quality Low** (`FxDirector` sets `LuxeFx.low_quality`): half the confetti (bursts, volleys, fall rate, cap).
+- **FX Quality Low** (`FxDirector` sets `LuxeFx.low_quality`): half the confetti (start count, fall rate, cap).
 
 Cards on those screens bob gently: **`IdleBob`** (`scripts/ui/fx/idle_bob.gd`), a node under the card that moves its
 parent ±`amplitude` grid px, snapped to the 3 px grid, out of phase with its neighbours. It takes anything else

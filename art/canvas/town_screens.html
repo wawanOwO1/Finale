@@ -611,7 +611,7 @@ const SCREENS = [
     bigButton(260, 268, 120, 26, "CONTINUE");
   }],
   ["Level up", "plain", () => {
-    // Luxe like the Chef's Flow pick: gold rays + glow, popper confetti kept off the text and cards.
+    // Luxe like the Chef's Flow pick: gold rays + glow, falling confetti kept off the text and cards.
     const xs = [92, 248, 404], cy0 = 112, cw = 140, ch = 166;
     flowLight(320, 196, xs.map((x, i) => [x + cw / 2, cy0 + 80, i === 1 ? 130 : 105, 0.32]));
     seed = 33;
@@ -639,7 +639,6 @@ const SCREENS = [
     });
     for (const [x, y, s] of [[90, 110, 3], [246, 108, 4], [392, 110, 3], [544, 276, 3], [230, 278, 2], [176, 40, 3], [462, 40, 3], [320, 286, 2], [40, 150, 2], [600, 180, 3]]) twinkle(x, y, s);
     button(290, 300, 60, "SKIP");
-    popper(14, 358, 1); popper(626, 358, -1);
   }],
   ["Card picker", "plain", () => {
     // Hover = the middle card: a full-height gold light pillar behind it (drawn first, under the UI).
@@ -715,7 +714,7 @@ const SCREENS = [
     bigButton(200, 292, 240, 26, "ROUND 1: PAOLA");
   }],
   ["End screen", "plain", () => {
-    // The run is won: the luxe pick FX at full strength (gold rays, poppers) and the chibi Apis on a podium.
+    // The run is won: the luxe pick FX at full strength (gold rays, falling confetti) and the chibi Apis on a podium.
     flowLight(320, 150, [[320, 160, 120, 0.4]]);
     seed = 51;
     const avoid = (x, y) => (x > 170 && x < 472 && y > 18 && y < 68) || (x > 236 && x < 404 && y > 70 && y < 228)
@@ -730,7 +729,6 @@ const SCREENS = [
     frame(150, 232, 340, 60, WOOD, K.inner);
     ["DAYS: 8 · WINS 11, LOSSES 1", "LEVEL 4 · 1240 TIPS EARNED", "CHAMPIONSHIP ROUND REACHED: 5 OF 5"].forEach((l, i) => ctext(l, 320, 246 + i * 14, i === 2 ? K.goldHi : K.text));
     bigButton(260, 306, 120, 26, "NEW RUN");
-    popper(14, 358, 1); popper(626, 358, -1);
   }],
 ];
 

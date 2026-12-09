@@ -2611,9 +2611,7 @@ ray_length = 260.0
 glow_radius = 110.0
 ray_alpha = 0.7
 glow_alpha = 0.35
-volley = 50
-volley_every = 2.6
-fall_rate = 22.0
+fall_rate = 16.0
 twinkles = Array[Vector3]([Vector3(150, 60, 3), Vector3(490, 56, 4), Vector3(214, 110, 2), Vector3(430, 112, 3), Vector3(84, 150, 2), Vector3(560, 160, 3), Vector3(320, 30, 2)])
 
 [node name="WinWord" type="Control" parent="Root/Overlay"]

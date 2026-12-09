@@ -636,8 +636,8 @@ func _fill_result_box(d: Duel) -> void:
 	%RestartLabel.position.x = (60 - floorf(PixelText.text_w(%RestartLabel.text) * 2 / 2.0)) * 3.0
 
 
-## The end of the duel plays in the Overlay: Victory = radial dim, VictoryFx (turning gold light, poppers,
-## falling confetti, for as long as the Overlay is up) and YOU WINS! slammed in;
+## The end of the duel plays in the Overlay: Victory = radial dim, VictoryFx (turning gold light, confetti
+## drifting down like snow, for as long as the Overlay is up) and YOU WINS! slammed in;
 ## Defeat = the table drains to grey and LOSER falls letter by letter. Then the result box.
 func _play_result(won: bool) -> void:
 	var d := duel

@@ -2,9 +2,8 @@ class_name LuxeFx
 extends Control
 ## The luxe "you got something" backdrop from the canvas pages (art/canvas/lib/fx.js flowLight +
 ## partyBurst; duel_moments.html 4), animated for as long as the screen is shown (Vampire Survivors chest
-## style): the Light child (luxe_light.gdshader) turns the gold rays and breathes the glow; two
-## confetti poppers in the bottom corners fire when the screen opens and again every few seconds
-## (with a kick), confetti keeps falling from the top and tumbles, twinkles blink in turn.
+## style): the Light child (luxe_light.gdshader) turns the gold rays and breathes the glow; confetti
+## drifts slowly down from the top like snow and tumbles, twinkles blink in turn.
 ## Drawn on the 640x360 grid (one grid pixel = `grid` px) so it stays pixel art. Sits under the
 ## screen's UI (Chef's Flow pick, Victory, Level up, End screen). Stops and frees its confetti when hidden.
 ## scenes/ui/fx/luxe_fx.tscn.
@@ -63,17 +62,16 @@ static var low_quality := false
 		halos = v
 		_push_light()
 @export_group("Confetti")
-## Confetti per popper when the screen opens, and per popper in each later volley.
-@export var burst := 120
-@export var volley := 40
-## Seconds between volleys (the two poppers take turns); 0 = only the opening burst.
-@export var volley_every := 3.0
-## Confetti falling from the top per second, and the most confetti alive at once.
-@export var fall_rate := 14.0
-@export var max_bits := 700
+## Confetti already spread over the screen when it opens (so it is snowing from the first frame).
+@export var start_count := 220
+## Confetti entering at the top per second, and the most confetti alive at once.
+@export var fall_rate := 12.0
+@export var max_bits := 400
+## Fall speed range (grid pixels per second) and side-to-side sway (grid pixels per second).
+@export var fall_speed := Vector2(10, 22)
+@export var sway := 6.0
 ## Tumble speed (radians per second): strips flip between flat, edge-on and upright.
-@export var tumble := 7.0
-@export var show_poppers := true
+@export var tumble := 4.0
 @export_group("Twinkles")
 ## Twinkle positions (grid pixels; z = size).
 @export var twinkles: Array[Vector3] = [Vector3(90, 110, 3), Vector3(246, 108, 4), Vector3(392, 110, 3),
@@ -85,23 +83,15 @@ static var low_quality := false
 const GOLD := Color("#d9a23e")
 const GOLD_HI := Color("#f0c56a")
 const CREAM := Color("#f0e2c8")
-const RED := Color("#a24c43")
-const RED_HI := Color("#d9675c")
 const CONF := [[Color("#d9a23e"), Color("#f0c56a")], [Color("#a24c43"), Color("#d9675c")],
 		[Color("#4c716c"), Color("#5f8a84")], [Color("#76598a"), Color("#8f72a3")],
 		[Color("#f0e2c8"), Color("#fff4dc")], [Color("#73875a"), Color("#93a879")]]
-## How long a popper kicks back after it fires (seconds).
-const KICK_TIME := 0.18
 
 @onready var _light: ColorRect = $Light
 
 var _bits: Array[Dictionary] = []
 var _t := 0.0
 var _fall_acc := 0.0
-var _volley_t := 0.0
-var _next_side := 1
-## Kick timers for the left (index 0) and right (1) popper.
-var _kick := PackedFloat32Array([0.0, 0.0])
 var _rng := RandomNumberGenerator.new()
 
 
@@ -121,17 +111,13 @@ func _on_visibility() -> void:
 		_bits.clear()
 
 
-## Fire both poppers and scatter the first confetti over the top.
+## Start the snowfall: confetti already spread over the whole screen.
 func play() -> void:
 	_bits.clear()
 	_t = 0.0
-	_volley_t = 0.0
-	_next_side = 1
 	_rng.seed = 51
-	for side in [1, -1]:
-		_fire(side, burst)
-	for i in _scaled(50):
-		_spawn(Vector2(_rng.randf() * 640, -_rng.randf() * 120), Vector2(0, 18 + _rng.randf() * 20), 0.0)
+	for i in _scaled(start_count):
+		_spawn(Vector2(_rng.randf() * 640, -6 + _rng.randf() * 372))
 	queue_redraw()
 
 
@@ -140,20 +126,10 @@ func _scaled(n: float) -> int:
 	return int(n * (0.5 if low_quality else 1.0))
 
 
-## One popper shot: confetti up and inward from its corner, and the popper kicks.
-func _fire(side: int, count: int) -> void:
-	var origin := Vector2(18 if side > 0 else 622, 350)
-	for i in _scaled(count):
-		var ang := deg_to_rad(-90 + side * (18 + _rng.randf() * 50))
-		var speed := 120.0 + pow(_rng.randf(), 0.7) * 400.0
-		_spawn(origin, Vector2(cos(ang), sin(ang)) * speed, _rng.randf() * 0.25)
-	_kick[0 if side > 0 else 1] = KICK_TIME
-
-
-func _spawn(p: Vector2, v: Vector2, delay: float) -> void:
+func _spawn(p: Vector2) -> void:
 	if _bits.size() >= _scaled(max_bits):
 		return
-	_bits.append({p = p, v = v, delay = delay, kind = _rng.randi() % 6, color = _rng.randi() % CONF.size(),
+	_bits.append({p = p, v = lerpf(fall_speed.x, fall_speed.y, _rng.randf()), kind = _rng.randi() % 6, color = _rng.randi() % CONF.size(),
 			phase = _rng.randf() * TAU})
 
 
@@ -180,30 +156,14 @@ func _push_light() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_kick[0] = maxf(0.0, _kick[0] - delta)
-	_kick[1] = maxf(0.0, _kick[1] - delta)
-	if volley_every > 0.0:
-		_volley_t += delta
-		if _volley_t >= volley_every:
-			_volley_t -= volley_every
-			_fire(_next_side, volley)
-			_next_side = -_next_side
 	_fall_acc += delta * fall_rate * (0.5 if low_quality else 1.0)
 	while _fall_acc >= 1.0:
 		_fall_acc -= 1.0
-		_spawn(Vector2(_rng.randf() * 640, -6), Vector2(0, 16 + _rng.randf() * 18), 0.0)
+		_spawn(Vector2(_rng.randf() * 640, -6))
 	var keep: Array[Dictionary] = []
 	for b in _bits:
-		if b.delay > 0.0:
-			b.delay -= delta
-			keep.append(b)
-			continue
-		var v: Vector2 = b.v
-		# Popper shots slow down fast (air), then everything flutters down.
-		v = v * pow(0.3, delta)
-		v.y = minf(v.y + 60.0 * delta, 34.0)
-		b.v = v
-		b.p += (v + Vector2(sin(_t * 3.0 + b.phase) * 8.0, 0)) * delta
+		# Drift down slowly, swaying side to side.
+		b.p += Vector2(sin(_t * 1.6 + b.phase) * sway, b.v) * delta
 		if b.p.y < 372:
 			keep.append(b)
 	_bits = keep
@@ -213,8 +173,6 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# Confetti (whole grid pixels).
 	for b in _bits:
-		if b.delay > 0.0:
-			continue
 		var p: Vector2 = (b.p as Vector2).round()
 		_confetti(p, _tumbled(b), b.color)
 	# Twinkles blink in turn.
@@ -223,9 +181,6 @@ func _draw() -> void:
 		var on := 0.5 + 0.5 * sin(_t * twinkle_speed + i * 1.7)
 		if on > 0.25:
 			_twinkle(Vector2(tw.x, tw.y), int(round(tw.z * on + 0.4)))
-	if show_poppers:
-		_popper(Vector2(14, 358), 1, _kick[0])
-		_popper(Vector2(626, 358), -1, _kick[1])
 
 
 ## The shape a piece shows this frame: strips flip flat → edge-on → upright as they tumble.
@@ -266,25 +221,3 @@ func _twinkle(p: Vector2, s: int) -> void:
 		_r(p.x - 1, p.y - 1, 3, 3, GOLD_HI)
 	_r(p.x, p.y, 1, 1, CREAM)
 
-
-## Striped cone pointing up and inward (dir 1 = left corner, -1 = right corner). `kick` > 0 just
-## after a shot: the cone sinks 2 px and a puff shows at its mouth.
-func _popper(p: Vector2, dir: int, kick: float) -> void:
-	if kick > 0.0:
-		p.y += 2
-	for j in 34:
-		var w := 3 + floori(j * 0.42)
-		var px := p.x + dir * floorf(j * 0.7)
-		var stripe := floori(j / 5.0) % 2 == 1
-		var x0 := px - floorf(w / 2.0) if dir > 0 else px - ceilf(w / 2.0)
-		_r(x0, p.y - j, w, 1, RED if stripe else GOLD)
-		_r(x0 if dir > 0 else x0 + w - 1, p.y - j, 1, 1, RED_HI if stripe else GOLD_HI)
-	if kick > 0.0:
-		# Mouth of the cone (j = 33): a puff of cream pixels that spreads as the kick fades.
-		var mx := p.x + dir * 23.0
-		var my := p.y - 36.0
-		var s := roundf((1.0 - kick / KICK_TIME) * 4.0) + 2.0
-		_r(mx - s, my, 2, 2, CREAM)
-		_r(mx + s - 1, my - 1, 2, 2, CREAM)
-		_r(mx, my - s, 2, 2, GOLD_HI)
-		_r(mx + dir * s, my - s + 1, 1, 1, CREAM)

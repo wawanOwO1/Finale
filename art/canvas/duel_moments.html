@@ -216,7 +216,7 @@ function flowPick() {
   dim(0.8, 0.7);
   const xs = [106, 252, 398];
   flowLight(320, 190, xs.map((x, i) => [x + 68, 196, i === 1 ? 130 : 105, MODS[i].rare ? 0.45 : 0.32]));
-  // Confetti burst from the two poppers, kept off the card faces so the text stays clean.
+  // Confetti falling like snow, kept off the card faces so the text stays clean.
   seed = 21;
   const inText = (x, y) => (x > 236 && x < 404 && ((y > 20 && y < 36) || (y > 74 && y < 92))) || (x > 140 && x < 500 && y > 34 && y < 76);
   const inCard = (x, y) => inText(x, y) || xs.some((cx, i) => x > cx - 6 && x < cx + 142 && y > (MODS[i].hover ? 88 : 96) && y < 292);
@@ -237,7 +237,6 @@ function flowPick() {
   // Twinkles on card corners and around the ribbon.
   for (const [x, y, s] of [[104, 102, 3], [244, 288, 2], [250, 94, 4], [390, 92, 3], [398, 290, 2], [536, 104, 4], [136, 36, 3], [506, 34, 3], [470, 76, 2], [168, 78, 2], [320, 300, 2], [60, 160, 2], [586, 200, 3]]) twinkle(x, y, s);
   hintPill("CLICK A CARD", 320, 306);
-  popper(14, 358, 1); popper(626, 358, -1);
 }
 
 // ---- 5 / 6: end of the duel --------------------------------------------------------------------

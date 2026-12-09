@@ -15,7 +15,7 @@ scenes are approved. Then each page's **Export PNG** (or `render.mjs`) gives the
 | `almanac.html` | Almanac book over the paused duel (Prev/Next): 1 Ingredients, 2 Techniques, 3 Recipes + combination finder + chapter ribbons, 4 Rivals (chibi tiles, silhouettes when unmet), 5 Keywords (icon list + worked example) | Approved for now 9 Dec 2026 |
 | `duel_start.html` | Duel start key frames (Prev/Next): 1 VS slam, 2 countdown 3·2·1, 3 FIGHT!, 4 first YOUR TURN banner | Approved for now 9 Dec 2026 |
 | `cards.html` | Every card in the game with its Burst art (`lib/cardart.js` + `lib/cardart_more.js`) | Burst art approved 9 Dec 2026; in the game as `godot/assets/ui/cards/` |
-| `duel_moments.html` | The rest of the duel overlays (Prev/Next): 1 Recipe Book spread, 2 Serve banner, 3 Signature cut-in, 4 Chef's Flow pick (gold rays, glow, confetti poppers), 5 Victory, 6 Defeat | Approved for now 9 Dec 2026 |
+| `duel_moments.html` | The rest of the duel overlays (Prev/Next): 1 Recipe Book spread, 2 Serve banner, 3 Signature cut-in, 4 Chef's Flow pick (gold rays, glow, confetti falling like snow; the corner poppers were dropped 10 Dec 2026), 5 Victory, 6 Defeat | Approved for now 9 Dec 2026 |
 
 Open a page with `node art/canvas/serve.mjs` (http://localhost:5184/, launch config `art-canvas`); a
 file:// snapshot cannot load `lib/`. Buttons: **Art**, **Value check** (grayscale),

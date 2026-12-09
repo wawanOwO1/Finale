@@ -42,8 +42,7 @@ const PIECES = [
     S(bx + 2, by + 4, bw, 30, K.shadow, 2);
     S(bx, by, bw, 30, K.goldLo, 2); S(bx, by, bw, 29, K.gold, 2); R(bx + 2, by, bw - 4, 1, K.goldHi);
     S(bx + 3, by + 3, bw - 6, 23, K.redLo, 1); S(bx + 3, by + 3, bw - 6, 22, K.red, 1); R(bx + 4, by + 3, bw - 8, 1, "#d9675c");`, "4,4,345,35"],
-  [M, "popper", "popper(4 + 30, 4 + 40, 1);", "4,4,40,46"],
-  // The Flow pick backdrop (rays, glow, confetti, twinkles, poppers) and the victory confetti are drawn
+  // The Flow pick backdrop (rays, glow, falling confetti, twinkles) and the victory confetti are drawn
   // live in the game by LuxeFx (godot/scenes/ui/fx/luxe_fx.tscn), after lib/fx.js flowLight + partyBurst.
   // Recipe Book (duel_moments.html 1): cover, pages, spine, title tab, close X, pager arrows, rules,
   // the plate and the Perfect box; the text, dish pile and steps are drawn in the game. At grid (108, 18).

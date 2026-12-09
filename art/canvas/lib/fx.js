@@ -111,17 +111,10 @@ function popper(x, y, dir) {
   const mx = x + dir * 24, my = y - 36;
   for (const [dx, dy, r] of [[0, 0, 4], [dir * 6, -4, 3]]) ellipse(mx + dx, my + dy, r, r - 1, "#6e5a4c");
 }
-// Two popper sprays from the bottom corners, confetti falling at the top, gold dust; avoid(x, y) keeps text clear.
+// Confetti falling like snow over the whole screen, gold dust; avoid(x, y) keeps text clear.
+// (The corner poppers were dropped 10 Dec 2026; the game's LuxeFx only lets confetti drift down.)
 function partyBurst(avoid) {
-  for (const [ox, oy, dir] of [[18, 350, 1], [622, 350, -1]]) {
-    for (let i = 0; i < 300; i++) {
-      const ang = (-90 + dir * (18 + rnd() * 50)) * Math.PI / 180, dist = 30 + rnd() ** 0.7 * 330;
-      const x = Math.round(ox + Math.cos(ang) * dist), y = Math.round(oy + Math.sin(ang) * dist * 0.95 + (dist / 330) ** 2 * 40);
-      if (y < 4 || avoid(x, y)) continue;
-      confettiBit(x, y, Math.floor(rnd() * 6), Math.floor(rnd() * 6));
-    }
-  }
-  for (let i = 0; i < 140; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * 120); if (!avoid(x, y)) confettiBit(x, y, Math.floor(rnd() * 6), Math.floor(rnd() * 6)); }
+  for (let i = 0; i < 220; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H); if (!avoid(x, y)) confettiBit(x, y, Math.floor(rnd() * 6), Math.floor(rnd() * 6)); }
   // Gold dust drifting around the cards.
   for (let i = 0; i < 90; i++) { const x = Math.floor(rnd() * W), y = 90 + Math.floor(rnd() * 220); if (!avoid(x, y)) P(x, y, rnd() < 0.5 ? K.goldHi : K.gold); }
 }
