@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SfxEvent" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sfx_event.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/sfx_layer.gd" id="2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_knife_1.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_knife_2.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_knife_3.ogg" id="5"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_knife_4.ogg" id="6"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_firm_1.ogg" id="7"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_firm_2.ogg" id="8"]
+[ext_resource type="AudioStream" path="res://audio/sfx/layers/chop_firm_3.ogg" id="9"]
+
+[sub_resource type="Resource" id="knife"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
+volume_db = -9.0
+pitch_semitones = 2.0
+volume_jitter_db = 1.5
+
+[sub_resource type="Resource" id="second"]
+script = ExtResource("2")
+streams = Array[AudioStream]([ExtResource("7"), ExtResource("8"), ExtResource("9")])
+volume_db = -12.0
+delay = 0.11
+delay_jitter = 0.04
+chance = 0.5
+pitch_semitones = 2.5
+volume_jitter_db = 2.0
+
+[resource]
+script = ExtResource("1")
+layers = Array[ExtResource("2")]([SubResource("knife"), SubResource("second")])
+pitch_semitones = 1.0
+cooldown_ms = 20

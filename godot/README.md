@@ -229,14 +229,17 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Win | `sfx/Round won` + `music/Clear_Victory.mp3` |
 | Lose | `music/Game_Over_Smile.mp3` |
 | New turn | `sfx/Turn change` |
-| Ingredient placed on a Station | `sfx/Prep Board chopping` |
-| Technique card played | `sfx/Pan sizzle` |
+| Any card played (either side) | event `card_place` |
+| Ingredient placed on the Counter (player, combo) | event `stack_note`, `step` = cards on the Counter - 1 (major-scale ladder) |
+| Ingredient placed (either side) | event `chop` |
+| Technique card played | event `sizzle` |
 | Signature Dish card played | `sfx/Signature Dish activation` |
 | Serve | `sfx/Ingredient added to a pot` then `sfx/Cooking bell ding` |
 | Burnt / Spicy status | `sfx/Burn status applied` / `sfx/Poison status applied` |
 | Other statuses | `sfx/Debuff applied` / `sfx/Buff applied` |
 | Player draws cards (turn start, draw effects) | `sfx/Card draw`, one per card (max 5), 0.07 s apart (matches the hand deal-in) |
-| Any Confidence loss (either side) | `sfx/Hit impact` |
+| Any Confidence loss (either side) | event `hit`, `intensity` = loss / (25 % of max Confidence); ducks the music |
+| Signature cutscene chops | event `chop` with `semitones = 2 × n` (each chop higher) |
 | Pointer moves onto a hand card (it lifts) | `sfx/Card draw`, softer (-4 dB) and throttled to one per 60 ms; `DuelUI.card_hovered` -> `Audio.card_hover()` wired in `main.gd` |
 | Any button pressed | `sfx/UI click` (every `BaseButton`, hooked via `node_added`) |
 | Perfect Serve / big Serve (FxCue serve_big) | `sfx/Perfect serve` |
@@ -248,7 +251,20 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Chef's Flow offer (player) | `sfx/Flow offer` |
 | Serve into the rival's weakness (player) | `sfx/Weak spot hit` |
 
-`Card draw`, `Hit impact`, `UI click` and the big-moment sounds were rendered with [Lumina SFX](https://github.com/LuminaBench/lumina-sfx)
+**Layered events** (`Audio.play_event(key, opts)`): an `SfxEvent` (`data/sfx/*.tres`, listed in `Audio.EVENTS`) holds
+`SfxLayer`s. Each layer has a pool of takes (no take twice in a row), its level, a delay, a random pitch (± semitones)
+and level jitter, a `chance` and a `min_intensity`. The event adds a shared random pitch, `intensity_db` /
+`intensity_semitones` (opts `intensity` 0..1), a `ladder` of semitones (opts `step`; past the end it climbs by
+octaves), a `cooldown_ms` and a music duck. Layers with `follow_pitch` off keep their own pitch under a ladder note.
+Delays and the duck run in real time, so hitstop does not stretch them. Tune everything in the Inspector.
+
+The layer takes in `audio/sfx/layers/` were rendered with [earshot](https://github.com/Leonxlnx/earshot)
+(offline, MIT; rendered sounds are free for any use, no credit): `knife/chop`, `complete/chop`, `paper/card`
+(cut to the slap), `tock/wood`, `thump/book`, `hit/slap`, `hit/punch`, `kick/punch`, `hit/crit`, `pan/sizzle`
+(0.9 s), and the notes `mallet/marimba` (glockenspiel) + `note/marimba`, both at C5 (checked: 523 Hz).
+Each is mono, peak -1 dBFS; the balance lives in the `.tres`.
+
+`Card draw`, `UI click` and the big-moment sounds were rendered with [Lumina SFX](https://github.com/LuminaBench/lumina-sfx)
 (offline generator, CC0 source recordings, no credit required). Recipes: `loadout-card-fan-deck` +
 `tracing-paper-swipe-right` + `paper-title-card-seat`, `clay-brick-corner-glancing-projectile-hit`, `mechanical-ui-click`; the big moments are layers such as `rune-puzzle-solved` + `steel-parry-and-release`, `glass-wall-collapse` + `close-concussion-wave`, `cinematic-chapter-card-thump` + `stone-archway-concussion`.
 

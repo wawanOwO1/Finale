@@ -484,8 +484,13 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 
 ## 8. Audio (ElevenLabs track)
 - ✅ `Audio` autoload: looping music and basic SFX are already wired in.
+- ✅ **Sound design: pitch randomization + layering.** A frequent sound is never one file played the same way twice. It is an `SfxEvent` (`data/sfx/*.tres`) of layers (transient, body, tail), each with a pool of takes; every play rolls a shared random pitch plus a per-layer one, a small level jitter, and never repeats the last take.
+  - **Card drop:** paper slap + wooden tock + low body, on every card (rival 5 dB quieter).
+  - **Combo Stack ladder:** each ingredient on the Counter rings a glockenspiel + marimba note one step up the **major scale** (1st card do, 2nd re, 3rd mi … 8th do an octave up). The note is never randomized; the stack's size picks the step, so it starts over after a Serve, Clear or Burn.
+  - **Chop:** one knife chop, half the time a quick second one a beat later. Techniques sizzle.
+  - **Hit:** crack + punch body + low kick, a sub boom from a quarter of max Confidence up; bigger hits are louder and lower, and the music ducks for 0.3 s so the hit punches through.
 - ⏳ **Short voice lines** for each chef (taunt, hit by a big Serve, giving up), the MC (Signature Dish shout), and the cooking-show announcer ("SERVE!", "INCREDIBLE!").
-- **SFX:** pan sizzle, chopping, plates, crowd cheers, cut-in whoosh. Music: an upbeat duel theme and a boss theme.
+- **SFX still to make:** plates, crowd cheers, cut-in whoosh. Music: an upbeat duel theme and a boss theme.
 - All audio is generated during development and stored as files in the build. **No API keys in the game.**
 
 ## 9. Technical architecture (Godot 4.7)

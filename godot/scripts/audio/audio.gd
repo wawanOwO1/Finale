@@ -21,8 +21,6 @@ const SFX := {
 	stun = preload("res://audio/sfx/Stun or freeze.mp3"),
 	bell = preload("res://audio/sfx/Cooking bell ding.mp3"),
 	pot = preload("res://audio/sfx/Ingredient added to a pot.mp3"),
-	sizzle = preload("res://audio/sfx/Pan sizzle.mp3"),
-	chop = preload("res://audio/sfx/Prep Board chopping.mp3"),
 	round_start = preload("res://audio/sfx/Round start.mp3"),
 	round_won = preload("res://audio/sfx/Round won.mp3"),
 	signature = preload("res://audio/sfx/Signature Dish activation.mp3"),
@@ -31,7 +29,6 @@ const SFX := {
 	## Rendered with Lumina SFX (offline generator; CC0 source recordings, no credit required).
 	ui_click = preload("res://audio/sfx/UI click.ogg"),
 	card_draw = preload("res://audio/sfx/Card draw.ogg"),
-	hit = preload("res://audio/sfx/Hit impact.ogg"),
 	## Big moments, also from Lumina SFX (layered, compressed, normalised to their role's loudness).
 	## Most are played by an FxCue (data/fx/*.tres, "Sound" group) so they land with the screen FX.
 	perfect_serve = preload("res://audio/sfx/Perfect serve.ogg"),
@@ -45,6 +42,17 @@ const SFX := {
 	weak_hit = preload("res://audio/sfx/Weak spot hit.ogg"),
 }
 
+## Layered events (SfxEvent, data/sfx/*.tres): several takes per layer, random pitch per play.
+## Layers are earshot renders (MIT tool, sounds free for any use, no credit) in audio/sfx/layers/.
+## Tune levels, pitch spread and the combo ladder in the .tres, in the Inspector.
+const EVENTS := {
+	card_place = preload("res://data/sfx/card_place.tres"),
+	stack_note = preload("res://data/sfx/stack_note.tres"),
+	chop = preload("res://data/sfx/chop.tres"),
+	sizzle = preload("res://data/sfx/sizzle.tres"),
+	hit = preload("res://data/sfx/hit.tres"),
+}
+
 ## Volume balance per key, dB on top of the caller's volume. Measured as the RMS of the audible
 ## part of each file (ffmpeg silenceremove + astats) against its role:
 ## frequent small sounds sit near -29 dB, status / turn sounds near -27, big moments near -21.
@@ -52,9 +60,7 @@ const SFX := {
 const GAIN_DB := {
 	card_draw = -15.0,  # file is dense and loud (-13 dB RMS); five of them play per hand
 	ui_click = -4.0,
-	hit = -1.5,
 	pot = 6.0,
-	sizzle = 8.0,
 	burn = -3.0,  # loudest of the old set (-17 dB RMS)
 	poison = 8.0,
 	stun = 6.0,
@@ -79,6 +85,11 @@ const HOVER_DB := -3.0
 const HOVER_GAP_MS := 60
 const DRAW_GAP := 0.07 # Same stagger as the hand's deal-in (duel_ui.gd); each flick is 0.15 s so they stay distinct.
 
+## The rival's card sounds sit this many dB under the player's.
+const RIVAL_DB := -5.0
+## Losing this share of max Confidence at once is a full-intensity hit (FxDirector's big hit is 0.25).
+const HIT_FULL := 0.25
+
 ## Two players so tracks crossfade.
 var _music: Array[AudioStreamPlayer] = []
 var _active := 0
@@ -86,6 +97,12 @@ var _music_key := ""
 var _voices: Array[AudioStreamPlayer] = []
 var _fade_tw: Tween
 var _last_hover_ms := -1000
+## play_event bookkeeping: last play per event (cooldown), last take per layer (no repeats).
+var _event_ms := {}
+var _last_take := {}
+var _duck_tw: Tween
+var _music_bus_db := 0.0
+var _duel: Duel
 
 
 func _ready() -> void:
@@ -137,11 +154,80 @@ func play_music(key: String) -> void:
 
 
 func sfx(key: String, volume_db := 0.0, pitch := 1.0) -> void:
+	_play_stream(SFX[key], volume_db + GAIN_DB.get(key, 0.0), pitch)
+
+
+func _play_stream(stream: AudioStream, volume_db: float, pitch: float) -> AudioStreamPlayer:
 	var v := _free_voice()
-	v.stream = SFX[key]
-	v.volume_db = volume_db + GAIN_DB.get(key, 0.0)
+	v.stream = stream
+	v.volume_db = volume_db
 	v.pitch_scale = pitch
 	v.play()
+	return v
+
+
+## Play a layered SfxEvent (data/sfx/*.tres). opts:
+##   intensity (0..1)  louder / heavier, adds layers with min_intensity
+##   step (int)        note of the event's ladder (combo stack: card count - 1)
+##   semitones         a fixed transpose on top (the Signature cutscene's rising chops)
+##   volume_db         on top of the event's own level
+func play_event(key: String, opts := {}) -> void:
+	var ev: SfxEvent = EVENTS[key]
+	var now := Time.get_ticks_msec()
+	if ev.cooldown_ms > 0 and now - int(_event_ms.get(key, -100000)) < ev.cooldown_ms:
+		return
+	_event_ms[key] = now
+	var intensity := clampf(float(opts.get("intensity", 0.0)), 0.0, 1.0)
+	var shared := randf_range(-ev.pitch_semitones, ev.pitch_semitones)
+	var musical := ev.ladder_semitones(int(opts.get("step", -1))) + ev.intensity_semitones * intensity 		+ float(opts.get("semitones", 0.0))
+	var base_db := ev.volume_db + ev.intensity_db * intensity + float(opts.get("volume_db", 0.0))
+	for layer in ev.layers:
+		if layer.streams.is_empty() or intensity < layer.min_intensity or randf() >= layer.chance:
+			continue
+		var semis := shared + randf_range(-layer.pitch_semitones, layer.pitch_semitones)
+		if layer.follow_pitch:
+			semis += musical
+		var db := base_db + layer.volume_db + randf_range(-layer.volume_jitter_db, layer.volume_jitter_db)
+		var stream := _pick(layer)
+		var wait := layer.delay + randf() * layer.delay_jitter
+		if wait <= 0.0:
+			_play_stream(stream, db, pow(2.0, semis / 12.0))
+		else:
+			# Real time: a hitstop (Engine.time_scale) must not stretch the layering.
+			get_tree().create_timer(wait, true, false, true).timeout.connect(
+				_play_stream.bind(stream, db, pow(2.0, semis / 12.0)))
+	if ev.duck_db > 0.0 and ev.duck_time > 0.0:
+		duck_music(ev.duck_db * maxf(intensity, 0.5), ev.duck_time)
+
+
+## A take from the layer's pool, never the one it played last (when it has more than one).
+func _pick(layer: SfxLayer) -> AudioStream:
+	var n := layer.streams.size()
+	if n == 1:
+		return layer.streams[0]
+	var last: int = _last_take.get(layer.get_instance_id(), -1)
+	var i := randi() % n
+	if i == last:
+		i = (i + 1 + randi() % (n - 1)) % n
+	_last_take[layer.get_instance_id()] = i
+	return layer.streams[i]
+
+
+## Dip the Music bus for `time` seconds so a hit lands on top of the soundtrack (sidechain feel):
+## down fast, back up over the rest of the time.
+func duck_music(db: float, time: float) -> void:
+	var bus := AudioServer.get_bus_index(&"Music")
+	if bus < 0:
+		return
+	if _duck_tw and _duck_tw.is_valid():
+		_duck_tw.kill()
+	else:
+		_music_bus_db = AudioServer.get_bus_volume_db(bus)
+	var set_db := func(v: float) -> void: AudioServer.set_bus_volume_db(bus, v)
+	_duck_tw = create_tween().set_ignore_time_scale()
+	_duck_tw.tween_method(set_db, AudioServer.get_bus_volume_db(bus), _music_bus_db - db, 0.02)
+	_duck_tw.tween_method(set_db, _music_bus_db - db, _music_bus_db, maxf(time - 0.02, 0.05)) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 func _free_voice() -> AudioStreamPlayer:
@@ -160,6 +246,7 @@ func _free_voice() -> AudioStreamPlayer:
 
 ## Call right after the Duel is created (turn 1 has already started).
 func bind(d: Duel) -> void:
+	_duel = d
 	d.turn_started.connect(func(_turn: int) -> void: sfx("turn"))
 	d.card_played.connect(_on_card_played)
 	d.dish_revealed.connect(_on_dish)
@@ -182,14 +269,21 @@ func bind(d: Duel) -> void:
 		play_music("battle")
 
 
-## Both chefs are heard: the rival chops and sizzles on its own turn too.
-func _on_card_played(_side: String, card: CardInstance) -> void:
+## Both chefs are heard: the rival chops and sizzles on its own turn too (a little quieter).
+## Every card lands with a slap; an ingredient on the Counter also rings the next note of the
+## Combo Stack ladder (1st card = do, 2nd = re, ...), and the knife chops a beat later.
+func _on_card_played(side: String, card: CardInstance) -> void:
+	var db := 0.0 if side == "player" else RIVAL_DB
+	play_event("card_place", {volume_db = db})
 	if card.def.special == "signature":
-		sfx("signature")
+		sfx("signature", db)
 	elif card.def.is_ingredient():
-		sfx("chop")
+		var k: Kitchen = _duel.kitchen(side) if _duel else null
+		if k and k.combo:
+			play_event("stack_note", {step = k.stack(0).size() - 1, volume_db = db})
+		play_event("chop", {volume_db = db})
 	else:
-		sfx("sizzle")
+		play_event("sizzle", {volume_db = db})
 
 
 ## A hand card lifts under the pointer: the same paper flick, softer. Throttled so sweeping
@@ -215,8 +309,12 @@ func _on_cards_drawn(side: String, count: int) -> void:
 
 
 ## Confidence is the health bar: any real loss lands as a hit (fully blocked pressure is silent).
-func _on_confidence_lost(_target: String, _amount: int, _source: String) -> void:
-	sfx("hit")
+## Intensity grows with the share of max Confidence lost: HIT_FULL of it is a full-weight hit.
+func _on_confidence_lost(target: String, amount: int, _source: String) -> void:
+	var intensity := 0.3
+	if _duel:
+		intensity = float(amount) / maxf(1.0, _duel.fighter(target).max_confidence * HIT_FULL)
+	play_event("hit", {intensity = intensity})
 
 
 func _on_status(_target: String, status: String, _amount: int) -> void:
