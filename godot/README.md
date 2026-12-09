@@ -119,10 +119,10 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `audio_check.gd` | headless | 1 s | Audio keys and signal wiring (an exit-time "resources still in use" error is harmless) |
 | `fx_check.gd` | headless | ~35 s | FX cue budgets per tier, signal mapping, particle limits |
 | `glb_check.gd` | headless | 1 s | apis/tony.glb contain the 5 clips with loop flags |
-| `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure) |
+| `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure); checks the Flow pick and Victory FX keep moving (`7e2_…`, `9c_…` shots) |
 | `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
 | `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board/VS, loss, Continue, Championship |
-| `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`) |
+| `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`); checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |
 | `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
 | `gimmick_drive.gd` | window | ~20 s | Rival gimmick HUD (Marco Showtime, Bruno flare + phase 2) |
 | `chef_drive.gd` | window | ~20 s | Chef clips follow duel events |

@@ -222,6 +222,10 @@ func _initialize() -> void:
 	_check("input is locked while picking", ui._locked() and not duel.end_turn().ok)
 	await _wait(0.5)
 	_shot("7e_flow_pick")
+	# The backdrop keeps moving while the pick is open (rays turn, confetti falls, cards bob).
+	var fx: LuxeFx = pick.get_node("Fx")
+	var moved: bool = await _moves("7e2_flow_pick_later", 1.2)
+	_check("the pick's light and confetti keep moving", moved and fx.is_processing() and fx._bits.size() > 0)
 	if pk.offer.size() < 2 or cards.size() < 2:
 		print("ABORT: no Chef's Flow pick to click (offer %d, cards %d)" % [pk.offer.size(), cards.size()])
 		failures += 1
@@ -231,6 +235,7 @@ func _initialize() -> void:
 	await _click((cards[1] as Control).get_global_rect().get_center())
 	await _wait(0.3)
 	_check("clicking a card takes that modifier", pk.mod(chosen) == 1 and not pick.visible and not ui._locked())
+	_check("the pick FX stops and frees its confetti when it closes", not fx.is_processing() and fx._bits.is_empty())
 	_check("the HUD shows the modifier", ui.get_node("%PlayerFlow").get_child_count() >= 2)
 	await _wait(1.2)
 	_crop("7f_player_flow", Rect2(0, 0.62, 0.4, 0.38))
@@ -310,6 +315,7 @@ func _initialize() -> void:
 	await _wait(2.2)
 	_check("victory overlay shows after the announcer", ui.get_node("%Overlay").visible)
 	_shot("9_victory")
+	_check("victory confetti keeps falling", await _moves("9c_victory_later", 1.0))
 	_end()
 
 
@@ -397,6 +403,22 @@ func _drag(from: Vector2, to: Vector2, shot := "") -> void:
 	if shot != "":
 		_shot(shot)
 	await _button(to, false)
+
+
+
+## Two frames `t` seconds apart differ (the FX keeps moving); saves the second as <shot>.png.
+func _moves(shot: String, t: float) -> bool:
+	var a := root.get_texture().get_image()
+	await _wait(t)
+	var b := root.get_texture().get_image()
+	b.save_png(out_dir.path_join(shot + ".png"))
+	var diff := 0
+	for y in range(0, a.get_height(), 4):
+		for x in range(0, a.get_width(), 4):
+			if not a.get_pixel(x, y).is_equal_approx(b.get_pixel(x, y)):
+				diff += 1
+	print("  %s: %d sampled pixels changed in %.1f s" % [shot, diff, t])
+	return diff > 200
 
 
 func _shot(name: String) -> void:

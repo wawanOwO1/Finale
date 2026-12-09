@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/fx/luxe_fx.gd" id="1_luxe"]
+[ext_resource type="Shader" path="res://assets/shaders/luxe_light.gdshader" id="2_light"]
+
+[sub_resource type="ShaderMaterial" id="light_mat"]
+resource_local_to_scene = true
+shader = ExtResource("2_light")
+
+[node name="LuxeFx" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_luxe")
+
+[node name="Light" type="ColorRect" parent="."]
+show_behind_parent = true
+material = SubResource("light_mat")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

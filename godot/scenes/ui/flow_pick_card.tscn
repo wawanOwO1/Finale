@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/flow_pick_card.gd" id="1_card"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/mod_common.png" id="2_art"]
 [ext_resource type="PackedScene" path="res://scenes/ui/modifier_badge.tscn" id="3_badge"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/mod_glow.png" id="4_glow"]
 [ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="5_text"]
+[ext_resource type="Script" path="res://scripts/ui/fx/idle_bob.gd" id="6_bob"]
 
 [node name="FlowPickCard" type="Button"]
 texture_filter = 1
@@ -109,3 +110,7 @@ theme_override_colors/font_color = Color(0.463, 0.208, 0.184, 1)
 theme_override_font_sizes/font_size = 15
 text = "NEW"
 horizontal_alignment = 1
+
+[node name="Bob" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_bob")

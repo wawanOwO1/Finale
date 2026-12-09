@@ -636,7 +636,8 @@ func _fill_result_box(d: Duel) -> void:
 	%RestartLabel.position.x = (60 - floorf(PixelText.text_w(%RestartLabel.text) * 2 / 2.0)) * 3.0
 
 
-## The end of the duel plays in the Overlay: Victory = radial dim, confetti and YOU WINS! slammed in;
+## The end of the duel plays in the Overlay: Victory = radial dim, VictoryFx (turning gold light, poppers,
+## falling confetti, for as long as the Overlay is up) and YOU WINS! slammed in;
 ## Defeat = the table drains to grey and LOSER falls letter by letter. Then the result box.
 func _play_result(won: bool) -> void:
 	var d := duel
@@ -645,7 +646,7 @@ func _play_result(won: bool) -> void:
 	%Overlay.show()
 	%Desat.visible = not won
 	%DimVictory.visible = won
-	%Confetti.visible = won
+	%VictoryFx.visible = won
 	%WinWord.visible = won
 	%LoseWord.visible = not won
 	%FinishText.text = "FINISHED · TURN %d" % d.turn
@@ -655,7 +656,7 @@ func _play_result(won: bool) -> void:
 	%FinishPill.size = Vector2(pw, 13) * 3.0
 	%FinishPill.modulate.a = 0.0
 	var tw := create_tween()
-	for n: CanvasItem in [%Desat, %DimVictory, %Confetti]:
+	for n: CanvasItem in [%Desat, %DimVictory, %VictoryFx]:
 		n.modulate.a = 0.0
 		tw.parallel().tween_property(n, "modulate:a", 1.0, 0.3)
 	if won:

@@ -74,7 +74,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/px/box_red.png" id="px_box_red"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/duel/dim_victory.png" id="m_dim_victory"]
-[ext_resource type="Texture2D" path="res://assets/ui/duel/victory_confetti.png" id="m_confetti"]
+[ext_resource type="PackedScene" path="res://scenes/ui/fx/luxe_fx.tscn" id="m_luxe_fx"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/paper_panel.png" id="m_paper_panel"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/hint_pill.png" id="m_hint_pill"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/gold_button.png" id="m_gold_button"]
@@ -92,7 +92,6 @@
 
 [ext_resource type="Texture2D" path="res://assets/ui/duel/dim_serve.png" id="m_dim_serve"]
 
-[ext_resource type="Texture2D" path="res://assets/ui/duel/flow_fx.png" id="m_flow_fx"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/flow_ribbon.png" id="m_flow_ribbon"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/duel/book_spread.png" id="m_book_spread"]
@@ -2599,16 +2598,23 @@ mouse_filter = 2
 texture = ExtResource("m_dim_victory")
 expand_mode = 1
 
-[node name="Confetti" type="TextureRect" parent="Root/Overlay"]
+[node name="VictoryFx" parent="Root/Overlay" instance=ExtResource("m_luxe_fx")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
 offset_right = 1920.0
-offset_bottom = 540.0
-mouse_filter = 2
-texture = ExtResource("m_confetti")
-expand_mode = 1
+offset_bottom = 1080.0
+center = Vector2(320, 120)
+ray_length = 260.0
+glow_radius = 110.0
+ray_alpha = 0.7
+glow_alpha = 0.35
+volley = 50
+volley_every = 2.6
+fall_rate = 22.0
+twinkles = Array[Vector3]([Vector3(150, 60, 3), Vector3(490, 56, 4), Vector3(214, 110, 2), Vector3(430, 112, 3), Vector3(84, 150, 2), Vector3(560, 160, 3), Vector3(320, 30, 2)])
 
 [node name="WinWord" type="Control" parent="Root/Overlay"]
 unique_name_in_owner = true
@@ -2765,14 +2771,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Fx" type="TextureRect" parent="Root/FlowPick"]
+[node name="Fx" parent="Root/FlowPick" instance=ExtResource("m_luxe_fx")]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
 offset_right = 1920.0
 offset_bottom = 1080.0
-texture = ExtResource("m_flow_fx")
-expand_mode = 1
+center = Vector2(320, 190)
+dim = 0.8
+halos = Array[Vector4]([Vector4(174, 196, 105, 0.32), Vector4(320, 196, 105, 0.32), Vector4(466, 196, 105, 0.32)])
+twinkles = Array[Vector3]([Vector3(104, 102, 3), Vector3(244, 288, 2), Vector3(250, 94, 4), Vector3(390, 92, 3), Vector3(398, 290, 2), Vector3(536, 104, 4), Vector3(136, 36, 3), Vector3(506, 34, 3), Vector3(470, 76, 2), Vector3(168, 78, 2), Vector3(320, 300, 2), Vector3(60, 160, 2), Vector3(586, 200, 3)])
 
 [node name="FlowKicker" type="Label" parent="Root/FlowPick"]
 layout_mode = 0

@@ -12,9 +12,13 @@ const PLATE := Vector2(72, 47)
 @export var emblem_scale := 2
 ## Lift on hover (grid px), like the hovered card on the page.
 @export var hover_lift := 8.0
+## The hover halo (mod_glow.png) breathes: lowest alpha, and speed (radians per second).
+@export var glow_min := 0.65
+@export var glow_speed := 5.0
 
 var modifier: ModifierDef
 var _rest_y := 0.0
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -22,6 +26,7 @@ func _ready() -> void:
 		add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
+	set_process(false)
 
 
 ## Show modifier `m`; `owned` = stacks the player already has (picking adds one).
@@ -58,4 +63,13 @@ func place(at: Vector2) -> void:
 
 func _hover(on: bool) -> void:
 	%Glow.visible = on
+	# The idle bob (Bob, an IdleBob) parks while the card is lifted; the halo breathes meanwhile.
+	%Bob.hold = on
+	_t = 0.0
+	set_process(on)
 	create_tween().tween_property(self, "position:y", _rest_y - (hover_lift * G if on else 0.0), 0.08)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	%Glow.modulate.a = lerpf(glow_min, 1.0, 0.5 + 0.5 * cos(_t * glow_speed))

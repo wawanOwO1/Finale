@@ -4,7 +4,7 @@
 // ChibiArt), so only the shapes come from here. 9-patch pieces list their margins in Ui.PX_MARGINS.
 // Run from the repo root: node art/canvas/export_moments.mjs
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,8 +43,8 @@ const PIECES = [
     S(bx, by, bw, 30, K.goldLo, 2); S(bx, by, bw, 29, K.gold, 2); R(bx + 2, by, bw - 4, 1, K.goldHi);
     S(bx + 3, by + 3, bw - 6, 23, K.redLo, 1); S(bx + 3, by + 3, bw - 6, 22, K.red, 1); R(bx + 4, by + 3, bw - 8, 1, "#d9675c");`, "4,4,345,35"],
   [M, "popper", "popper(4 + 30, 4 + 40, 1);", "4,4,40,46"],
-  // Flow pick backdrop: dim + gold light as alpha, confetti, twinkles and poppers (lib/flow_fx.js).
-  [M, "flow_fx", readFileSync(join(here, "lib/flow_fx.js"), "utf8"), "0,0,640,360"],
+  // The Flow pick backdrop (rays, glow, confetti, twinkles, poppers) and the victory confetti are drawn
+  // live in the game by LuxeFx (godot/scenes/ui/fx/luxe_fx.tscn), after lib/fx.js flowLight + partyBurst.
   // Recipe Book (duel_moments.html 1): cover, pages, spine, title tab, close X, pager arrows, rules,
   // the plate and the Perfect box; the text, dish pile and steps are drawn in the game. At grid (108, 18).
   [M, "book_spread", `S(111, 45, 420, 296, K.shadow, 6);
@@ -65,9 +65,7 @@ const PIECES = [
   [M, "cutin_bar", `const top = 3, h = 84;
     for (let j = 0; j < h; j++) { const off = Math.round((h - j) * 0.35); R(-10 + off, top + j, W + 20, 1, j < 3 ? "#3a302c" : j > h - 3 ? K.shadow : "#1d1817"); }
     R(0, top - 3, W, 2, K.goldHi); R(0, top + h + 1, W, 2, K.goldHi);`, "0,0,640,90"],
-  // Victory confetti (static, as on the page) and the dims.
-  [M, "victory_confetti", `seed = 4; const cs = [K.gold, K.goldHi, K.red, K.sage, K.teal, K.plumHi, K.text];
-    for (let i = 0; i < 140; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * 170); R(x, y, 3, 2, cs[i % cs.length]); if (i % 3 === 0) P(x + 1, y + 2, cs[(i + 3) % cs.length]); }`, "0,0,640,180"],
+  // The dims.
   [M, "dim_victory", RADIAL(320, 120, 260, 0.35, 0.8), "0,0,640,360"],
   [M, "dim_serve", RADIAL(320, 214, 200, 0.25, 0.7), "0,0,640,360"],
   [D, "dim_count", RADIAL(320, 160, 260, 0.45, 0.82), "0,0,640,360"],

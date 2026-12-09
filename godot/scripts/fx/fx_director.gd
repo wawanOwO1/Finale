@@ -264,6 +264,7 @@ func prewarm() -> void:
 
 
 func _apply_quality() -> void:
+	LuxeFx.low_quality = quality_low
 	if hud:
 		hud.amount_scale = 0.5 if quality_low else 1.0
 	if cutscene:

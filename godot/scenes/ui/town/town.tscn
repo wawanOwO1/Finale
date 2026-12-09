@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/town/town_view.gd" id="script"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/street.png" id="street"]
 [ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="portrait"]
-[ext_resource type="Script" path="res://scripts/ui/fx/luxe_fx.gd" id="luxe_fx"]
+[ext_resource type="PackedScene" path="res://scenes/ui/fx/luxe_fx.tscn" id="luxe_fx"]
 [ext_resource type="Script" path="res://scripts/ui/fx/hover_pillar.gd" id="hover_pillar"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/big_button.png" id="px_big_button"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/room_lobby.png" id="room_lobby"]
@@ -1100,15 +1100,8 @@ grow_vertical = 2
 color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
 
-[node name="LuxeFx" type="Control" parent="Stage/LevelUp"]
+[node name="LuxeFx" parent="Stage/LevelUp" instance=ExtResource("luxe_fx")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("luxe_fx")
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/LevelUp"]
 layout_mode = 0
@@ -1814,15 +1807,8 @@ grow_vertical = 2
 color = Color(0.086, 0.075, 0.071, 1)
 mouse_filter = 2
 
-[node name="LuxeFx" type="Control" parent="Stage/EndScreen"]
+[node name="LuxeFx" parent="Stage/EndScreen" instance=ExtResource("luxe_fx")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("luxe_fx")
 center = Vector2(320, 150)
 glow_radius = 120.0
 twinkles = Array[Vector3]([Vector3(250, 100, 3), Vector3(392, 90, 4), Vector3(244, 180, 2), Vector3(398, 168, 3), Vector3(158, 40, 3), Vector3(484, 30, 3)])

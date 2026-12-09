@@ -39,7 +39,6 @@ node art/canvas/render.mjs art/canvas/title.html title_value.png 3 --value
 | `lib/cardart.js` | Card illustrations, direction B "Burst": `CARD_ART[art](x, y, 54, 40)` paints the art window (rays in the type color, the ingredient in action, the keyword effect); `card()` uses it unless `flat` |
 | `lib/cardart_more.js` | Burst art for the cards not drawn in `cardart.js` |
 | `lib/chibi.js` | Modular chibi chef rig (ChefLook parts), `drawChibi` |
-| `lib/flow_fx.js` | Chef's Flow pick FX: dim + light rays as alpha, party burst, twinkles, confetti poppers |
 | `lib/viewer.js` | The page viewer (scale, value check, export) |
 | `lib/page.css` | Page chrome |
 | `render.mjs` | Node renderer: runs a page's scripts, writes a PNG (supports `rgba()` fills, written as alpha) |

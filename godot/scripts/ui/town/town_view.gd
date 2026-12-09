@@ -39,6 +39,8 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 @export var fade_time := 0.22
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
 @export var hover_lift := 12.0
+## Idle bob of the Level up and Card picker cards (grid pixels; 0 = still).
+@export var idle_bob := 2.0
 
 var season: Season
 var almanac: Almanac
@@ -196,7 +198,9 @@ func level_up(level: int, offer: Array[ModifierDef], bonus: String) -> int:
 	(%LevelUp.get_node("Ribbon/RibbonText/Sub") as Label).text = "+%d max Confidence%s" % [season.level_confidence, bonus]
 	_clear(%LevelCards)
 	for i in offer.size():
-		%LevelCards.add_child(_modifier_card(i, offer[i]))
+		var card := _modifier_card(i, offer[i])
+		_bob(card, card)
+		%LevelCards.add_child(card)
 	_open(%LevelUp)
 	var v: Variant = await picked
 	return v if v is int else -1
@@ -214,6 +218,7 @@ func pick_card(title: String, sub: String, offers: Array[Dictionary]) -> int:
 		var holder: Control = b.find_child("Holder", true, false)
 		b.mouse_entered.connect(%HoverPillar.show_for.bind(holder))
 		b.mouse_exited.connect(%HoverPillar.fade.bind(holder))
+		_bob(holder, b)
 		%PickerCards.add_child(b)
 	_open(%Picker, true)
 	var v: Variant = await picked
@@ -824,6 +829,15 @@ func _clear(box: Node) -> void:
 
 ## Dark pixel frame (or paper) as a clickable card: `piece` normally, `hover_piece` under the mouse
 ## (the same piece = a brighter tint), dimmed when disabled.
+## Pick cards bob gently while they wait (IdleBob on `target`), and park while `button` is hovered.
+func _bob(target: Control, button: Button) -> void:
+	var bob := IdleBob.new()
+	bob.amplitude = idle_bob
+	target.add_child(bob)
+	button.mouse_entered.connect(func() -> void: bob.hold = true)
+	button.mouse_exited.connect(func() -> void: bob.hold = false)
+
+
 func _frame_button(b: Button, piece: String, hover_piece := "frame_gold") -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

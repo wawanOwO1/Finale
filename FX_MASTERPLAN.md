@@ -238,6 +238,30 @@ All particles: `one_shot`, high `explosiveness`, `lifetime` ≤ 0.8 s, `fixed_fp
 - Signature aura: 2 additive sprites (soft circle + 4-frame flame flipbook) behind Apis, not `Environment.glow`.
 - Card/gold shine: a `CanvasItem` shader with a moving diagonal band (procedural, similar to `_pulse`).
 
+### 5.5a Celebration screens stay alive (9 Dec 2026)
+
+Pick and celebration screens never stand still while they are open (Vampire Survivors level-up / chest feel).
+One scene does the backdrop everywhere: **`LuxeFx`** (`scenes/ui/fx/luxe_fx.tscn`, script `scripts/ui/fx/luxe_fx.gd`),
+instanced in the Chef's Flow pick (`FlowPick/Fx`, dim 0.8 + a halo behind each card), the Victory overlay
+(`Overlay/VictoryFx`), town Level up and the champion End screen. While shown:
+
+- **Light** child: `assets/shaders/luxe_light.gdshader` on a full-screen `ColorRect` (no textures). Gold rays turn
+  (`spin`), the glow and card halos breathe (`pulse`, `pulse_speed`), the glow is banded. Worked out per 640×360
+  grid cell, so the turning rays stay pixel-stepped. Colors from `art/canvas/lib/fx.js` flowLight.
+- **Confetti** drawn in `_draw` on whole grid pixels: both corner poppers fire when the screen opens (`burst`),
+  then take turns every `volley_every` s (`volley`) with a 0.18 s kick and puff; confetti keeps falling from the
+  top (`fall_rate`) and the strips tumble (flat → edge-on → upright, `tumble`). At most `max_bits` alive.
+- **Twinkles** blink in turn (`twinkles`, `twinkle_speed`).
+- Hidden → `_process` off and the confetti array is freed. The node runs with `process_mode = Always`.
+- **FX Quality Low** (`FxDirector` sets `LuxeFx.low_quality`): half the confetti (bursts, volleys, fall rate, cap).
+
+Cards on those screens bob gently: **`IdleBob`** (`scripts/ui/fx/idle_bob.gd`), a node under the card that moves its
+parent ±`amplitude` grid px, snapped to the 3 px grid, out of phase with its neighbours. It takes anything else
+that moves the card (a container, a hover tween) as the new rest position, and `hold` parks it while the card is
+hovered. The Flow pick card (`flow_pick_card.tscn` → `Bob`) lifts 8 grid px on hover and its `mod_glow` halo
+breathes; the town Level up and Card picker cards get one each (`TownView.idle_bob`); the Card picker keeps its
+`HoverPillar` (rising motes). The Signature cut-in rays (`CUTIN_SHADER`) turn for the whole 1.6 s cut-in.
+
 ### 5.6 Numbers & text
 
 - Damage numbers: big pop → hold → fall, colored by tier. T2/T3 use the same **slam** as the announcer.
@@ -315,7 +339,7 @@ Short version: skip 0.25–0.90 (the close-up) and go straight to the impact fra
 - [ ] No `instantiate()`, `load()` or node `new()` on the hit path. `preload` everything.
 - [ ] FX audio as short mono `.ogg`. Voice lines preloaded before the Signature is available.
 - [ ] **F3** debug overlay: FPS, `Performance.TIME_PROCESS`, draw calls, active particles. Used when testing the Web build.
-- [ ] **FX Quality Low** (automatic or manual): particles ×0.5, `fx_chroma`/`fx_radial` off, short cutscene version, crowd does not bob.
+- [ ] **FX Quality Low** (automatic or manual): particles ×0.5 (LuxeFx confetti too), `fx_chroma`/`fx_radial` off, short cutscene version, crowd does not bob.
 - [ ] Test in a real Web build (not the editor): Chrome + Firefox, laptop iGPU, 1600×900 and 1280×720 tabs.
 
 ---
@@ -383,7 +407,8 @@ prewarm. They are the cheapest and the most felt.
 |---|---|---|
 | `tests/fx_check.gd` | headless | Every `data/fx/*.tres` is valid, tier ↔ budget (e.g. T0 may not have a flash), every `Duel` signal in §3.2 has a cue |
 | `tests/fx_drive.gd` | window | Plays Serve Cooked / Perfect / Signature / KO, saves screenshots on the impact frame, measures the max frame time (fails on any frame > 50 ms after prewarm) |
-| `tests/ui_drive.gd` | window | FX never blocks drag/click (FxLayer `mouse_filter = IGNORE`) |
+| `tests/ui_drive.gd` | window | FX never blocks drag/click (FxLayer `mouse_filter = IGNORE`); the Flow pick and Victory backdrops keep moving (two frames 1 s apart differ) and the pick FX stops when it closes |
+| `tests/town_gallery.gd` | window | Level up and End screen LuxeFx keep moving, an idle Card picker card bobs on the 3 px grid, LuxeFx stops when its screen closes |
 | `tests/hit_probe.gd` | window | UI shake does not move click areas permanently |
 
 ---
