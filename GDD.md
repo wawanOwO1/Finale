@@ -62,7 +62,7 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 
 **Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: sized so a duel lasts **6–9 player turns** at every stage of a run (tuned 7 Dec with `tests/combo_balance.gd`): roughly **Easy 180 · Even 225 → 330 · Hard 360 → 450 · Élodie 500 · Bruno 600**. In the code: the rival's base Confidence × the SeasonDirector's `easy_hp` 3.5 · `even_hp` 4.5 · `hard_hp` 6 (the Championship elite `elite_hp` 9, the boss `boss_hp` 4.5, since its base is already ~2.5× a grunt's), then × (1 + 0.15 per level above 1); the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` 4.5 on `Main`.
 
-**Rival hits** scale the same way (tuned 8 Dec with `tests/combo_balance.gd`): the rival's `pressure_scale` × the SeasonDirector's `hard_pressure` **1.7** on Hard and `elite_pressure` **2.3** for Élodie (Easy, Even and the boss ×1; `rival_pressure_per_level` 0). Smart-bot win rate per single fight: Easy ~100 % · Even ~80–95 % · Hard ~75–85 % · Élodie ~63 % · Bruno ~70 %. These per-fight numbers are separate from the whole-run targets in §5.10, which still need a calendar run harness (audit C4).
+**Rival hits** scale the same way (tuned 8 Dec with `tests/combo_balance.gd`): the rival's `pressure_scale` × the SeasonDirector's `hard_pressure` **1.7** on Hard and `elite_pressure` **2.3** for Élodie (Easy, Even and the boss ×1; `rival_pressure_per_level` 0). Smart-bot win rate per single fight: Easy ~100 % · Even ~80–95 % · Hard ~75–85 % · Élodie ~63 % · Bruno ~70 %. These per-fight numbers are separate from the whole-run numbers in §5.10 (`tests/run_sim.gd`).
 
 ### 4.2 Player turn
 Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN** banner → rival drafting (animated) → loop until someone gives up. Timing and architecture details are in [GRAND_DESIGN.md §1](GRAND_DESIGN.md).
@@ -220,7 +220,7 @@ AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 **Implementation.** `RecipeDef.cuisine` (enum) · `EnemyDef.specialty`, `weakness`, `weakness_phase2`, `studies_weakness_after` · the flat ±Pressure applies in `Duel`'s Serve resolution, which emits `cuisine_reaction(side, kind)` for the UI · `RunState` keeps the per-cuisine tally and passes Reputation into the duel · `Almanac` stores weakness discovery per rival · tunables (`weakness_bonus`, `specialty_penalty`, `reputation_threshold`, `stumped_heat`) are `@export` on the duel system node in `main.tscn`.
 
 ## 5. Run progression ✅ graybox (3 Dec)
-*Decided 3 Dec 2026, graybox in the code the same day:* `Season` (`scripts/core/season.gd`, pure rules + save), the `SeasonDirector` node in `main.tscn` (every number below is an `@export` there), the hub / Arena / Market / Bookshop / Practice Kitchen / level-up screens on the Course Path view (`Main.calendar`, on by default; off = the old Course Path). Tests: `tests/season_check.gd`, `tests/season_drive.gd`. **Not built yet:** intro panels, the VS screen tabs, Upgrade / Master a Recipe, Signature-rarity cards, more Kitchen Tools (only Family Recipe exists), and the full-run balance bot (§5.10). Replaces the old Course Path (a StS-style list of encounter cards). The run is now a **hub-and-arena campaign on a calendar**: a town hub you return to between fights, an arena where you pick who to fight, and a fixed **Championship day** that ends in the boss. Structure first; panels, art and cutscene polish come last.
+*Decided 3 Dec 2026, graybox in the code the same day:* `Season` (`scripts/core/season.gd`, pure rules + save), the `SeasonDirector` node in `main.tscn` (every number below is an `@export` there), the hub / Arena / Market / Bookshop / Practice Kitchen / level-up screens on the Course Path view (`Main.calendar`, on by default; off = the old Course Path). Tests: `tests/season_check.gd`, `tests/season_drive.gd`; whole-run balance: `tests/run_sim.gd` (§5.10). **Not built yet:** intro panels, the VS screen tabs, Upgrade / Master a Recipe, Signature-rarity cards and more Kitchen Tools (only Family Recipe exists). Replaces the old Course Path (a StS-style list of encounter cards). The run is now a **hub-and-arena campaign on a calendar**: a town hub you return to between fights, an arena where you pick who to fight, and a fixed **Championship day** that ends in the boss. Structure first; panels, art and cutscene polish come last.
 
 > **Supersedes the Course Path spine in [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md).** Still valid from LEVEL_DESIGN.md: the rival ladder and gimmicks (§3), "Learn their kitchen" (§4.2), the healing budget (§5, now applied inside the Championship) and the balancing tools (§7). The duel itself is being reworked into a realtime card battler ([REALTIME_DUEL.md](REALTIME_DUEL.md)); this section is written to work with either duel.
 
@@ -338,11 +338,29 @@ There is no Rest option: Confidence is already full for every free-day duel.
 - Title screen: **Continue** (only if a save exists) and **New Run** (asks for confirmation if it would overwrite a save). A finished or lost run deletes the save. The Almanac keeps its own save across runs (knowledge, not power).
 
 ### 5.10 Balance targets
-Checked with a bot in `tests/sim.gd` that plays a full run (Arena choice → shop → Championship):
-- A player who wins most free days (Even/Hard) should beat **Bruno ±70%** of the time.
-- A player who loses about half the free days should beat Bruno only **±25%**.
+Measured with `tests/run_sim.gd` (headless, ~1 s per run): bots play whole calendar runs with the game's rules and the tuning read from `main.tscn`: Arena pick → Market / Bookshop / Practice Kitchen → duel → card reward → level-up picks → Championship.
+- A player who wins most free days (Even/Hard) should become **champion ±70%** of the time.
+- A player who loses about half the free days should become champion only **±25%**.
 - Win rates on free days: Easy ±90%, Even ±70%, Hard ±45%.
-- The gap between those two players is the proof that the week matters. If both win against Bruno at similar rates, rewards or the loss penalty are too weak.
+- The gap between those two players is the proof that the week matters. If both win the Championship at similar rates, rewards or the loss penalty are too weak.
+
+**First measurement (11 Dec, 100 runs per row, tuning as in §4.1).** *smart* = RivalAI plays Apis, shops for its books, removes Quick Chop; *mixed* = each duel smart or a random-card player at random; *simple* = random cards, random buys.
+
+| Bot · Arena pick | Champion | Free-day wins | Free-day win rate | Élodie (of reached) | Bruno (of reached) | Turns per run |
+|---|---|---|---|---|---|---|
+| smart · always Even | **88 %** | 5.8 / 6 | Even 97 % | 92 % | 96 % | 66 |
+| smart · Hard after a win | 77 % | 4.4 / 6 | Even 94 % · Hard 66 % | 86 % | 92 % | 74 |
+| smart · always Hard | 65 % | 3.1 / 6 | Hard 52 % | 77 % | 90 % | 76 |
+| smart · always Easy | 57 % | 5.8 / 6 | Easy 98 % | 78 % | 76 % | 68 |
+| mixed · always Even | 27 % | 4.8 / 6 | Even 79 % | 50 % | 69 % | 90 |
+| simple · random tier | **0 %** | 1.5 / 6 | Easy 45 % · Even 32 % · Hard 2 % | — (4 % reach her) | — | 89 |
+
+What it says:
+- **The careful player is above target** (88 % vs ~70 %), and Élodie, not Bruno, is where runs end. The Championship loses only ~10–15 Confidence per qualifier round, so the +30 % heal keeps a smart player near full.
+- **Even is the dominant pick.** Always-Hard is *worse* than always-Even (65 % vs 88 %): a Hard loss costs 30 % of your Tips and gives no card, and the extra 40 Tips / 20 XP of a Hard win do not make up for it. Easy (no card reward) leaves a thin deck (11.5 cards) and the worst Championship. The week matters, but the Easy/Even/Hard choice has one right answer.
+- **The week matters for a smart player** (always-Hard: 5–6 free-day wins → 92 % champion, 0–2 wins → 26 %). For the mixed player the Championship duels themselves decide (27 % whatever the week).
+- **A new player has no chance** (simple bot 0 %, already out in the first qualifier 74 % of the time). The simple bot is a weak stand-in for a human, but it points at onboarding and the early Arena difficulty.
+- **Run length:** about 12 duels and 66–90 player turns. A first playtest has to put minutes on that.
 
 ## 6. Jam-version content
 
@@ -567,5 +585,5 @@ godot/
 - [ ] **Élodie's and Bruno's Confidence scale** for a 100-Confidence player: tune with `tests/balance.gd` when they are built.
 - [ ] **Run length:** 1 tutorial + 6 free days + 5 Championship rounds ≈ 12 duels, maybe 40–50 minutes. Too long for judges? Measure in the first full playtest; `free_days` can drop to 4.
 - [ ] **Permanent run modifiers** (one per level-up) on top of Flow modifiers: check they don't snowball. Option: a separate, milder pool for level-ups.
-- [ ] **Championship recovery (+30%)** and the **−30% Tips loss penalty**: tune with the full-run bot (§5.10).
+- [ ] **Championship recovery (+30%)** and the **−30% Tips loss penalty**: first numbers in §5.10 (`tests/run_sim.gd`, 11 Dec): the smart player is above target and always-Hard does worse than always-Even; tune next.
 - [ ] **Card rarities:** assign `rarity` to every card in §6.2 and make sure Rare/Signature cards change how a turn plays.

@@ -7,7 +7,7 @@
   Each test writes its full output to <OutDir>\<name>.log. A test fails on a non-zero exit code, a
   "FAIL" check line, or any GDScript parse/script error (Godot can exit 0 after one).
 
-  Not run here: balance.gd, run_balance.gd and combo_balance.gd (measurements, not pass/fail),
+  Not run here: balance.gd, run_balance.gd, combo_balance.gd and run_sim.gd (measurements, not pass/fail),
   gameplay_demo.gd (video recorder) and glb_render.gd (renders model sheets).
 
 .EXAMPLE
