@@ -95,7 +95,7 @@ Run tuning (26 Nov, §7.2): every rival hits and blocks softer (`pressure_scale`
 - Counter: have Composure ready on the glow turn, or race him so he Serves early.
 
 ### 3.2 Élodie — Elite ✅ (26 Nov)
-> In the code: `EnemyDef.crowded_station` (5) and `crowded_rattled` (1), checked at the start of her turn; toast + Smug emote.
+> In the code: `EnemyDef.crowded_station` (5) against the old Stations and `crowded_counter` (7) against the Combo Stack Counter, `crowded_rattled` (1), checked at the start of her turn; toast + Smug emote.
 - `patient` profile: Perfect Order, defends when her Confidence < 40%.
 - **Gimmick:** if a player Station holds ≥ 5 cards at the start of her turn, the player is Rattled 1 (reads the public card count).
 - Weakness MEXICAN is **studied** after 2 hits (`STUDIED` chip). Your Reputation counts as an extra Specialty (`KNOWN`).

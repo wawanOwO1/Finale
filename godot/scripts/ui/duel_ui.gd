@@ -2123,7 +2123,7 @@ func _on_gimmick(kind: String, amount: int) -> void:
 			_toast("SHOWTIME! %s's held dish hits +%d!" % [who, amount])
 			_emote.pop("confident")
 		"crowded":
-			_toast("%s frowns at your crowded Station: Rattled!" % who)
+			_toast("%s frowns at your crowded %s: Rattled!" % [who, "Counter" if duel.combo() else "Station"])
 			_emote.pop("smug")
 		"flare":
 			_toast("Grill flare! Your next Serve is Burnt.")

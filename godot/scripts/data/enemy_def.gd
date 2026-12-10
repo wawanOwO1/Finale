@@ -49,6 +49,9 @@ extends Resource
 ## Élodie: at the start of her turn, if one of your Stations holds at least this many cards,
 ## you get Rattled `crowded_rattled`. 0 = off.
 @export_range(0, 7) var crowded_station := 0
+## The same check against Apis's Combo Stack Counter (GDD §4.9): this many cards or more held into
+## her turn. Overcook caps a Counter at about 8, so keep it below that. 0 = off.
+@export_range(0, 12) var crowded_counter := 0
 @export_range(1, 5) var crowded_rattled := 1
 ## Bruno "Grill flare": every this many rival turns (phase 1 only) you get Burnt 1. 0 = off.
 @export_range(0, 5) var flare_every := 0

@@ -2,30 +2,30 @@
 
 A reference document for every **modifier** in FINALE. The source of truth for the numbers is `godot/data/modifiers/*.tres`
 (editable in the Inspector); the effects are coded per `id` in `godot/scripts/core/duel.gd`.
-The initial design is in `GRAND_DESIGN.md` §5. In-game text is in English.
+Apis plays the **Combo Stack** (GDD §4): one Counter scored Base × Mult. Rivals still cook short dishes on two small
+Stations with the old Perfect Order rules, so a few modifiers work differently per side (marked below).
+In-game text is in English.
 
 ---
 
 ## 1. What a modifier is
 
-- A **temporary power-up per duel**, not permanent between duels. Modifiers and Chef's Flow reset every new duel
-  (the Kitchen is created anew each duel). What is permanent for the whole run is the Kitchen Tool (GDD §6.4), not the modifier.
-- Obtained through **Chef's Flow**: every **Perfect Order** Serve = +1 Flow. A Cooked or Improvised Serve = +0.
-- When Flow reaches the threshold, Flow returns to 0 and a **pick 1 of 3 modifiers** appears.
-- Both the player and the rival can get modifiers. The rival picks automatically through `RivalAI.pick_modifier`.
-- There is no RNG in a modifier's effect: damage, Quality and buffs are always certain. RNG exists only in the **offers**
-  (streams `offers` / `offers_enemy`, following the duel seed, so they can be reproduced).
+- A **power-up per duel**. Modifiers and Chef's Flow reset every new duel (the Kitchen is created anew each duel).
+- Two ways to get one:
+  - **Chef's Flow** (in a duel): Apis gets **+1 Flow per dish** in a Serve (a 3-dish Serve gives +3), but at most
+    **one** pick per Serve. A rival gets +1 Flow per Perfect Order Serve.
+  - **Level-up** (calendar run, GDD §5.5): pick 1 of 3; it becomes a **run modifier**, active from turn 1 of every
+    later duel. Flow modifiers stack on top.
+- What is permanent without a pick is the Kitchen Tool (GDD §6.4).
+- There is no RNG in a modifier's effect. RNG exists only in the **offers** (streams `offers` / `offers_enemy` per
+  duel, `levelup_N` per run), so they can be reproduced from a seed.
 
 ### Flow thresholds
 
-| Side | Threshold (Perfect Serves per modifier) | Where to change |
+| Side | Flow per modifier | Where to change |
 |---|---|---|
 | Player (Apis) | **1 → 2 → 3**, then stays at 3 | `Duel.PLAYER_FLOW`, `Main` Inspector → Balance |
-| Rival (default) | **3 → 4 → 5**, then stays at 5 | `EnemyDef.flow_thresholds` (`data/enemies/*.tres`) |
-
-The design's initial threshold was 2 → 3 → 4. Phase G (balancing) lowered it to 1 → 2 → 3 because Flow almost
-never triggered (GRAND_DESIGN §8.2). The existing rivals (Tony, Rosa) use the default. Marco, Élodie and Bruno are not
-in the data yet, so the thresholds in GRAND_DESIGN §5.4 only apply once they are built.
+| Rival (default) | **3 → 4 → 5**, then stays at 5 | `EnemyDef.flow_thresholds` (`data/enemies/*.tres`); Marco 2/4/5, Élodie and Bruno 2/3/4 |
 
 ---
 
@@ -37,22 +37,22 @@ Card text uses `X` in place of a number. The number `X` = `amount` × the number
 
 | Modifier | id | In-game text | Amount | Stack | Build tag |
 |---|---|---|---|---|---|
-| **Hot Pan** | `hot_pan` | Every Serve deals +X Pressure. | 3 | Yes (+3 / stack) | — |
-| **Steady Hands** | `steady_hands` | +X Composure each time you place an ingredient. | 1 | Yes (+1 / stack) | — |
-| **Encore** | `encore` | Perfect Order multiplier +X. | 0.25 | Yes (+0.25 / stack) | — |
-| **Extra Burner** | `extra_burner` | After a Perfect Order Serve, +X Heat next turn. | 1 | No | — |
+| **Hot Pan** | `hot_pan` | Every Serve deals +X Pressure. | 3 | Yes | — |
+| **Steady Hands** | `steady_hands` | +X Composure each time you place an ingredient. | 1 | Yes | — |
+| **Encore** | `encore` | Every Serve: Mult ×1.25. Stacks multiply. | 0.25 | Yes | — |
+| **Extra Burner** | `extra_burner` | After a Serve with a dish, +X Heat next turn. | 1 | No | — |
 | **Prep Cook** | `prep_cook` | Draw +X card at the start of each turn. | 1 | No | — |
-| **Crowd Favorite** | `crowd_favorite` | +X Hype on every Serve. | 10 | Yes (+10 / stack) | — |
-| **Spice Whisperer** | `spice_whisperer` | Placing a SPICE ingredient gives the rival Spicy X. | 1 | Yes (+1 / stack) | `SPICE` |
-| **Second Wind** | `second_wind` | After you win this duel, restore X Confidence. | 8 | Yes (+8 / stack) | — (run only: never offered to rivals) |
+| **Crowd Favorite** | `crowd_favorite` | +X Hype on every Serve. | 10 | Yes | — |
+| **Spice Whisperer** | `spice_whisperer` | Placing a SPICE ingredient gives the rival Spicy X. | 1 | Yes | `SPICE` |
+| **Second Wind** | `second_wind` | After you win this duel, restore X Confidence. | 8 | Yes | — (run only: never offered to rivals) |
 
 ### Rare (3)
 
 | Modifier | id | In-game text | Amount | Stack | Build tag |
 |---|---|---|---|---|---|
-| **Free Move** | `free_move` | Move a top card up to X times per turn. | 2 | No | — |
+| **Free Move** | `free_move` | Move a top card up to X times per turn. | 2 | No | — (never offered to Apis: no move on the Counter) |
 | **Mise Master** | `mise_master` | Mise en Place also helps when your hand has only 1 ingredient. | 1 | No | — |
-| **Plating Pro** | `plating_pro` | Garnish gives xX Quality. | 2 | No | — |
+| **Plating Pro** | `plating_pro` | Filler cards (in no dish) give xX Quality. | 2 | No | — |
 
 Icons: Hot Pan `heat`, Steady Hands `composure`, Encore `check`, Extra Burner `heat`, Prep Cook `draw`,
 Crowd Favorite `hype`, Spice Whisperer `spicy`, Second Wind `confidence`, Free Move `arrow`, Mise Master `inspired`, Plating Pro `crown`.
@@ -61,46 +61,52 @@ Crowd Favorite `hype`, Spice Whisperer `spicy`, Second Wind `confidence`, Free M
 
 ## 3. How each modifier works
 
-| Modifier | When it is active | Exact effect | Code |
+| Modifier | Apis (Combo Stack) | Rival (Stations) | Code |
 |---|---|---|---|
-| **Hot Pan** | Every Serve, after the dish is resolved | Adds flat Pressure to the opponent: `3 × stack`. Applies on **every** Serve (the initial design said "the first Serve each turn"; the same thing, since Serve is only once per turn). Does not run if the duel is already over. | `Duel.serve_bonus`, `serve()` |
-| **Steady Hands** | Each time an ingredient is placed on a station | +`1 × stack` Composure. Techniques do not trigger it. | `play_card` |
-| **Encore** | When computing the Serve multiplier | The Perfect Order multiplier becomes `1.5 + 0.25 × stack` (stack 1 = ×1.75, stack 2 = ×2.0). | `Duel.perfect_mult` |
-| **Extra Burner** | A Perfect Serve, used at the start of the next turn | Next turn's Heat +1 above the maximum. One use per trigger, does not stack. | `serve()`, `_start_turn` |
-| **Prep Cook** | The start of every turn | Draw +1 card above the normal hand size. | `_start_turn` |
-| **Crowd Favorite** | Every Serve | +`10 × stack` Hype, on top of the recipe's Hype. Speeds up the Signature Dish. | `serve()` |
-| **Spice Whisperer** | Each time a `SPICE`-tagged ingredient is placed | The opponent gets Spicy `1 × stack`. Only offered to decks that have a `SPICE` build. | `play_card` |
-| **Free Move** | The move-top-card action | The per-turn move allowance becomes 2 (instead of 1). | `Duel._move_left` |
-| **Second Wind** | When the duel is won | `RunState.finish_duel` adds `8 × stack` Confidence to the run (capped at max). Does nothing outside a run. Rivals never get it (`ModifierDef.run_only`). Shown on the result screen. | `Duel.win_heal` |
-| **Mise Master** | After the turn-start draw | Mise en Place (bad-luck protection) also triggers when the hand has ≤ 1 placeable ingredient, not only 0. Still max 1× per turn. | `Duel._mise_en_place` |
-| **Plating Pro** | When computing the dish's Quality | The Quality from Garnish cards (cards on the plate beyond the recipe's ingredients) is multiplied by 2. The initial design said "Garnish max +2 → +4", but the rules have no Garnish cap yet, so it was replaced by ×2. | `Duel.dish_quality` |
+| **Hot Pan** | Flat `3 × stack` Pressure after each Serve, outside Base × Mult (small next to a 100+ Serve) | Same | `Duel.serve_bonus` |
+| **Steady Hands** | +`1 × stack` Composure per ingredient placed (Techniques do not count) | Same | `play_card` |
+| **Encore** | Serve Mult × `1.25 ^ stacks` | Perfect Order multiplier `1.5 + 0.25 × stack` | `combo_score`, `Duel.perfect_mult` |
+| **Extra Burner** | A Serve with at least one dish → +1 Heat next turn (one use per trigger) | After a Perfect Serve | `_do_combo_serve`, `_start_turn` |
+| **Prep Cook** | Draw +1 above the hand size each turn | Same | `_start_turn` |
+| **Crowd Favorite** | +`10 × stack` Hype per Serve, on top of each dish's Hype | Same | serve |
+| **Spice Whisperer** | Placing a `SPICE` ingredient gives the rival Spicy `1 × stack` | Same | `play_card` |
+| **Second Wind** | When the duel is won, `RunState.finish_duel` adds `8 × stack` Confidence to the run (capped at max) | Never offered | `Duel.win_heal` |
+| **Free Move** | Not offered | The move-top-card allowance becomes 2 (the AI does not move cards) | `Duel._move_left` |
+| **Mise Master** | Mise en Place (bad-luck protection) also triggers with ≤ 1 placeable ingredient in hand, max 1× per turn | Same | `Duel._mise_en_place` |
+| **Plating Pro** | Filler cards on the Counter (in no dish) add their Quality ×2 to Base | Garnish Quality ×2 | `combo_score`, `Duel.dish_quality` |
 
 ---
 
 ## 4. Offers (pick 1 of 3)
 
-Made in `Duel._make_offer(side)`:
+**Chef's Flow** offers are made in `Duel._make_offer(side)`:
 
 1. **Composition**: 2 Common slots + a 3rd slot (Rare 25%, Common 75%).
 2. **Rarity pity**: after 3 consecutive offers without a Rare (`RARE_PITY`), the 3rd slot is guaranteed to be Rare.
-3. **No duplicates** within one offer.
-4. **Already-owned non-stackables** are not offered again. Stackable ones may reappear and add a stack.
-5. **Build match**: a build = an ingredient tag with ≥ 3 cards in the deck. A tagged modifier (currently only
-   Spice Whisperer, tag `SPICE`) only appears if the deck uses that tag. If one matches, at least 1 of the 3
-   is that tagged modifier (filling the first Common slot).
-6. **Thin pool**: if there are fewer than 3 candidates, the rest is filled from whatever remains. If it is empty,
-   there is no offer and Flow is still reset.
+3. **No duplicates** within one offer; **already-owned non-stackables** (run modifiers included) are not offered again.
+4. **Never offered to Apis**: Free Move (Combo Stack), and anything in the duel's `player_no_offer`. The calendar puts
+   **Second Wind** there on free days, where Confidence is full for every duel anyway (`Season.duel_opts`); in the
+   Championship it is offered.
+5. **Run only**: Second Wind is never offered to a rival.
+6. **Build match**: a build = an ingredient tag with ≥ 3 cards in the deck. A tagged modifier (only Spice Whisperer,
+   tag `SPICE`) only appears if the deck uses that tag; if one matches, it takes the first Common slot.
+7. **Thin pool**: fewer than 3 candidates → filled from whatever remains. Empty → no offer, Flow still resets.
 
-UI flow for the player: the `FlowPick` overlay appears ±1.2 seconds after the Serve (after the dish reveal). While the overlay
-is open all actions are rejected with the message "Pick a modifier first." and HUD input is locked.
+**Level-up** offers (`Season.level_up_offer`) draw 3 at random from the same pool with the same filters: no
+non-stackable you own, no Free Move, no tagged modifier your deck does not use (`Season.deck_build_tags`).
+Second Wind stays in: run modifiers carry into the Championship, where it heals after every won round.
+
+UI flow for the player: the `FlowPick` overlay appears ±1.2 seconds after the Serve (after the dish reveal). While it
+is open all actions are rejected with "Pick a modifier first." and HUD input is locked.
 
 ---
 
 ## 5. Rival & modifiers
 
-- The rival picks modifiers automatically. Each modifier's value is computed by `RivalAI.modifier_value` from its profile's weights:
+- The rival picks automatically: `RivalAI.pick_modifier` takes the highest `RivalAI.modifier_value` for its profile.
+  Apis's smart test bot uses the same function.
 
-| Modifier | Value to the rival |
+| Modifier | Value |
 |---|---|
 | Hot Pan | `amount × w_attack` |
 | Steady Hands | `amount × 2.5 × w_defend × 2` |
@@ -110,21 +116,21 @@ is open all actions are rejected with the message "Pick a modifier first." and H
 | Crowd Favorite | 0.3 (1.5 for the player) |
 | Spice Whisperer | `amount × 2 × w_debuff` |
 | Free Move | 0.1 (1.0 for the player) |
+| Second Wind | 0 for a rival; for Apis `8 × (0.2 + 0.6 × missing Confidence share)` |
 | Mise Master | 1.5 |
 | Plating Pro | `1.5 + hand size × 0.1` |
 
-- Free Move is low-value for the rival because the AI does not use the move-card action yet.
-- When the rival takes a modifier, the Turn Director shows a banner (e.g. **"TONY GOT / HOT PAN!"**, 1 second)
-  and the icon enters the rival's modifier row in the HUD.
+- Regular rivals at level 3+ start a duel with one random untagged modifier (`Season.rival`, `rival_modifier_level`).
+- When the rival takes a modifier, the Turn Director shows a banner (e.g. **"TONY GOT / HOT PAN!"**) and the icon
+  enters the rival's modifier row in the HUD.
 
 ---
 
 ## 6. HUD display
 
-- The `PlayerFlow` / `EnemyFlow` rows in `scenes/ui/duel_ui.tscn`: FLOW pips (●●○) under the Hype bar, then a modifier
+- The `PlayerFlow` / `EnemyFlow` rows in `scenes/ui/duel_ui.tscn`: FLOW pips under the Hype bar, then a modifier
   chip with an icon, stack count and tooltip (`ModifierDef.describe(stacks)`).
-- Icons come from `res://assets/icons` and are tinted.
-- The modifier-pick overlay (`FlowPick`): 3 choices, with text from `ModifierDef.describe()`.
+- The modifier-pick overlay (`FlowPick`) and the level-up screen in town: 3 choices, text from `ModifierDef.describe()`.
 
 ---
 
@@ -136,27 +142,19 @@ is open all actions are rejected with the message "Pick a modifier first." and H
 **Adding a new modifier:**
 1. Create a new `.tres` in `godot/data/modifiers/` with the `ModifierDef` script (copy an existing one). The `id` must be unique.
    `GameDB` loads every file in that folder and sorts them by `id`, so the offer order stays deterministic.
-2. Code its effect in `duel.gd` with `mods(side, "<id>")` at the right point (see the §3 table).
-3. Add the AI value in `RivalAI.modifier_value`. Without this the modifier is worth 0 and the rival will never pick it.
-4. If the modifier is only useful for a certain build, set `tag` to the ingredient tag (for example `SPICE`).
-5. Add a test in `godot/tests/sim.gd` and run it; after that check the impact on balance with `tests/balance.gd`.
+2. Code its effect in `duel.gd` with `mods(side, "<id>")`. For Apis, change **one** term of `combo_score`
+   (Base, Mult, Link, Chain, Overcook, matching) so the live score preview stays readable (COMBO_STACK §2).
+3. Add the AI value in `RivalAI.modifier_value`. Without it the modifier is worth 0 and nobody picks it.
+4. If it only helps one build, set `tag` to the ingredient tag (for example `SPICE`).
+5. Add a test in `godot/tests/sim.gd`, then measure with `tests/run_sim.gd` (whole runs) and `tests/combo_balance.gd`.
 
-Note: `ModifierDef.describe()` replaces `X` in `text` with `amount × stack`. For Plating Pro, the text "xX"
-means "×2" (a lowercase `x` followed by the number).
+Note: `ModifierDef.describe()` replaces `X` in `text` with `amount × stack`. For Plating Pro, "xX" means "×2".
 
 ---
 
 ## 8. Balance notes
 
-From GRAND_DESIGN §8.2 (300 duels, starter deck, player threshold 1 → 2 → 3):
-
-| Rival | Bot | Win | Apis modifiers / duel |
-|---|---|---|---|
-| Tony | simple | 76% | 0.30 |
-| Tony | smart | 98% | 1.00 |
-| Rosa | simple | 38% | 0.30 |
-| Rosa | smart | 87% | 0.99 |
-
-A careful player gets ±1 modifier per duel. The main lever for modifier frequency is the Flow threshold
-(`Duel.PLAYER_FLOW`), not the per-modifier numbers. Per-modifier balancing (for example high stacks of Encore or Hot Pan)
-has not been done; what `tests/balance.gd` has measured so far is only the number of modifiers per duel.
+- A careful player gets about one Flow modifier per duel, plus one run modifier per level-up (2–3 by the Championship, `run_sim.gd`: level ~3.8).
+- Known issues (audit 10 Dec): **Hot Pan** is a flat +3 next to Serves of 100+, so it is the weakest pick; **Encore**
+  multiplies per stack, and as a run modifier it stacks with Flow Encores, so watch for snowballing in `run_sim.gd`.
+- The rule-benders of COMBO_STACK §2 (Bread Basket, Mirror Plate, Fusion, Leftovers, Slow Cooker, Bigger Pan) are not built yet.

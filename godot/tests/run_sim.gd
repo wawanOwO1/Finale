@@ -151,7 +151,7 @@ func _play_run(row: Dictionary, seed_: int) -> Dictionary:
 				res.free_losses += 1
 			won_last = won
 		if settled.card_reward:
-			var offer := s.card_offer(d.enemy_def)
+			var offer := s.card_offer(d.enemy_def, fight.get("tier", "even"))
 			var pick := _pick_card(s, offer, row, rng)
 			if pick >= 0:
 				s.run.add_card(offer[pick].card)

@@ -130,6 +130,20 @@ func _levels() -> void:
 	_check("50 XP = level 2, +10 max Confidence", s.level == 2 and s.run.max_confidence == 110 and s.pending_level_ups == 1)
 	var offer := s.level_up_offer()
 	_check("level-up offers 3 modifiers", offer.size() == 3)
+	# Same rules as a Chef's Flow offer: no Free Move (nothing to move on the Counter), no Spice
+	# Whisperer for a deck without SPICE (the starter has none).
+	var dead := false
+	for lvl in range(2, 30):
+		var probe := _new(lvl)
+		probe.level = lvl
+		probe.pending_level_ups = 1
+		for m in probe.level_up_offer():
+			dead = dead or m.id == "free_move" or m.id == "spice_whisperer"
+	_check("level-up never offers Free Move or an off-build modifier", not dead)
+	var spicy := _new(3)
+	for _i in 3:
+		spicy.run.add_card(GameDB.card("chili"))
+	_check("a SPICE deck can be offered Spice Whisperer", spicy.deck_build_tags().has("SPICE"))
 	s.take_level_up(offer[0].id)
 	_check("the pick becomes a run modifier", s.run_mods.get(offer[0].id, 0) == 1 and s.pending_level_ups == 0)
 	s.add_xp(75)
@@ -140,6 +154,19 @@ func _levels() -> void:
 	var d := Duel.new(s.run.duel_deck(), r.enemy, s.run.recipes(), s.run.duel_opts(s.duel_opts(r)))
 	_check("duel starts with the run modifier", d.kitchen("player").mod(offer[0].id) == 1)
 	_check("duel uses the level hand size and Heat", d.kitchen("player").hand_size == 6 and d.player.heat >= 4)
+	# Second Wind heals after a win; on free days Confidence is full anyway, so Flow leaves it out.
+	s.current = {kind = "arena", tier = "even"}
+	_check("free-day duels never offer Second Wind", s.duel_opts(r).player_no_offer.has("second_wind"))
+	s.current = {kind = "championship", tier = "even"}
+	_check("Championship duels can offer it", s.duel_opts(r).player_no_offer.is_empty())
+	s.current = {}
+	# A Hard win: one reward card is Uncommon or rarer.
+	var rare_ok := true
+	for day in range(2, 40):
+		s.day = day
+		var picks := s.card_offer(GameDB.enemy("rosa"), "hard")
+		rare_ok = rare_ok and picks.any(func(o: Dictionary) -> bool: return o.card.rarity >= s.hard_reward_rarity)
+	_check("a Hard reward always has an Uncommon+ card", rare_ok)
 
 
 func _championship() -> void:

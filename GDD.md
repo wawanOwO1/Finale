@@ -127,7 +127,8 @@ Damage = round(Base × Mult) → Focus / Flustered / Rattled → ± cuisine (§4
 | Encore | Mult ×1.25 per stack (rivals: Perfect multiplier +0.25 as before) |
 | Plating Pro | Filler cards give ×2 Quality |
 | Free Move | Not offered to Apis (there is no move action) |
-| Hot Pan, Steady Hands, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Second Wind, Mise Master | Unchanged |
+| Second Wind | Only offered in Championship duels (`player_no_offer` on free days, where Confidence is full anyway); still a level-up option, since run modifiers carry into the Championship |
+| Hot Pan, Steady Hands, Extra Burner, Prep Cook, Crowd Favorite, Spice Whisperer, Mise Master | Unchanged |
 
 - ⏳ The new rule-benders from COMBO_STACK §2 (Bread Basket, Mirror Plate, Fusion, Leftovers, Slow Cooker, Bigger Pan, …).
 
@@ -160,7 +161,7 @@ Replaces the Intent system (the old §4.6). Always **1 vs 1**, and the rival pla
 | **Heckle** | Your next Serve gets **no Chain** bonus |
 
   Chance per turn **25 %**, **60 %** while your Counter holds **6+** cards (it reacts to greed). Knock and Splash on an empty Counter miss ("Knock missed"). Tunables: `intent_chance`, `intent_greedy_chance`, `intent_greedy_at`, `knock_cards`, `splash_overcook` on `Main`.
-- **Implementation:** `Main.combo_stack` (on) passes `combo = true` to `Duel`; off brings back the old two stations (tests use that too). Élodie's "crowded" gimmick counts the Counter as crowded at twice her station limit.
+- **Implementation:** `Main.combo_stack` (on) passes `combo = true` to `Duel`; off brings back the old two stations (tests use that too). Élodie's "crowded" gimmick has its own Counter limit, `EnemyDef.crowded_counter` (7 cards held into her turn; Overcook caps a Counter at about 8).
 - **Information:** the player sees card backs (the count) in the rival's hand and Stations, their Heat, damage, buffs/debuffs, and the dish served (name + PERFECT/COOKED) at Serve time. The contents of the rival's cards are hidden. The replacement for Intent is **mood** (Confident, Wary, Smug, Angry emotes).
 - **Fairness promise:** the rival uses the same deck, shuffle and pity rules; does not see the player's hand or Station contents; its draws are not rigged.
 - **RNG:** duel outputs are deterministic (damage, Quality, effects). Only inputs are random: shuffle, draw, offers. There is an anti-clump shuffle and **Mise en Place** (a guarantee that the hand has at least one ingredient, shown as "✨ Mise en place!"). Separate RNG streams per purpose so AI decisions never shift the player's draws ([GRAND_DESIGN.md §4](GRAND_DESIGN.md)).
@@ -269,7 +270,7 @@ The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: ASIAN", §4
 |---|---|---|---|
 | **Win** — Tips | 40 | 70 | 110 |
 | **Win** — XP | 20 | 35 | 55 |
-| **Win** — card | — | pick 1 of 3 (or skip), one slot from the beaten rival's kitchen ("Learn their kitchen", LEVEL_DESIGN.md §4.2) | same, and one of them Rare or better |
+| **Win** — card | — | pick 1 of 3 (or skip), one slot from the beaten rival's kitchen ("Learn their kitchen", LEVEL_DESIGN.md §4.2) | same, and one of them Uncommon or rarer (`hard_reward_rarity`; Rare would only ever be Flambé until more Rare cards exist) |
 | **Lose** | **−30% of your Tips** (rounded down), +5 XP, the day still ends | | |
 
 All numbers are first guesses, `@export` on the run node. The loss penalty is a percentage so it always hurts but never drives Tips below 0.
@@ -286,7 +287,7 @@ All numbers are first guesses, `@export` on the run node. The loss penalty is a 
 - **XP curve:** level 2 at 50 XP, then each level needs +25 more (50 / 75 / 100 / 125 …). With mostly Even wins that is a level roughly every 2 days, so a good run reaches **level 4–5** by the Championship.
 - **Every level-up**, in this order:
   1. **+10 max Confidence** (automatic; Apis starts at 100).
-  2. **Pick 1 of 3 run modifiers.** These come from the same pool as Chef's Flow (§4.7) but are **permanent for the run**: they are active from turn 1 of every duel. Flow modifiers still stack on top during a duel.
+  2. **Pick 1 of 3 run modifiers.** These come from the same pool as Chef's Flow (§4.7) but are **permanent for the run**: they are active from turn 1 of every duel. Flow modifiers still stack on top during a duel. The offer follows the Flow rules: no Free Move, nothing made for a tag your deck does not use.
 - **Milestone stats** (automatic): level 3 → **+1 card drawn per turn** (5 → 6); level 5 → **+1 Heat per turn** (3 → 4). Stats go up, not the deck size; a stronger Apis does more with the same cards. *Realtime duel equivalents ([REALTIME_DUEL.md](REALTIME_DUEL.md)):* level 3 → start with +1 Hype, level 5 → Hype regenerates 10% faster.
 - **Rival levels** scale grunts so the Arena keeps up with the player: per level above 1, **+12% Confidence** and **+1 card from the reward pool** in their deck (leaning on their Specialty). From rival level 3 they also start with 1 random Flow modifier. Tunable per profile.
 
@@ -361,6 +362,7 @@ What it says:
 - **The week matters for a smart player** (always-Hard: 5–6 free-day wins → 92 % champion, 0–2 wins → 26 %). For the mixed player the Championship duels themselves decide (27 % whatever the week).
 - **A new player has no chance** (simple bot 0 %, already out in the first qualifier 74 % of the time). The simple bot is a weak stand-in for a human, but it points at onboarding and the early Arena difficulty.
 - **Run length:** about 12 duels and 66–90 player turns. A first playtest has to put minutes on that.
+- Re-run after the 11 Dec fixes (level-up filter, Élodie's Counter limit, no Second Wind on free days, Uncommon+ in a Hard reward): every row within noise (smart Even 87 %, Hard 63 %, mixed 31 %). They fix wrong offers, they do not move the balance.
 
 ## 6. Jam-version content
 
@@ -457,7 +459,7 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 | **Tony**, street noodle cook | Tutorial (Day 1) + regular | **54**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2, §7.6) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
 | **Rosa**, taco truck queen | Regular | **48**, Pressure ×0.6 | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
 | **Marco**, pizza showman | Regular | **50**, Pressure ×0.6 | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
-| **Élodie**, rival pâtissière | Elite (Championship round 4) | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If a player Station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
+| **Élodie**, rival pâtissière | Elite (Championship round 4) | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If your Counter holds ≥ 7 cards at the start of her turn, you are Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
 | **"Iron" Bruno**, butcher-turned-grill master | Boss (Championship final) | **135**, 2 phases, Pressure ×1.0 (§7.6) | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
 
 Regulars appear in the Arena at any rival level (§5.5) and fill Championship rounds 1–3. Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty cuisine so their dishes match who they are.

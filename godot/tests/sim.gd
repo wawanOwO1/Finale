@@ -1391,6 +1391,22 @@ func _gimmicks() -> void:
 			check("Élodie Rattles a 5-card Station", d.player.stacks("rattled") >= 1)
 		else:
 			check("a 4-card Station is fine", d.player.stacks("rattled") == 0)
+	# On the Combo Stack Counter her limit is crowded_counter (7), within reach of a greedy stack.
+	for n in [7, 6]:
+		var d := combo_duel(36, intent_only("elodie"))
+		d.stack(0).append_array(inst(["bread", "egg", "tomato", "bread", "butter", "egg", "tomato"].slice(0, n)))
+		d.end_turn()
+		d.begin_enemy_turn()
+		if n == 7:
+			check("Élodie Rattles a 7-card Counter", d.player.stacks("rattled") >= 1)
+		else:
+			check("a 6-card Counter is fine", d.player.stacks("rattled") == 0)
+	# A Flow offer never holds a modifier the duel leaves out (Second Wind on free days).
+	var no_sw := combo_duel(37, null, {player_no_offer = PackedStringArray(["second_wind"])})
+	var offered_sw := false
+	for _i in 40:
+		offered_sw = offered_sw or no_sw._make_offer("player").any(func(m: ModifierDef) -> bool: return m.id == "second_wind")
+	check("player_no_offer keeps Second Wind out of Flow offers", not offered_sw)
 
 	# Bruno: flare every 2 rival turns in phase 1.
 	var b := new_duel(34, intent_only("bruno"))

@@ -23,8 +23,9 @@ static func general_pool() -> Array[CardDef]:
 
 ## [{card: CardDef, kitchen: bool}]: general cards first, the kitchen card (if any) last.
 ## `kitchen_chance` < 1 makes the kitchen slot appear only sometimes (LEVEL_DESIGN.md §4.2).
+## `min_rarity` > 0: the first general card is of that CardDef.Rarity or higher (a Hard win, GDD §5.3).
 static func card_offer(run: RunState, enemy: EnemyDef, rng: SeededRng, size := 3,
-		kitchen_chance := 1.0, build_weight := 2.0) -> Array[Dictionary]:
+		kitchen_chance := 1.0, build_weight := 2.0, min_rarity := 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var kitchen: CardDef = null
 	if enemy and not enemy.kitchen_pool.is_empty() and rng.next() < kitchen_chance:
@@ -40,6 +41,14 @@ static func card_offer(run: RunState, enemy: EnemyDef, rng: SeededRng, size := 3
 	var general := size - (1 if kitchen else 0)
 	while out.size() < general and not candidates.is_empty():
 		var i := _weighted(weights, rng)
+		if out.is_empty() and min_rarity > 0:
+			# Only cards of the rarity asked for can win the first slot (if any are left).
+			var w := weights.duplicate()
+			for j in candidates.size():
+				if candidates[j].rarity < min_rarity:
+					w[j] = 0.0
+			if w.any(func(x: float) -> bool: return x > 0.0):
+				i = _weighted(w, rng)
 		out.append({card = candidates[i], kitchen = false})
 		candidates.remove_at(i)
 		weights.remove_at(i)

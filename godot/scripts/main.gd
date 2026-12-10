@@ -537,7 +537,7 @@ func _after_calendar_duel() -> void:
 	var res := season.settle(duel)
 	await town.results(won, enemy.name, res)
 	if res.card_reward:
-		var offer := season.card_offer(enemy)
+		var offer := season.card_offer(enemy, res.tier)
 		var shown: Array[Dictionary] = []
 		for o in offer:
 			almanac_keeper.almanac.discover_card(o.card.id)

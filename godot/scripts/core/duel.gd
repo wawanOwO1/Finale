@@ -197,6 +197,9 @@ var splash_overcook := SPLASH_OVERCOOK
 var intent_chance := INTENT_CHANCE
 var intent_greedy_chance := INTENT_GREEDY_CHANCE
 var intent_greedy_at := INTENT_GREEDY_AT
+## Modifier ids never offered to Apis in this duel (opts.player_no_offer): the calendar leaves out
+## Second Wind on free days, where Confidence is full for every duel anyway (GDD §5.3).
+var player_no_offer := PackedStringArray()
 ## The disruption the rival telegraphed for its next turn ("" = none). Public: the HUD shows it.
 var rival_intent := ""
 var _intent_rng: SeededRng
@@ -218,7 +221,8 @@ var _next_uid := 0
 ##         player_hand_size, player_max_heat, player_modifiers / enemy_modifiers: {id: stacks},
 ##         combo (Apis cooks on one Counter, GDD §4.3; default false = the old two stations),
 ##         rival_hp_mult (rival Confidence × this), overcook_cap, hold_overcook, burn_penalty,
-##         knock_cards, splash_overcook, intent_chance, intent_greedy_chance, intent_greedy_at } — all optional. A drafting rival (EnemyDef with a
+##         knock_cards, splash_overcook, intent_chance, intent_greedy_chance, intent_greedy_at,
+##         player_no_offer (modifier ids Apis is never offered) } — all optional. A drafting rival (EnemyDef with a
 ## deck and an AI profile) brings its own deck, books, Heat and hand size; enemy_deck /
 ## enemy_recipes override them (tests).
 func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef], opts := {}) -> void:
@@ -238,6 +242,7 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 	intent_chance = opts.get("intent_chance", INTENT_CHANCE)
 	intent_greedy_chance = opts.get("intent_greedy_chance", INTENT_GREEDY_CHANCE)
 	intent_greedy_at = opts.get("intent_greedy_at", INTENT_GREEDY_AT)
+	player_no_offer = PackedStringArray(opts.get("player_no_offer", PackedStringArray()))
 	_intent_rng = SeededRng.stream(rng_seed, "intents")
 	weakness_bonus = opts.get("weakness_bonus", WEAKNESS_BONUS)
 	specialty_penalty = opts.get("specialty_penalty", SPECIALTY_PENALTY)
@@ -1051,12 +1056,10 @@ func _rival_turn_gimmicks() -> void:
 	var k := kitchen("enemy")
 	for s in STATIONS:
 		held_turns[s] = held_turns[s] + 1 if not k.stack(s).is_empty() else 0
-	var n := enemy_def.crowded_station
-	# The Counter is built to be long, so it counts as crowded at twice the station limit.
-	if combo("player"):
-		n *= 2
+	# The Counter is built to be long, so it has its own (higher) limit.
+	var n := enemy_def.crowded_counter if combo("player") else enemy_def.crowded_station
 	if n > 0 and kitchen("player").stations.any(func(st: Array) -> bool: return st.size() >= n):
-		_say("%s frowns at your crowded Station. Rattled!" % enemy_def.name)
+		_say("%s frowns at your crowded %s. Rattled!" % [enemy_def.name, "Counter" if combo("player") else "Station"])
 		_add_status("player", "rattled", enemy_def.crowded_rattled)
 		gimmick.emit("crowded", enemy_def.crowded_rattled)
 	if enemy_def.flare_every > 0 and not _phase2 and rival_turns % enemy_def.flare_every == 0 \
@@ -1518,6 +1521,8 @@ func _make_offer(side: String) -> Array[ModifierDef]:
 			continue
 		# Nothing to move on the Counter (GDD §4.7).
 		if m.id == "free_move" and k.combo:
+			continue
+		if side == "player" and player_no_offer.has(m.id):
 			continue
 		# Never offer a modifier made for a tag this deck does not use.
 		if m.tag != "" and not build.has(m.tag):

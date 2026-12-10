@@ -22,6 +22,8 @@ var win_xp := {easy = 20, even = 35, hard = 55}
 ## Share of your Tips lost on a free-day loss (rounded down).
 var loss_tips_fraction := 0.3
 var loss_xp := 5
+## After a Hard win one card of the reward is at least this CardDef.Rarity (1 = Uncommon).
+var hard_reward_rarity := 1
 ## Level 2 needs xp_first XP, each later level xp_step more than the one before.
 var xp_first := 50
 var xp_step := 25
@@ -259,10 +261,13 @@ func reward_xp(fight: Dictionary) -> int:
 
 # ================================================================ duels
 
-## Extra Duel opts for the player's level and run modifiers and the scaled rival.
+## Extra Duel opts for the player's level and run modifiers and the scaled rival. Outside the
+## Championship Confidence is full for every duel, so Chef's Flow never offers Second Wind there.
 func duel_opts(r: Dictionary) -> Dictionary:
+	var no_offer := PackedStringArray() if current.get("kind") == "championship" else PackedStringArray(["second_wind"])
 	return {player_modifiers = run_mods.duplicate(), player_hand_size = hand_size(),
-			player_max_heat = max_heat(), enemy_deck = r.deck, enemy_modifiers = r.modifiers}
+			player_max_heat = max_heat(), enemy_deck = r.deck, enemy_modifiers = r.modifiers,
+			player_no_offer = no_offer}
 
 
 func hand_size() -> int:
@@ -348,17 +353,36 @@ func add_xp(amount: int) -> void:
 		run.change_max_confidence(level_confidence)
 
 
-## Three run modifiers to pick from for the next pending level-up (never a non-stackable one you own).
+## Three run modifiers to pick from for the next pending level-up. Same rules as a Chef's Flow
+## offer (Duel._make_offer): never a non-stackable one you own, never Free Move (the calendar plays
+## the Combo Stack: nothing to move), never one made for a tag your deck does not use.
 func level_up_offer() -> Array[ModifierDef]:
 	var rng := SeededRng.stream(run_seed, "levelup_%d" % (level - pending_level_ups + 1))
+	var build := deck_build_tags()
 	var pool: Array[ModifierDef] = []
 	for m in GameDB.modifiers():
 		if not m.stackable and run_mods.has(m.id):
+			continue
+		if m.id == "free_move" or (m.tag != "" and not build.has(m.tag)):
 			continue
 		pool.append(m)
 	var out: Array[ModifierDef] = []
 	while out.size() < 3 and not pool.is_empty():
 		out.append(pool.pop_at(rng.index(pool.size())))
+	return out
+
+
+## Ingredient tags the run's deck leans on (3+ cards), like Duel.build_tags in a duel.
+func deck_build_tags() -> Dictionary:
+	var count := {}
+	for c in run.deck:
+		if c.is_ingredient():
+			for t in c.tags:
+				count[t] = count.get(t, 0) + 1
+	var out := {}
+	for t in count:
+		if count[t] >= 3:
+			out[t] = true
 	return out
 
 
@@ -371,10 +395,11 @@ func take_level_up(id: String) -> void:
 		run_mods[id] = int(run_mods.get(id, 0)) + 1
 
 
-## Card reward after an Even/Hard Arena win: 3 cards, one from the beaten rival's kitchen.
-func card_offer(enemy: EnemyDef) -> Array[Dictionary]:
+## Card reward after an Even/Hard Arena win: 3 cards, one from the beaten rival's kitchen. After a
+## Hard win one of them is hard_reward_rarity or rarer (GDD §5.3).
+func card_offer(enemy: EnemyDef, tier := "even") -> Array[Dictionary]:
 	var rng := SeededRng.stream(run_seed, "reward_%d" % day)
-	return Rewards.card_offer(run, enemy, rng, 3, 1.0, 2.0)
+	return Rewards.card_offer(run, enemy, rng, 3, 1.0, 2.0, hard_reward_rarity if tier == "hard" else 0)
 
 
 # ================================================================ Market (GDD §5.6)

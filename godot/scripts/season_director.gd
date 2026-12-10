@@ -33,6 +33,9 @@ extends Node
 ## Share of your Tips lost on a free-day loss.
 @export_range(0.0, 1.0, 0.05) var loss_tips_fraction := 0.3
 @export_range(0, 100) var loss_xp := 5
+## After a Hard win, one of the 3 reward cards is at least this rarity (0 Common, 1 Uncommon,
+## 2 Rare, 3 Signature). Uncommon for now: the only Rare card is Flambé.
+@export_range(0, 3) var hard_reward_rarity := 1
 
 @export_group("Levels (GDD §5.5)")
 @export_range(10, 500) var xp_first := 50
@@ -141,6 +144,7 @@ func _tuned(s: Season) -> Season:
 	s.win_xp = {easy = easy_xp, even = even_xp, hard = hard_xp}
 	s.loss_tips_fraction = loss_tips_fraction
 	s.loss_xp = loss_xp
+	s.hard_reward_rarity = hard_reward_rarity
 	s.xp_first = xp_first
 	s.xp_step = xp_step
 	s.level_confidence = level_confidence
