@@ -329,6 +329,17 @@ text = "New Run"
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
+[node name="TipsButton" type="Button" parent="Stage/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 820.0
+offset_top = 846.0
+offset_right = 1100.0
+offset_bottom = 894.0
+text = "Tips: On"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
 [node name="DayCard" type="Control" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 0

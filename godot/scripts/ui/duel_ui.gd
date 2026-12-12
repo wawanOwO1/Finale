@@ -1581,6 +1581,11 @@ func _best_station() -> int:
 	return best
 
 
+## True while the player cannot act (intro, rival turn, a window open). The Coach waits for it.
+func is_locked() -> bool:
+	return _locked()
+
+
 ## Input is ignored while the announcer or a drag animation runs.
 func _locked() -> bool:
 	return duel == null or _busy or %Cookbook.visible or _announcer.visible or %FlowPick.visible or %Almanac.visible

@@ -44,6 +44,8 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 
 var season: Season
 var almanac: Almanac
+## The tips (main.tscn node "Coach"); the title screen turns them on or off.
+var coach: Coach
 var _screens: Array[Control] = []
 var _open_screen: Control
 var _vs_tabs := {}
@@ -54,10 +56,11 @@ func _ready() -> void:
 			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen]
 	for b: Button in [%ContinueButton, %NewRunButton, %DayContinue, %VsFight, %ResultsContinue, %BracketFight, %EndButton]:
 		Ui.px_button(b, "big", 30, 36.0, 0.0)
-	for b: Button in [%VsBack, %LevelSkip, %PickerSkip]:
+	for b: Button in [%VsBack, %LevelSkip, %PickerSkip, %TipsButton]:
 		Ui.px_button(b, "tan", 15, 30.0, 0.0)
 	%ContinueButton.pressed.connect(picked.emit.bind("continue"))
 	%NewRunButton.pressed.connect(picked.emit.bind("new"))
+	%TipsButton.pressed.connect(_toggle_tips)
 	%DayContinue.pressed.connect(picked.emit.bind("ok"))
 	%VsFight.pressed.connect(picked.emit.bind(true))
 	%VsBack.pressed.connect(picked.emit.bind(false))
@@ -101,8 +104,25 @@ func close() -> void:
 func title(saved: Season) -> bool:
 	%ContinueButton.visible = saved != null
 	%ContinueInfo.text = "Day %d  ·  Level %d  ·  %d Tips" % [saved.day, saved.level, saved.run.tips] if saved else ""
+	_show_tips_state()
 	_open(%Title)
 	return await picked == "continue"
+
+
+## Tips On = the Coach is on; turning them back on shows every tip again from the start.
+func _toggle_tips() -> void:
+	if coach == null:
+		return
+	if coach.is_on():
+		coach.skip_all()
+	else:
+		coach.reset()
+	_show_tips_state()
+
+
+func _show_tips_state() -> void:
+	%TipsButton.visible = coach != null and coach.enabled
+	%TipsButton.text = "Tips: On" if coach != null and coach.is_on() else "Tips: Off"
 
 
 func day_card(day: int) -> void:

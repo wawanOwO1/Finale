@@ -495,7 +495,7 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 | Market / Bookshop / Practice Kitchen | ⏳ cards on a counter with price tags; locked rarities show a padlock + level |
 | Card reward / Recipe Book reveal | ⏳ dark overlay, card reveal, "Click anywhere to continue" |
 | Pick a card / Kitchen Tool | ⏳ 3 choices, thick frames, keyword tooltips |
-| Tutorial | ⏳ paged modal, shown contextually the first time a feature appears, can be reopened |
+| Tutorial | ✅ **Coach** tips (`scenes/ui/coach.tscn`, node `Coach` in main.tscn, texts in `coach.gd`): each shows once, the first time its feature matters, and is remembered across runs in `user://coach.save`. **Duel** (taught vs Tony on Day 1, the duel stays playable, a gold ring marks the HUD piece): recipe book → drag onto the Counter → the score (Base × Mult) → Serve → End Turn, then Overcook, the rival intent, Techniques, On Fire and the Signature Dish when they first come up. **Town** (modal, dims the screen): the street, the duel board (what Easy / Even / Hard pay), Market, Bookshop, Practice Kitchen, level-up, card reward, the first free-day loss, Championship day. Every tip has Got it and Skip tips; the title screen's **Tips: On/Off** button turns them off, or back on from the start |
 | Deck & recipe viewer | ⏳ read-only (the Almanac already covers part of it) |
 
 ### 7.1 Assets (fal track)
@@ -589,5 +589,5 @@ godot/
 - [ ] **Élodie's and Bruno's Confidence scale** for a 100-Confidence player: tune with `tests/balance.gd` when they are built.
 - [ ] **Run length:** 1 tutorial + 6 free days + 5 Championship rounds ≈ 12 duels, maybe 40–50 minutes. Too long for judges? Measure in the first full playtest; `free_days` can drop to 4.
 - [ ] **Permanent run modifiers** (one per level-up) on top of Flow modifiers: check they don't snowball. Option: a separate, milder pool for level-ups.
-- [ ] **Weak players and the Championship**: after the 12 Dec Arena pass (§5.3, §5.10) the careful player is on target and the tiers are balanced, but a weak player wins the title 0–11 % (target ~25 %). Decide between onboarding, a gentler qualifier ramp, or an Easy reward that builds a deck; then re-check `championship_heal` (+30 %).
+- [ ] **Weak players and the Championship**: after the 12 Dec Arena pass (§5.3, §5.10) the careful player is on target and the tiers are balanced, but a weak player wins the title 0–11 % (target ~25 %). The Coach tips (§7, 12 Dec) are the onboarding answer, but the bots do not read them: only a playtest can show whether a new player now gets further. Still open: a gentler qualifier ramp, or an Easy reward that builds a deck; then re-check `championship_heal` (+30 %).
 - [ ] **Card rarities:** assign `rarity` to every card in §6.2 and make sure Rare/Signature cards change how a turn plays.

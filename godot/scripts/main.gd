@@ -92,6 +92,8 @@ extends Node
 @onready var season_director: SeasonDirector = $SeasonDirector
 ## The town between calendar duels: street, Arena, shops (GDD §5.2).
 @onready var town: TownView = $Town
+## Contextual tips, each shown once (GDD §7); texts and save in coach.gd.
+@onready var coach: Coach = $Coach
 
 var duel: Duel
 ## Deck, Confidence, Tips, books and Tools carried from duel to duel.
@@ -345,6 +347,7 @@ func _start_duel() -> void:
 	stage.set_plate([])
 	stage.crowd_still = false
 	Audio.play_music("deck")
+	coach.set_rules(_coach_cookbook_rules())
 	await ui.show_cookbook(recipes)
 	ui.round_number = round_number
 	var enemy := GameDB.enemy(enemy_id)
@@ -372,6 +375,8 @@ func _start_duel() -> void:
 	_bind_chefs()
 	almanac_keeper.watch(duel)
 	ui.bind(duel)
+	coach.set_rules(_coach_duel_rules() if duel.combo() else [] as Array[Dictionary])
+	duel.duel_ended.connect(func(_w: String) -> void: coach.clear_rules())
 	Audio.bind(duel)
 	fx.bind(duel)
 	_sync_plate()
@@ -434,6 +439,7 @@ func _begin_calendar() -> void:
 	var saved := season_director.load_saved() if season_director.has_save() else null
 	town.season = saved
 	town.almanac = almanac_keeper.almanac
+	town.coach = coach
 	if await town.title(saved):
 		_use_season(saved)
 		if season.duel_in_progress:
@@ -455,6 +461,7 @@ func _use_season(s: Season) -> void:
 	run.reputation_threshold = reputation_threshold
 	town.season = s
 	town.almanac = almanac_keeper.almanac
+	town.coach = coach
 
 
 ## Between duels: end screens, level-up picks, the day card, then the forced fight or the street.
@@ -479,6 +486,7 @@ func _season_loop() -> void:
 	if forced.kind == "championship":
 		# Championship day: the lobby, then the bracket before every round (GDD §5.4).
 		if season.champ_round == 1:
+			_coach_town("championship")
 			while await town.lobby() != "championship":
 				pass
 		await town.bracket(season.championship_rounds(), season.champ_round)
@@ -500,15 +508,19 @@ func _fight(fight: Dictionary) -> void:
 ## The street (GDD §5.2): click a building to go in, the door brings you back out.
 func _street() -> void:
 	while true:
+		_coach_town("street")
 		match await town.street():
 			"arena":
 				if await _arena():
 					return
 			"market":
+				_coach_town("market")
 				await town.market()
 			"books":
+				_coach_town("books")
 				await town.bookshop()
 			"practice":
+				_coach_town("practice")
 				await town.practice()
 			"board":
 				await town.poster()
@@ -521,6 +533,7 @@ func _arena() -> bool:
 			return false
 		var offers := season.arena_offers()
 		while true:
+			_coach_town("board")
 			var pick := await town.board(offers)
 			if pick < 0:
 				break
@@ -536,6 +549,10 @@ func _after_calendar_duel() -> void:
 	var enemy := duel.enemy_def
 	var res := season.settle(duel)
 	await town.results(won, enemy.name, res)
+	if not won and res.get("lost_tips", 0) > 0:
+		await coach.modal("loss")
+	if res.card_picks > 0:
+		_coach_town("card_pick")
 	for p in res.card_picks:
 		var offer := season.card_offer(enemy, res.tier, p)
 		var shown: Array[Dictionary] = []
@@ -551,6 +568,7 @@ func _after_calendar_duel() -> void:
 
 ## Level-up (GDD §5.5): +max Confidence already applied, now pick 1 of 3 run modifiers.
 func _level_up() -> void:
+	_coach_town("level_up")
 	var offer := season.level_up_offer()
 	var lvl := season.level - season.pending_level_ups + 1
 	var extra := ""
@@ -584,3 +602,106 @@ func _summary() -> PackedStringArray:
 			"Level %d  ·  %d Tips earned" % [season.level, season.tips_earned],
 			"Championship round reached: %d of 5" % mini(season.champ_round, 5) if season.champ_round > 0
 			else "Did not reach the Championship"])
+
+
+# ================================================================ tips (Coach, GDD §7)
+
+## The duel's tips, in priority order (the first one that applies shows). Taught on Day 1 vs Tony.
+func _coach_duel_rules() -> Array[Dictionary]:
+	return [
+		{key = "on_fire", show = _tip_on_fire, done = _counter_empty, target = _ui_node.bind("%OvercookBox")},
+		{key = "signature", show = _tip_signature, done = _signature_armed, target = _ui_node.bind("%Hand")},
+		{key = "drag", show = _tip_drag, done = _counter_filled, target = _ui_node.bind("%CounterSlab")},
+		{key = "score", show = _tip_score, target = _ui_node.bind("%ComboScore")},
+		{key = "serve", show = _tip_serve, done = _served, target = _ui_node.bind("%CounterBell")},
+		{key = "end_turn", show = _tip_end_turn, done = _not_player_phase, target = _ui_node.bind("%EndTurn")},
+		{key = "intent", show = _tip_intent, target = _ui_node.bind("%RivalIntentBubble")},
+		{key = "overcook", show = _tip_overcook, target = _ui_node.bind("%OvercookBox")},
+		{key = "technique", show = _tip_technique, target = _ui_node.bind("%Hand")},
+	]
+
+
+## The recipe book before a duel.
+func _coach_cookbook_rules() -> Array[Dictionary]:
+	return [{key = "cookbook", show = _tip_cookbook, target = _ui_node.bind("%BookSteps")}]
+
+
+func _ui_node(path: String) -> Control:
+	return ui.get_node(path)
+
+
+## The player can act right now (their turn, nothing animating, no window open).
+func _tip_live() -> bool:
+	return duel != null and duel.combo() and duel.phase == "player" and not ui.is_locked()
+
+
+func _you() -> Kitchen:
+	return duel.kitchen("player")
+
+
+func _tip_cookbook() -> bool:
+	return ui.get_node("%Cookbook").visible
+
+
+func _tip_on_fire() -> bool:
+	return _tip_live() and _you().overcook >= duel.overcook_cap
+
+
+func _tip_signature() -> bool:
+	return _tip_live() and _you().hand.any(func(c: CardInstance) -> bool: return c.def.special == "signature")
+
+
+func _tip_drag() -> bool:
+	return _tip_live() and duel.stack(0).is_empty() and not _you().served_this_turn \
+			and _you().hand.any(func(c: CardInstance) -> bool: return c.def.is_ingredient())
+
+
+func _tip_score() -> bool:
+	return _tip_live() and not duel.stack(0).is_empty()
+
+
+func _tip_serve() -> bool:
+	return _tip_live() and duel.stack(0).size() >= 2 and _you().fighter.heat >= Duel.SERVE_COST and not _you().served_this_turn
+
+
+func _tip_end_turn() -> bool:
+	return _tip_live() and _you().served_this_turn
+
+
+func _tip_intent() -> bool:
+	return _tip_live() and duel.rival_intent != ""
+
+
+func _tip_overcook() -> bool:
+	return _tip_live() and duel.turn >= 2 and _you().overcook >= 3
+
+
+func _tip_technique() -> bool:
+	return _tip_live() and coach.learned("serve") \
+			and _you().hand.any(func(c: CardInstance) -> bool: return not c.def.is_ingredient() and c.def.special != "signature")
+
+
+func _counter_empty() -> bool:
+	return duel == null or duel.stack(0).is_empty()
+
+
+func _counter_filled() -> bool:
+	return duel != null and not duel.stack(0).is_empty()
+
+
+func _signature_armed() -> bool:
+	return duel == null or _you().signature_armed
+
+
+func _served() -> bool:
+	return duel == null or _you().served_this_turn
+
+
+func _not_player_phase() -> bool:
+	return duel == null or duel.phase != "player"
+
+
+## A town tip over the screen that is about to open (the screen's await starts first, the tip sits on top).
+func _coach_town(key: String) -> void:
+	await get_tree().process_frame
+	await coach.modal(key)
