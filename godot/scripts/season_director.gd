@@ -26,12 +26,18 @@ extends Node
 @export_range(0, 200) var tutorial_xp := 35
 @export_range(0, 500) var easy_tips := 40
 @export_range(0, 500) var even_tips := 70
-@export_range(0, 500) var hard_tips := 110
+@export_range(0, 500) var hard_tips := 140
 @export_range(0, 200) var easy_xp := 20
 @export_range(0, 200) var even_xp := 35
 @export_range(0, 200) var hard_xp := 55
 ## Share of your Tips lost on a free-day loss.
 @export_range(0.0, 1.0, 0.05) var loss_tips_fraction := 0.3
+## Share of your Tips lost on a Hard loss (lower = a bold try is cheaper to fail).
+@export_range(0.0, 1.0, 0.05) var hard_loss_tips_fraction := 0.15
+## Card rewards after a win per tier: each is pick 1 of 3 or skip, one from the rival's kitchen.
+@export_range(0, 3) var easy_cards := 0
+@export_range(0, 3) var even_cards := 1
+@export_range(0, 3) var hard_cards := 2
 @export_range(0, 100) var loss_xp := 5
 ## After a Hard win, one of the 3 reward cards is at least this rarity (0 Common, 1 Uncommon,
 ## 2 Rare, 3 Signature). Uncommon for now: the only Rare card is Flambé.
@@ -49,9 +55,10 @@ extends Node
 ## Regular rivals: Confidence × (1 + this × (level − 1)).
 @export_range(0.0, 0.5, 0.01) var rival_confidence_per_level := 0.15
 ## Rival HP v2 (GDD §4.1): base Confidence × this per Arena tier (the tutorial uses Easy).
-## Tuned with tests/combo_balance.gd (7 Dec): duels last 6-9 player turns at every stage of a run.
-@export_range(0.5, 30.0, 0.5) var easy_hp := 3.5
-@export_range(0.5, 30.0, 0.5) var even_hp := 4.5
+## Tuned with tests/combo_balance.gd (7 Dec), then the Arena pass with tests/run_sim.gd (12 Dec): Easy is
+## for a new player (~85-95 % wins), Even asks for a real deck (~75-90 % for a careful player).
+@export_range(0.5, 30.0, 0.5) var easy_hp := 2.5
+@export_range(0.5, 30.0, 0.5) var even_hp := 5.0
 @export_range(0.5, 30.0, 0.5) var hard_hp := 6.0
 ## The boss (Championship final) uses this instead of hard_hp: its base Confidence is already ~2.5× a grunt's.
 @export_range(0.5, 30.0, 0.25) var boss_hp := 4.5
@@ -59,8 +66,8 @@ extends Node
 @export_range(0.5, 30.0, 0.25) var elite_hp := 9.0
 ## How hard rivals hit per Arena tier: × the rival's pressure_scale (Pressure, Spicy, Composure).
 ## Tuned with tests/combo_balance.gd (8 Dec, audit C5): Hard and the elite were too soft.
-@export_range(0.5, 3.0, 0.05) var easy_pressure := 1.0
-@export_range(0.5, 3.0, 0.05) var even_pressure := 1.0
+@export_range(0.5, 3.0, 0.05) var easy_pressure := 0.7
+@export_range(0.5, 3.0, 0.05) var even_pressure := 1.3
 @export_range(0.5, 3.0, 0.05) var hard_pressure := 1.7
 @export_range(0.5, 3.0, 0.05) var boss_pressure := 1.0
 @export_range(0.5, 3.0, 0.05) var elite_pressure := 2.3
@@ -143,6 +150,8 @@ func _tuned(s: Season) -> Season:
 	s.win_tips = {easy = easy_tips, even = even_tips, hard = hard_tips}
 	s.win_xp = {easy = easy_xp, even = even_xp, hard = hard_xp}
 	s.loss_tips_fraction = loss_tips_fraction
+	s.hard_loss_tips_fraction = hard_loss_tips_fraction
+	s.card_picks = {easy = easy_cards, even = even_cards, hard = hard_cards}
 	s.loss_xp = loss_xp
 	s.hard_reward_rarity = hard_reward_rarity
 	s.xp_first = xp_first

@@ -536,13 +536,14 @@ func _after_calendar_duel() -> void:
 	var enemy := duel.enemy_def
 	var res := season.settle(duel)
 	await town.results(won, enemy.name, res)
-	if res.card_reward:
-		var offer := season.card_offer(enemy, res.tier)
+	for p in res.card_picks:
+		var offer := season.card_offer(enemy, res.tier, p)
 		var shown: Array[Dictionary] = []
 		for o in offer:
 			almanac_keeper.almanac.discover_card(o.card.id)
 			shown.append({card = o.card, ribbon = "From %s's kitchen" % enemy.name if o.kitchen else ""})
-		var i := await town.pick_card("Pick a card", "Add one to your deck  ·  Skip = keep your deck as it is", shown)
+		var title := "Pick a card" if res.card_picks == 1 else "Pick a card (%d of %d)" % [p + 1, res.card_picks]
+		var i := await town.pick_card(title, "Add one to your deck  ·  Skip = keep your deck as it is", shown)
 		if i >= 0:
 			run.add_card(offer[i].card)
 	_season_loop()

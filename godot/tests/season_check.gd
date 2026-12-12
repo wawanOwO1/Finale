@@ -49,6 +49,25 @@ func _calendar() -> void:
 	r = _play(s, false)
 	_check("a free-day loss costs 30% of your Tips", r.lost_tips == 30 and s.run.tips == 70)
 	_check("a free-day loss does not end the run", s.status == "playing" and not s.run.over and s.day == 3)
+	# Arena tiers (GDD §5.3): Easy pays no card, Even one pick, Hard two; a Hard loss costs less.
+	var offers := s.arena_offers()
+	var picks := []
+	for i in 3:
+		var t := _new(21)
+		t.day = 3
+		t.run.tips = 100
+		t.begin_fight(t.arena_offers()[i])
+		picks.append(t._settle(true).card_picks)
+	_check("card picks per tier: Easy 0, Even 1, Hard 2", picks == [0, 1, 2])
+	var h := _new(22)
+	h.day = 3
+	h.run.tips = 100
+	h.begin_fight(h.arena_offers()[2])
+	_check("a Hard loss costs 15% of your Tips", h._settle(false).lost_tips == 15 and offers[2].tier == "hard")
+	var first := s.card_offer(GameDB.enemy("rosa"), "hard", 0)
+	var second := s.card_offer(GameDB.enemy("rosa"), "hard", 1)
+	_check("the second Hard pick is a different draw", first.map(func(o: Dictionary) -> String: return o.card.id)
+			!= second.map(func(o: Dictionary) -> String: return o.card.id))
 	s.run.confidence = 10
 	s.begin_fight(s.arena_offers()[0])
 	_check("free-day duels start at full Confidence", s.run.confidence == s.run.max_confidence)
@@ -252,6 +271,6 @@ func _save() -> void:
 			and back.market_stock()[1].sold)
 	var tips := back.run.tips
 	var r := back.forfeit()
-	_check("a duel left running counts as a loss", r.won == false and back.run.tips == tips - floori(tips * 0.3)
+	_check("a duel left running counts as a loss", r.won == false and back.run.tips == tips - floori(tips * back.hard_loss_tips_fraction)
 			and not back.duel_in_progress)
 	_check("an old save version is refused", not Season.restore(Season.new(), {version = 0}))

@@ -60,9 +60,9 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 | **Pressure** (Damage) | Reduces the opponent's Composure first, then Confidence. |
 | **Overcook** (Apis only) | Greed meter of the Counter, cap **12** (§4.4). |
 
-**Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: sized so a duel lasts **6–9 player turns** at every stage of a run (tuned 7 Dec with `tests/combo_balance.gd`): roughly **Easy 180 · Even 225 → 330 · Hard 360 → 450 · Élodie 500 · Bruno 600**. In the code: the rival's base Confidence × the SeasonDirector's `easy_hp` 3.5 · `even_hp` 4.5 · `hard_hp` 6 (the Championship elite `elite_hp` 9, the boss `boss_hp` 4.5, since its base is already ~2.5× a grunt's), then × (1 + 0.15 per level above 1); the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` 4.5 on `Main`.
+**Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: sized so a duel lasts **6–9 player turns** at every stage of a run (tuned 7 Dec with `tests/combo_balance.gd`): roughly **Easy 125 · Even 250 → 365 · Hard 360 → 450 · Élodie 500 · Bruno 600** (Easy and Even retuned 12 Dec with `tests/run_sim.gd`, §5.10). In the code: the rival's base Confidence × the SeasonDirector's `easy_hp` 2.5 · `even_hp` 5 · `hard_hp` 6 (the Championship elite `elite_hp` 9, the boss `boss_hp` 4.5, since its base is already ~2.5× a grunt's), then × (1 + 0.15 per level above 1); the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` 4.5 on `Main`.
 
-**Rival hits** scale the same way (tuned 8 Dec with `tests/combo_balance.gd`): the rival's `pressure_scale` × the SeasonDirector's `hard_pressure` **1.7** on Hard and `elite_pressure` **2.3** for Élodie (Easy, Even and the boss ×1; `rival_pressure_per_level` 0). Smart-bot win rate per single fight: Easy ~100 % · Even ~80–95 % · Hard ~75–85 % · Élodie ~63 % · Bruno ~70 %. These per-fight numbers are separate from the whole-run numbers in §5.10 (`tests/run_sim.gd`).
+**Rival hits** scale the same way: the rival's `pressure_scale` × the SeasonDirector's `easy_pressure` **0.7**, `even_pressure` **1.3**, `hard_pressure` **1.7** and `elite_pressure` **2.3** for Élodie (the boss ×1; `rival_pressure_per_level` 0). Championship qualifiers are Even fights, so they use the Even values. Single-fight win rates (`tests/combo_balance.gd`, 12 Dec, fixed decks per stage), smart / simple bot: tutorial Tony 100 / 100 % (5.2 / 9.4 turns) · Easy 100 / 94 % · Even 67–78 / 17–31 % · Hard 39–78 / 0–45 % · Élodie 53 / 18 % · Bruno 58 / 5 %. These per-fight numbers are separate from the whole-run numbers in §5.10 (`tests/run_sim.gd`).
 
 ### 4.2 Player turn
 Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN** banner → rival drafting (animated) → loop until someone gives up. Timing and architecture details are in [GRAND_DESIGN.md §1](GRAND_DESIGN.md).
@@ -268,12 +268,12 @@ The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: ASIAN", §4
 
 | Result | Easy | Even | Hard |
 |---|---|---|---|
-| **Win** — Tips | 40 | 70 | 110 |
+| **Win** — Tips | 40 | 70 | 140 |
 | **Win** — XP | 20 | 35 | 55 |
-| **Win** — card | — | pick 1 of 3 (or skip), one slot from the beaten rival's kitchen ("Learn their kitchen", LEVEL_DESIGN.md §4.2) | same, and one of them Uncommon or rarer (`hard_reward_rarity`; Rare would only ever be Flambé until more Rare cards exist) |
-| **Lose** | **−30% of your Tips** (rounded down), +5 XP, the day still ends | | |
+| **Win** — card | — | pick 1 of 3 (or skip), one slot from the beaten rival's kitchen ("Learn their kitchen", LEVEL_DESIGN.md §4.2) | **two** such picks; the first holds an Uncommon or rarer card (`hard_reward_rarity`; Rare would only ever be Flambé until more Rare cards exist) |
+| **Lose** | **−30% of your Tips** (rounded down), +5 XP, the day still ends | same | **−15% of your Tips**, +5 XP |
 
-All numbers are first guesses, `@export` on the run node. The loss penalty is a percentage so it always hurts but never drives Tips below 0.
+All numbers are `@export` on the SeasonDirector (`easy_cards` / `even_cards` / `hard_cards`, `loss_tips_fraction`, `hard_loss_tips_fraction`, …). The loss penalty is a percentage so it always hurts but never drives Tips below 0. **Why Hard pays this much** (run_sim, 12 Dec): cards are what win the Championship, so a tier that loses more often must give more cards when it wins. With one card and a 30 % penalty, always-Hard lost to always-Even (65 % vs 88 % champion); now the careful player's Even, Hard and "Hard after a win" all land at 69–75 %, and Easy is the safe but thin choice (50 %).
 
 ### 5.4 Championship (Day 8)
 - Forced: on Day 8 the hub only lets you enter. Five rounds in a row with a short "ROUND N" card between them. No Shop, Bookshop or Practice Kitchen until it is over.
@@ -304,7 +304,7 @@ All numbers are first guesses, `@export` on the run node. The loss penalty is a 
 | Kitchen Tool | Level 1 | 100–200 | A permanent rule change (§6.4) |
 
 - **Rule for expensive cards:** a Rare or Signature card must change *how* you play, not just add numbers. It should be the card the player saved up for and is happy to see in hand.
-- A full good week earns ±500–600 Tips (100 from Tony + 6 wins). That buys roughly one book, one tool and 2–3 cards, so the player has to choose a direction. A week with 2–3 losses earns about half, which is the intended pressure.
+- A full good week earns ±500 Tips all on Even, up to ±900 all on Hard (100 from Tony + 6 wins). That buys roughly one book, one tool and 2–3 cards, so the player has to choose a direction. A week with 2–3 losses earns about half, which is the intended pressure.
 - `CardDef` gets a `rarity` field. Reward and shop offers use the `offers` RNG stream (reproducible from a single run seed).
 - *With the realtime duel* (8-card deck), bought cards go into the **collection**, and the player picks the 8 they take into a duel at a deck screen in the hub. Buying still matters because it widens the choices against each rival.
 
@@ -345,24 +345,26 @@ Measured with `tests/run_sim.gd` (headless, ~1 s per run): bots play whole calen
 - Win rates on free days: Easy ±90%, Even ±70%, Hard ±45%.
 - The gap between those two players is the proof that the week matters. If both win the Championship at similar rates, rewards or the loss penalty are too weak.
 
-**First measurement (11 Dec, 100 runs per row, tuning as in §4.1).** *smart* = RivalAI plays Apis, shops for its books, removes Quick Chop; *mixed* = each duel smart or a random-card player at random; *simple* = random cards, random buys.
+**Current measurement (12 Dec, after the Arena pass, 100 runs per row).** *smart* = RivalAI plays Apis, shops for its books, removes Quick Chop; *mixed* = each duel smart or a random-card player at random; *simple* = random cards, random buys. Run it again with `rows=gdd`, `rows=arena` or `rows=weak`.
 
 | Bot · Arena pick | Champion | Free-day wins | Free-day win rate | Élodie (of reached) | Bruno (of reached) | Turns per run |
 |---|---|---|---|---|---|---|
-| smart · always Even | **88 %** | 5.8 / 6 | Even 97 % | 92 % | 96 % | 66 |
-| smart · Hard after a win | 77 % | 4.4 / 6 | Even 94 % · Hard 66 % | 86 % | 92 % | 74 |
-| smart · always Hard | 65 % | 3.1 / 6 | Hard 52 % | 77 % | 90 % | 76 |
-| smart · always Easy | 57 % | 5.8 / 6 | Easy 98 % | 78 % | 76 % | 68 |
-| mixed · always Even | 27 % | 4.8 / 6 | Even 79 % | 50 % | 69 % | 90 |
-| simple · random tier | **0 %** | 1.5 / 6 | Easy 45 % · Even 32 % · Hard 2 % | — (4 % reach her) | — | 89 |
+| smart · always Even | **75 %** | 5.3 / 6 | Even 89 % | 90 % | 89 % | 68 |
+| smart · always Hard | 72 % | 3.6 / 6 | Hard 61 % | 87 % | 92 % | 71 |
+| smart · Hard after a win | 69 % | 4.3 / 6 | Even 83 % · Hard 68 % | 89 % | 87 % | 70 |
+| smart · always Easy | 50 % | 6.0 / 6 | Easy 100 % | 78 % | 74 % | 60 |
+| mixed · always Even | 11 % | 3.5 / 6 | Even 59 % | 56 % (36 % reach her) | 55 % | 76 |
+| mixed · always Easy | 6 % | 5.8 / 6 | Easy 96 % | 39 % | 40 % | 64 |
+| simple · always Easy | 0 % | 5.1 / 6 | Easy 85 % | — | — | 81 |
+| simple · random tier | **0 %** | 1.8 / 6 | Easy 79 % · Even 13 % · Hard 3 % | — (4 % reach her) | — | 76 |
 
 What it says:
-- **The careful player is above target** (88 % vs ~70 %), and Élodie, not Bruno, is where runs end. The Championship loses only ~10–15 Confidence per qualifier round, so the +30 % heal keeps a smart player near full.
-- **Even is the dominant pick.** Always-Hard is *worse* than always-Even (65 % vs 88 %): a Hard loss costs 30 % of your Tips and gives no card, and the extra 40 Tips / 20 XP of a Hard win do not make up for it. Easy (no card reward) leaves a thin deck (11.5 cards) and the worst Championship. The week matters, but the Easy/Even/Hard choice has one right answer.
-- **The week matters for a smart player** (always-Hard: 5–6 free-day wins → 92 % champion, 0–2 wins → 26 %). For the mixed player the Championship duels themselves decide (27 % whatever the week).
-- **A new player has no chance** (simple bot 0 %, already out in the first qualifier 74 % of the time). The simple bot is a weak stand-in for a human, but it points at onboarding and the early Arena difficulty.
-- **Run length:** about 12 duels and 66–90 player turns. A first playtest has to put minutes on that.
-- Re-run after the 11 Dec fixes (level-up filter, Élodie's Counter limit, no Second Wind on free days, Uncommon+ in a Hard reward): every row within noise (smart Even 87 %, Hard 63 %, mixed 31 %). They fix wrong offers, they do not move the balance.
+- **The careful player is on target** (69–75 % champion) whichever of Even, Hard or "Hard after a win" they pick, so the tier is a real choice: Hard pays more Tips (≈1 000 vs 900 a run) and more cards per win, Even loses less often. Easy is safe but leaves a thin deck (11.6 cards) and halves the title chance.
+- **The week matters** (always-Hard: 3–6 free-day wins → 84–89 % champion, 0–2 wins → 36 %).
+- **Easy is now a new player's tier** (simple bot 85 %, mixed 96 %), and the Day 1 tutorial (Easy values) is shorter: the simple bot beats Tony in 9.4 turns (was 12.1).
+- **Weak players still cannot win the title** (mixed 6–11 % vs the ~25 % target, simple 0 %). The harder Even also hits the Championship qualifiers, which are Even fights. Next levers: onboarding, a gentler Championship ramp for a weak deck, or an Easy reward that builds a deck.
+- **Run length:** about 12 duels and 60–80 player turns. A first playtest has to put minutes on that.
+- History: the first measurement (11 Dec, before this pass) had always-Even at 88 %, always-Hard at 65 %, Easy at 57 %, mixed 27 %: Even was the one right answer.
 
 ## 6. Jam-version content
 
@@ -587,5 +589,5 @@ godot/
 - [ ] **Élodie's and Bruno's Confidence scale** for a 100-Confidence player: tune with `tests/balance.gd` when they are built.
 - [ ] **Run length:** 1 tutorial + 6 free days + 5 Championship rounds ≈ 12 duels, maybe 40–50 minutes. Too long for judges? Measure in the first full playtest; `free_days` can drop to 4.
 - [ ] **Permanent run modifiers** (one per level-up) on top of Flow modifiers: check they don't snowball. Option: a separate, milder pool for level-ups.
-- [ ] **Championship recovery (+30%)** and the **−30% Tips loss penalty**: first numbers in §5.10 (`tests/run_sim.gd`, 11 Dec): the smart player is above target and always-Hard does worse than always-Even; tune next.
+- [ ] **Weak players and the Championship**: after the 12 Dec Arena pass (§5.3, §5.10) the careful player is on target and the tiers are balanced, but a weak player wins the title 0–11 % (target ~25 %). Decide between onboarding, a gentler qualifier ramp, or an Easy reward that builds a deck; then re-check `championship_heal` (+30 %).
 - [ ] **Card rarities:** assign `rarity` to every card in §6.2 and make sure Rare/Signature cards change how a turn plays.

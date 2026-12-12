@@ -7,8 +7,9 @@ extends SceneTree
 ## Run (headless, ~1-2 s per run):
 ##   godot --headless --path godot --script res://tests/run_sim.gd
 ##   … -- n=60 bot=smart pick=even                 one row
-##   … -- rows=gdd                                  the GDD §5.10 comparison (default)
-##   … -- s.free_days=4 s.championship_heal=0.4     any Season tuning (s.<property>=value)
+##   … -- rows=gdd                                  the GDD §5.10 comparison (default); rows=picks · rows=arena (both) · rows=weak
+##   … -- d.even_hp=5 d.hard_tips=130               any SeasonDirector Inspector value (d.<property>=value)
+##   … -- s.free_days=4 s.championship_heal=0.4     any Season property (s.<property>=value)
 ##   … -- verbose=1                                 one line per run
 ##
 ## Bots (`bot=`): smart = RivalAI plays Apis (a careful player) · simple = random playable cards,
@@ -53,11 +54,27 @@ func _initialize() -> void:
 			"bot", "pick", "shop": one[k] = v
 			"verbose": verbose = v == "1"
 			_:
-				if k.begins_with("s."):
+				if k.begins_with("d.") and k.substr(2) in director:
+					# SeasonDirector Inspector values (d.even_hp=5): the same names as in the Inspector.
+					var cur = director.get(k.substr(2))
+					director.set(k.substr(2), int(v) if typeof(cur) == TYPE_INT else float(v))
+					season_sets[k] = v
+				elif k.begins_with("s."):
 					season_sets[k.substr(2)] = v
 	var table: Array = []
 	if not one.is_empty():
 		table.append({bot = one.get("bot", "smart"), pick = one.get("pick", "even"), shop = one.get("shop", "smart")})
+	elif rows == "arena":
+		# Arena tuning: every pick for the careful player, plus the uneven and the new player.
+		for p in ["easy", "even", "hard", "push"]:
+			table.append({bot = "smart", pick = p, shop = "smart"})
+		table.append({bot = "mixed", pick = "even", shop = "smart"})
+		table.append({bot = "simple", pick = "mix", shop = "random"})
+	elif rows == "weak":
+		# The uneven and the new player, safe and normal picks.
+		for b in ["mixed", "simple"]:
+			for p in ["easy", "even"]:
+				table.append({bot = b, pick = p, shop = "smart" if b == "mixed" else "random"})
 	elif rows == "picks":
 		for p in ["easy", "even", "hard", "push"]:
 			table.append({bot = "smart", pick = p, shop = "smart"})
@@ -97,6 +114,8 @@ func _new_season(seed_: int) -> Season:
 	director.run_seed = seed_
 	var s := director.start(run)
 	for key: String in season_sets:
+		if key.begins_with("d."):
+			continue
 		var cur = s.get(key)
 		s.set(key, int(season_sets[key]) if typeof(cur) == TYPE_INT else float(season_sets[key]))
 	return s
@@ -150,8 +169,8 @@ func _play_run(row: Dictionary, seed_: int) -> Dictionary:
 			else:
 				res.free_losses += 1
 			won_last = won
-		if settled.card_reward:
-			var offer := s.card_offer(d.enemy_def, fight.get("tier", "even"))
+		for p in int(settled.get("card_picks", 0)):
+			var offer := s.card_offer(d.enemy_def, fight.get("tier", "even"), p)
 			var pick := _pick_card(s, offer, row, rng)
 			if pick >= 0:
 				s.run.add_card(offer[pick].card)

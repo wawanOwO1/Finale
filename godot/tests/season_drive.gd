@@ -93,8 +93,8 @@ func _initialize() -> void:
 	await _press("ok")
 	await _skip_level_ups()
 	await _press("ok")
-	_check("the run goes on: street on Day 3, Tips down 30%", town.is_open("Street") and main.season.day == 3
-			and main.run.tips == tips - floori(tips * 0.3))
+	_check("the run goes on: street on Day 3, a Hard loss costs 15% of the Tips", town.is_open("Street") and main.season.day == 3
+			and main.run.tips == tips - floori(tips * main.season.hard_loss_tips_fraction))
 	tips = main.run.tips
 
 	main.queue_free()

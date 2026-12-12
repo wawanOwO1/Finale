@@ -513,8 +513,10 @@ func _rival_poster(i: int, o: Dictionary) -> Button:
 	col.add_child(_gap(6))
 	col.add_child(rule)
 	col.add_child(_t("+%d Tips · +%d XP" % [season.reward_tips(o), season.reward_xp(o)], 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
-	if o.tier != "easy":
-		col.add_child(_t("+ pick a card", 15, RED_INK, HORIZONTAL_ALIGNMENT_CENTER, false))
+	var picks := int(season.card_picks.get(o.tier, 0))
+	if picks > 0:
+		col.add_child(_t("+ pick a card" if picks == 1 else "+ pick %d cards" % picks, 15, RED_INK,
+				HORIZONTAL_ALIGNMENT_CENTER, false))
 	b.pressed.connect(picked.emit.bind(i))
 	return b
 

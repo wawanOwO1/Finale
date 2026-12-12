@@ -20,12 +20,12 @@ const MID := ["egg", "egg", "bread", "bread", "tomato", "tomato", "butter", "but
 const LATE := ["egg", "egg", "bread", "bread", "tomato", "tomato", "butter", "butter", "quickChop", "deepBreath",
 		"beef", "chicken", "garlic", "cheese", "beef", "stock", "noodles", "flambe"]
 ## Same defaults as the SeasonDirector node (keep in step).
-var hp := {easy = 3.5, even = 4.5, hard = 6.0}
+var hp := {easy = 2.5, even = 5.0, hard = 6.0}
 var lvl_scale := 0.15
 var mods_col := false
 var boss_hp := 4.5
 var elite_hp := 9.0
-var pressure := {easy = 1.0, even = 1.0, hard = 1.7}
+var pressure := {easy = 0.7, even = 1.3, hard = 1.7}
 var boss_p := 1.0
 var elite_p := 2.3
 var lvl_p := 0.0

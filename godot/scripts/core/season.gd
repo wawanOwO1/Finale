@@ -17,10 +17,14 @@ var free_days := 6
 var tutorial_enemy := "tony"
 var tutorial_tips := 100
 var tutorial_xp := 35
-var win_tips := {easy = 40, even = 70, hard = 110}
+var win_tips := {easy = 40, even = 70, hard = 140}
 var win_xp := {easy = 20, even = 35, hard = 55}
 ## Share of your Tips lost on a free-day loss (rounded down).
 var loss_tips_fraction := 0.3
+## Share of your Tips lost on a Hard loss (a bold try may be cheaper to fail than a sloppy Even).
+var hard_loss_tips_fraction := 0.15
+## Card rewards (pick 1 of 3, or skip) after an Arena win, per tier.
+var card_picks := {easy = 0, even = 1, hard = 2}
 var loss_xp := 5
 ## After a Hard win one card of the reward is at least this CardDef.Rarity (1 = Uncommon).
 var hard_reward_rarity := 1
@@ -278,7 +282,7 @@ func max_heat() -> int:
 	return Duel.MAX_HEAT + (1 if level >= heat_level else 0)
 
 
-## Settle the finished duel. Returns {won, tips, xp, lost_tips, level_ups, card_reward, healed}.
+## Settle the finished duel. Returns {won, tips, xp, lost_tips, level_ups, card_reward, card_picks, healed}.
 func settle(d: Duel) -> Dictionary:
 	run.finish_duel(d)
 	return _settle(d.phase == "won")
@@ -293,7 +297,7 @@ func forfeit() -> Dictionary:
 
 func _settle(won: bool) -> Dictionary:
 	var fight := current
-	var res := {won = won, tips = 0, xp = 0, lost_tips = 0, level_ups = 0, card_reward = false, healed = 0,
+	var res := {won = won, tips = 0, xp = 0, lost_tips = 0, level_ups = 0, card_reward = false, card_picks = 0, healed = 0,
 			kind = fight.get("kind", ""), tier = fight.get("tier", "")}
 	duel_in_progress = false
 	current = {}
@@ -304,7 +308,9 @@ func _settle(won: bool) -> Dictionary:
 		res.xp = reward_xp(fight)
 		run.add_tips(res.tips)
 		tips_earned += res.tips
-		res.card_reward = fight.get("kind") == "arena" and fight.get("tier") != "easy"
+		if fight.get("kind") == "arena":
+			res.card_picks = int(card_picks.get(fight.get("tier", "even"), 0))
+		res.card_reward = res.card_picks > 0
 	else:
 		losses += 1
 		res.xp = loss_xp
@@ -321,7 +327,7 @@ func _settle(won: bool) -> Dictionary:
 		res.healed = run.heal(roundi(run.max_confidence * championship_heal))
 		return res
 	if not won:
-		res.lost_tips = floori(run.tips * loss_tips_fraction)
+		res.lost_tips = floori(run.tips * (hard_loss_tips_fraction if fight.get("tier") == "hard" else loss_tips_fraction))
 		run.tips -= res.lost_tips
 	_next_day()
 	return res
@@ -395,11 +401,14 @@ func take_level_up(id: String) -> void:
 		run_mods[id] = int(run_mods.get(id, 0)) + 1
 
 
-## Card reward after an Even/Hard Arena win: 3 cards, one from the beaten rival's kitchen. After a
+## Card reward after an Arena win (card_picks per tier): 3 cards, one from the beaten rival's kitchen. After a
 ## Hard win one of them is hard_reward_rarity or rarer (GDD §5.3).
-func card_offer(enemy: EnemyDef, tier := "even") -> Array[Dictionary]:
-	var rng := SeededRng.stream(run_seed, "reward_%d" % day)
-	return Rewards.card_offer(run, enemy, rng, 3, 1.0, 2.0, hard_reward_rarity if tier == "hard" else 0)
+## `pick` = which of the fight's card_picks this is (0 first): each draws from its own stream, and only
+## the first holds the Uncommon+ card.
+func card_offer(enemy: EnemyDef, tier := "even", pick := 0) -> Array[Dictionary]:
+	var rng := SeededRng.stream(run_seed, "reward_%d" % day if pick == 0 else "reward_%d_%d" % [day, pick])
+	var rarity := hard_reward_rarity if tier == "hard" and pick == 0 else 0
+	return Rewards.card_offer(run, enemy, rng, 3, 1.0, 2.0, rarity)
 
 
 # ================================================================ Market (GDD §5.6)
