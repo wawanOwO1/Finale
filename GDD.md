@@ -62,7 +62,7 @@ Full rules in §5. There is no meta-progression across runs in the jam version (
 
 **Rival Confidence** is rescaled to the new damage range, like Balatro's blind targets: sized so a duel lasts **6–9 player turns** at every stage of a run (tuned 7 Dec with `tests/combo_balance.gd`): roughly **Easy 125 · Even 250 → 365 · Hard 360 → 450 · Élodie 500 · Bruno 600** (Easy and Even retuned 12 Dec with `tests/run_sim.gd`, §5.10). In the code: the rival's base Confidence × the SeasonDirector's `easy_hp` 2.5 · `even_hp` 5 · `hard_hp` 6 (the Championship elite `elite_hp` 9, the boss `boss_hp` 4.5, since its base is already ~2.5× a grunt's), then × (1 + 0.15 per level above 1); the Day 1 tutorial uses Easy. A single dev duel uses `rival_hp_mult` 4.5 on `Main`.
 
-**Rival hits** scale the same way: the rival's `pressure_scale` × the SeasonDirector's `easy_pressure` **0.7**, `even_pressure` **1.3**, `hard_pressure` **1.7** and `elite_pressure` **2.3** for Élodie (the boss ×1; `rival_pressure_per_level` 0). Championship qualifiers are Even fights, so they use the Even values. Single-fight win rates (`tests/combo_balance.gd`, 12 Dec, fixed decks per stage), smart / simple bot: tutorial Tony 100 / 100 % (5.2 / 9.4 turns) · Easy 100 / 94 % · Even 67–78 / 17–31 % · Hard 39–78 / 0–45 % · Élodie 53 / 18 % · Bruno 58 / 5 %. These per-fight numbers are separate from the whole-run numbers in §5.10 (`tests/run_sim.gd`).
+**Rival hits** scale the same way: the rival's `pressure_scale` × the SeasonDirector's `easy_pressure` **0.7**, `even_pressure` **1.3**, `hard_pressure` **1.7** and `elite_pressure` **2.3** for Élodie (the boss ×1; `rival_pressure_per_level` 0). Championship qualifiers have their own `qualifier_hp` 4 / `qualifier_pressure` 0.9 (§5.4). Single-fight win rates (`tests/combo_balance.gd`, 12 Dec, fixed decks per stage), smart / simple bot: tutorial Tony 100 / 100 % (5.2 / 9.4 turns) · Easy 100 / 94 % · Even 67–78 / 17–31 % · Hard 39–78 / 0–45 % · Élodie 53 / 18 % · Bruno 58 / 5 %. These per-fight numbers are separate from the whole-run numbers in §5.10 (`tests/run_sim.gd`).
 
 ### 4.2 Player turn
 Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN** banner → rival drafting (animated) → loop until someone gives up. Timing and architecture details are in [GRAND_DESIGN.md §1](GRAND_DESIGN.md).
@@ -277,8 +277,8 @@ All numbers are `@export` on the SeasonDirector (`easy_cards` / `even_cards` / `
 
 ### 5.4 Championship (Day 8)
 - Forced: on Day 8 the hub only lets you enter. Five rounds in a row with a short "ROUND N" card between them. No Shop, Bookshop or Practice Kitchen until it is over.
-- **Confidence carries between rounds**, with a small recovery: **+30% of max Confidence** after each won round (`championship_heal`, tunable). A consistent deck matters more than one lucky hand. The healing budget of LEVEL_DESIGN.md §5 applies here: on top of the +30%, Confidence comes back only from heal recipes, **Second Wind** and the **Family Recipe** tool.
-- Rounds 1–3 are rolled grunts at the Championship's rival level, +1 and +2. Round 4 is **Élodie** (Elite), round 5 is **Bruno** (Boss). Elites and the Boss use your Reputation as an extra Specialty (§4.11).
+- **Confidence carries between rounds**, with a small recovery: **+40% of max Confidence** after each won round (`championship_heal`, raised from 30% on 13 Dec). A consistent deck matters more than one lucky hand. The healing budget of LEVEL_DESIGN.md §5 applies here: on top of the +40%, Confidence comes back only from heal recipes, **Second Wind** and the **Family Recipe** tool.
+- Rounds 1–3 are rolled grunts, all three at the Championship's rival level (`qualifier_level_step` 0; they climbed +1 and +2 before 13 Dec), with their own, lighter tuning: `qualifier_hp` **4** and `qualifier_pressure` **0.9** instead of Even's 5 and 1.3. They are the warm-up that lets a shaky deck reach Élodie; the title is still decided by round 4 **Élodie** (Elite) and round 5 **Bruno** (Boss). Elites and the Boss use your Reputation as an extra Specialty (§4.11).
 - Each won round gives Tips and XP as usual (they matter for the run summary and score) and a level-up still lets you pick a modifier mid-Championship.
 - **Scouting:** the Bookshop sells **"Rival Notes"** for Bruno (and Élodie) from Day 3: 60 Tips reveals the Weakness on the poster and in the Almanac. Defeating a regular whose Specialty is Bruno's Weakness (e.g. an `ITALIAN` cook) also gives a rumour line in the hub ("They say Bruno never learned to cook pasta…"). The point is that the player *knows* the target and can build a counter on purpose.
 - Lose any round → run summary (days, wins, level, Tips earned, best Serve, how far in the Championship) → title screen. The save is deleted.
@@ -345,26 +345,27 @@ Measured with `tests/run_sim.gd` (headless, ~1 s per run): bots play whole calen
 - Win rates on free days: Easy ±90%, Even ±70%, Hard ±45%.
 - The gap between those two players is the proof that the week matters. If both win the Championship at similar rates, rewards or the loss penalty are too weak.
 
-**Current measurement (12 Dec, after the Arena pass, 100 runs per row).** *smart* = RivalAI plays Apis, shops for its books, removes Quick Chop; *mixed* = each duel smart or a random-card player at random; *simple* = random cards, random buys. Run it again with `rows=gdd`, `rows=arena` or `rows=weak`.
+**Current measurement (13 Dec, after the Arena pass and the qualifier pass, 100 runs per row).** *smart* = RivalAI plays Apis, shops for its books, removes Quick Chop; *mixed* = each duel smart or a random-card player at random; *simple* = random cards, random buys. Run it again with `rows=gdd`, `rows=arena` or `rows=weak`.
 
-| Bot · Arena pick | Champion | Free-day wins | Free-day win rate | Élodie (of reached) | Bruno (of reached) | Turns per run |
+| Bot · Arena pick | Champion | Free-day wins | Free-day win rate | Élodie (reached · won) | Bruno (reached · won) | Turns per run |
 |---|---|---|---|---|---|---|
-| smart · always Even | **75 %** | 5.3 / 6 | Even 89 % | 90 % | 89 % | 68 |
-| smart · always Hard | 72 % | 3.6 / 6 | Hard 61 % | 87 % | 92 % | 71 |
-| smart · Hard after a win | 69 % | 4.3 / 6 | Even 83 % · Hard 68 % | 89 % | 87 % | 70 |
-| smart · always Easy | 50 % | 6.0 / 6 | Easy 100 % | 78 % | 74 % | 60 |
-| mixed · always Even | 11 % | 3.5 / 6 | Even 59 % | 56 % (36 % reach her) | 55 % | 76 |
-| mixed · always Easy | 6 % | 5.8 / 6 | Easy 96 % | 39 % | 40 % | 64 |
-| simple · always Easy | 0 % | 5.1 / 6 | Easy 85 % | — | — | 81 |
-| simple · random tier | **0 %** | 1.8 / 6 | Easy 79 % · Even 13 % · Hard 3 % | — (4 % reach her) | — | 76 |
+| smart · always Hard | **81 %** | 3.6 / 6 | Hard 61 % | 99 · 86 % | 85 · 95 % | 70 |
+| smart · always Even | 80 % | 5.3 / 6 | Even 89 % | 98 · 91 % | 89 · 90 % | 66 |
+| smart · Hard after a win | 78 % | 4.3 / 6 | Even 83 % · Hard 68 % | 99 · 89 % | 88 · 89 % | 69 |
+| smart · always Easy | 65 % | 6.0 / 6 | Easy 100 % | 100 · 81 % | 81 · 80 % | 60 |
+| mixed · always Even | **19 %** | 3.5 / 6 | Even 59 % | 81 · 48 % | 39 · 49 % | 83 |
+| mixed · always Easy | 14 % | 5.8 / 6 | Easy 96 % | 85 · 41 % | 35 · 40 % | 74 |
+| simple · always Easy | 0 % | 5.1 / 6 | Easy 85 % | 26 · 4 % | 1 · 0 % | 94 |
+| simple · random tier | **0 %** | 1.8 / 6 | Easy 79 % · Even 13 % · Hard 3 % | 21 · 0 % | — | 87 |
 
 What it says:
-- **The careful player is on target** (69–75 % champion) whichever of Even, Hard or "Hard after a win" they pick, so the tier is a real choice: Hard pays more Tips (≈1 000 vs 900 a run) and more cards per win, Even loses less often. Easy is safe but leaves a thin deck (11.6 cards) and halves the title chance.
-- **The week matters** (always-Hard: 3–6 free-day wins → 84–89 % champion, 0–2 wins → 36 %).
-- **Easy is now a new player's tier** (simple bot 85 %, mixed 96 %), and the Day 1 tutorial (Easy values) is shorter: the simple bot beats Tony in 9.4 turns (was 12.1).
-- **Weak players still cannot win the title** (mixed 6–11 % vs the ~25 % target, simple 0 %). The harder Even also hits the Championship qualifiers, which are Even fights. Next levers: onboarding, a gentler Championship ramp for a weak deck, or an Easy reward that builds a deck.
-- **Run length:** about 12 duels and 60–80 player turns. A first playtest has to put minutes on that.
-- History: the first measurement (11 Dec, before this pass) had always-Even at 88 %, always-Hard at 65 %, Easy at 57 %, mixed 27 %: Even was the one right answer.
+- **The tiers are a real choice** (12 Dec Arena pass): Even, Hard and "Hard after a win" all land at 78–81 %; Hard pays more Tips (≈1 050 vs 900 a run) and more cards per win, Even loses less often. Easy is safe but leaves a thin deck (11.6 cards): 65 %.
+- **The qualifiers are now a warm-up** (13 Dec): lighter than an Even Arena fight, all at one level, +40 % heal between rounds. A weak player now reaches Élodie 81–85 % of the time (was 36–38 %) and wins the title 14–19 % (was 6–11 %). The careful player went from ~72 % to ~80 %, above the ~70 % target: accepted, because a jam judge plays one run blind.
+- **Élodie and Bruno decide the title.** The mixed bot wins each about half the time, so it tops out near 20 %; making them easier would push the careful player toward 90 %. Making them harder (`elite_hp` 10, `boss_hp` 5) cost the mixed player more than the smart one, so they stay as they are.
+- **The week still matters, but less**: always-Hard with 0–2 free-day wins is now 54 % champion (was 36 %), 3–6 wins 91–92 %. Playing well all week no longer makes the Championship a formality, but a bad week is easier to recover from.
+- **Random play still cannot win** (simple bot 0 %): it reaches Élodie a quarter of the time and cannot beat her. A human learns; the Coach tips (§7) are there to make that happen in the first duels.
+- **Run length:** about 12 duels and 60–90 player turns. A first playtest has to put minutes on that.
+- History: 11 Dec (first measurement) always-Even 88 %, always-Hard 65 %, Easy 57 %, mixed 27 %: Even was the one right answer. 12 Dec (Arena pass, qualifiers still Even fights) smart 69–75 %, mixed 6–11 %.
 
 ## 6. Jam-version content
 
@@ -589,5 +590,5 @@ godot/
 - [ ] **Élodie's and Bruno's Confidence scale** for a 100-Confidence player: tune with `tests/balance.gd` when they are built.
 - [ ] **Run length:** 1 tutorial + 6 free days + 5 Championship rounds ≈ 12 duels, maybe 40–50 minutes. Too long for judges? Measure in the first full playtest; `free_days` can drop to 4.
 - [ ] **Permanent run modifiers** (one per level-up) on top of Flow modifiers: check they don't snowball. Option: a separate, milder pool for level-ups.
-- [ ] **Weak players and the Championship**: after the 12 Dec Arena pass (§5.3, §5.10) the careful player is on target and the tiers are balanced, but a weak player wins the title 0–11 % (target ~25 %). The Coach tips (§7, 12 Dec) are the onboarding answer, but the bots do not read them: only a playtest can show whether a new player now gets further. Still open: a gentler qualifier ramp, or an Easy reward that builds a deck; then re-check `championship_heal` (+30 %).
+- [ ] **Weak players**: after the 13 Dec qualifier pass (§5.4, §5.10) the mixed bot wins the title 14–19 % (target ~25 %) and the careful player ~80 % (target ~70 %). The bots cannot tell how a learning human does: the first playtest decides whether Élodie needs to come down, and whether the Coach tips (§7) carry a new player past round 4.
 - [ ] **Card rarities:** assign `rarity` to every card in §6.2 and make sure Rare/Signature cards change how a turn plays.

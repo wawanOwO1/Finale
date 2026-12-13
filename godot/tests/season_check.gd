@@ -198,6 +198,22 @@ func _championship() -> void:
 	_check("5 rounds: 3 grunts, Élodie, Bruno", rounds.size() == 5 and GruntGen.is_grunt(rounds[0].enemy)
 			and rounds[3].enemy == "elodie" and rounds[4].enemy == "bruno")
 	_check("qualifier levels climb", rounds[1].level == rounds[0].level + 1 and rounds[2].level == rounds[0].level + 2)
+	# Qualifier tuning (GDD §5.4): own HP / hit multipliers and a flat level when the step is 0.
+	var q := _new()
+	q.tier_hp = {easy = 1.0, even = 5.0, hard = 6.0}
+	q.tier_pressure = {easy = 1.0, even = 1.3, hard = 1.7}
+	var even_q := q.rival(rounds[0])
+	q.qualifier_hp = 4.0
+	q.qualifier_pressure = 0.9
+	var own_q := q.rival(rounds[0])
+	_check("qualifiers use their own HP and hits, not Even's", own_q.enemy.confidence < even_q.enemy.confidence
+			and own_q.enemy.pressure_scale < even_q.enemy.pressure_scale)
+	_check("an Arena Even fight still uses Even", q.rival(q.arena_offers()[1]).enemy.pressure_scale
+			== q.enemy_def(q.arena_offers()[1]).pressure_scale * 1.3)
+	s.qualifier_level_step = 0
+	var flat := s.championship_rounds()
+	_check("level step 0: all three qualifiers at the Championship level", flat[0].level == flat[1].level and flat[1].level == flat[2].level)
+	s.qualifier_level_step = 1
 	s.run.confidence = 50
 	s.begin_fight(s.forced_fight())
 	_check("Championship keeps your Confidence", s.run.confidence == 50)

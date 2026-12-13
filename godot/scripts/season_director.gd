@@ -78,7 +78,12 @@ extends Node
 
 @export_group("Championship (GDD §5.4)")
 ## Share of max Confidence restored after each won round.
-@export_range(0.0, 1.0, 0.05) var championship_heal := 0.3
+@export_range(0.0, 1.0, 0.05) var championship_heal := 0.4
+## Qualifiers (rounds 1-3): rival HP and hit multipliers, like the Arena tiers above (they used Even's before 13 Dec).
+@export_range(0.5, 30.0, 0.25) var qualifier_hp := 4.0
+@export_range(0.5, 3.0, 0.05) var qualifier_pressure := 0.9
+## Levels each qualifier adds over the one before (0 = all three at the Championship level).
+@export_range(0, 3) var qualifier_level_step := 0
 
 @export_group("Shops (GDD §5.6–5.8)")
 ## Price range per rarity: Common, Uncommon, Rare, Signature.
@@ -169,6 +174,9 @@ func _tuned(s: Season) -> Season:
 	s.rival_pressure_per_level = rival_pressure_per_level
 	s.rival_modifier_level = rival_modifier_level
 	s.championship_heal = championship_heal
+	s.qualifier_hp = qualifier_hp
+	s.qualifier_pressure = qualifier_pressure
+	s.qualifier_level_step = qualifier_level_step
 	s.card_prices = card_prices
 	s.rarity_levels = rarity_levels
 	s.market_cards = market_cards

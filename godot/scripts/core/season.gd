@@ -53,6 +53,11 @@ var rival_pressure_per_level := 0.0
 ## Regulars at this level or higher start the duel with one random Flow modifier.
 var rival_modifier_level := 3
 var championship_heal := 0.3
+## Championship qualifiers (rounds 1-3): their own HP and hit multipliers (instead of the Even tier's), and how
+## many levels each round adds over the first (GDD §5.4). Negative = use the Even values.
+var qualifier_hp := -1.0
+var qualifier_pressure := -1.0
+var qualifier_level_step := 1
 ## Rival levels never fall behind the calendar: from Day 2 the floor is +1 every this many days (GDD §5.3).
 var day_level_every := 2
 var elite := "elodie"
@@ -129,7 +134,7 @@ func championship_rounds() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var taken := _taken()
 	for i in 3:
-		var f := _grunt_fight("championship", "even", hash("%d_champ_%d" % [run_seed, i]), championship_level + i, taken)
+		var f := _grunt_fight("championship", "even", hash("%d_champ_%d" % [run_seed, i]), championship_level + i * qualifier_level_step, taken)
 		taken.append(f.grunt.first)
 		out.append(f)
 	out.append({kind = "championship", tier = "hard", enemy = elite, level = 1})
@@ -235,6 +240,11 @@ func rival(fight: Dictionary) -> Dictionary:
 	elif fight.get("enemy") == elite:
 		hp_mult = elite_hp
 		hit_mult = elite_pressure
+	elif fight.get("kind") == "championship":
+		if qualifier_hp > 0.0:
+			hp_mult = qualifier_hp
+		if qualifier_pressure > 0.0:
+			hit_mult = qualifier_pressure
 	e.confidence = roundi(base.confidence * hp_mult * (1.0 + rival_confidence_per_level * (lvl - 1)))
 	e.pressure_scale = base.pressure_scale * hit_mult * (1.0 + rival_pressure_per_level * (lvl - 1))
 	e.tips = reward_tips(fight)
