@@ -15,6 +15,9 @@ extends Node
 ## Free days between the tutorial (Day 1) and the Championship.
 @export_range(1, 12) var free_days := 6
 @export var tutorial_enemy := "tony"
+## Cards Apis is sure to draw first against the tutorial rival: a short recipe (Bread + Butter =
+## Toast, Mult ×2) so the first Serve already shows the multiplier.
+@export var tutorial_opening := PackedStringArray(["bread", "butter"])
 ## Arena rivals and Championship qualifiers are rolled grunts (GruntGen). Their level never falls
 ## below 1 + one per this many days from Day 2, even if you do not level up.
 @export_range(1, 6) var day_level_every := 2
@@ -147,6 +150,7 @@ func delete_save() -> void:
 func _tuned(s: Season) -> Season:
 	s.free_days = free_days
 	s.tutorial_enemy = tutorial_enemy
+	s.tutorial_opening = tutorial_opening
 	s.day_level_every = day_level_every
 	s.elite = elite
 	s.boss = boss

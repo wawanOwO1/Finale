@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_championship()
 	_shops()
 	_save()
+	_tutorial_hints()
 	print("season_check: %s" % ("OK" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures else 0)
 
@@ -290,3 +291,29 @@ func _save() -> void:
 	_check("a duel left running counts as a loss", r.won == false and back.run.tips == tips - floori(tips * back.hard_loss_tips_fraction)
 			and not back.duel_in_progress)
 	_check("an old save version is refused", not Season.restore(Season.new(), {version = 0}))
+
+
+## The Day 1 opening hand and the recipe hints (GDD §4.1, §4.5).
+func _tutorial_hints() -> void:
+	var s := _new()
+	var fight := s.forced_fight()
+	s.begin_fight(fight)
+	var r := s.rival(fight)
+	var opts := s.run.duel_opts(s.duel_opts(r))
+	opts.combo = true
+	var d := Duel.new(s.run.duel_deck(), r.enemy, s.run.recipes(), opts)
+	var ids := d.hand.map(func(c: CardInstance) -> String: return c.def.id)
+	_check("the tutorial hand opens with Bread and Butter", ids.has("bread") and ids.has("butter"))
+	var plan := d.combo_plan()
+	_check("the recipe hint finds a dish in the opening hand", plan.uids.size() >= 2 and plan.dishes >= 1 and plan.hit > plan.now_hit)
+	for uid: int in plan.uids:
+		d.play(uid)
+	_check("playing the hint order cooks that many dishes", d.combo_score().dishes.size() == plan.dishes)
+	var b := RecipeMatch.building(d.recipes, [_card("butter"), _card("egg")])
+	_check("Butter, Egg is Omelette 2/3, next a Veggie", b.recipe != null and b.recipe.id == "omelette" and b.done == 2 and b.next == "VEGGIE")
+	s.current = {kind = "arena", tier = "even"}
+	_check("Arena duels have no fixed opening", (s.duel_opts(r).player_opening as PackedStringArray).is_empty())
+
+
+func _card(id: String) -> CardInstance:
+	return CardInstance.new(900 + id.length(), GameDB.card(id))

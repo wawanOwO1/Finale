@@ -33,6 +33,18 @@ var _tween: Tween
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	%Hint.add_theme_stylebox_override("normal", Ui.pad(Ui.box(Pal.GOLD, Pal.HUD_INK, 0.12, 0.0, 0.0), 0.35, 0.05))
+	%Hint.add_theme_color_override("font_color", Pal.HUD_INK)
+	%Hint.text = ""
+
+
+## Recipe hint (GDD §4.5): a gold step number over the card ("1" = play this next). "" hides it.
+func set_hint(text: String) -> void:
+	%Hint.visible = text != "" and not face_down
+	%Hint.text = text
+	%Hint.custom_minimum_size.x = 40.0
+	%Hint.reset_size()
+	%Hint.position.x = (size.x - %Hint.size.x) / 2.0
 
 
 func setup(card_: CardInstance, playable_: bool, tips_left: bool) -> void:
@@ -123,6 +135,7 @@ func deal_in(delay: float) -> void:
 ## through the 3 · 2 · 1 countdown.
 func set_face_down(on: bool) -> void:
 	face_down = on
+	%Hint.visible = %Hint.text != "" and not on
 	_show_face()
 	# A back never hints whether the card is playable.
 	modulate = Color.WHITE if on or playable else Color(0.86, 0.83, 0.8)

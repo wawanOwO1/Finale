@@ -136,7 +136,7 @@ Not tests (measurements and tools, run by hand):
 |---|---|
 | `run_sim.gd` | **Whole calendar runs** (GDD §5.10): bots pick Arena tiers, shop, level up and play the Championship with the tuning read from `main.tscn`. Prints champion %, free-day win rate per tier, Confidence in/out per Championship round, champion % by free-day record, run length. ~1 s per run; `-- n=100 rows=gdd\|picks`, `bot= pick= shop=`, `s.<Season property>=` |
 | `combo_balance.gd` | Combo Stack win rate and duel length per single fight and rival tier (fixed decks per stage) |
-| `balance.gd`, `run_balance.gd` (+ `balance_runner.gd`) | Old two-Station duel / Course Path balance; numbers no longer describe the game. `balance_runner.gd` holds the smart/simple duel bots that `combo_balance` and `run_sim` use |
+| `balance.gd`, `run_balance.gd` (+ `balance_runner.gd`) | Old two-Station duel / Course Path balance; numbers no longer describe the game. `balance_runner.gd` holds the smart / simple / hint duel bots that `combo_balance` (`bots=smart,hint,simple only=tony`) and `run_sim` (`bot=hint`) use; `hint` follows the recipe-hint numbers like a new player |
 | `gameplay_demo.gd` | Plays one duel for a Movie Maker recording (needs a window, never exits on its own headless) |
 | `glb_render.gd` | Renders the character models to PNG sheets |
 

@@ -15,6 +15,8 @@ const TIERS: PackedStringArray = ["easy", "even", "hard"]
 # ---------------------------------------------------------------- tuning (SeasonDirector copies its Inspector values in)
 var free_days := 6
 var tutorial_enemy := "tony"
+## Card ids Apis draws first in the tutorial duel (Duel opts player_opening).
+var tutorial_opening := PackedStringArray(["bread", "butter"])
 var tutorial_tips := 100
 var tutorial_xp := 35
 var win_tips := {easy = 40, even = 70, hard = 140}
@@ -281,7 +283,8 @@ func duel_opts(r: Dictionary) -> Dictionary:
 	var no_offer := PackedStringArray() if current.get("kind") == "championship" else PackedStringArray(["second_wind"])
 	return {player_modifiers = run_mods.duplicate(), player_hand_size = hand_size(),
 			player_max_heat = max_heat(), enemy_deck = r.deck, enemy_modifiers = r.modifiers,
-			player_no_offer = no_offer}
+			player_no_offer = no_offer,
+			player_opening = tutorial_opening if current.get("kind") == "tutorial" else PackedStringArray()}
 
 
 func hand_size() -> int:

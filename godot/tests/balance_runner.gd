@@ -50,7 +50,9 @@ static func run(enemy: EnemyDef, bot: String, n: int, opts: Dictionary) -> Dicti
 		var safety := 0
 		while not d.over() and safety < 60:
 			safety += 1
-			if bot == "smart":
+			if bot == "hint":
+				_hint_turn(d, rng)
+			elif bot == "smart":
 				_smart_turn(d)
 			else:
 				_simple_turn(d, rng)
@@ -136,4 +138,41 @@ static func _simple_turn(d: Duel, rng: SeededRng) -> void:
 			var offer := d.kitchen("player").offer
 			if not offer.is_empty():
 				d.pick_modifier(offer[rng.index(offer.size())].id)
+			break
+
+
+## "hint" = a new player who follows the recipe hints (Duel.combo_plan, the numbers on the hand
+## cards): plays the numbered cards in order and Serves as soon as the Counter holds a dish. With
+## no hint it plays random ingredients like the simple bot. Attack Techniques go last.
+static func _hint_turn(d: Duel, rng: SeededRng) -> void:
+	if not d.combo():
+		_simple_turn(d, rng)
+		return
+	var plan := d.combo_plan()
+	for uid: int in plan.uids:
+		if d.can_play(uid).ok:
+			d.play(uid)
+	if plan.uids.is_empty():
+		for _k in 3:
+			var pick: Array[CardInstance] = []
+			for c in d.hand:
+				if c.def.is_ingredient() and d.can_play(c.uid).ok and c.def.cost < d.player.heat:
+					pick.append(c)
+			if pick.is_empty() or d.stack(0).size() >= 5:
+				break
+			d.play(pick[rng.index(pick.size())].uid)
+	var sc := d.combo_score()
+	if d.can_serve(0).ok and (not sc.dishes.is_empty() or d.stack(0).size() >= 5 or d.on_fire()):
+		d.serve(0)
+		var offer := d.kitchen("player").offer
+		if not offer.is_empty():
+			d.pick_modifier(offer[0].id)
+	for _k in 4:
+		var played := false
+		for c in d.hand:
+			if not c.def.is_ingredient() and d.can_play(c.uid).ok:
+				d.play(c.uid)
+				played = true
+				break
+		if not played:
 			break

@@ -50,6 +50,9 @@ func _initialize() -> void:
 	_check("first player turn: the drag tip rings the Counter", coach.current() == "drag" and coach.get_node("%CoachRing").visible)
 	_check("the tip box does not cover the Counter", not coach.get_node("%CoachBox").get_global_rect()
 			.intersects(ui.get_node("%CounterSlab").get_global_rect()))
+	var hinted: Array = ui._views.filter(func(v: CardView) -> bool: return v.get_node("%Hint").visible)
+	_check("the opening hand numbers a recipe order (1, 2, …)", hinted.size() >= 2
+			and hinted.any(func(v: CardView) -> bool: return v.get_node("%Hint").text == "1"))
 	_shot("c2_drag_tip")
 	_play_ingredient()
 	await _wait(0.3)
@@ -97,9 +100,13 @@ func _initialize() -> void:
 	quit(1 if failures else 0)
 
 
+## Plays an ingredient that does not finish a dish, so the Serve below opens no Chef's Flow pick
+## (the tutorial hand starts with Bread + Butter = Toast).
 func _play_ingredient() -> void:
+	var dishes: int = main.duel.combo_score().dishes.size()
 	for c in main.duel.kitchen("player").hand:
-		if c.def.is_ingredient() and c.def.cost <= main.duel.kitchen("player").fighter.heat:
+		if c.def.is_ingredient() and c.def.cost <= main.duel.kitchen("player").fighter.heat \
+				and main.duel.combo_score("player", c).dishes.size() == dishes:
 			main.duel.play(c.uid, 0)
 			main.duel.changed.emit()
 			return

@@ -195,7 +195,9 @@ func _duel(s: Season, fight: Dictionary, row: Dictionary, rng: SeededRng, seed_:
 	var turns := 0
 	while not d.over() and turns < MAX_TURNS:
 		turns += 1
-		if bot == "smart":
+		if bot == "hint":
+			Bots._hint_turn(d, duel_rng)
+		elif bot == "smart":
 			Bots._smart_turn(d)
 		else:
 			Bots._simple_turn(d, duel_rng)

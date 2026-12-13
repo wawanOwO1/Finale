@@ -101,6 +101,26 @@ static func tail_accepts(known: Array[RecipeDef], stack: Array[CardInstance], ca
 	return false
 
 
+## Combo Stack: the recipe the Counter's tail is half-way through (the longest tail that is the
+## start of an unfinished recipe; ties: the shorter recipe). { recipe: RecipeDef or null,
+## done: int, next: String (the next step's requirement) }.
+static func building(known: Array[RecipeDef], stack: Array[CardInstance]) -> Dictionary:
+	var out := {recipe = null, done = 0, next = ""}
+	for s in stack.size():
+		var tail := stack.slice(s)
+		for r in known:
+			if tail.size() >= r.requires.size() or not is_prefix(r, tail):
+				continue
+			if out.recipe == null or tail.size() > out.done \
+					or (tail.size() == out.done and r.requires.size() < out.recipe.requires.size()):
+				out.recipe = r
+				out.done = tail.size()
+				out.next = r.requires[tail.size()]
+		if out.recipe != null:
+			return out
+	return out
+
+
 ## The Order Ticket over a station (ART_DIRECTION §6.3).
 ## { state: "empty" | "building" | "perfect" | "cooked" | "improvised", recipe: RecipeDef or null,
 ##   steps: Array of { req: String, state: "done" | "next" | "todo" }, garnish: int }

@@ -101,6 +101,8 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export_group("Drag + drop")
 ## Held card: extra size on top of the hand scale while its arrow is out.
 @export_range(1.0, 1.6, 0.01) var hold_scale := 1.12
+## Number the hand cards in the order that cooks the most dishes this turn (Duel.combo_plan).
+@export var recipe_hints := true
 ## Other hand cards dim to this while a card is held.
 @export var hold_dim := Color(0.45, 0.45, 0.5)
 ## Seconds the card flies onto a station / toward its target on release.
@@ -597,6 +599,7 @@ func _refresh() -> void:
 	# Stations: solitaire stacks with an Order Ticket each (ART_DIRECTION §6), or the one Counter.
 	_refresh_stations()
 	_refresh_combo_hud()
+	_refresh_hints(live)
 	_placed_uid = -1
 	%EndTurn.disabled = not live
 	if d.player.confidence > d.player.max_confidence * 0.3:
@@ -949,6 +952,18 @@ func _refresh_counter() -> void:
 	_cols.append(frame)
 
 
+## Recipe hints (GDD §4.5): number the hand cards in the order that cooks the most dishes this
+## turn (Duel.combo_plan), so a new player sees which order makes the Mult grow.
+func _refresh_hints(live: bool) -> void:
+	var order := {}
+	if recipe_hints and live and duel.combo():
+		var plan := duel.combo_plan()
+		for i in plan.uids.size():
+			order[plan.uids[i]] = i + 1
+	for v in _views:
+		v.set_hint(str(order[v.card.uid]) if order.has(v.card.uid) else "")
+
+
 ## Live score (Base × Mult = damage), dish list, Overcook meter, Clear, bell and the rival's intent.
 func _refresh_combo_hud() -> void:
 	var d := duel
@@ -985,8 +1000,15 @@ func _refresh_combo_hud() -> void:
 		extra.append("Heckled")
 	if k.signature_armed:
 		extra.append("Signature x2")
-	%ComboDishes.text = (" + ".join(parts) if not parts.is_empty() else ("No dish yet" if sc.cards > 0 else "Ingredients in recipe order make dishes")) \
-			+ (" · " + " · ".join(extra) if not extra.is_empty() else "")
+	# What the Counter's tail is half-way through, and the step it needs next.
+	var b := RecipeMatch.building(k.recipes, d.stack(0))
+	if b.recipe != null:
+		var r: RecipeDef = b.recipe
+		var need: String = _req_name(b.next) if b.next.begins_with("card:") else "any " + _req_name(b.next)
+		extra.insert(0, "%s %d/%d, next: %s" % [r.name, b.done, r.requires.size(), need])
+	var head := " + ".join(parts) if not parts.is_empty() else ("" if b.recipe != null else \
+			("No dish yet" if sc.cards > 0 else "Ingredients in recipe order make dishes"))
+	%ComboDishes.text = head + (" · " if head != "" and not extra.is_empty() else "") + " · ".join(extra)
 	_tip(%ComboScore, "Combo", "Base = Quality of every card + each dish's base.\nMult = 1 + each dish's Mult + 1 per Link, ×1.5 per Chain.\nDamage = Base × Mult (after statuses and cuisine).", "serve")
 	var meter: OvercookMeter = %OvercookBox
 	meter.cap = d.overcook_cap
@@ -1673,8 +1695,21 @@ func _process(_delta: float) -> void:
 	%Rival.reset_size()
 	_emote_holder.position = _anchor("enemy") + Vector2(Pal.em(2.6), Pal.em(0.9))
 	_update_hover()
+	_check_drag()
 	if _almanac_queued and not _almanac_blocked():
 		open_almanac()
+
+
+## Safety net for the targeting arrow: it only shows while a card is held. A drag whose card was
+## freed (the hand was rebuilt under it) is dropped.
+func _check_drag() -> void:
+	var arrow := %TargetArrow as TargetArrow
+	if _drag.is_empty() or _drag.get("released", false):
+		if arrow.visible:
+			arrow.clear()
+		return
+	if not is_instance_valid(_drag.view):
+		_drag_finish(-1, false, {})
 
 
 ## Hover is polled (not mouse_entered) so a lifted card does not flicker at its bottom edge.
@@ -1747,7 +1782,9 @@ func _input(event: InputEvent) -> void:
 		_mouse = (%Root as Control).make_input_local(event).position
 	if _station_drag_input(event):
 		return
-	if _drag.is_empty():
+	# After release the card is still flying to its spot (_drag kept until _drag_finish): mouse
+	# motion then must not re-aim, or the arrow comes back and stays on screen.
+	if _drag.is_empty() or _drag.get("released", false):
 		return
 	var m := _mouse
 	if event is InputEventMouseMotion:
@@ -1874,10 +1911,14 @@ func _drag_release(m: Vector2) -> void:
 		_drag = {}
 		_toast("Drag a card to play it")
 		return
+	d.released = true
+	(%TargetArrow as TargetArrow).clear()
+	if not is_instance_valid(d.view) or not is_instance_valid(d.ghost):
+		_drag_finish(-1, false, {})
+		return
 	var ghost: CardView = d.ghost
 	var card: CardInstance = d.view.card
 	var aim: Dictionary = d.get("aim", _aim(m, card))
-	(%TargetArrow as TargetArrow).clear()
 	%Hand.modulate = Color.WHITE
 	_busy = true
 	var tw := create_tween().set_parallel()
@@ -1913,9 +1954,10 @@ func _drag_finish(uid: int, play: bool, aim: Dictionary) -> void:
 	var d := _drag
 	_drag = {}
 	_busy = false
-	if is_instance_valid(d.ghost):
+	(%TargetArrow as TargetArrow).clear()
+	if is_instance_valid(d.get("ghost")):
 		d.ghost.queue_free()
-	if is_instance_valid(d.view):
+	if is_instance_valid(d.get("view")):
 		d.view.visible = true
 	%Hand.modulate = Color.WHITE
 	_highlight_stations(-1)
@@ -2386,6 +2428,12 @@ func _build_ribbons() -> void:
 		%BookRibbons.add_child(b)
 
 
+## Cookbook right page: step boxes start at this grid y and end above the effect text (BookEffect
+## sits at grid y 232).
+const BOOK_STEPS_TOP := 94
+const BOOK_STEPS_BOTTOM := 228
+
+
 ## One recipe per spread (duel_moments.html 1): the dish piled on the plate, its name, cuisine and
 ## pills on the left page; the cooking order, the effect and the order note on the right.
 func _show_book_page(i: int) -> void:
@@ -2414,8 +2462,9 @@ func _show_book_page(i: int) -> void:
 	_dish_art(r)
 	for c in %BookSteps.get_children():
 		c.queue_free()
-	for k in r.requires.size():
-		_book_step(r.requires[k], k, k < r.requires.size() - 1)
+	var n := r.requires.size()
+	for k in n:
+		_book_step(r.requires[k], k, k < n - 1, n)
 	%BookEffect.text = r.text.to_upper()
 	%PerfectNote.text = "ONLY THIS EXACT ORDER"
 	%PerfectNote2.text = "IN ONE ROW MAKES THE DISH"
@@ -2446,35 +2495,42 @@ func _dish_art(r: RecipeDef) -> void:
 
 
 ## Right-page step k (duel_moments.html 1): a paper box with a tone square and the icon, "ANY FAT" /
-## the key ingredient, "STEP n", and an arrow down to the next.
-func _book_step(req: String, k: int, arrow: bool) -> void:
+## the key ingredient, "STEP n", and an arrow down to the next. Long recipes (4-5 steps) get shorter
+## boxes so the last one ends above the effect text (BOOK_STEPS_BOTTOM).
+func _book_step(req: String, k: int, arrow: bool, n: int = 3) -> void:
 	var tag := _req_tag(req)
 	var key := req.begins_with("card:")
 	var tone := Pal.tag_color(tag)
-	var y := 94 + k * 42
+	var pitch := mini(42, int((BOOK_STEPS_BOTTOM - BOOK_STEPS_TOP) / float(n)))
+	var h := mini(30, pitch - 4)
+	var y := BOOK_STEPS_TOP + k * pitch
+	var sq := h - 8
 	var g := 3.0
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.position = Vector2(334, y) * g
-	box.size = Vector2(172, 34) * g
+	box.size = Vector2(172, h + 4) * g
 	box.draw.connect(func() -> void:
-		_sbox(box, 0, 0, 172, 30, tone.darkened(0.35), 2)
-		_sbox(box, 0, 0, 172, 29, Color("#fff4dc") if key else Color("#f0e2c8"), 2)
+		_sbox(box, 0, 0, 172, h, tone.darkened(0.35), 2)
+		_sbox(box, 0, 0, 172, h - 1, Color("#fff4dc") if key else Color("#f0e2c8"), 2)
 		box.draw_rect(Rect2(Vector2(2, 0) * g, Vector2(168, 1) * g), Color("#fff4dc"))
-		_sbox(box, 4, 4, 22, 22, tone, 1)
+		_sbox(box, 4, 4, sq, sq, tone, 1)
 		if arrow:
-			for j in 5:
-				box.draw_rect(Rect2(Vector2(86 - (4 - j), 33 + j) * g, Vector2(2 * (4 - j) + 1, 1) * g), Color("#6e5848")))
+			var rows := clampi(pitch - h - 1, 1, 5)
+			for j in rows:
+				var half := rows - 1 - j
+				box.draw_rect(Rect2(Vector2(86 - half, h + 1 + j) * g, Vector2(2 * half + 1, 1) * g), Color("#6e5848")))
 	%BookSteps.add_child(box)
-	var ic := Ui.icon(req if key else tag, Color.WHITE if Ui.is_pixel_icon(tag) else Pal.CREAM, 1.6)
-	ic.size = Vector2.ONE * Pal.em(1.6)
-	ic.position = Vector2(15, 15) * g - ic.size / 2.0
+	var em := 1.6 * sq / 22.0
+	var ic := Ui.icon(req if key else tag, Color.WHITE if Ui.is_pixel_icon(tag) else Pal.CREAM, em)
+	ic.size = Vector2.ONE * Pal.em(em)
+	ic.position = Vector2(4 + sq / 2.0, 4 + sq / 2.0) * g - ic.size / 2.0
 	box.add_child(ic)
-	for line in [[_req_name(req).to_upper() if key else "ANY " + _req_name(req).to_upper(), 8, Color("#2f2724")],
-			["STEP %d" % (k + 1), 17, Color("#6e5848")]]:
+	for line in [[_req_name(req).to_upper() if key else "ANY " + _req_name(req).to_upper(), h / 2.0 - 7.0, Color("#2f2724")],
+			["STEP %d" % (k + 1), h / 2.0 + 2.0, Color("#6e5848")]]:
 		var l := Label.new()
 		l.text = line[0]
-		l.position = Vector2(34, line[1] - 2) * g
+		l.position = Vector2(sq + 12, line[1] - 2) * g
 		l.add_theme_font_size_override("font_size", 15)
 		l.add_theme_color_override("font_color", line[2])
 		box.add_child(l)

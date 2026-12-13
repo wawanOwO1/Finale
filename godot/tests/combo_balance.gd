@@ -32,11 +32,14 @@ var lvl_p := 0.0
 ## s.<Season property>=value from the command line (e.g. s.rival_modifier_level=4).
 var season_sets := {}
 ## deck=starter|mid|late plays every row with that deck (and its books).
+## bots=smart,simple,hint picks the bot columns; only=tony runs the rows whose name contains it.
 var force_deck := ""
 
 
 func _initialize() -> void:
 	var n := 40
+	var bots: Array = ["smart", "simple"]
+	var only := ""
 	for a in OS.get_cmdline_user_args():
 		var k := a.get_slice("=", 0)
 		var v := float(a.get_slice("=", 1))
@@ -56,6 +59,10 @@ func _initialize() -> void:
 			elite_p = v
 		elif k == "lvl_p":
 			lvl_p = v
+		elif k == "bots":
+			bots = Array(a.get_slice("=", 1).split(","))
+		elif k == "only":
+			only = a.get_slice("=", 1)
 		elif k == "mods":
 			mods_col = true
 		elif k == "deck":
@@ -78,7 +85,10 @@ func _initialize() -> void:
 	print("Combo Stack rival balance, %d duels per row · tier HP %s · +%d%%/level · hit %s +%d%%/level elite %.2f boss %.2f" % [n, hp,
 			roundi(lvl_scale * 100), pressure, roundi(lvl_p * 100), elite_p, boss_p])
 	print("target: smart 6-8 turns, 2-3 Serves; wins Easy ~95 · Even ~85 · Hard ~65 · Elodie ~60 · Bruno ~50\n")
-	print("%-30s %6s | %-40s | %-40s" % ["fight", "HP", "smart: win turns serv conf dmg/t hit/t", "simple: win turns serv conf dmg/t hit/t"])
+	var head := "%-30s %6s" % ["fight", "HP"]
+	for bot in bots:
+		head += " | %-40s" % (bot + ": win turns serv conf dmg/t hit/t")
+	print(head)
 	# Grunt rows average GRUNTS different rolled grunts (they differ a lot); named rivals are one fight.
 	var fights := [
 		["Day 1 tutorial Tony", [{kind = "tutorial", tier = "even", enemy = "tony", level = 1}], STARTER, ["basics"]],
@@ -94,6 +104,8 @@ func _initialize() -> void:
 				["basics", "grill", "comfort"]],
 	]
 	for f: Array in fights:
+		if only != "" and not String(f[0]).to_lower().contains(only.to_lower()):
+			continue
 		var list: Array = f[1]
 		if force_deck != "":
 			f[2] = {starter = STARTER, mid = MID, late = LATE}[force_deck]
@@ -104,7 +116,9 @@ func _initialize() -> void:
 		if mods_col:
 			print("    run mods at L%d: %s" % [lvl, _run_mods(lvl)])
 		var hp_sum := 0
-		var acc := {smart = {}, simple = {}}
+		var acc := {}
+		for bot in bots:
+			acc[bot] = {}
 		for fight: Dictionary in list:
 			var r := season.rival(fight)
 			hp_sum += r.enemy.confidence
@@ -112,12 +126,14 @@ func _initialize() -> void:
 					max_confidence = Duel.PLAYER_CONFIDENCE + season.level_confidence * (lvl - 1),
 					player_hand_size = Duel.HAND_SIZE + (1 if lvl >= season.draw_level else 0),
 					player_max_heat = Duel.MAX_HEAT + (1 if lvl >= season.heat_level else 0), player_modifiers = _run_mods(lvl)}
-			for bot in ["smart", "simple"]:
+			if fight.get("kind") == "tutorial":
+				opts.player_opening = season.tutorial_opening
+			for bot in bots:
 				var st: Dictionary = Bots.run(r.enemy, bot, maxi(1, n / list.size()), opts)
 				for key in ["win_pct", "turns", "serves", "conf_left", "dealt_per_turn", "taken_per_turn"]:
 					acc[bot][key] = float(acc[bot].get(key, 0.0)) + float(st[key]) / list.size()
 		var line := "%-30s %6d" % [f[0], hp_sum / list.size()]
-		for bot in ["smart", "simple"]:
+		for bot in bots:
 			var a: Dictionary = acc[bot]
 			line += " | %-40s" % ("%3d%% %5.1f %4.1f %4.0f %5.0f %5.1f" % [roundi(a.win_pct), a.turns, a.serves, a.conf_left,
 					a.dealt_per_turn, a.taken_per_turn])

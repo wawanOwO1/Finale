@@ -222,7 +222,8 @@ var _next_uid := 0
 ##         combo (Apis cooks on one Counter, GDD §4.3; default false = the old two stations),
 ##         rival_hp_mult (rival Confidence × this), overcook_cap, hold_overcook, burn_penalty,
 ##         knock_cards, splash_overcook, intent_chance, intent_greedy_chance, intent_greedy_at,
-##         player_no_offer (modifier ids Apis is never offered) } — all optional. A drafting rival (EnemyDef with a
+##         player_no_offer (modifier ids Apis is never offered),
+##         player_opening (card ids put on top of Apis's draw pile, the Day 1 tutorial hand) } — all optional. A drafting rival (EnemyDef with a
 ## deck and an AI profile) brings its own deck, books, Heat and hand size; enemy_deck /
 ## enemy_recipes override them (tests).
 func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef], opts := {}) -> void:
@@ -281,6 +282,7 @@ func _init(deck: Array[CardDef], enemy_def_: EnemyDef, recipes_: Array[RecipeDef
 		enemy_deck.assign(opts.enemy_deck)
 	kitchens.enemy.recipes = enemy_recipes
 	_fill_deck("player", deck)
+	_stack_opening(PackedStringArray(opts.get("player_opening", [])))
 	_fill_deck("enemy", enemy_deck)
 	_start_turn("player")
 	# Starting Hype goes through _add_hype so a full meter hands out the Signature Dish.
@@ -832,10 +834,64 @@ func _do_serve(recipe: RecipeDef, station: int, side: String) -> Dictionary:
 ##   links: PackedInt32Array (shared card indices), chains, filler: PackedInt32Array,
 ##   cuisine: flat Pressure from cuisine reactions, heckled, cards }.
 func combo_score(side := "player", extra: CardInstance = null) -> Dictionary:
+	var extras: Array[CardInstance] = []
+	if extra:
+		extras.append(extra)
+	return combo_score_with(side, extras)
+
+
+## The best order to play ingredients from hand this turn (recipe hint, GDD §4.5): tries every
+## sequence of up to `depth` playable ingredients that fits the Heat (keeping 1 for the Serve when
+## the turn has not served yet) and stays below the Overcook cap, and keeps the one that would hit
+## hardest when served. { uids: Array[int] in play order, hit: int (after those cards), dishes:
+## int, now_hit: int, now_dishes: int }. Empty uids = no sequence adds a dish.
+func combo_plan(side := "player", depth := 4) -> Dictionary:
+	var k := kitchen(side)
+	var now := combo_score(side)
+	var out := {uids = [], hit = now.hit, dishes = now.dishes.size(), now_hit = now.hit, now_dishes = now.dishes.size()}
+	if not k.combo or phase != side:
+		return out
+	var pool: Array[CardInstance] = []
+	for c in k.hand:
+		if c.def.is_ingredient():
+			pool.append(c)
+	var heat: int = k.fighter.heat - (0 if k.served_this_turn else SERVE_COST)
+	var room := mini(COUNTER_SIZE - k.stack(0).size(), overcook_cap - 1 - k.overcook)
+	var best := {uids = [], hit = now.hit, dishes = now.dishes.size()}
+	_plan_search(side, pool, [], heat, mini(depth, room), best)
+	if best.dishes > now.dishes.size():
+		out.uids = best.uids
+		out.hit = best.hit
+		out.dishes = best.dishes
+	return out
+
+
+func _plan_search(side: String, pool: Array[CardInstance], seq: Array[CardInstance], heat: int, left: int,
+		best: Dictionary) -> void:
+	if not seq.is_empty():
+		var sc := combo_score_with(side, seq)
+		# More dishes first, then more damage, then fewer cards.
+		if sc.dishes.size() > best.dishes or (sc.dishes.size() == best.dishes and sc.hit > best.hit):
+			best.dishes = sc.dishes.size()
+			best.hit = sc.hit
+			best.uids = seq.map(func(c: CardInstance) -> int: return c.uid)
+	if left <= 0:
+		return
+	var seen := {}
+	for c in pool:
+		if c.def.cost > heat or seq.has(c) or seen.has(c.def.id):
+			continue
+		seen[c.def.id] = true  # two copies of the same card give the same branch
+		var next := seq.duplicate()
+		next.append(c)
+		_plan_search(side, pool, next, heat - c.def.cost, left - 1, best)
+
+
+## combo_score with several extra cards appended to the Counter, in order.
+func combo_score_with(side: String, extras: Array[CardInstance]) -> Dictionary:
 	var k := kitchen(side)
 	var st: Array[CardInstance] = k.stack(0).duplicate()
-	if extra:
-		st.append(extra)
+	st.append_array(extras)
 	var found := RecipeMatch.find_dishes(k.recipes, st, CHAIN_MULT)
 	var quality := RecipeMatch.plate_quality(st)
 	if mods(side, "plating_pro") > 0:
@@ -1584,3 +1640,16 @@ func _use_move(k: Kitchen) -> void:
 	if k.moved_this_turn:
 		k.extra_moves += 1
 	k.moved_this_turn = true
+
+
+## Put one deck card per id on top of Apis's draw pile (drawn first, in this order), so the
+## Day 1 tutorial opens with a dish in hand (SeasonDirector.tutorial_opening).
+func _stack_opening(ids: PackedStringArray) -> void:
+	var pile := kitchen("player").draw_pile
+	for i in range(ids.size() - 1, -1, -1):
+		for j in pile.size():
+			if pile[j].def.id == ids[i]:
+				var c := pile[j]
+				pile.remove_at(j)
+				pile.push_back(c)
+				break
