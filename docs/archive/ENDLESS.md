@@ -1,5 +1,7 @@
 # ENDLESS — implementation spec
 
+*Archived 15 Dec 2026: the Gauntlet was picked instead ([GAUNTLET.md](../../GAUNTLET.md)); endless play comes back as the Gauntlet's Endless Ante.*
+
 *Written 14 Dec 2026. Status: **planned, not built.** When it is built, the rules summary moves into
 GDD §5 (as a new §5.11) and this doc keeps the reasoning and tuning notes, like COMBO_STACK.md.*
 

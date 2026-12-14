@@ -35,7 +35,7 @@ An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef wi
 ## 3. Core loop
 
 ```
-Title → [Continue | New Run]                                                  ⏳
+Title → [Gauntlet | Continue | New Season]     (Gauntlet: §5.11)               ⏳
   → Intro → Day 1: tutorial duel vs Tony → results (Tips, XP, level up)        ⏳
   → Day 2–7: Hub (Market · Bookshop · Practice Kitchen · Arena)                 ⏳
        Arena: pick Easy / Even / Hard → VS screen → duel → results → next day
@@ -224,7 +224,7 @@ AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 ## 5. Run progression ✅ graybox (3 Dec)
 *Decided 3 Dec 2026, graybox in the code the same day:* `Season` (`scripts/core/season.gd`, pure rules + save), the `SeasonDirector` node in `main.tscn` (every number below is an `@export` there), the hub / Arena / Market / Bookshop / Practice Kitchen / level-up screens on the Course Path view (`Main.calendar`, on by default; off = the old Course Path). Tests: `tests/season_check.gd`, `tests/season_drive.gd`; whole-run balance: `tests/run_sim.gd` (§5.10). **Not built yet:** intro panels, the VS screen tabs, Upgrade / Master a Recipe, Signature-rarity cards and more Kitchen Tools (only Family Recipe exists). Replaces the old Course Path (a StS-style list of encounter cards). The run is now a **hub-and-arena campaign on a calendar**: a town hub you return to between fights, an arena where you pick who to fight, and a fixed **Championship day** that ends in the boss. Structure first; panels, art and cutscene polish come last.
 
-> **Planned (14 Dec 2026, not built):** a second mode on the title screen, **Endless** (score attack: rounds until the deck breaks, Confidence carries, a Rush Boss every 5 rounds, pick one of card / rest / remove after each win). Spec: [ENDLESS.md](ENDLESS.md). The Season below stays as it is.
+> **Second mode (15 Dec 2026): the Gauntlet** (§5.11), a 25-minute run of 9 tables on the same duel, shops and screens. It is the first button on the title screen. The Season below stays as it is.
 
 > **Supersedes the Course Path spine in [LEVEL_DESIGN.md §2](LEVEL_DESIGN.md).** Still valid from LEVEL_DESIGN.md: the rival ladder and gimmicks (§3), "Learn their kitchen" (§4.2), the healing budget (§5, now applied inside the Championship) and the balancing tools (§7). The duel itself is being reworked into a realtime card battler ([REALTIME_DUEL.md](REALTIME_DUEL.md)); this section is written to work with either duel.
 
@@ -369,6 +369,29 @@ What it says:
 - **Random play still cannot win** (simple bot 0 %): it reaches Élodie a quarter of the time and cannot beat her. A human learns; the Coach tips (§7) are there to make that happen in the first duels.
 - **Run length:** about 12 duels and 60–90 player turns. A first playtest has to put minutes on that.
 - History: 11 Dec (first measurement) always-Even 88 %, always-Hard 65 %, Easy 57 %, mixed 27 %: Even was the one right answer. 12 Dec (Arena pass, qualifiers still Even fights) smart 69–75 %, mixed 6–11 %.
+
+### 5.11 Gauntlet (second mode) ✅ built 15 Dec
+*Plan, reasoning and tuning notes: [GAUNTLET.md](GAUNTLET.md). Picked over an Endless score attack after the HTML prototypes in `prototypes/`.* Code: `Gauntlet extends Season` (`scripts/core/gauntlet.gd`), the `GauntletDirector` node in `main.tscn` (tuning and records), the `%Ante` screen in `town.tscn`. Tests: `tests/gauntlet_check.gd`, `tests/gauntlet_drive.gd`; balance: `tests/gauntlet_sim.gd`.
+
+```
+Title → GAUNTLET → Ante 1: Small (Tony) → Big → Head Chef Rosa
+                   Ante 2: Small → Big → Head Chef Élodie
+                   Ante 3: Small → Big → Head Chef "Iron" Bruno → CHAMPION
+  win:  results → card pick (Big, Head Chef) → level-up (Head Chef) → the street (shops) → Ante screen
+  skip: Small or Big table, take its Tag → Ante screen        loss: Run over → title
+```
+
+- **Tables.** Small = a grunt at level 2a − 1, Big = level 2a (a = the Ante); Ante 1's Small table is Tony with the tutorial opening and cannot be skipped. Head Chefs are named rivals with their own HP and hit multipliers per Ante. The Ante screen shows all three tables, their rewards and Tags, and the Head Chef's Boss Rule from the start of the Ante.
+- **Full Confidence at every table; one loss ends the run.** No mid-run save (a run is short); the Season save is never touched.
+- **Rewards.** Tips 40 / 70 / 140. Big and Head Chef add a card pick (the Head Chef's holds an Uncommon or better). A Head Chef win is a level-up: +15 max Confidence and one run modifier (§5.5); no XP.
+- **Skip Tags** (Small and Big): Tip Jar (+60 Tips), Thick Apron (+10 max Confidence), Big Tipper (double Tips on the next win), Clean Slate (next removal free), Secret Pantry (pick 1 of 3 cards, one Uncommon or better). A skipped table pays no Tips and opens no shop.
+- **Boss Rules** (3 of 6 per run): Small Burner (Overcook cap −4), Short Staffed (draw 1 less), Hot Kitchen (held food +1 Overcook per turn), Strict Inspector (a burn costs double), Rowdy Kitchen (many more Knock / Splash / Heckle), Heavy Hands (Knock +1 card, Splash +2 Overcook). All are Duel options.
+- **Shops** = the street: Market (Uncommon from the start, Rare from level 2, fresh stock per table), Bookshop without Rival Notes, Practice Kitchen (one removal per table). The Arena building goes back to the Ante screen.
+- **Records** (`user://gauntlet.save`): runs, champions, furthest table; shown under the title button.
+
+**Balance (15 Dec, `gauntlet_sim`, 60 runs per row):** careful bot (smart, never skips) Champion **80 %**, ~5.7 turns per table; skipping Ante 2+ Small tables 70 %; mixed bot 33 % (most fall to Rosa or a Big table in Ante 1); random-card bot 0 %, reaches Ante 2 about a third of the time. Head Chefs are where most careful runs end.
+
+**Next:** Endless Ante after the Champion screen (Keep cooking: Ante 4+ for a record), GAUNTLET.md §7. Later, only if there is time: unlockable starter decks or kitchens.
 
 ## 6. Jam-version content
 

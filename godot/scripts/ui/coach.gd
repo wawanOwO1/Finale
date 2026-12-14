@@ -48,6 +48,9 @@ const TIPS := {
 	level_up = ["Level up!", "Each level gives more Confidence and one modifier for the rest of the run. Pick the one that fits your deck."],
 	card_pick = ["Card reward", "Pick one card to add to your deck, or skip to keep it lean. One card always comes from the rival you beat."],
 	loss = ["Lost, but not out", "A loss on a free day costs some Tips and the day ends, but the run goes on. Only a loss in the Championship ends the run."],
+	# The Gauntlet (GDD §5.11).
+	gauntlet = ["The Gauntlet", "Three Antes, three tables each: Small, Big, then the Head Chef. Your Confidence is full at every table, but one loss ends the run. Skip a Small or Big table to take its Tag instead of the duel. Every Head Chef plays a Boss Rule, shown from the start of the Ante."],
+	gauntlet_shop = ["Shop between tables", "Spend your Tips in the Market, the Bookshop and the Practice Kitchen. Click the Arena when you are ready for the next table."],
 	championship = ["Championship day", "Five duels in a row: three qualifiers, then the semi-final and the final. You keep the Confidence you have left (with a small recovery between rounds), so play safe."],
 }
 

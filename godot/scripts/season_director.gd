@@ -109,7 +109,7 @@ var season: Season
 
 ## A new calendar run around `run`.
 func start(run: RunState) -> Season:
-	season = _tuned(Season.start(run, run_seed if run_seed != 0 else randi()))
+	season = tune(Season.start(run, run_seed if run_seed != 0 else randi()))
 	return season
 
 
@@ -127,7 +127,7 @@ func load_saved() -> Season:
 	var data = f.get_var()
 	if not data is Dictionary:
 		return null
-	var s := _tuned(Season.new())
+	var s := tune(Season.new())
 	if not Season.restore(s, data):
 		return null
 	season = s
@@ -147,7 +147,8 @@ func delete_save() -> void:
 		DirAccess.remove_absolute(save_path)
 
 
-func _tuned(s: Season) -> Season:
+## Copy the Inspector tuning into `s` (the Gauntlet reuses it for the shared values).
+func tune(s: Season) -> Season:
 	s.free_days = free_days
 	s.tutorial_enemy = tutorial_enemy
 	s.tutorial_opening = tutorial_opening

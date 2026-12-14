@@ -220,6 +220,16 @@ func begin_fight(fight: Dictionary) -> void:
 		run.confidence = run.max_confidence
 
 
+## Caption of the VS intro before the duel.
+func vs_caption() -> String:
+	return "ROUND 1 · THE FIRST DUEL OF THE SEASON" if day == 1 and wins == 0 else "DAY %d · %d WINS SO FAR" % [day, wins]
+
+
+## A loss in this fight ends the run (the duel result screen says so).
+func loss_ends_run() -> bool:
+	return current.get("kind") == "championship"
+
+
 ## Round number for the announcer ("ROUND N").
 func fight_number() -> int:
 	return champ_round if phase() == "championship" else wins + losses + 1
@@ -285,6 +295,11 @@ func duel_opts(r: Dictionary) -> Dictionary:
 			player_max_heat = max_heat(), enemy_deck = r.deck, enemy_modifiers = r.modifiers,
 			player_no_offer = no_offer,
 			player_opening = tutorial_opening if current.get("kind") == "tutorial" else PackedStringArray()}
+
+
+## Last changes to the Duel opts, after Main and duel_opts() set theirs (the Gauntlet adds its Boss Rule).
+func adjust_opts(_opts: Dictionary) -> void:
+	pass
 
 
 func hand_size() -> int:

@@ -12,7 +12,7 @@ Current (keep these true to the code):
 |---|---|
 | `GDD.md` | **Source of truth** for the game as built: Combo Stack duel (§4), calendar season (§5), content, tech |
 | `COMBO_STACK.md` | Combo Stack design reasoning, sim results, open questions (rules summary lives in GDD §4) |
-| `ENDLESS.md` | Endless mode spec (planned 14 Dec, not built): score-attack second mode on the title screen |
+| `GAUNTLET.md` | Gauntlet, the second mode (built 15 Dec): plan, tuning, tests, next step Endless Ante (rules summary in GDD §5.11) |
 | `GRAND_DESIGN.md` | Turn sequence, rival AI, RNG, Chef's Flow, Almanac (station parts superseded by the Combo Stack) |
 | `MODIFIERS.md` | Every Chef's Flow modifier |
 | `LEVEL_DESIGN.md` | Rival ladder, rewards, economy (Course Path §2/§6 superseded by the calendar) |
@@ -23,7 +23,7 @@ Current (keep these true to the code):
 | `RELEASE.md` | Web export + jam upload checklist |
 | `WORKFLOW_AUDIT.md` | 8 Dec project audit and its open items |
 
-Archive: `docs/archive/` holds dropped designs (`REALTIME_DUEL.md` + its HTML prototype). Do not treat them as current.
+Archive: `docs/archive/` holds dropped designs (`REALTIME_DUEL.md` + its HTML prototype, `ENDLESS.md`). Do not treat them as current.
 
 ## Workflow rules
 
@@ -63,16 +63,16 @@ Archive: `docs/archive/` holds dropped designs (`REALTIME_DUEL.md` + its HTML pr
 Run from the repo root (logs in `%TEMP%\finale_tests`):
 
 ```powershell
-powershell -File tools\run_tests.ps1 -Quick      # sim + season_check + ui_drive, ~4 min, before every merge
+powershell -File tools\run_tests.ps1 -Quick      # sim + season_check + gauntlet_check + ui_drive, ~4 min, before every merge
 powershell -File tools\run_tests.ps1             # full suite, ~15 min
 powershell -File tools\run_tests.ps1 -Only hit_probe,fx_drive
 ```
 
 | Group | Tests |
 |---|---|
-| Headless | `sim`, `combo_sim`, `season_check`, `audio_check`, `fx_check`, `glb_check` |
-| Window (opens a game window) | `ui_drive` (timing-sensitive, rerun once), `hit_probe`, `season_drive`, `coach_drive`, `town_gallery`, `course_drive`, `gimmick_drive`, `chef_drive`, `chef_rig_drive`, `fx_drive` |
-| Measurements, not pass/fail | `run_sim` (whole calendar runs, GDD §5.10), `combo_balance` (single fights per tier), `balance` / `run_balance` (old duel, outdated) |
+| Headless | `sim`, `combo_sim`, `season_check`, `gauntlet_check`, `audio_check`, `fx_check`, `glb_check` |
+| Window (opens a game window) | `ui_drive` (timing-sensitive, rerun once), `hit_probe`, `season_drive`, `gauntlet_drive`, `coach_drive`, `town_gallery`, `course_drive`, `gimmick_drive`, `chef_drive`, `chef_rig_drive`, `fx_drive` |
+| Measurements, not pass/fail | `run_sim` (whole calendar runs, GDD §5.10), `combo_balance` (single fights per tier), `gauntlet_sim` (whole Gauntlet runs), `balance` / `run_balance` (old duel, outdated) |
 | Tools | `gameplay_demo` (Movie Maker recording, needs a window), `glb_render` |
 
 Details per test: `godot/README.md` → Tests.

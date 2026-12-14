@@ -187,6 +187,7 @@ func _duel(s: Season, fight: Dictionary, row: Dictionary, rng: SeededRng, seed_:
 		if main_props.has(MAIN_OPTS[key]):
 			opts[key] = main_props[MAIN_OPTS[key]]
 	opts.merge(s.duel_opts(r), true)
+	s.adjust_opts(opts)
 	var d := s.run.new_duel(r.enemy, opts)
 	var bot: String = row.bot
 	if bot == "mixed":

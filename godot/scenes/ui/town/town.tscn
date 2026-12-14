@@ -293,13 +293,38 @@ theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
 theme_override_font_sizes/font_size = 34
 mouse_filter = 2
 
+[node name="GauntletButton" type="Button" parent="Stage/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 700.0
+offset_top = 470.0
+offset_right = 1220.0
+offset_bottom = 566.0
+text = "Gauntlet"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="GauntletInfo" type="Label" parent="Stage/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 600.0
+offset_top = 572.0
+offset_right = 1320.0
+offset_bottom = 608.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.851, 0.765, 0.604, 1)
+theme_override_font_sizes/font_size = 22
+mouse_filter = 2
+
 [node name="ContinueButton" type="Button" parent="Stage/Title"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 700.0
-offset_top = 560.0
+offset_top = 640.0
 offset_right = 1220.0
-offset_bottom = 656.0
+offset_bottom = 736.0
 text = "Continue"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -307,10 +332,10 @@ mouse_default_cursor_shape = 2
 [node name="ContinueInfo" type="Label" parent="Stage/Title"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 700.0
-offset_top = 662.0
-offset_right = 1220.0
-offset_bottom = 698.0
+offset_left = 600.0
+offset_top = 742.0
+offset_right = 1320.0
+offset_bottom = 778.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -322,10 +347,10 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 700.0
-offset_top = 720.0
+offset_top = 800.0
 offset_right = 1220.0
-offset_bottom = 816.0
-text = "New Run"
+offset_bottom = 896.0
+text = "New Season"
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
@@ -333,9 +358,9 @@ mouse_default_cursor_shape = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 820.0
-offset_top = 846.0
+offset_top = 940.0
 offset_right = 1100.0
-offset_bottom = 894.0
+offset_bottom = 988.0
 text = "Tips: On"
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -1795,6 +1820,95 @@ offset_top = 876.0
 offset_right = 1320.0
 offset_bottom = 954.0
 text = "Fight"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Ante" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+visible = false
+mouse_filter = 0
+
+[node name="Bg" type="TextureRect" parent="Stage/Ante"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("room_lobby")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Ribbon" type="PanelContainer" parent="Stage/Ante"]
+layout_mode = 0
+offset_left = 552.0
+offset_top = 96.0
+offset_right = 1368.0
+offset_bottom = 222.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("banner_red")
+
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Ante/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Stage/Ante/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Ante 1 of 3"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="Sub" type="Label" parent="Stage/Ante/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Full Confidence at every table  ·  one loss ends the run"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="AnteRow" type="HBoxContainer" parent="Stage/Ante"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 252.0
+offset_right = 1800.0
+offset_bottom = 870.0
+alignment = 1
+theme_override_constants/separation = 48
+mouse_filter = 2
+
+[node name="AnteFight" type="Button" parent="Stage/Ante"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 480.0
+offset_top = 894.0
+offset_right = 1020.0
+offset_bottom = 972.0
+text = "Fight"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="AnteSkip" type="Button" parent="Stage/Ante"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1068.0
+offset_top = 906.0
+offset_right = 1440.0
+offset_bottom = 960.0
+text = "Skip table"
 focus_mode = 0
 mouse_default_cursor_shape = 2
 

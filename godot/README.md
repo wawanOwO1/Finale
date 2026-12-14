@@ -102,7 +102,7 @@ once for the migration; running it again will **overwrite** edits made in Godot.
 From the repo root, one command runs them all and prints a summary table (logs and screenshots go to `%TEMP%\finale_tests`):
 
 ```powershell
-powershell -File tools\run_tests.ps1 -Quick      # sim + season_check + ui_drive, ~4 min: run before every merge
+powershell -File tools\run_tests.ps1 -Quick      # sim + season_check + gauntlet_check + ui_drive, ~4 min: run before every merge
 powershell -File tools\run_tests.ps1 -Headless   # all headless tests, ~7 min
 powershell -File tools\run_tests.ps1             # everything, ~15 min (window drives open a game window)
 powershell -File tools\run_tests.ps1 -Only sim,hit_probe
@@ -116,12 +116,14 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `sim.gd` | headless | ~2 min | Duel logic: cards, recipes, statuses, rival AI, Chef's Flow, bot duels |
 | `combo_sim.gd` | headless | ~4 min | Combo Stack scoring, dishes, Links, Overcook |
 | `season_check.gd` | headless | <1 s | Calendar run: days, Arena, levels, Championship, shops, save |
+| `gauntlet_check.gd` | headless | <1 s | Gauntlet (GDD §5.11): tables per Ante, Tony unskippable, skip Tags, Boss Rules in the duel opts, rewards and level-ups, loss ends the run, Champion, records |
 | `audio_check.gd` | headless | 1 s | Audio keys and signal wiring (an exit-time "resources still in use" error is harmless) |
 | `fx_check.gd` | headless | ~35 s | FX cue budgets per tier, signal mapping, particle limits |
 | `glb_check.gd` | headless | 1 s | apis/tony.glb contain the 5 clips with loop flags |
 | `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure); checks the Flow pick and Victory FX keep moving (`7e2_…`, `9c_…` shots) |
 | `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
 | `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board/VS, loss, Continue, Championship |
+| `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → Ante screen → Tony → street → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
 | `coach_drive.gd` | window | ~40 s | Tips (Coach): recipe book tip, Day 1 duel steps drag → score → serve → end turn, a town tip with its dim, Skip tips |
 | `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`); checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |
 | `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
@@ -135,6 +137,7 @@ Not tests (measurements and tools, run by hand):
 | Script | What it does |
 |---|---|
 | `run_sim.gd` | **Whole calendar runs** (GDD §5.10): bots pick Arena tiers, shop, level up and play the Championship with the tuning read from `main.tscn`. Prints champion %, free-day win rate per tier, Confidence in/out per Championship round, champion % by free-day record, run length. ~1 s per run; `-- n=100 rows=gdd\|picks`, `bot= pick= shop=`, `s.<Season property>=` |
+| `gauntlet_sim.gd` | **Whole Gauntlet runs** (GDD §5.11): the run_sim bots fight (or skip) every table, pick cards, level up and shop. Prints champion %, where runs end, turns per table. `-- n=60 bot= shop= skip=none\|ante2\|all`, `g.<GauntletDirector property>=` (arrays comma-separated) |
 | `combo_balance.gd` | Combo Stack win rate and duel length per single fight and rival tier (fixed decks per stage) |
 | `balance.gd`, `run_balance.gd` (+ `balance_runner.gd`) | Old two-Station duel / Course Path balance; numbers no longer describe the game. `balance_runner.gd` holds the smart / simple / hint duel bots that `combo_balance` (`bots=smart,hint,simple only=tony`) and `run_sim` (`bot=hint`) use; `hint` follows the recipe-hint numbers like a new player |
 | `gameplay_demo.gd` | Plays one duel for a Movie Maker recording (needs a window, never exits on its own headless) |

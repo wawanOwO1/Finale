@@ -53,13 +53,17 @@ var _vs_tabs := {}
 
 func _ready() -> void:
 	_screens = [%Title, %DayCard, %Street, %Lobby, %Board, %Vs, %Results, %LevelUp, %Picker, %Market,
-			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen]
-	for b: Button in [%ContinueButton, %NewRunButton, %DayContinue, %VsFight, %ResultsContinue, %BracketFight, %EndButton]:
+			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen, %Ante]
+	for b: Button in [%GauntletButton, %ContinueButton, %NewRunButton, %DayContinue, %VsFight, %ResultsContinue, %BracketFight,
+			%EndButton, %AnteFight]:
 		Ui.px_button(b, "big", 30, 36.0, 0.0)
-	for b: Button in [%VsBack, %LevelSkip, %PickerSkip, %TipsButton]:
+	for b: Button in [%VsBack, %LevelSkip, %PickerSkip, %TipsButton, %AnteSkip]:
 		Ui.px_button(b, "tan", 15, 30.0, 0.0)
 	%ContinueButton.pressed.connect(picked.emit.bind("continue"))
 	%NewRunButton.pressed.connect(picked.emit.bind("new"))
+	%GauntletButton.pressed.connect(picked.emit.bind("gauntlet"))
+	%AnteFight.pressed.connect(picked.emit.bind("fight"))
+	%AnteSkip.pressed.connect(picked.emit.bind("skip"))
 	%TipsButton.pressed.connect(_toggle_tips)
 	%DayContinue.pressed.connect(picked.emit.bind("ok"))
 	%VsFight.pressed.connect(picked.emit.bind(true))
@@ -100,13 +104,15 @@ func close() -> void:
 
 # ================================================================ screens
 
-## Title (GDD §5.9). `saved` = the run on disk (null = none). Returns true to continue it.
-func title(saved: Season) -> bool:
+## Title (GDD §5.9). `saved` = the Season run on disk (null = none), `gauntlet_note` = the line under the
+## Gauntlet button. Returns "gauntlet", "continue" (the saved Season) or "new" (a new Season).
+func title(saved: Season, gauntlet_note := "") -> String:
+	%GauntletInfo.text = gauntlet_note
 	%ContinueButton.visible = saved != null
 	%ContinueInfo.text = "Day %d  ·  Level %d  ·  %d Tips" % [saved.day, saved.level, saved.run.tips] if saved else ""
 	_show_tips_state()
 	_open(%Title)
-	return await picked == "continue"
+	return String(await picked)
 
 
 ## Tips On = the Coach is on; turning them back on shows every tip again from the start.
@@ -193,6 +199,24 @@ func vs(fight: Dictionary, can_back: bool) -> bool:
 	return await picked == true
 
 
+## The Gauntlet's Ante (GDD §5.11): its three tables, the current one lit. Returns "fight", "skip" or
+## "back" (the door to the street).
+func ante(g: Gauntlet) -> String:
+	(%Ante.get_node("Ribbon/RibbonText/Title") as Label).text = "Ante %d of %d" % [g.ante, Gauntlet.ANTES]
+	_clear(%AnteRow)
+	var tables := g.ante_tables()
+	for i in tables.size():
+		var state := g.table_states[i] if i < g.table_states.size() else ("current" if i == g.table else "locked")
+		%AnteRow.add_child(_table_node(g, tables[i], state))
+	var f := g.current_table()
+	%AnteFight.text = "Fight %s" % season.enemy_def(f).name
+	%AnteSkip.visible = g.can_skip()
+	if g.can_skip():
+		%AnteSkip.text = "Skip: %s" % Gauntlet.TAGS[f.tag][0]
+	_open(%Ante, true, true, "Shops")
+	return String(await picked)
+
+
 ## Results after a duel (Season.settle's dictionary).
 func results(won: bool, enemy_name: String, res: Dictionary) -> void:
 	%ResultsTitle.text = ("Apis beats %s" if won else "%s wins") % enemy_name
@@ -203,7 +227,10 @@ func results(won: bool, enemy_name: String, res: Dictionary) -> void:
 		%ResultsLines.add_child(_line("tips", "+%d Tips" % res.tips, TXT))
 	if res.get("lost_tips", 0) > 0:
 		%ResultsLines.add_child(_line("tips", "−%d Tips (lost duel)" % res.lost_tips, K_RED_HI))
-	%ResultsLines.add_child(_xp_bar(res.get("xp", 0)))
+	if res.get("doubled", false):
+		%ResultsLines.add_child(_line("tips", "Big Tipper: Tips doubled", K_GOLD_HI))
+	if not season is Gauntlet:
+		%ResultsLines.add_child(_xp_bar(res.get("xp", 0)))
 	if res.get("level_ups", 0) > 0:
 		%ResultsLines.add_child(_line("crown", "LEVEL UP! You are level %d." % season.level, K_GOLD_HI))
 	if res.get("healed", 0) > 0:
@@ -286,9 +313,11 @@ func bookshop() -> void:
 		if season.books_for_sale().is_empty():
 			%BookList.add_child(_locked_slot("You own every book."))
 		_clear(%NotesList)
-		if season.day < season.notes_from_day:
+		for n: Control in [%Bookshop.get_node("NotesBoard"), %NotesTitle, %NotesList]:
+			n.visible = not season is Gauntlet
+		if not season is Gauntlet and season.day < season.notes_from_day:
 			%NotesList.add_child(_locked_slot("Sold from Day %d" % season.notes_from_day, Vector2(520, 520)))
-		for id in [season.boss, season.elite]:
+		for id in [] if season is Gauntlet else [season.boss, season.elite]:
 			var e := GameDB.enemy(id)
 			if season.scouted.has(id):
 				%NotesList.add_child(_note_card(e, true))
@@ -412,15 +441,19 @@ func _fill_hud() -> void:
 	_clear(%Hud)
 	var run := season.run
 	%Hud.add_child(_chip("tips", str(run.tips), "Tips"))
-	var lv := _chip("", "Lv %d" % season.level, "%d / %d XP" % [season.xp, season.xp_for_next()], K_GOLD_HI)
+	var g := season as Gauntlet
+	var lv := _chip("", "Lv %d" % season.level, "Head Chef = level up" if g else "%d / %d XP" % [season.xp, season.xp_for_next()], K_GOLD_HI)
 	%Hud.add_child(lv)
 	%Hud.add_child(_chip("confidence", str(run.confidence), "/ %d" % run.max_confidence))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	%Hud.add_child(gap)
-	var left := season.days_to_championship()
-	%Hud.add_child(_chip("", "Day %d" % season.day, "Championship!" if left <= 0 else "Championship in %d" % left))
+	if g:
+		%Hud.add_child(_chip("", "Ante %d / %d" % [g.ante, Gauntlet.ANTES], Gauntlet.BLIND_NAMES[g.blind()]))
+	else:
+		var left := season.days_to_championship()
+		%Hud.add_child(_chip("", "Day %d" % season.day, "Championship!" if left <= 0 else "Championship in %d" % left))
 	var rep := run.reputation()
 	%Hud.add_child(_chip("book", str(run.deck.size()), "Deck" + ("  ·  Known for %s" % RecipeDef.cuisine_name(rep) if rep != "" else "")))
 
@@ -715,6 +748,59 @@ func _bracket_node(e: EnemyDef, look: Dictionary, round_name: String, state: Str
 	return p
 
 
+## One table on the Ante screen: the rival, the reward, and the Tag (Small, Big) or the Boss Rule.
+## state: "won", "skipped", "current" or "locked".
+func _table_node(g: Gauntlet, f: Dictionary, state: String) -> PanelContainer:
+	var boss: bool = f.blind == "boss"
+	var piece := "frame_gold" if state == "current" else ("frame_red" if boss else "frame_stone")
+	var p := Ui.panel(Ui.px_box(piece, 3, 6))
+	p.custom_minimum_size = Vector2(500, 618)
+	var col := Ui.vbox(0.0)
+	col.add_theme_constant_override("separation", 6)
+	col.add_child(_t(String(Gauntlet.BLIND_NAMES[f.blind]).to_upper(), 15, K_RED_HI if boss else (K_GOLD_HI if state == "current" else TXT_DIM)))
+	var well := StyleBoxFlat.new()
+	well.bg_color = Color("#4a3c33") if state == "current" else (Color("#3a1513") if boss else Color("#2a2422"))
+	var face_box := Ui.panel(well)
+	face_box.clip_contents = true
+	face_box.custom_minimum_size = Vector2(0, 228)
+	var face := _face(season.look(f), "bust")
+	face_box.add_child(face)
+	if state != "current" and state != "locked":
+		face.modulate = Color(0.45, 0.45, 0.45)
+	col.add_child(face_box)
+	var e := season.enemy_def(f)
+	col.add_child(_wrap(_t("%s  ·  Lv %d" % [e.name, f.level] if not boss else e.name, 30, TXT)))
+	col.add_child(_wrap(_t("%s  ·  Weak: %s" % [RecipeDef.cuisine_name(e.specialty), _weakness(e)], 15, TXT_DIM)))
+	var reward := "+%d Tips" % g.reward_tips(f)
+	var picks := int(g.table_cards.get(f.blind, 0))
+	if picks > 0:
+		reward += "  ·  pick a card"
+	if boss:
+		reward += "  ·  level up"
+	col.add_child(_t(reward, 15, TXT_SOFT))
+	col.add_child(_gap(6))
+	if boss:
+		var rule: Array = Gauntlet.RULES[f.rule]
+		col.add_child(_t("BOSS RULE: " + String(rule[0]).to_upper(), 15, K_RED_HI))
+		col.add_child(_wrap(_t(rule[1], 15, TXT)))
+	elif f.kind == "tutorial":
+		col.add_child(_t("THE FIRST DUEL", 15, K_GOLD_HI))
+		col.add_child(_wrap(_t("Tony shows you the ropes. Cannot be skipped.", 15, TXT_DIM)))
+	else:
+		var tag: Array = Gauntlet.TAGS[f.tag]
+		col.add_child(_t("SKIP TAG: " + String(tag[0]).to_upper(), 15, K_TEAL_HI))
+		col.add_child(_wrap(_t(Gauntlet.tag_text(f.tag, g), 15, TXT_DIM)))
+	if state == "won" or state == "skipped":
+		col.add_child(_gap(6))
+		col.add_child(_t("WON  ✓" if state == "won" else "SKIPPED", 30, K_GOLD_HI if state == "won" else TXT_GREY))
+	p.add_child(col)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ignore_mouse(col)
+	if state == "locked":
+		p.modulate = Color(0.8, 0.8, 0.8)
+	return p
+
+
 func _locked_slot(text: String, size := Vector2(186, 276)) -> PanelContainer:
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
@@ -751,6 +837,8 @@ func _weakness(e: EnemyDef) -> String:
 
 
 func _fight_label(fight: Dictionary) -> String:
+	if season is Gauntlet and fight.has("blind"):
+		return (season as Gauntlet).fight_label(fight)
 	match fight.get("kind", ""):
 		"tutorial":
 			return "Your first duel"

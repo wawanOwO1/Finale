@@ -90,6 +90,8 @@ extends Node
 @onready var run_director: RunDirector = $RunDirector
 ## The calendar run (GDD §5): Season, its tuning and the run save.
 @onready var season_director: SeasonDirector = $SeasonDirector
+## The Gauntlet (GDD §5.11): its tuning and records.
+@onready var gauntlet_director: GauntletDirector = $GauntletDirector
 ## The town between calendar duels: street, Arena, shops (GDD §5.2).
 @onready var town: TownView = $Town
 ## Contextual tips, each shown once (GDD §7); texts and save in coach.gd.
@@ -183,6 +185,9 @@ func _begin_run() -> void:
 func _on_result_button() -> void:
 	if not use_course:
 		_start_duel()
+		return
+	if season is Gauntlet:
+		_after_gauntlet_duel()
 		return
 	if calendar:
 		_after_calendar_duel()
@@ -366,7 +371,8 @@ func _start_duel() -> void:
 		var r := season.rival(season.current)
 		enemy = r.enemy
 		opts.merge(season.duel_opts(r), true)
-		ui.loss_ends_run = season.current.get("kind") == "championship"
+		season.adjust_opts(opts)
+		ui.loss_ends_run = season.loss_ends_run()
 	duel = run.new_duel(enemy, opts)
 	# Visuals listen to the duel's signals; the duel never knows about them (GDD §9).
 	duel.changed.connect(_sync_plate)
@@ -440,7 +446,11 @@ func _begin_calendar() -> void:
 	town.season = saved
 	town.almanac = almanac_keeper.almanac
 	town.coach = coach
-	if await town.title(saved):
+	var choice := await town.title(saved, GauntletDirector.best_text(gauntlet_director.records()))
+	if choice == "gauntlet":
+		_begin_gauntlet()
+		return
+	if choice == "continue":
 		_use_season(saved)
 		if season.duel_in_progress:
 			var rival := season.enemy_def(season.current) if not season.current.is_empty() else GameDB.enemy(season.tutorial_enemy)
@@ -497,10 +507,11 @@ func _season_loop() -> void:
 ## Start a fight: the save marks it in progress first (GDD §5.9).
 func _fight(fight: Dictionary) -> void:
 	season.begin_fight(fight)
-	season_director.save()
+	if not season is Gauntlet:
+		season_director.save()
 	enemy_id = season.stand_in(fight)
 	ui.vs_intro().next_look = season.look(fight)
-	ui.vs_intro().caption = "ROUND 1 · THE FIRST DUEL OF THE SEASON" if season.day == 1 and season.wins == 0 else "DAY %d · %d WINS SO FAR" % [season.day, season.wins]
+	ui.vs_intro().caption = season.vs_caption()
 	town.close()
 	_start_duel()
 
@@ -602,6 +613,108 @@ func _summary() -> PackedStringArray:
 			"Level %d  ·  %d Tips earned" % [season.level, season.tips_earned],
 			"Championship round reached: %d of 5" % mini(season.champ_round, 5) if season.champ_round > 0
 			else "Did not reach the Championship"])
+
+
+# ================================================================ Gauntlet (GDD §5.11, GAUNTLET.md)
+# Ante screen → VS → duel → results, card pick, level-up → the street (shops) → Ante screen.
+
+func _begin_gauntlet() -> void:
+	_new_run()
+	_use_season(gauntlet_director.start(run))
+	_gauntlet_loop()
+
+
+## Between tables: level-up picks, then the Ante screen (Fight / Skip / the street).
+func _gauntlet_loop() -> void:
+	Audio.play_music("deck")
+	var g := season as Gauntlet
+	if g.status != "playing":
+		var rec := gauntlet_director.record(g)
+		await town.end_screen(g.status == "won", _gauntlet_summary(g, rec))
+		_begin_calendar()
+		return
+	while g.pending_level_ups > 0:
+		await _level_up()
+	while true:
+		_coach_town("gauntlet")
+		match await town.ante(g):
+			"fight":
+				var f := g.current_table()
+				if await town.vs(f, true):
+					_fight(f)
+					return
+			"skip":
+				var tag := g.skip()
+				if tag == "":
+					continue
+				town.toast("%s: %s" % [Gauntlet.TAGS[tag][0], Gauntlet.tag_text(tag, g)])
+				if tag == "pantry":
+					await _pick_cards(g.pantry_offer(), "Secret Pantry",
+							"Pick a card for your deck  ·  Skip = keep your deck as it is", null)
+			"back":
+				await _gauntlet_street()
+
+
+## After a table: results, card picks and the level-up, then the street to shop. A loss or the last
+## Head Chef goes straight to the end screen.
+func _after_gauntlet_duel() -> void:
+	var g := season as Gauntlet
+	var won := duel.phase == "won"
+	var enemy := duel.enemy_def
+	var res := g.settle(duel)
+	await town.results(won, enemy.name, res)
+	if won and not res.final:
+		if res.card_picks > 0:
+			_coach_town("card_pick")
+		for p in res.card_picks:
+			var title := "Pick a card" if res.card_picks == 1 else "Pick a card (%d of %d)" % [p + 1, res.card_picks]
+			await _pick_cards(g.card_offer(enemy, res.blind, p), title,
+					"Add one to your deck  ·  Skip = keep your deck as it is", enemy)
+		while g.pending_level_ups > 0:
+			await _level_up()
+		_coach_town("gauntlet_shop")
+		await _gauntlet_street()
+	_gauntlet_loop()
+
+
+## A card offer ([{card, kitchen}]) in the picker; the picked card joins the deck.
+func _pick_cards(offer: Array[Dictionary], title: String, sub: String, enemy: EnemyDef) -> void:
+	var shown: Array[Dictionary] = []
+	for o in offer:
+		almanac_keeper.almanac.discover_card(o.card.id)
+		shown.append({card = o.card, ribbon = "From %s's kitchen" % enemy.name if enemy and o.kitchen else ""})
+	var i := await town.pick_card(title, sub, shown)
+	if i >= 0:
+		run.add_card(offer[i].card)
+
+
+## The street between tables: the shops; the Arena (or the board) goes back to the Ante screen.
+func _gauntlet_street() -> void:
+	while true:
+		match await town.street():
+			"arena", "board":
+				return
+			"market":
+				_coach_town("market")
+				await town.market()
+			"books":
+				_coach_town("books")
+				await town.bookshop()
+			"practice":
+				_coach_town("practice")
+				await town.practice()
+
+
+func _gauntlet_summary(g: Gauntlet, rec: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if g.status == "won":
+		out.append("All three Head Chefs beaten  ·  %d wins, %d skipped" % [g.wins, g.skipped])
+	else:
+		out.append("Out at Ante %d, %s" % [g.ante, Gauntlet.BLIND_NAMES[g.blind()]])
+	out.append("Level %d  ·  %d Tips earned  ·  Deck %d cards" % [g.level, g.tips_earned, g.run.deck.size()])
+	if rec.new_best:
+		out.append("New record!")
+	return out
 
 
 # ================================================================ tips (Coach, GDD §7)

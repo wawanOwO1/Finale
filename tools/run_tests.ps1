@@ -7,11 +7,11 @@
   Each test writes its full output to <OutDir>\<name>.log. A test fails on a non-zero exit code, a
   "FAIL" check line, or any GDScript parse/script error (Godot can exit 0 after one).
 
-  Not run here: balance.gd, run_balance.gd, combo_balance.gd and run_sim.gd (measurements, not pass/fail),
+  Not run here: balance.gd, run_balance.gd, combo_balance.gd and run_sim.gd, gauntlet_sim.gd (measurements, not pass/fail),
   gameplay_demo.gd (video recorder) and glb_render.gd (renders model sheets).
 
 .EXAMPLE
-  powershell -File tools\run_tests.ps1 -Quick        # sim + season_check + ui_drive, ~4 min
+  powershell -File tools\run_tests.ps1 -Quick        # sim + season_check + gauntlet_check + ui_drive, ~4 min
 .EXAMPLE
   powershell -File tools\run_tests.ps1 -Headless     # headless group only, ~7 min
 .EXAMPLE
@@ -36,12 +36,14 @@ $all = @(
     @{ Name = "sim";            Window = $false },
     @{ Name = "combo_sim";      Window = $false },
     @{ Name = "season_check";   Window = $false },
+    @{ Name = "gauntlet_check"; Window = $false },
     @{ Name = "audio_check";    Window = $false },
     @{ Name = "fx_check";       Window = $false },
     @{ Name = "glb_check";      Window = $false },
     @{ Name = "ui_drive";       Window = $true; Res = "1600x900" },
     @{ Name = "hit_probe";      Window = $true; Res = "1366x768" },
     @{ Name = "season_drive";   Window = $true; Res = "1600x900" },
+    @{ Name = "gauntlet_drive"; Window = $true; Res = "1600x900" },
     @{ Name = "coach_drive";    Window = $true; Res = "1600x900" },
     @{ Name = "town_gallery";   Window = $true; Res = "1600x900" },
     @{ Name = "course_drive";   Window = $true; Res = "1600x900" },
@@ -57,7 +59,7 @@ if ($Only) {
     $unknown = $names | Where-Object { -not ($all.Name -contains $_) }
     if ($unknown) { throw "Unknown test(s): $($unknown -join ', '). Known: $($all.Name -join ', ')" }
 } elseif ($Quick) {
-    $tests = $all | Where-Object { @("sim", "season_check", "ui_drive") -contains $_.Name }
+    $tests = $all | Where-Object { @("sim", "season_check", "gauntlet_check", "ui_drive") -contains $_.Name }
 } elseif ($Headless) {
     $tests = $all | Where-Object { -not $_.Window }
 } else {
