@@ -245,7 +245,7 @@ func _next_step() -> void:
 	if _stepping:
 		return
 	_stepping = true
-	Audio.play_music("deck")
+	Audio.play_music("menu")
 	if run_director.finished():
 		await _choose("Run complete!", [{kind = "boss", name = "New run",
 				lines = PackedStringArray(["You won The Grand Plate's first round.", "Start again from Market Street."])}])
@@ -351,7 +351,7 @@ func _start_duel() -> void:
 	almanac_keeper.prepare(run.deck, recipes)
 	stage.set_plate([])
 	stage.crowd_still = false
-	Audio.play_music("deck")
+	Audio.play_music("menu")
 	coach.set_rules(_coach_cookbook_rules())
 	await ui.show_cookbook(recipes)
 	ui.round_number = round_number
@@ -442,6 +442,7 @@ func _begin_calendar() -> void:
 	ui.run_mode = true
 	season = null
 	_shown_day = 0
+	Audio.play_music("menu")
 	var saved := season_director.load_saved() if season_director.has_save() else null
 	town.season = saved
 	town.almanac = almanac_keeper.almanac
@@ -476,7 +477,7 @@ func _use_season(s: Season) -> void:
 
 ## Between duels: end screens, level-up picks, the day card, then the forced fight or the street.
 func _season_loop() -> void:
-	Audio.play_music("deck")
+	Audio.play_music("menu")
 	match season.status:
 		"won", "over":
 			season_director.delete_save()
@@ -626,7 +627,7 @@ func _begin_gauntlet() -> void:
 
 ## Between tables: level-up picks, then the Ante screen (Fight / Skip / the street).
 func _gauntlet_loop() -> void:
-	Audio.play_music("deck")
+	Audio.play_music("menu")
 	var g := season as Gauntlet
 	if g.status != "playing":
 		var rec := gauntlet_director.record(g)

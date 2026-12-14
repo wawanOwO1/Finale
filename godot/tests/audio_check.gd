@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless audio wiring check: every file loads, menu/deck/battle loop, duel events play SFX.
+## Headless audio wiring check: every file loads, menu/battle loop, duel events play SFX.
 ## Run:  godot --headless --path godot --script res://tests/audio_check.gd
 
 var failures := 0
@@ -13,7 +13,7 @@ func _initialize() -> void:
 		return _end()
 	for k in audio.MUSIC:
 		_check("music %s loaded" % k, audio.MUSIC[k] is AudioStreamMP3)
-	for k in ["menu", "deck", "battle"]:
+	for k in ["menu", "battle"]:
 		_check("music %s loops" % k, audio.MUSIC[k].loop)
 	for k in audio.SFX:
 		_check("sfx %s loaded" % k, audio.SFX[k] is AudioStream and audio.SFX[k].get_length() > 0.0)
@@ -50,7 +50,7 @@ func _initialize() -> void:
 			flicks += 1
 	_check("card hover -> one flick (throttled)", flicks == 1)
 
-	# Normal rival -> Battle_Theme + Round start.
+	# Normal rival -> battle theme + Round start.
 	var duel := Duel.new(GameDB.deck("dev"), GameDB.enemy("tony"), GameDB.book_recipes(GameDB.ALL_BOOKS), {seed = 7, combo = true})
 	audio.bind(duel)
 	_check("normal duel plays battle theme", audio._music_key == "battle")
@@ -126,7 +126,7 @@ func _initialize() -> void:
 	audio.sfx("card_draw")
 	_check("gain is applied on top of the volume", _volume(audio, "card_draw") == audio.GAIN_DB["card_draw"])
 
-	# Boss rival -> no Battle_Theme, boss sting.
+	# Boss rival -> no battle theme, boss sting.
 	var boss_def: EnemyDef = GameDB.enemy("tony").duplicate()
 	boss_def.boss = true
 	audio.bind(Duel.new(GameDB.deck("starter"), boss_def, GameDB.book_recipes(["basics"]), {seed = 3}))

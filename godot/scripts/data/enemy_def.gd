@@ -8,7 +8,7 @@ extends Resource
 ## Shown in the Almanac once a duel with this rival ended (GRAND_DESIGN §6).
 @export_multiline var gimmick := ""
 @export var confidence := 30
-## Grand final / boss duel: Boss appearance sting, and no Battle_Theme (boss theme comes later).
+## Grand final / boss duel: Boss appearance sting, and no battle theme (boss theme comes later).
 @export var boss := false
 
 @export_group("Run (LEVEL_DESIGN.md §3)")

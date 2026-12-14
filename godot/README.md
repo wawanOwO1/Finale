@@ -229,9 +229,9 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 
 | Condition | File |
 |---|---|
-| Recipe Book screen before a duel | `music/Building_Deck_Theme.mp3` (loop) |
-| A normal duel (rival without `boss`) | `music/Battle_Theme.mp3` (loop) + `sfx/Round start` |
-| Boss / grand final duel (`EnemyDef.boss = true`) | `sfx/Boss appearance sting`, Battle_Theme is **not** played |
+| Title and every screen between duels (street, shops, Recipe Book) | `music/Main_Menu_03.mp3` (loop) |
+| A normal duel (rival without `boss`) | `music/Battle_02_Theme.mp3` (loop) + `sfx/Round start` |
+| Boss / grand final duel (`EnemyDef.boss = true`) | `sfx/Boss appearance sting`, the battle theme is **not** played |
 | Win | `sfx/Round won` + `music/Clear_Victory.mp3` |
 | Lose | `music/Game_Over_Smile.mp3` |
 | New turn | `sfx/Turn change` |
@@ -278,9 +278,9 @@ Each is mono, peak -1 dBFS; the balance lives in the `.tres`.
 
 **Volume balance:** `Audio.GAIN_DB` holds a per-key dB offset on top of the caller's volume. Targets (RMS of the audible part): small frequent sounds ~-29 dB, status / turn ~-27, big moments ~-21. Retune one number there, no need to touch the file.
 
-Not used yet because the features do not exist: `Main_Menu` (no main menu yet), `Stun or freeze`
+Not used yet because the features do not exist: `Stun or freeze`
 (no stun status yet), `Timer running out warning` (no timer yet). The keys are already registered,
-just call `Audio.play_music("menu")` / `Audio.sfx("stun")` / `Audio.sfx("timer")`.
+just call `Audio.sfx("stun")` / `Audio.sfx("timer")`.
 
 ## Gameplay video
 

@@ -4,10 +4,10 @@ extends Node
 ##   Audio.play_music("battle")   Audio.sfx("bell")   Audio.bind(duel)
 
 const MUSIC := {
-	menu = preload("res://audio/music/Main_Menu.mp3"),
-	deck = preload("res://audio/music/Building_Deck_Theme.mp3"),
+	## Title and every screen between duels (street, shops, Recipe Book).
+	menu = preload("res://audio/music/Main_Menu_03.mp3"),
 	## Normal duels only. Boss / grand final gets its own theme later.
-	battle = preload("res://audio/music/Battle_Theme.mp3"),
+	battle = preload("res://audio/music/Battle_02_Theme.mp3"),
 	victory = preload("res://audio/music/Clear_Victory.mp3"),
 	game_over = preload("res://audio/music/Game_Over_Smile.mp3"),
 }
@@ -74,7 +74,7 @@ const STATUS_SFX := {
 }
 
 ## Tracks that repeat (set here too, so a stale import cache cannot break it).
-const LOOPING: PackedStringArray = ["menu", "deck", "battle"]
+const LOOPING: PackedStringArray = ["menu", "battle"]
 ## Enough for a rival turn (chops, pot, hits) plus a five-card draw without stealing voices.
 const VOICES := 12
 const FADE := 0.6
@@ -263,7 +263,7 @@ func bind(d: Duel) -> void:
 	_on_cards_drawn("player", d.hand.size())  # Opening hand was dealt before we bound.
 	if d.enemy_def.boss:
 		sfx("boss")
-		play_music("")  # Boss theme not made yet: no Battle_Theme for the grand final.
+		play_music("")  # Boss theme not made yet: no battle theme for the grand final.
 	else:
 		sfx("round_start")
 		play_music("battle")
