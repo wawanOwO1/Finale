@@ -108,6 +108,21 @@ player reaches Ante 2, and most losses are at Head Chefs.
 |---|---|---|
 | `gauntlet_check.gd` | Headless, `-Quick` | Tables per Ante and their levels, Tony unskippable, Tags, Boss Rules in the duel opts, full Confidence per table, Tips doubling, level-up on a Head Chef, loss ends the run, Champion after Ante 3, records |
 | `gauntlet_sim.gd` | Measurement | Bots play whole runs (the `run_sim` bots); prints champion rate, where runs end, turns per table |
+| `debug_drive.gd` | Window | The debug tool below: jump to Ante 2 Big, both odds buttons, Win this duel, jump to Ante 3's Head Chef |
+
+**Debug tool (dev only).** `godot/debug/gauntlet_debug.tscn` wraps the real `main.tscn` and adds a panel; open
+it in the editor and press F6 (Run Current Scene). The DEBUG button (bottom left) or F1 opens the panel:
+
+- **Jump there**: pick an Ante and a table; every earlier table counts as won, with the smart bot's card picks,
+  level-ups and shopping, then the Ante screen shows the picked table. Forward only.
+- **Win / Lose this duel**: ends the duel on screen, so the results, picks and level-up play as usual.
+- **+100 Tips**.
+- **Odds: this table** / **Odds: rest of run**: the smart bot plays a copy of your run as it is now (30 times
+  by default, `odds_runs` in the Inspector) and logs the win rate, or the Champion rate and where runs end.
+  The real run is not touched.
+
+It is kept out of the game on purpose: nothing in `scripts/` or `scenes/` refers to it, it writes no records,
+and the Web preset's `exclude_filter` drops `debug/*` (and `tests/*`) from the export (RELEASE.md §1–2).
 
 ## 7. Next: Endless Ante
 

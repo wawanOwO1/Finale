@@ -123,6 +123,7 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure); checks the Flow pick and Victory FX keep moving (`7e2_…`, `9c_…` shots) |
 | `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
 | `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board/VS, loss, Continue, Championship |
+| `debug_drive.gd` | window | ~60 s | The Gauntlet debug tool (`debug/gauntlet_debug.tscn`): jump to Ante 2 Big, odds buttons, VS pose, Win this duel, jump to Ante 3's Head Chef |
 | `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → Ante screen → Tony → street → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
 | `coach_drive.gd` | window | ~40 s | Tips (Coach): recipe book tip, Day 1 duel steps drag → score → serve → end turn, a town tip with its dim, Skip tips |
 | `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`); checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |

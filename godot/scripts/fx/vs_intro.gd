@@ -53,8 +53,8 @@ func play(rival: EnemyDef) -> void:
 	_skip = false
 	var rival_look := next_look if not next_look.is_empty() else ChefLook.named(rival.id)
 	next_look = {}
-	_chef(_left_pic, ChefLook.named(player_id), 130)
-	var right := rival_look.duplicate(true)
+	_chef(_left_pic, ChefLook.vs_pose(ChefLook.named(player_id), false), 130)
+	var right := ChefLook.vs_pose(rival_look, true)
 	right.flip = true
 	_chef(_right_pic, right, 512)
 	_name(_left_name, _left_title, player_name, player_title, 150)

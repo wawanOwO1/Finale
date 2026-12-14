@@ -173,10 +173,11 @@ func board(offers: Array[Dictionary]) -> int:
 ## VS before a duel: both chefs, tabs Recipes / Cuisine / Trivia. True = fight, false = back.
 func vs(fight: Dictionary, can_back: bool) -> bool:
 	var e := season.enemy_def(fight)
-	_show_chef(%VsApis, ChefLook.named("apis"), "full", false)
+	_show_chef(%VsApis, ChefLook.vs_pose(ChefLook.named("apis"), false), "full", false)
 	%VsApisLevel.text = "Level %d" % season.level
 	_clear(%VsRival)
-	var f := _face(season.look(fight), "full", true)
+	var f := _face(ChefLook.vs_pose(season.look(fight), true), "full", true)
+	f.pixel_size = %VsApis.pixel_size
 	Ui.fill(f)
 	%VsRival.add_child(f)
 	%VsRivalName.text = e.name
@@ -213,6 +214,13 @@ func ante(g: Gauntlet) -> String:
 	%AnteSkip.visible = g.can_skip()
 	if g.can_skip():
 		%AnteSkip.text = "Skip: %s" % Gauntlet.TAGS[f.tag][0]
+	# Fight and Skip side by side, centred as a pair; Fight alone is centred on the screen.
+	var gap := 48.0
+	var fight_w: float = %AnteFight.size.x
+	var skip_w: float = %AnteSkip.size.x if g.can_skip() else -gap
+	var x0: float = (%Ante.size.x - fight_w - gap - skip_w) / 2.0
+	%AnteFight.position.x = roundf(x0)
+	%AnteSkip.position.x = roundf(x0 + fight_w + gap)
 	_open(%Ante, true, true, "Shops")
 	return String(await picked)
 

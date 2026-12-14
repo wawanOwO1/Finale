@@ -266,7 +266,7 @@ The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: ASIAN", §4
 ### 5.3 Arena: free-day duels
 - Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = base − 1, minimum 1), **Even** (= base) and **Hard** (= base + 1 or + 2). The **base** is the player level, but never below a day floor: `1 + (day − 2) / day_level_every` (default every 2 days), so a player who stops levelling still meets tougher cooks as the week goes on. Each card shows the 2D portrait, name, level, rank/style/cuisine, Specialty and the reward.
 - **Grunts, Swords & Sandals style** (decided 3 Dec): after Tony's tutorial every non-boss rival is **rolled fresh** from a seed (`GruntGen`): a cuisine (their Specialty), a Weakness, a **fighting style** that borrows a named rival's deck, AI and gimmick (`greedy` = Tony's, `trickster` = Rosa's, `showman` = Marco's), a first name from that cuisine's pool (10 per cuisine, 50 in all) and a look assembled from parts (`ChefLook.grunt`: body, skin, hair, hat, top, apron, tool, extras). Level adds a rank title (Dishwasher → Kitchen Legend), gear (Lv 2–7) and from Lv 4 a nickname from their tool ("Cleaver" Bao). Their card reward pool is the kitchen of their cuisine. A name fought on an earlier day does not come back in that run. The rolled identity is stored in the fight, so a save restores the same rivals. Tony (tutorial), Élodie and Bruno stay hand-made.
-- Before the duel there is a **VS screen**: both portraits, names and levels, plus tabs *Recipes* (dishes this rival has been seen serving), *Specialty / Weakness* (Weakness shows "?" until discovered, from the Almanac) and *Trivia* (a line of flavour). Confirm → duel.
+- Before the duel there is a **VS screen**: both chefs big and head to head in a VS pose (`ChefLook.vs_pose`: tool and a fist raised, Apis grinning, the rival scowling; the same pose in the duel's VS intro), names and levels, plus tabs *Recipes* (dishes this rival has been seen serving), *Specialty / Weakness* (Weakness shows "?" until discovered, from the Almanac) and *Trivia* (a line of flavour). Confirm → duel.
 - Confidence is **full at the start of every free-day duel**. Daily duels are about Tips and XP, not attrition.
 
 | Result | Easy | Even | Hard |
@@ -371,7 +371,7 @@ What it says:
 - History: 11 Dec (first measurement) always-Even 88 %, always-Hard 65 %, Easy 57 %, mixed 27 %: Even was the one right answer. 12 Dec (Arena pass, qualifiers still Even fights) smart 69–75 %, mixed 6–11 %.
 
 ### 5.11 Gauntlet (second mode) ✅ built 15 Dec
-*Plan, reasoning and tuning notes: [GAUNTLET.md](GAUNTLET.md). Picked over an Endless score attack after the HTML prototypes in `prototypes/`.* Code: `Gauntlet extends Season` (`scripts/core/gauntlet.gd`), the `GauntletDirector` node in `main.tscn` (tuning and records), the `%Ante` screen in `town.tscn`. Tests: `tests/gauntlet_check.gd`, `tests/gauntlet_drive.gd`; balance: `tests/gauntlet_sim.gd`.
+*Plan, reasoning and tuning notes: [GAUNTLET.md](GAUNTLET.md). Picked over an Endless score attack after the HTML prototypes in `prototypes/`.* Code: `Gauntlet extends Season` (`scripts/core/gauntlet.gd`), the `GauntletDirector` node in `main.tscn` (tuning and records), the `%Ante` screen in `town.tscn`. Tests: `tests/gauntlet_check.gd`, `tests/gauntlet_drive.gd`; balance: `tests/gauntlet_sim.gd`. Dev-only debug tool (jump to a table, force a win, bot odds from the current run): `debug/gauntlet_debug.tscn`, not exported (GAUNTLET.md §6).
 
 ```
 Title → GAUNTLET → Ante 1: Small (Tony) → Big → Head Chef Rosa

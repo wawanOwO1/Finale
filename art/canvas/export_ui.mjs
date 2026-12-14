@@ -30,11 +30,13 @@ function paper(x, y, w, h, cut, t = PAPER, sx = 1, sy = 2) {
   S(x + sx, y + sy, w, h, K.shadow, cut); S(x, y, w, h, t.lo, cut); S(x, y, w, h - 2, t.base, cut); R(x + cut, y, w - 2 * cut, 1, t.hi);
 }
 function bigBody(x, y, w, h, t) {
-  block(x, y, w, h, t, 3); S(x + 3, y + 3, w - 6, h - 8, t.lo, 1); S(x + 3, y + 3, w - 6, h - 9, t.base, 1);
+  // One flat face over the rim (15 Dec: the inner shade line read as a stray line across the button).
+  block(x, y, w, h, t, 3);
 }
 function doorShape(cx, cy, t) {
   rdisc(cx, cy, 14, t);
-  sprite(cx - 7, cy - 5, ["......#....", "......##...", "##########.", "###########", "##########.", "......##...", "......#...."].map((r) => r.replace(/#/g, "c")), { c: K.text });
+  // The 11 x 7 arrow centred on the disc (it sat 2 px left and 2 px high before 15 Dec).
+  sprite(cx - 6, cy - 4, ["......#....", "......##...", "##########.", "###########", "##########.", "......##...", "......#...."].map((r) => r.replace(/#/g, "c")), { c: K.text });
 }
 const GOLD_HI = { base: K.goldHi, hi: "#fff4dc", lo: K.gold };
 const TAN_HI = { base: K.l2, hi: K.text, lo: K.l1 };

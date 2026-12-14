@@ -8,8 +8,8 @@ extends Button
 const G := 3.0
 ## Plate centre in the texture (grid px).
 const PLATE := Vector2(72, 47)
-## Stage px per emblem px.
-@export var emblem_scale := 2
+## Stage px per emblem px: 6 fills the plate (2 left the emblem a speck on it, 15 Dec).
+@export var emblem_scale := 6
 ## Lift on hover (grid px), like the hovered card on the page.
 @export var hover_lift := 8.0
 ## The hover halo (mod_glow.png) breathes: lowest alpha, and speed (radians per second).

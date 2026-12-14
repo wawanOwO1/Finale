@@ -11,7 +11,7 @@ Jam requirements come from GDD §9 ("Jam requirements checklist"); this file is 
 - The **Web** preset in `godot/export_presets.cfg` is ready:
   - Compatibility renderer (WebGL 2). Never switch the project to Forward+.
   - `variant/thread_support=false`, so the host needs no COOP/COEP headers (no SharedArrayBuffer).
-  - `exclude_filter="tests/*"`: test scripts are not shipped.
+  - `exclude_filter="tests/*, debug/*"`: test scripts and the dev-only debug tool (`debug/gauntlet_debug.tscn`) are not shipped.
 - `project.godot` keeps `editor/export/convert_text_resources_to_binary=false`. Godot 4.7.2's text→binary
   conversion on export drops `RecipeDef.requires` (a PackedStringArray), so every recipe would need nothing in
   the Web build. Do not turn it back on.
@@ -28,6 +28,7 @@ The path is relative to `godot/`, so the build lands in `godot/build/web/` (git-
 first (`mkdir godot\build\web`); otherwise the exporter fails with "Target folder does not exist". Check:
 
 - [ ] Export log has no errors (warnings about unused files are fine).
+- [ ] No debug or test code in the pack: `Select-String -Path godot\build\web\index.pck -Pattern gauntlet_debug,balance_runner -SimpleMatch -Quiet` prints `False`.
 - [ ] `index.html` sits at the root of `build/web/` next to `index.pck`, `index.wasm`, `index.js`.
 - [ ] Size: record it below. The jam limit is < 50 MB for the initial download. Uncompressed the build is ~67 MB
       (`index.wasm` 39.5 MB is the Godot engine itself), **~34 MB gzipped**; check that the host serves it compressed.

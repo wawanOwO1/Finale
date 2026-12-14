@@ -355,6 +355,17 @@ static func _chibi(cx: int, fy: int, L: Dictionary) -> void:
 	for side in [-1, 1]:
 		var ax: int = tx - aw + 1 if side < 0 else tx + tw - 1
 		var holds: bool = ((side > 0) == tool_right) and tool != "none"
+		# "fist" (the VS pose): the free arm swings out past the head and up to a clenched fist.
+		if bool(L.get("fist", false)) and (side > 0) != tool_right:
+			var ox: int = ax + side * 6
+			R(mini(ax, ox), ay, absi(ox - ax) + aw, aw, sleeve.base)
+			R(mini(ax, ox), ay + aw - 1, absi(ox - ax) + aw, 1, sleeve.lo)
+			R(ox, ay - 10, aw, 10 + aw, sleeve.base)
+			R(ox + (aw - 1 if side > 0 else 0), ay - 10, 1, 10 + aw, sleeve.lo)
+			S(ox - 1, ay - 15, aw + 2, 5, skin.base, 1)
+			R(ox - 1, ay - 11, aw + 2, 1, skin.lo)
+			R(ox, ay - 13, aw, 1, skin.lo)
+			continue
 		if holds and raise:
 			R(ax, ay - 6, aw, ah, sleeve.base)
 			R(ax + (aw - 1 if side > 0 else 0), ay - 6, 1, ah, sleeve.lo)

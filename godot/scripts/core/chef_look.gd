@@ -175,3 +175,18 @@ static func grunt(seed: int, level: int, cuisine: String, gear: Array = []) -> D
 			s.face.glasses = "shades" if chance.call(0.5) else "patch"
 		gear.append_array(["steam", "shades"])
 	return s
+
+
+## A look in its VS pose (head to head): tool and free fist raised, Apis grinning, a rival scowling.
+static func vs_pose(look: Dictionary, rival: bool) -> Dictionary:
+	var l := look.duplicate(true)
+	l.raise = true
+	l.fist = true
+	var face: Dictionary = l.get("face", {})
+	if rival:
+		face.angry = maxf(float(face.get("angry", 0.0)), 0.6)
+		face.brow = maxf(float(face.get("brow", 4.0)), 6.0)
+	else:
+		face.mouth = "grin"
+	l.face = face
+	return l
