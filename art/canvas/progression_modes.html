@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progression modes</title>
+<link rel="stylesheet" href="lib/page.css">
+<style>
+  #jump button { padding: 4px 10px; font-size: 12px; }
+  #cap { max-width: 1280px; margin: 0 auto 24px; padding: 12px 18px; background: #1c1817; border-radius: 6px; }
+  #cap h2 { font-size: 15px; margin: 0 0 6px; color: #f0c56a; }
+  #cap p { margin: 4px 0; }
+  #cap .k { color: #8d7f74; }
+  #cap table { border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  #cap td, #cap th { border-bottom: 1px solid #2f2826; padding: 5px 10px; text-align: left; vertical-align: top; }
+  #cap th { color: #f0c56a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Progression modes</h1>
+  <button id="bPrev">◀ Prev</button>
+  <span id="sName" class="note"></span>
+  <button id="bNext">Next ▶</button>
+  <span id="jump"></span>
+  <button id="bArt" class="on">Art</button>
+  <button id="bValue">Value check</button>
+  <button id="bHud">Overlay</button>
+  <button id="bPng">Export PNG</button>
+  <nav><a href="town_screens.html">Town screens</a><a href="duel_hud.html">Duel HUD</a><a href="progression_modes.html" class="here">Progression modes</a></nav>
+</header>
+<main><canvas id="view"></canvas></main>
+<div id="cap"></div>
+<script>const GRID_SCALE = 2;</script>
+<script src="lib/pixel.js"></script>
+<script src="lib/kitchen.js"></script>
+<script src="lib/street.js"></script>
+<script src="lib/hud.js"></script>
+<script src="lib/cardart.js"></script>
+<script src="lib/cardart_more.js"></script>
+<script src="lib/duelhud.js"></script>
+<script src="lib/fx.js"></script>
+<script src="lib/chibi.js"></script>
+<script src="lib/viewer.js"></script>
+<script>
+// Brainstorm page (14 Dec 2026): three progression modes next to the locked Season campaign.
+// Gauntlet (Balatro-style antes), Endless score attack, and the Journal meta-unlock layer.
+// Each screen is a key frame of the mode's play order; the caption under the canvas explains it.
+
+FONT[">"] = ["#..", ".#.", "..#", ".#.", "#.."];
+const PAPER = { base: K.l2, hi: K.l3, lo: K.l1 };
+const GOLDT = GOLD;
+const STONET = { base: K.m1, hi: K.m2, lo: K.d2 };
+
+// ---- shared helpers --------------------------------------------------------------------------
+function backdrop(kind, amount = 0.62) {
+  W = 320; H = 180; Z = 2;
+  if (kind === "street") drawStreet(); else drawKitchen();
+  W = 640; H = 360; Z = 1;
+  dim(amount);
+}
+function plain() {
+  R(0, 0, W, H, K.sky0);
+  R(0, 250, W, 110, K.sky1);
+  for (let i = 0; i < 40; i++) R(0, 250 + i * 3, W, 1, i % 2 ? K.sky1 : K.halo);
+}
+function duelBase() {
+  W = 320; H = 180; Z = 2; drawKitchen(); W = 640; H = 360; Z = 1;
+  rivalPanel(); rivalBoard(); cornerButtons(); scoreBand(); playerPanel(); counter(); piles(); endButton(); hand();
+}
+function modeTag(s, t) { pill(8, 8, s, t); }
+function coin(x, y) { rdisc(x + 4, y + 4, 4, GOLD, false); R(x + 3, y + 2, 2, 5, K.goldLo); }
+function cbig(s, cx, y, k, t) { bigText(s, cx - Math.floor(bigTextW(s, k) / 2), y, k, t); }
+function cflat(s, cx, y, k, c) { flatBig(s, cx - Math.floor(textW(s) * k / 2), y, k, c); }
+function banner(title, sub, t, y = 32) {
+  const w = 260, h = 40, x = 320 - w / 2;
+  const th = h - 10, ty = y + 8, mid = (th - 1) / 2;
+  for (const left of [true, false]) {
+    const tx = left ? x - 18 : x + w - 6;
+    for (let j = 0; j < th; j++) {
+      const notch = Math.max(0, 6 - Math.round(Math.abs(j - mid)));
+      const x0 = left ? tx + notch : tx, len = 24 - notch;
+      R(x0 + 1, ty + j + 2, len, 1, K.shadow);
+      R(x0, ty + j, len, 1, j === 0 ? t.base : t.lo);
+    }
+  }
+  S(x + 1, y + 2, w, h, K.shadow, 3); S(x, y, w, h, t.lo, 3); S(x, y, w, h - 3, t.base, 3); R(x + 3, y, w - 6, 1, t.hi);
+  cbig(title, 320, y + 7, 2, CREAM);
+  ctext(sub, 320, y + 25, K.text);
+}
+function tag(cx, y, s, t = PAPER, ink = K.d4) {
+  const w = textW(s) + 8;
+  S(cx - w / 2 + 1, y + 2, w, 11, K.shadow, 1); S(cx - w / 2, y, w, 11, t.lo, 1); S(cx - w / 2, y, w, 10, t.base, 1);
+  R(cx - w / 2 + 1, y, w - 2, 1, t.hi);
+  text(s, Math.round(cx - textW(s) / 2), y + 3, ink);
+}
+function bubble(x, y, w, lines, tailX) {
+  const h = lines.length * 8 + 9;
+  S(x + 1, y + 2, w, h, K.shadow, 3); S(x, y, w, h, PAPER.lo, 3); S(x, y, w, h - 2, PAPER.base, 3); R(x + 3, y, w - 6, 1, PAPER.hi);
+  if (tailX != null) for (let i = 0; i < 6; i++) R(tailX + i, y + h - 1 + i, 6 - i, 1, i < 2 ? PAPER.base : PAPER.lo);
+  lines.forEach((s, i) => text(s, x + 7, y + 6 + i * 8, K.d4));
+}
+const PADLOCK = ["..ggg..", ".g...g.", ".g...g.", "GGGGGGG", "GoooooG", "Goo.ooG", "Goo.ooG", "GoooooG", "GGGGGGG"];
+function padlock(cx, y, k = 2) {
+  PADLOCK.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = { g: K.m2, G: K.goldLo, o: K.gold }[row[i]]; if (c) R(cx - Math.floor(7 * k / 2) + i * k, y + j * k, k, k, c); } });
+}
+function shade(x, y, w, h, a) {
+  const img = X.getImageData(0, 0, W, H), d = img.data, to = [0x22, 0x1d, 0x1c];
+  for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x); i < Math.min(W, x + w); i++) {
+    const o = (j * W + i) * 4;
+    for (let k = 0; k < 3; k++) d[o + k] = Math.round(d[o + k] + (to[k] - d[o + k]) * a);
+  }
+  X.putImageData(img, 0, 0);
+}
+function star(x, y) { sprite(x, y, STAR, GOLDMAP); }
+function chibiIn(x, y, w, h, look, k, footY) {
+  CLIP = [x, y, w, h]; drawChibi(x + Math.floor(w / 2), footY, look, k); CLIP = null;
+}
+// A stat chip in the top strip: dark plate with an icon and text.
+function chip(x, y, s, c = K.text, icon) {
+  const w = textW(s) + (icon ? 18 : 10);
+  S(x + 1, y + 2, w, 13, K.shadow, 2); S(x, y, w, 13, K.d3, 2); S(x + 1, y + 1, w - 2, 11, DEEP, 1);
+  if (icon) icon(x + 3, y + 2);
+  text(s, x + (icon ? 14 : 5), y + 4, c);
+  return w;
+}
+function arrowR(x, y, c = K.goldHi) { for (let j = 0; j < 7; j++) R(x + Math.min(j, 6 - j), y + j, 1, 1, c), R(x, y + 3, Math.min(j, 6 - j) + 1, 1, c); }
+
+const LOOK = {
+  g1: grunt(11, 1, "ITALIAN"), g2: grunt(42, 2, "MEXICAN"), g3: grunt(77, 3, "FRENCH"),
+  g4: grunt(5, 4, "ASIAN"), g6: grunt(91, 6, "AMERICAN"),
+};
+
+// ---- 0: overview -----------------------------------------------------------------------------
+function node(x, y, t, s, r = 8) {
+  rdisc(x, y, r, t);
+  if (s) text(s, Math.round(x - textW(s) / 2), y - 2, K.text);
+}
+function dots(x0, x1, y, c = K.d2) { for (let x = x0; x < x1; x += 3) P(x, y, c); }
+function rowLabel(y, name, sub, t) {
+  frame(8, y - 18, 118, 36, t);
+  stext(name, 16, y - 9, K.text);
+  text(sub, 16, y + 2, K.l2);
+}
+function overview() {
+  plain();
+  cbig("WAYS TO PLAY FINALE", 320, 12, 2, CREAM);
+  ctext("ONE DUEL, ONE DECK, FOUR WAYS TO STRING DUELS TOGETHER", 320, 30, K.l1, false);
+  // Season (locked)
+  let y = 66;
+  rowLabel(y, "SEASON", "LOCKED · 60-120 MIN", STONET);
+  const season = [["T", TEALT], ["2", STONET], ["3", STONET], ["4", STONET], ["5", STONET], ["6", STONET], ["7", STONET], ["Q", REDT], ["Q", REDT], ["Q", REDT], ["E", PLUMT], ["B", REDT]];
+  season.forEach(([s, t], i) => { const x = 150 + i * 40; if (i) dots(x - 30, x - 10, y); node(x, y, t, s, s === "B" ? 10 : 8); });
+  text("HUB DAYS · SHOP · BOOKS", 190, y + 14, K.l1); text("CHAMPIONSHIP · 5 ROUNDS", 432, y + 14, K.l1);
+  // Gauntlet
+  y = 140;
+  rowLabel(y, "GAUNTLET", "3 ANTES · 25-40 MIN", GOLDT);
+  let x = 148;
+  const bosses = ["ROSA", "ELODIE", "BRUNO"];
+  for (let a = 0; a < 3; a++) {
+    const x0 = x;
+    for (const [s, t, r] of [["S", SAGE, 7], ["B", TAN, 8], ["X", REDT, 10]]) {
+      node(x + r, y, t, s, r); x += r * 2 + 3;
+      coin(x, y - 4); x += 13;
+    }
+    ctext("ANTE " + (a + 1), (x0 + x) / 2 - 6, y - 24, K.goldHi);
+    ctext(bosses[a], x - 26, y + 14, K.redHi, false);
+    x += 12;
+  }
+  text("S, B CAN BE SKIPPED FOR A BONUS", 150, y + 26, K.l1);
+  // Endless
+  y = 222;
+  rowLabel(y, "ENDLESS", "STOP ANY TIME", TEALT);
+  for (let i = 1; i <= 11; i++) {
+    const px = 150 + (i - 1) * 38, boss = i % 5 === 0;
+    if (i > 1) dots(px - 28, px - 10, y);
+    node(px, y, boss ? REDT : TEALT, String(i), boss ? 10 : 8);
+    if (i === 11) shade(px - 12, y - 12, 30, 26, 0.5);
+  }
+  dots(560, 600, y, K.d3); stext("...", 604, y - 2, K.l1);
+  text("CONFIDENCE CARRIES · RUSH BOSS EVERY 5", 150, y + 14, K.l1);
+  text("SCORE = ALL SERVES ADDED UP", 150, y + 24, K.l1);
+  // Journal layer
+  y = 300;
+  frame(8, y - 18, 624, 50, PLUMT);
+  star(18, y - 8);
+  stext("JOURNAL · META LAYER", 30, y - 8, K.text);
+  text("EVERY RUN OF ANY MODE, WIN OR LOSE, EARNS STARS.", 30, y + 3, K.l2);
+  text("STARS UNLOCK STARTER DECKS, NEW CARDS, TOOLS AND HEAT LEVELS.", 30, y + 12, K.l2);
+  for (const ax of [200, 330, 460]) { for (let j = 0; j < 12; j++) P(ax, y - 30 + j, K.plumHi); for (let j = 0; j < 4; j++) R(ax - j, y - 21 + j, 2 * j + 1, 1, K.plumHi); }
+}
+
+// ---- Gauntlet ----------------------------------------------------------------------------------
+function anteTrack(ante, blind) {
+  let x = 8 + pill(8, 8, "GAUNTLET", GOLDT) + 8;
+  x += chip(x, 8, "ANTE " + ante + "/3", K.goldHi) + 6;
+  x += chip(x, 8, "185", K.text, coin) + 6;
+  chip(x, 8, "LV 2", K.goldHi);
+  const names = ["SMALL", "BIG", "BOSS"];
+  for (let i = 0; i < 3; i++) {
+    const cx = 470 + i * 56, t = i < blind ? SAGE : i === blind ? GOLD : INK;
+    rdisc(cx, 15, 6, t); ctext(names[i], cx, 25, i === blind ? K.goldHi : K.l1, false);
+    if (i < 2) dots(cx + 9, cx + 47, 15);
+  }
+}
+function poster(x, y, w, h, o) {
+  frame(x, y, w, h, o.frame);
+  S(x + 6, y + 6, w - 12, 15, o.head.base, 1); R(x + 7, y + 6, w - 14, 1, o.head.hi);
+  ctext(o.title, x + w / 2, y + 11, K.text);
+  R(x + 6, y + 23, w - 12, 96, "#231d1b");
+  for (let j = 0; j < 12; j++) R(x + 6, y + 107 + j, w - 12, 1, j % 2 ? "#2a2321" : "#262020");
+  chibiIn(x + 6, y + 23, w - 12, 96, o.look, 2, y + 113);
+  ctext(o.name, x + w / 2, y + 124, o.nameC || K.text);
+  ctext(o.sub, x + w / 2, y + 134, K.l1, false);
+  o.lines.forEach(([s, c], i) => ctext(s, x + w / 2, y + 148 + i * 10, c, false));
+  if (o.fight) button(x + 10, y + h - 40, w - 20, o.fight, true);
+  if (o.skip) button(x + 10, y + h - 22, w - 20, o.skip);
+}
+function gAnte() {
+  backdrop("street", 0.72);
+  anteTrack(1, 0);
+  cbig("ANTE 1 · STARTER", 320, 38, 2, CREAM);
+  ctext("PICK UP THE NEXT TABLE OR SKIP IT FOR A TAG", 320, 56, K.l1, false);
+  poster(28, 72, 180, 262, { frame: TAN, head: SAGE, title: "SMALL TABLE", look: LOOK.g1, name: "GIULIA", sub: "LV 1 · ITALIAN · GREEDY",
+    lines: [["WIN: 40 TIPS", K.goldHi], ["", K.l2], ["SKIP TAG:", K.l1], ["FREE CARD IN NEXT SHOP", K.l2]], fight: "FIGHT", skip: "SKIP" });
+  poster(230, 72, 180, 262, { frame: TAN, head: STONET, title: "BIG TABLE", look: LOOK.g2, name: "MATEO", sub: "LV 2 · MEXICAN · TRICKSTER",
+    lines: [["WIN: 70 TIPS + CARD", K.goldHi], ["", K.l2], ["SKIP TAG:", K.l1], ["DOUBLE TIPS NEXT WIN", K.l2]] });
+  shade(230, 72, 182, 264, 0.35);
+  poster(432, 72, 180, 262, { frame: GOLD, head: REDT, title: "HEAD CHEF · BOSS", look: NAMED.rosa, name: "ROSA", nameC: K.redHi, sub: "LV 3 · MEXICAN · SHOWMAN",
+    lines: [["WIN: 140 TIPS + LEVEL UP", K.goldHi], ["", K.l2], ["BOSS RULE:", K.redHi], ["SPICY CARDS COST +1 HEAT", K.l2], ["CANNOT BE SKIPPED", K.l1]] });
+  shade(432, 72, 182, 264, 0.35);
+}
+function gDuel() {
+  duelBase();
+  dim(0.25);
+  anteTrack(1, 1);
+  bubble(196, 196, 250, ["SAME DUEL AS THE SEASON.", "CONFIDENCE IS FULL AT EVERY TABLE.", "LOSE ONE TABLE = THE RUN IS OVER."], 300);
+}
+function gShop() {
+  backdrop("kitchen", 0.7);
+  anteTrack(1, 2);
+  banner("BETWEEN TABLES", "SHOP · BOOK · REMOVE · THEN THE NEXT TABLE", PLUMT, 30);
+  const cards = [
+    { name: "GARLIC", t: SAGE, art: "garlic", cost: 1, val: "2", key: "QUALITY" },
+    { name: "CHILI", t: REDT, art: "chili", cost: 1, val: "3", key: "SPICY", vt: REDT },
+    { name: "BEEF", t: REDT, art: "beef", cost: 2, val: "8", key: "PRESSURE", vt: REDT },
+    { name: "FLAMBE", t: PLUMT, art: "flambe", cost: 2, val: "+30", key: "HYPE", vt: { base: K.plumHi, hi: "#b39ac4", lo: K.plum } },
+  ];
+  frame(24, 82, 340, 160, TAN);
+  stext("MARKET", 34, 90, K.goldHi);
+  cards.forEach((c, i) => {
+    card(36 + i * 80, 104, c);
+    tag(36 + i * 80 + 31, 214, ["50", "55", "90", "150"][i] + " TIPS", i === 0 ? GOLD : PAPER);
+  });
+  tag(67, 70, "SKIP TAG: FREE", GOLD);
+  frame(378, 82, 238, 76, TAN);
+  stext("BOOKSHOP", 388, 90, K.goldHi);
+  R(390, 104, 10, 13, K.shadow); R(389, 103, 9, 13, K.redLo); R(389, 103, 8, 13, K.red); R(389, 103, 8, 1, K.redHi);
+  text("SPICE ROUTE JOURNAL", 406, 104, K.text); text("STACK SPICY · 180 TIPS", 406, 113, K.l1);
+  R(390, 126, 10, 13, K.shadow); R(389, 125, 9, 13, K.tealLo); R(389, 125, 8, 13, K.teal); R(389, 125, 8, 1, K.tealHi);
+  text("RIVAL NOTES: ROSA", 406, 126, K.text); text("SEE BOSS WEAKNESS · 40", 406, 135, K.l1);
+  frame(378, 166, 238, 76, TAN);
+  stext("PRACTICE KITCHEN", 388, 174, K.goldHi);
+  text("UPGRADE A CARD · 60", 390, 190, K.l2); text("REMOVE A CARD · 50", 390, 200, K.l2); text("MASTER A RECIPE · 80", 390, 210, K.l2);
+  drawChibi(80, 330, NAMED.apis, 2);
+  bubble(124, 262, 280, ["NO HUB WALKING: THE SHOP OPENS BY ITSELF", "AFTER EVERY TABLE, THEN STRAIGHT ON."], null);
+  bigNext(452, 300, "NEXT: HEAD CHEF");
+}
+function bigNext(x, y, label) {
+  block(x, y, 164, 30, GOLD, 3);
+  S(x + 3, y + 3, 158, 22, K.goldLo, 1); S(x + 3, y + 3, 158, 21, K.gold, 1);
+  ctext(label, x + 82, y + 11, K.text);
+  arrowR(x + 148, y + 9, K.text);
+}
+function gBoss() {
+  backdrop("kitchen", 0.5);
+  letterbox(24);
+  modeTag("GAUNTLET · ANTE 2 BOSS", GOLDT);
+  seed = 5; speedLines(40, 320, "#3d2422", 30);
+  drawChibi(520, 330, Object.assign({}, NAMED.elodie, { flip: true }), 3);
+  drawChibi(130, 330, NAMED.apis, 3);
+  slamText("ELODIE", 470, 40, 5, CREAM, K.shadow, -1);
+  ctext("HEAD CHEF · ANTE 2 · LV 5", 470, 76, K.l2);
+  frame(200, 112, 240, 92, REDT);
+  ctext("BOSS RULE", 320, 120, K.redHi);
+  ctext("YOUR FIRST SERVE EACH TURN", 320, 136, K.text);
+  ctext("SCORES HALF", 320, 146, K.text);
+  ctext("SCOUTED WEAKNESS: AMERICAN", 320, 164, K.goldHi);
+  ctext("ONE BOSS RULE PER BOSS, SHOWN BEFORE", 320, 182, K.l1, false);
+  ctext("THE ANTE, SO YOU SHOP AGAINST IT", 320, 191, K.l1, false);
+}
+function gWin() {
+  plain();
+  flowLight(320, 150, [[320, 150, 110, 0.4]]);
+  seed = 3; partyBurst((x, y) => x > 150 && x < 490 && y > 26 && y < 340);
+  modeTag("GAUNTLET · CLEARED", GOLDT);
+  drawChibi(320, 196, NAMED.apis, 3);
+  cbig("CHAMPION!", 320, 36, 4, CREAM);
+  frame(170, 206, 300, 98, TAN);
+  const rows = [["ANTES", "3 / 3"], ["TABLES SKIPPED", "2"], ["BEST SERVE", "612"], ["TIPS EARNED", "1,240"], ["STARS FOR THE JOURNAL", "+5"]];
+  rows.forEach(([a, b], i) => { text(a, 184, 218 + i * 15, K.l2); rtext(b, 456, 218 + i * 15, i === 4 ? K.goldHi : K.text); });
+  button(170, 314, 144, "NEW RUN", true);
+  button(326, 314, 144, "ENDLESS ANTES");
+}
+
+// ---- Endless -----------------------------------------------------------------------------------
+function endlessTop(round, score) {
+  let x = 8 + pill(8, 8, "ENDLESS", TEALT) + 8;
+  x += chip(x, 8, "ROUND " + round, K.tealHi) + 6;
+  x += chip(x, 8, "SCORE " + score, K.goldHi) + 6;
+  chip(x, 8, "BEST: ROUND 12", K.l1);
+}
+function eRound() {
+  backdrop("street", 0.75);
+  endlessTop(7, "18,420");
+  cbig("ROUND 7", 320, 40, 4, CREAM);
+  frame(150, 76, 340, 44, TEALT);
+  text("CONFIDENCE CARRIES OVER", 162, 84, K.text);
+  bar(162, 96, 316, 64 / 150, REDT, "64 / 150");
+  frame(170, 132, 300, 172, TAN);
+  R(176, 138, 288, 110, "#231d1b");
+  chibiIn(176, 138, 288, 110, LOOK.g4, 2, 240);
+  ctext("'WOK' MEI · LV 4", 320, 254, K.text);
+  ctext("ASIAN · GREEDY", 320, 264, K.l1, false);
+  ctext("WIN: CARD PICK + REST CHOICE", 320, 278, K.goldHi, false);
+  ctext("NEXT RUSH BOSS IN 3 ROUNDS", 320, 290, K.redHi, false);
+  button(250, 314, 140, "COOK!", true);
+}
+function eDuel() {
+  duelBase();
+  dim(0.2);
+  endlessTop(7, "18,420");
+  // floating score pop
+  frame(440, 184, 180, 44, GOLD);
+  cbig("+24", 530, 191, 2, GOLD);
+  ctext("THIS SERVE > RUN SCORE", 530, 209, K.text);
+  bubble(160, 200, 290, ["NO ROUND LIMIT: HOW FAR CAN THE DECK GO?", "BIG SERVES = HIGH SCORE, NOT ONLY WINS."], 300);
+}
+function ePick() {
+  plain();
+  endlessTop(7, "21,980");
+  cbig("ROUND 7 CLEARED", 320, 30, 3, CREAM);
+  ctext("PICK ONE · NO SHOP, NO WALKING · 10 SECONDS", 320, 54, K.l1, false);
+  const opts = [
+    { x: 60, t: SAGE, title: "NEW CARD", lines: ["PICK 1 OF 3 FROM", "MEI'S KITCHEN"], art: "chili" },
+    { x: 250, t: REDT, title: "REST", lines: ["+40% CONFIDENCE", "64 > 124"], art: "bowl" },
+    { x: 440, t: PLUMT, title: "MODIFIER", lines: ["EVERY 3RD ROUND:", "PERMANENT FLOW PICK"], art: "crowd" },
+  ];
+  opts.forEach((o, i) => {
+    const y = i === 1 ? 74 : 84;
+    if (i === 1) { for (let j = 0; j < 270; j++) R(o.x + 10, 66 + j, 120, 1, j % 2 ? "#3a2c1c" : "#33271a"); }
+    frame(o.x, y, 140, 220, i === 1 ? GOLD : o.t);
+    R(o.x + 8, y + 10, 124, 110, ART_BG.get(o.t));
+    if (CARD_ART[o.art]) { CLIP = [o.x + 8, y + 10, 124, 110]; CARD_ART[o.art](o.x + 8 + 35, y + 10 + 35, 54, 40); CLIP = null; }
+    ctext(o.title, o.x + 70, y + 132, i === 1 ? K.goldHi : K.text);
+    o.lines.forEach((s, j) => ctext(s, o.x + 70, y + 150 + j * 10, K.l2, false));
+  });
+  ctext("REST IS THE ONLY HEAL: EVERY PICK IS A TRADE", 320, 330, K.text);
+}
+function eBoss() {
+  backdrop("kitchen", 0.45);
+  letterbox(24);
+  endlessTop(10, "34,100");
+  seed = 9; speedLines(40, 320, "#4a2220", 36);
+  drawChibi(320, 300, Object.assign({}, NAMED.bruno_rage), 4);
+  slamText("RUSH BOSS!", 320, 40, 5, { base: K.red, hi: K.redHi, lo: K.redLo }, K.shadow, -1);
+  ctext("ROUND 10 · BRUNO RETURNS AT LV 6", 320, 74, K.text);
+  frame(400, 230, 226, 72, GOLD);
+  ctext("BEAT HIM FOR A KITCHEN TOOL", 513, 240, K.goldHi);
+  ctext("ROUND 5 ROSA · 10 BRUNO", 513, 256, K.l2, false);
+  ctext("15 ELODIE · 20 BRUNO+...", 513, 266, K.l2, false);
+  ctext("EACH LOOP: +1 RIVAL LEVEL", 513, 280, K.l1, false);
+}
+function eOver() {
+  backdrop("street", 0.8);
+  modeTag("ENDLESS · SERVICE OVER", TEALT);
+  cbig("SERVICE OVER", 320, 30, 4, { base: K.red, hi: K.redHi, lo: K.redLo });
+  drawChibi(130, 300, Object.assign({}, NAMED.apis, { face: Object.assign({}, NAMED.apis.face, { mouth: "o" }) }), 3);
+  frame(230, 82, 280, 172, TAN);
+  const rows = [["ROUND REACHED", "14"], ["SCORE", "52,880"], ["BEST SERVE", "4,120"], ["CARDS IN DECK", "17"], ["BEATEN BY", "'WOK' MEI LV 7"]];
+  rows.forEach(([a, b], i) => { text(a, 244, 96 + i * 15, K.l2); rtext(b, 496, 96 + i * 15, K.text); });
+  R(244, 172, 252, 1, K.d2);
+  tag(370, 180, "NEW RECORD! OLD BEST: ROUND 12", GOLD);
+  star(250, 204); text("+3 STARS FOR THE JOURNAL", 262, 205, K.goldHi);
+  text("ROUND 10 · 10 BOSSES · 50K SCORE", 262, 217, K.l1);
+  button(230, 270, 134, "AGAIN", true);
+  button(376, 270, 134, "JOURNAL");
+  ctext("ONE MORE RUN: A RUN CAN BE 5 MIN OR 50 MIN", 320, 304, K.l1, false);
+}
+
+// ---- Journal (meta) -----------------------------------------------------------------------------
+function jTop(stars) {
+  let x = 8 + pill(8, 8, "JOURNAL", PLUMT) + 8;
+  chip(x, 8, stars + " STARS", K.goldHi, (a, b) => star(a, b + 1));
+}
+function jTally() {
+  plain();
+  jTop(7);
+  cbig("RUN OVER · STARS", 320, 30, 3, CREAM);
+  ctext("WIN OR LOSE, EVERY RUN WRITES INTO THE JOURNAL", 320, 52, K.l1, false);
+  frame(140, 70, 360, 196, PLUMT);
+  const rows = [
+    ["REACHED ANTE 2 / ROUND 5", "+1", true], ["BEAT A HEAD CHEF", "+1", true], ["ONE SERVE OVER 500", "+1", true],
+    ["WON WITH 3 SPICY RECIPES", "+1", true], ["BEAT ELODIE", "+2", false], ["BEAT BRUNO", "+3", false], ["WIN ON HEAT 1+", "+2", false],
+  ];
+  rows.forEach(([s, n, ok], i) => {
+    const y = 84 + i * 22;
+    if (ok) star(156, y - 1); else rdisc(159, y + 2, 4, INK, false);
+    text(s, 172, y, ok ? K.text : K.d2);
+    rtext(n, 484, y, ok ? K.goldHi : K.d2);
+    if (i < rows.length - 1) R(152, y + 13, 336, 1, K.d4);
+  });
+  cbig("+4", 320, 276, 3, GOLD);
+  ctext("3 > 7 STARS", 320, 300, K.goldHi);
+  button(240, 318, 160, "OPEN THE JOURNAL", true);
+}
+function jBoard() {
+  backdrop("kitchen", 0.82);
+  jTop(7);
+  banner("THE JOURNAL", "SPEND STARS · UNLOCKS STAY FOREVER", PLUMT, 26);
+  const cols = [
+    ["STARTER DECKS", [["SPICE STARTER", 0, SAGE], ["GRILL STARTER", 4, REDT], ["COMFORT STARTER", 6, TEALT]]],
+    ["CARD POOL", [["+3 ASIAN CARDS", 0, SAGE], ["+3 FRENCH CARDS", 3, PLUMT], ["SIGNATURE CARDS", 8, GOLD]]],
+    ["KITCHEN TOOLS", [["FAMILY RECIPE", 0, SAGE], ["CAST IRON PAN", 3, STONET], ["GOLDEN WHISK", 5, GOLD]]],
+    ["HEAT LEVELS", [["HEAT 1", 0, REDT], ["HEAT 2", 2, REDT], ["HEAT 3", 4, REDT]]],
+  ];
+  cols.forEach(([title, items], c) => {
+    const x = 18 + c * 154;
+    stext(title, x + 4, 84, K.goldHi);
+    items.forEach(([name, cost, t], i) => {
+      const y = 96 + i * 76;
+      frame(x, y, 142, 68, cost === 0 ? GOLD : TAN);
+      R(x + 8, y + 9, 34, 46, ART_BG.get(t) || "#2c2434");
+      if (t === GOLD || t === STONET) { R(x + 8, y + 9, 34, 46, "#33291c"); }
+      text(name, x + 48, y + 14, cost === 0 ? K.text : K.l2);
+      if (cost === 0) { tag(x + 76, y + 38, "UNLOCKED", SAGE, K.text); star(x + 18, y + 26); }
+      else { padlock(x + 25, y + 22, 2); star(x + 48, y + 36); text(String(cost), x + 58, y + 37, K.goldHi); text("STARS", x + 68, y + 37, K.l1); }
+    });
+  });
+  hoverRing(18 + 154, 96 + 76, 142, 68);
+  bubble(200, 328, 240, ["CLICK: 3 STARS, FRENCH CARDS JOIN THE POOL"], null);
+}
+function hoverRing(x, y, w, h) { for (let i = -3; i < w + 3; i += 2) { P(x + i, y - 4, K.goldHi); P(x + i, y + h + 3, K.goldHi); } for (let j = -3; j < h + 3; j += 2) { P(x - 4, y + j, K.goldHi); P(x + w + 3, y + j, K.goldHi); } }
+function jSetup() {
+  backdrop("street", 0.8);
+  jTop(4);
+  cbig("NEW RUN", 320, 26, 3, CREAM);
+  ctext("MODE · STARTER DECK · HEAT", 320, 48, K.l1, false);
+  // mode row
+  const modes = [["SEASON", STONET, "8 DAYS"], ["GAUNTLET", GOLD, "3 ANTES"], ["ENDLESS", TEALT, "NO END"]];
+  modes.forEach(([m, t, s], i) => {
+    const x = 92 + i * 156;
+    frame(x, 62, 144, 40, i === 1 ? GOLD : t);
+    ctext(m, x + 72, 72, i === 1 ? K.goldHi : K.text); ctext(s, x + 72, 84, K.l1, false);
+  });
+  // starter decks
+  stext("STARTER DECK", 92, 116, K.goldHi);
+  const decks = [["BASICS", SAGE, "ALL-ROUNDER", true, ["tomato", "bread"]], ["SPICE", REDT, "STACK SPICY", true, ["chili", "bowl"]], ["GRILL", TEALT, "BIG PRESSURE", false, ["knife", "crowd"]]];
+  decks.forEach(([n, t, s, open, arts], i) => {
+    const x = 92 + i * 156, y = 128;
+    frame(x, y, 144, 106, i === 1 ? GOLD : TAN);
+    arts.forEach((a, j) => miniCard(x + 30 + j * 44, y + 10, t, ICON[a] ? a : "unknown"));
+    ctext(n, x + 72, y + 64, K.text); ctext(s, x + 72, y + 76, K.l1, false);
+    if (!open) { shade(x + 3, y + 3, 138, 98, 0.65); padlock(x + 72, y + 18, 2); ctext("4 STARS", x + 72, y + 90, K.goldHi); }
+  });
+  // heat levels
+  stext("HEAT", 92, 248, K.goldHi);
+  for (let i = 0; i <= 5; i++) {
+    const x = 132 + i * 34, on = i <= 1, sel = i === 1;
+    rdisc(x, 252, 10, on ? REDT : INK);
+    ctext(String(i), x, 250, on ? K.text : K.d2, false);
+    if (sel) hoverRing(x - 11, 241, 22, 22);
+    if (i > 2) padlock(x, 266, 1);
+  }
+  frame(350, 238, 248, 40, REDT);
+  text("HEAT 1: RIVALS +1 LEVEL", 360, 247, K.text);
+  text("STARS FOR THIS RUN ×1.5", 360, 259, K.goldHi);
+  bigNext(238, 300, "START GAUNTLET");
+}
+function jNext() {
+  backdrop("kitchen", 0.7);
+  modeTag("NEXT RUN · WHAT CHANGED", PLUMT);
+  banner("MARKET", "THE POOL GREW: FRENCH CARDS UNLOCKED LAST RUN", PLUMT, 26);
+  const cards = [
+    { name: "BUTTER", t: PLUMT, art: "butter", cost: 1, val: "2", key: "QUALITY", vt: { base: K.plumHi, hi: "#b39ac4", lo: K.plum } },
+    { name: "EGG", t: SAGE, art: "egg", cost: 0, val: "1", key: "QUALITY" },
+    { name: "CHEESE", t: PLUMT, art: "cheese", cost: 1, val: "3", key: "QUALITY", vt: { base: K.plumHi, hi: "#b39ac4", lo: K.plum } },
+    { name: "RICE", t: SAGE, art: "rice", cost: 1, val: "2", key: "QUALITY" },
+  ];
+  cards.forEach((c, i) => {
+    const x = 150 + i * 88;
+    card(x, 96, c, i === 0);
+    if (i !== 1 && i !== 3) tag(x + 31, 86, "NEW", GOLD);
+  });
+  frame(110, 216, 420, 86, TAN);
+  star(124, 228); text("THE JOURNAL ADDS, IT NEVER MAKES APIS STRONGER BY ITSELF:", 136, 229, K.text);
+  text("· NEW CARDS AND TOOLS JOIN THE SHOP POOL", 136, 244, K.l2);
+  text("· STARTER DECKS GIVE A NEW FIRST HAND", 136, 256, K.l2);
+  text("· HEAT LEVELS MAKE RIVALS HARDER FOR MORE STARS", 136, 268, K.l2);
+  text("· THE ALMANAC ALREADY KEEPS WHAT YOU LEARNED", 136, 280, K.l2);
+}
+
+// ---- compare --------------------------------------------------------------------------------------
+function compare() {
+  plain();
+  cbig("WHICH ONE FOR THE JAM?", 320, 16, 3, CREAM);
+  const cols = [
+    ["GAUNTLET", GOLD, ["25-40 MIN", "BALATRO FEEL", "CLEAR END: BRUNO", "NEW: ANTE SCREEN,", "SKIP TAGS, BOSS RULES"], "ABOUT 2 NIGHTS"],
+    ["ENDLESS", TEALT, ["5-60 MIN", "STOP ANY TIME", "SCORE + RECORD", "NEW: ROUND LOOP,", "PICK SCREEN, SCORE"], "ABOUT 1-2 NIGHTS"],
+    ["JOURNAL", PLUMT, ["LAYER ON TOP", "REASON TO REPLAY", "NOT SHORTER", "NEW: STARS, SAVE,", "UNLOCK SCREEN"], "ABOUT 2 NIGHTS"],
+  ];
+  cols.forEach(([n, t, lines, cost], i) => {
+    const x = 30 + i * 200;
+    frame(x, 56, 180, 220, t);
+    cbig(n, x + 90, 68, 2, CREAM);
+    lines.forEach((s, j) => ctext(s, x + 90, 96 + j * 16, j < 3 ? K.text : K.l1, false));
+    R(x + 12, 186, 156, 1, K.d2);
+    ctext(cost, x + 90, 196, K.goldHi);
+  });
+  frame(30, 290, 580, 52, GOLD);
+  ctext("SEASON STAYS LOCKED AS THE FULL MODE. ALL THREE REUSE THE SAME DUEL,", 320, 302, K.text);
+  ctext("GRUNTGEN, MARKET, LEVEL-UP AND THE NAMED RIVALS.", 320, 314, K.text);
+  ctext("JUDGES: OFFER ONE SHORT MODE FIRST ON THE TITLE SCREEN.", 320, 326, K.goldHi);
+}
+
+// ---- captions (Indonesian, for the brainstorm) ----------------------------------------------------
+const CAP = {
+  overview: `<h2>Gambaran: urutan duel di tiap mode</h2>
+<p>Duelnya sama persis di semua mode. Yang berbeda cuma cara duel-duel itu dirangkai. <b>Season</b> (campaign sekarang) dikunci sebagai mode penuh. <b>Gauntlet</b> dan <b>Endless</b> adalah mode baru yang lebih pendek atau bisa dihentikan kapan saja. <b>Journal</b> bukan mode, tapi lapisan meta di atas semua mode: setiap run memberi bintang untuk membuka hal baru.</p>
+<p class="k">Lingkaran: T = Tony, angka = hari/ronde, Q = qualifier, E = Élodie, B = Bruno; di Gauntlet S = Small, B = Big, X = Boss, koin = shop.</p>`,
+  gAnte: `<h2>Gauntlet 1 · Layar Ante (pengganti hub)</h2>
+<p>Satu <b>Ante</b> = 3 meja: <b>Small</b> (grunt Easy), <b>Big</b> (grunt Even), dan <b>Head Chef</b> (boss). Total 3 Ante; boss-nya Rosa, lalu Élodie, lalu Bruno. Persis struktur blind di Balatro, dan tier Easy/Even/Hard kamu sudah cocok dengannya.</p>
+<p><b>Skip</b>: Small dan Big boleh dilewati untuk dapat <b>Tag</b> (kartu gratis di shop berikutnya, Tips ganda, reroll gratis…). Jadi pemain jago bisa mempercepat run dengan risiko deck lebih tipis. Boss tidak bisa di-skip.</p>
+<p class="k">Pakai ulang: GruntGen, tier Easy/Even, NAMED rosa/elodie/bruno, reward Tips. Baru: GauntletDirector (pengganti SeasonDirector), layar Ante, Tag skip.</p>`,
+  gDuel: `<h2>Gauntlet 2 · Duel</h2>
+<p>Duel Combo Stack yang sama. Confidence penuh di setiap meja, seperti hari bebas di Season, supaya setiap meja berdiri sendiri. Kalah sekali, run selesai (seperti Balatro). Karena tidak ada hari dan hub, tempo pindah dari satu duel ke duel berikutnya jauh lebih cepat.</p>
+<p class="k">Opsional ala Balatro: tiap meja punya target "Serve minimal X" untuk bonus Tips. Tidak wajib, karena win condition-nya tetap menjatuhkan Confidence.</p>`,
+  gShop: `<h2>Gauntlet 3 · Shop di antara meja</h2>
+<p>Setelah setiap meja, satu layar gabungan muncul: Market + Bookshop + Practice Kitchen, lalu tombol <b>Next</b>. Tidak perlu jalan di street. Semua isinya sudah ada di Season, hanya digabung ke satu layar.</p>
+<p>Tag dari meja yang di-skip terpakai di sini (kartu pertama gratis). Rival Notes untuk boss Ante ini juga dijual di sini, jadi pemain bisa "belanja melawan boss" seperti di Season.</p>`,
+  gBoss: `<h2>Gauntlet 4 · Boss Ante + Boss Rule</h2>
+<p>Tiap boss membawa satu <b>Boss Rule</b> yang ditunjukkan sejak awal Ante, seperti Boss Blind di Balatro: misalnya "Serve pertama tiap turn skornya setengah", atau "Kartu Spicy +1 Heat". Ini menggantikan peran "kenali musuhmu" dari Championship poster.</p>
+<p>Menang lawan boss = <b>level up</b> (+Confidence maks, pilih 1 run modifier), lalu Ante berikutnya. Bisa memakai gimmick rival yang sudah ada sebagai boss rule.</p>`,
+  gWin: `<h2>Gauntlet 5 · Menang (atau lanjut)</h2>
+<p>Kalahkan Bruno di Ante 3 = <b>Champion</b>. Layar luxe FX yang sudah ada dipakai lagi. Run summary memberi bintang untuk Journal.</p>
+<p><b>Endless Antes</b> (opsional, seperti Balatro setelah Ante 8): lanjut ke Ante 4, 5, … dengan rival yang makin kuat, dan inilah jembatan ke mode Endless.</p>
+<p class="k">Durasi: 9 duel kalau main semua, sekitar 5–7 kalau skip. ±25–40 menit. Plus: terasa roguelite, ada klimaks boss, tutorial tetap Tony di meja pertama. Minus: town street jarang terlihat; perlu tuning ekonomi baru (run_sim bisa dipakai lagi).</p>`,
+  eRound: `<h2>Endless 1 · Kartu ronde</h2>
+<p>Tidak ada hari, tidak ada akhir. Setiap ronde = satu grunt dari GruntGen; levelnya naik tiap 2 ronde. Bedanya dengan Gauntlet: <b>Confidence terbawa</b> antar ronde (seperti Championship). Karena itu run berakhir secara alami saat deck tidak kuat lagi, bukan karena tidak ada lawan.</p>
+<p>Di atas terlihat ronde, skor, dan rekor terbaik. Rekor inilah hook "satu kali lagi".</p>`,
+  eDuel: `<h2>Endless 2 · Duel dengan skor</h2>
+<p>Duel yang sama, tapi setiap Serve menambah <b>skor run</b>. Pemain dinilai dari seberapa jauh dan seberapa besar Serve-nya, bukan hanya menang atau kalah. Ini cocok dengan "anime moment" Signature Dish: Serve besar terasa sebagai skor.</p>`,
+  ePick: `<h2>Endless 3 · Pilih satu (pengganti shop)</h2>
+<p>Setelah ronde: pilih <b>satu</b> dari tiga: kartu baru (1 dari 3, dari dapur rival), <b>Rest</b> (+40% Confidence, satu-satunya heal), atau <b>Modifier</b> (tiap ronde ke-3). Cepat, tanpa ekonomi Tips. Setiap pilihan adalah trade-off antara jadi lebih kuat atau bertahan hidup.</p>
+<p class="k">Pakai ulang: Card picker + HoverPillar, Flow modifier pool, healing budget dari Championship.</p>`,
+  eBoss: `<h2>Endless 4 · Rush Boss tiap 5 ronde</h2>
+<p>Ronde 5, 10, 15… adalah boss bernama (Rosa, Bruno, Élodie, lalu berulang dengan +level). Hadiahnya <b>Kitchen Tool</b>. Ini memberi irama dan target jangka pendek ("sampai ronde 10 dulu") supaya endless tidak terasa datar.</p>`,
+  eOver: `<h2>Endless 5 · Game over</h2>
+<p>Ringkasan: ronde, skor, best Serve, siapa yang mengalahkanmu, dan "New record!". Bintang Journal diberikan per milestone (ronde 10, boss pertama, skor 50k…).</p>
+<p class="k">Plus: juri bisa berhenti kapan saja dan tetap merasa "selesai"; konten tak terbatas dari GruntGen; kamu bisa playtest 10 menit lalu berhenti. Minus: tidak ada ending cerita; balance di level tinggi bisa kacau (cap level rival, misalnya 8); rival bisa terasa berulang.</p>`,
+  jTally: `<h2>Journal 1 · Bintang di akhir run</h2>
+<p>Setiap run, menang atau kalah, mencentang milestone di Journal: capai Ante 2, kalahkan Head Chef, satu Serve lebih dari 500, menang dengan build tertentu, dan seterusnya. Milestone dicentang sekali seumur save, jadi pemain baru dapat banyak bintang di awal dan makin sedikit setelahnya.</p>
+<p class="k">Save terpisah dari run (seperti Almanac, yang sudah menyimpan pengetahuan lintas run).</p>`,
+  jBoard: `<h2>Journal 2 · Papan unlock</h2>
+<p>Dibuka dari title screen. Empat kolom: <b>Starter deck</b> (deck awal alternatif per build), <b>Card pool</b> (kartu baru masuk ke shop/reward), <b>Kitchen Tools</b>, dan <b>Heat levels</b> (difficulty ala Ascension/Stake). Unlock dibeli dengan bintang dan permanen.</p>
+<p>Aturan penting: unlock <b>menambah variasi, bukan kekuatan mentah</b>, supaya balance run tidak rusak dan run_sim tetap valid.</p>`,
+  jSetup: `<h2>Journal 3 · Setup run baru</h2>
+<p>New Run sekarang punya tiga pilihan: <b>mode</b> (Season / Gauntlet / Endless), <b>starter deck</b> yang sudah di-unlock, dan <b>Heat</b> (rival +level, heal lebih kecil, dan seterusnya; bintang ×1,5). Inilah tempat semua mode bertemu.</p>`,
+  jNext: `<h2>Journal 4 · Efeknya di run berikutnya</h2>
+<p>Kartu yang baru di-unlock muncul di Market dengan tag <b>NEW</b>. Pemain merasakan run baru berbeda tanpa angka yang di-inflate.</p>
+<p class="k">Plus: alasan main ulang; memanfaatkan konten yang sudah ada (kartu, buku, tool) sebagai unlock. Minus: tidak memperpendek run; juri yang main sekali hampir tidak melihatnya; menambah save + UI. Lebih cocok setelah jam, atau versi mini (hanya Heat + 2 starter deck).</p>`,
+  compare: `<h2>Perbandingan</h2>
+<table>
+<tr><th></th><th>Gauntlet</th><th>Endless</th><th>Journal</th></tr>
+<tr><td>Durasi 1 run</td><td>25–40 mnt</td><td>5–60 mnt (bebas)</td><td>— (lapisan)</td></tr>
+<tr><td>Juri langsung paham?</td><td>Ya, kalau sudah kenal Balatro</td><td>Ya: "bertahan selama mungkin"</td><td>Baru terasa di run ke-2</td></tr>
+<tr><td>Playtest olehmu</td><td>Ringkas, 1 run = 1 malam</td><td>Paling mudah: main 10 menit, stop</td><td>Perlu banyak run</td></tr>
+<tr><td>Kode baru</td><td>GauntletDirector, layar Ante + shop gabungan, Tag, Boss Rule</td><td>Loop ronde, layar pick, skor, rekor</td><td>Save meta, milestone, papan unlock, Heat</td></tr>
+<tr><td>Risiko sebelum 18 Des</td><td>Sedang</td><td>Rendah–sedang</td><td>Sedang (lebih baik setelah jam)</td></tr>
+</table>
+<p>Urutan yang realistis: <b>Endless</b> dulu (paling cepat jadi dan paling mudah kamu tes), lalu <b>Gauntlet</b> kalau sempat. Journal versi mini (Heat + bintang) belakangan. Season tetap dikunci sebagai mode penuh.</p>`,
+};
+
+const SCREENS = [
+  ["Overview", "overview", overview, "Overview"],
+  ["Gauntlet · Ante", "gAnte", gAnte, "Gauntlet"], ["Gauntlet · Duel", "gDuel", gDuel], ["Gauntlet · Shop", "gShop", gShop], ["Gauntlet · Boss", "gBoss", gBoss], ["Gauntlet · Win", "gWin", gWin],
+  ["Endless · Round", "eRound", eRound, "Endless"], ["Endless · Duel", "eDuel", eDuel], ["Endless · Pick", "ePick", ePick], ["Endless · Rush boss", "eBoss", eBoss], ["Endless · Over", "eOver", eOver],
+  ["Journal · Stars", "jTally", jTally, "Journal"], ["Journal · Board", "jBoard", jBoard], ["Journal · New run", "jSetup", jSetup], ["Journal · Next run", "jNext", jNext],
+  ["Compare", "compare", compare, "Compare"],
+];
+let cur = typeof RENDER_SCREEN !== "undefined" ? RENDER_SCREEN : 0;
+function draw() { seed = 11; W = 640; H = 360; Z = 1; CLIP = null; SCREENS[cur][2](); }
+if (typeof document.getElementById === "function") {
+  const label = () => {
+    document.getElementById("sName").textContent = `${cur + 1}/${SCREENS.length} ${SCREENS[cur][0]}`;
+    document.getElementById("cap").innerHTML = CAP[SCREENS[cur][1]] || "";
+    location.hash = cur + 1;
+  };
+  const go = (i) => { cur = (i + SCREENS.length) % SCREENS.length; label(); dispatchEvent(new Event("resize")); };
+  const h = parseInt(location.hash.slice(1), 10);
+  if (h >= 1 && h <= SCREENS.length) cur = h - 1;
+  document.getElementById("bPrev").onclick = () => go(cur - 1);
+  document.getElementById("bNext").onclick = () => go(cur + 1);
+  addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
+  const jump = document.getElementById("jump");
+  SCREENS.forEach((s, i) => { if (s[3]) { const b = document.createElement("button"); b.textContent = s[3]; b.onclick = () => go(i); jump.appendChild(b); } });
+  label();
+}
+startViewer(draw, () => "modes_" + SCREENS[cur][1]);
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ Current (keep these true to the code):
 |---|---|
 | `GDD.md` | **Source of truth** for the game as built: Combo Stack duel (§4), calendar season (§5), content, tech |
 | `COMBO_STACK.md` | Combo Stack design reasoning, sim results, open questions (rules summary lives in GDD §4) |
+| `ENDLESS.md` | Endless mode spec (planned 14 Dec, not built): score-attack second mode on the title screen |
 | `GRAND_DESIGN.md` | Turn sequence, rival AI, RNG, Chef's Flow, Almanac (station parts superseded by the Combo Stack) |
 | `MODIFIERS.md` | Every Chef's Flow modifier |
 | `LEVEL_DESIGN.md` | Rival ladder, rewards, economy (Course Path §2/§6 superseded by the calendar) |

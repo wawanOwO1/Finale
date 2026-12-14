@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FINALE · Gauntlet prototype</title>
+<style>
+:root {
+  --bg: #161312; --panel: #2b2321; --deep: #1d1817; --frame: #a8896f; --frameLo: #6e5848;
+  --text: #f0e2c8; --muted: #a8896f; --dim: #6e5848;
+  --gold: #d9a23e; --goldHi: #f0c56a; --red: #a24c43; --redHi: #bf6359; --sage: #73875a; --sageHi: #8ca06e;
+  --teal: #4c716c; --tealHi: #5f8a84; --plum: #76598a; --plumHi: #8f72a3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.35 "Consolas", "Courier New", monospace; user-select: none; }
+button { font: inherit; color: var(--text); background: var(--panel); border: 2px solid var(--frame); border-bottom-width: 4px; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--goldHi); }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--gold); border-color: #a06e2b; color: #241b17; font-weight: bold; }
+#app { max-width: 1180px; margin: 0 auto; padding: 10px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip { background: var(--deep); border: 1px solid #3e332e; padding: 3px 8px; border-radius: 3px; }
+.chip b { color: var(--goldHi); }
+.frame { background: var(--panel); border: 3px solid var(--frame); border-bottom-width: 5px; border-radius: 6px; padding: 10px; }
+.frame.gold { border-color: var(--gold); }
+.frame.red { border-color: var(--red); }
+.frame.teal { border-color: var(--teal); }
+.frame.plum { border-color: var(--plum); }
+.hp { position: relative; height: 14px; background: var(--deep); border: 1px solid #3e332e; border-radius: 2px; overflow: hidden; }
+.hp > i { position: absolute; inset: 0 auto 0 0; background: var(--red); }
+.hp.hype > i { background: var(--plum); }
+.hp > span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 14px; }
+.row { display: grid; grid-template-columns: 250px 1fr 210px; gap: 10px; margin-top: 10px; }
+.muted { color: var(--muted); }
+.gold { color: var(--goldHi); }
+.redt { color: var(--redHi); }
+.small { font-size: 11px; }
+h1, h2, h3 { margin: 0 0 6px; font-weight: bold; letter-spacing: 1px; }
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+.card { width: 92px; height: 126px; border-radius: 6px; border: 3px solid; border-bottom-width: 5px; padding: 4px; position: relative; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between; background: #2e3626; flex: none; transition: transform .08s; }
+.card:hover { transform: translateY(-6px); }
+.card.ing { border-color: var(--sage); }
+.card.spice { border-color: var(--red); background: #382321; }
+.card.tech { border-color: var(--teal); background: #233230; }
+.card.hype { border-color: var(--plum); background: #30273a; }
+.card.sig { border-color: var(--gold); background: #4a3420; }
+.card.cant { opacity: .45; }
+.card .nm { font-weight: bold; font-size: 12px; padding-left: 12px; }
+.card .cost { position: absolute; top: -8px; left: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--teal); text-align: center; line-height: 20px; font-size: 11px; border: 1px solid #241b17; }
+.card .tag { font-size: 10px; color: var(--muted); }
+.card .fx { font-size: 10px; }
+.card .q { font-size: 16px; font-weight: bold; color: var(--goldHi); text-align: center; }
+.card .step { position: absolute; top: -10px; right: -8px; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #241b17; font-weight: bold; text-align: center; line-height: 22px; }
+.hand { display: flex; gap: 8px; min-height: 140px; align-items: flex-end; padding-top: 12px; flex-wrap: wrap; }
+.counter { display: flex; gap: 4px; min-height: 96px; align-items: flex-start; padding: 8px; background: var(--deep); border-radius: 4px; overflow-x: auto; position: relative; }
+.counter .card { width: 64px; height: 84px; cursor: default; }
+.counter .card:hover { transform: none; }
+.counter .card.dish { box-shadow: 0 -4px 0 var(--goldHi); }
+.counter .card.link { box-shadow: 0 -4px 0 var(--plumHi); }
+.score { font-size: 22px; font-weight: bold; text-align: center; margin: 6px 0; }
+.score .b { color: var(--tealHi); } .score .m { color: var(--redHi); } .score .d { color: var(--goldHi); }
+.dishes { text-align: center; min-height: 18px; color: var(--goldHi); }
+.oc { display: flex; gap: 2px; margin-top: 6px; }
+.oc i { flex: 1; height: 8px; background: #3e332e; border-radius: 1px; }
+.oc i.on { background: var(--gold); }
+.oc.fire i.on { background: var(--redHi); }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 12px; height: 12px; border-radius: 50%; background: #3e332e; display: inline-block; }
+.pips i.on { background: var(--goldHi); }
+.log { height: 300px; overflow-y: auto; font-size: 11px; background: var(--deep); padding: 6px; border-radius: 4px; }
+.log div { margin-bottom: 2px; }
+.intent { background: #382321; border: 1px solid var(--red); padding: 4px 6px; border-radius: 4px; margin-top: 6px; }
+.overlay { position: fixed; inset: 0; background: rgba(16,13,13,.88); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.overlay > .frame { max-width: 860px; width: 92%; max-height: 92vh; overflow-y: auto; text-align: center; }
+.opts { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+.opt { width: 210px; padding: 12px; cursor: pointer; text-align: left; }
+.opt:hover { border-color: var(--goldHi); transform: translateY(-4px); }
+.opt h3 { color: var(--goldHi); }
+.deckgrid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+.float { position: fixed; font-size: 26px; font-weight: bold; color: var(--goldHi); pointer-events: none; animation: up 1s ease-out forwards; text-shadow: 2px 2px 0 #100d0d; z-index: 5; }
+.float.hurt { color: var(--redHi); }
+@keyframes up { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-60px); } }
+details { margin-top: 14px; }
+details summary { cursor: pointer; color: var(--muted); }
+.tune { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; margin-top: 8px; font-size: 11px; }
+.tune label { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.tune input { width: 64px; background: var(--deep); color: var(--text); border: 1px solid #3e332e; font: inherit; }
+.recipes { font-size: 11px; text-align: left; }
+.recipes div { margin: 1px 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// FINALE · Gauntlet mode prototype (Balatro-style antes; art/canvas/progression_modes.html screens 2-6).
+// Same simplified Combo Stack duel as endless.html. 3 Antes × (Small table, Big table, Head Chef).
+// Small and Big can be skipped for a Tag; the Head Chef has a Boss Rule shown from the start of the Ante.
+// Confidence is full at every table; one loss ends the run. A shop opens after every table you win.
+// Defaults tuned 14 Dec with an in-page bot (follows the recipe hints, never skips, buys the book and
+// Uncommon cards): champion in ~67% of runs; most losses at the Ante 2 and Ante 3 Head Chefs.
+// localStorage, or memory when the page cannot use it (a sandboxed preview).
+const store = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; }
+  catch (e) { const m = {}; return { getItem: (k) => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; } })();
+
+// ================================================================ tuning
+const DEFAULT_CFG = {
+  hp_unit: 50, small_hp: 2.5, big_hp: 4, boss_hp: 4.2, hp_per_level: 0.25,
+  small_atk: 7, big_atk: 10, boss_atk: 12, atk_per_level: 0.12, atk_spread: 0.4,
+  intent_chance: 0.25, intent_greedy: 0.6, greedy_at: 6,
+  small_tips: 40, big_tips: 70, boss_tips: 140,
+  market_cards: 4, common_price: 45, uncommon_price: 80, rare_price: 140, book_price: 150, remove_price: 50, remove_step: 25, reroll_price: 15,
+  start_conf: 100, level_conf: 15, heat: 3, hand: 5, overcook_cap: 12, burn: 5,
+};
+let CFG = Object.assign({}, DEFAULT_CFG, JSON.parse(store.getItem("gauntlet_cfg") || "{}"));
+
+// ================================================================ data (GDD §6)
+const C = (n, type, tags, cost, q, fx = {}, cls) => ({ n, type, tags, cost, q, fx, cls: cls || (type === "tech" ? "tech" : tags.includes("SPICE") ? "spice" : "ing") });
+const CARDS = {
+  egg: C("Egg", "ing", ["PROTEIN"], 0, 1), bread: C("Bread", "ing", ["CARB"], 0, 1),
+  tomato: C("Tomato", "ing", ["VEGGIE"], 0, 1), butter: C("Butter", "ing", ["FAT"], 0, 1),
+  chop: C("Quick Chop", "tech", [], 1, 0, { pressure: 6 }), breath: C("Deep Breath", "tech", [], 1, 0, { comp: 5 }),
+  chicken: C("Chicken", "ing", ["PROTEIN"], 1, 2), beef: C("Beef", "ing", ["PROTEIN"], 1, 2), fish: C("Fish", "ing", ["PROTEIN"], 1, 2, { comp: 3 }),
+  rice: C("Rice", "ing", ["CARB"], 0, 1, { draw: 1 }), pasta: C("Pasta", "ing", ["CARB"], 1, 2), noodles: C("Noodles", "ing", ["CARB"], 1, 2),
+  tortilla: C("Tortilla", "ing", ["CARB"], 0, 1), onion: C("Onion", "ing", ["VEGGIE"], 0, 1, { fluster: 1 }), mushroom: C("Mushroom", "ing", ["VEGGIE"], 1, 2),
+  chili: C("Chili", "ing", ["SPICE"], 0, 1, { spicy: 2 }), garlic: C("Garlic", "ing", ["SPICE"], 0, 1, { comp: 2 }),
+  cheese: C("Cheese", "ing", ["DAIRY"], 1, 2), stock: C("Stock", "ing", ["SAUCE"], 0, 1), tsauce: C("Tomato Sauce", "ing", ["SAUCE"], 1, 2), soy: C("Soy Sauce", "ing", ["SAUCE"], 0, 1),
+  flambe: C("Flambé", "tech", [], 2, 0, { pressure: 12, hype: 10 }, "hype"), mise: C("Mise en Place", "tech", [], 0, 0, { draw: 2 }),
+  stare: C("Stare Down", "tech", [], 1, 0, { rattle: 2 }), crowd: C("Crowd Pleaser", "tech", [], 1, 0, { hype: 20 }, "hype"),
+  signature: C("SIGNATURE", "tech", [], 0, 0, { sig: true }, "sig"),
+};
+const START_DECK = ["egg", "egg", "bread", "bread", "tomato", "tomato", "butter", "butter", "chop", "breath"];
+const R = (n, book, cuisine, steps, p, fx = {}) => ({ n, book, cuisine, steps, p, fx });
+const RECIPES = [
+  R("Omelette", "basics", "FRENCH", ["FAT", "card:egg", "VEGGIE"], 10, { comp: 5 }),
+  R("Toast", "basics", "HOME", ["CARB", "FAT"], 6, { draw: 1 }),
+  R("Fresh Salad", "basics", "HOME", ["VEGGIE", "VEGGIE"], 0, { comp: 8 }),
+  R("Sandwich", "basics", "HOME", ["card:bread", "PROTEIN", "VEGGIE", "card:bread"], 12, { comp: 6 }),
+  R("Fried Rice", "basics", "ASIAN", ["card:rice", "card:egg", "card:soy"], 8, { draw: 1 }),
+  R("Classic Steak", "grill", "AMERICAN", ["FAT", "card:beef", "SPICE"], 20),
+  R("Skewers", "grill", "ASIAN", ["PROTEIN", "SPICE"], 8, { focus: 1 }),
+  R("Mixed Grill", "grill", "AMERICAN", ["FAT", "PROTEIN", "PROTEIN"], 16, { rattle: 1 }),
+  R("Burger", "grill", "AMERICAN", ["card:bread", "card:beef", "card:cheese", "VEGGIE", "card:bread"], 22, { comp: 6 }),
+  R("Arrabbiata", "spice", "ITALIAN", ["SPICE", "SAUCE", "CARB"], 8, { spicy: 4 }),
+  R("Hot Wings", "spice", "AMERICAN", ["card:chicken", "SPICE", "SPICE"], 6, { spicy: 6 }),
+  R("Tacos", "spice", "MEXICAN", ["card:tortilla", "PROTEIN", "VEGGIE", "SPICE"], 10, { spicy: 2 }),
+  R("Warm Soup", "comfort", "FRENCH", ["VEGGIE", "PROTEIN", "SAUCE"], 0, { heal: 5, comp: 8 }),
+  R("Mac & Cheese", "comfort", "AMERICAN", ["card:pasta", "FAT", "DAIRY"], 8, { comp: 8 }),
+  R("Mushroom Risotto", "comfort", "ITALIAN", ["card:rice", "card:mushroom", "DAIRY"], 0, { comp: 10, inspired: 1 }),
+  R("Ramen", "comfort", "ASIAN", ["card:noodles", "SAUCE", "card:egg"], 6, { heal: 4, comp: 6 }),
+  R("Quesadilla", "comfort", "MEXICAN", ["card:tortilla", "card:cheese", "card:tortilla"], 6, { comp: 8 }),
+];
+const BOOKS = {
+  basics: { n: "Basics Cookbook", d: "All-rounder" }, grill: { n: "Grill Master's Notes", d: "Big Pressure: Steak, Skewers, Mixed Grill, Burger" },
+  spice: { n: "Spice Route Journal", d: "Stack Spicy: Arrabbiata, Hot Wings, Tacos" }, comfort: { n: "Comfort Food Diary", d: "Sustain: Soup, Mac & Cheese, Risotto, Ramen, Quesadilla" },
+};
+const KITCHENS = {
+  ASIAN: ["rice", "soy", "noodles", "chili", "fish", "egg"], MEXICAN: ["tortilla", "chili", "beef", "cheese", "onion", "tomato"],
+  ITALIAN: ["pasta", "tsauce", "mushroom", "cheese", "garlic", "tomato"], FRENCH: ["butter", "egg", "mushroom", "cheese", "stock", "onion"],
+  AMERICAN: ["beef", "bread", "cheese", "chicken", "onion", "chili"],
+};
+const GENERAL = ["flambe", "mise", "stare", "crowd", "chop", "breath", "garlic", "stock", "chicken"];
+const NAMES = { ASIAN: ["Mei", "Bao", "Kenji", "Lin", "Hana"], MEXICAN: ["Mateo", "Lupe", "Diego", "Rosita", "Paco"], ITALIAN: ["Giulia", "Enzo", "Carla", "Nino", "Sofia"],
+  FRENCH: ["Amélie", "Luc", "Odette", "Remy", "Claire"], AMERICAN: ["Buck", "Dolly", "Hank", "Peggy", "Earl"] };
+const RANKS = ["Dishwasher", "Prep Cook", "Line Cook", "Sous Chef", "Head Cook", "Chef", "Master Chef", "Kitchen Legend"];
+const STYLES = { greedy: { atk: 1.15, intent: 0.8, d: "hits hard" }, trickster: { atk: 0.9, intent: 1.6, d: "knocks your Counter" }, showman: { atk: 1.0, intent: 1.0, spicy: 2, d: "spicy flair" } };
+const BOSSES = [
+  { n: "Rosa", style: "trickster", cuisine: "MEXICAN", title: "The Trickster" },
+  { n: "Marco", style: "showman", cuisine: "ITALIAN", title: "The Showman" },
+  { n: "Élodie", style: "trickster", cuisine: "FRENCH", title: "The Perfectionist" },
+  { n: "\"Iron\" Bruno", style: "greedy", cuisine: "AMERICAN", title: "The Boss" },
+];
+const MODS = {
+  encore: { n: "Encore", d: "Serve Mult ×1.25 (stacks)" }, plating: { n: "Plating Pro", d: "Filler cards give ×2 Quality" },
+  burner: { n: "Extra Burner", d: "+1 Heat per turn" }, prep: { n: "Prep Cook", d: "+1 card drawn per turn" },
+  thick: { n: "Thick Skin", d: "Start every turn with 3 Composure (stacks)" }, crowdfav: { n: "Crowd Favorite", d: "Dishes give +50% Hype" },
+  steady: { n: "Steady Hands", d: "Overcook cap +3" }, sharp: { n: "Sharp Knife", d: "+3 Base per dish (stacks)" },
+};
+const STACKS = ["encore", "thick", "sharp"];
+const GBOSSES = [
+  { n: "Rosa", style: "trickster", cuisine: "MEXICAN", title: "The Trickster" },
+  { n: "Élodie", style: "showman", cuisine: "FRENCH", title: "The Perfectionist" },
+  { n: "\"Iron\" Bruno", style: "greedy", cuisine: "AMERICAN", title: "The Boss" },
+];
+const BOSS_RULES = {
+  spicy: { n: "Too Hot", d: "Spicy cards cost +1 Heat" }, tech: { n: "By the Book", d: "Techniques cost +1 Heat" },
+  half: { n: "Picky Judge", d: "A Serve with fewer than 2 dishes scores half" }, small: { n: "Small Burner", d: "Overcook cap −4" },
+  nolink: { n: "No Shortcuts", d: "Links give no Mult" }, hand: { n: "Short Staffed", d: "Draw 1 card less per turn" },
+};
+const TAGS = {
+  free: { n: "Free Sample", d: "Your first Market card is free" }, double: { n: "Big Tipper", d: "Double Tips on your next win" },
+  uncommon: { n: "Secret Pantry", d: "Pick 1 of 3 Uncommon cards now" }, trim: { n: "Clean Slate", d: "Your next card removal is free" },
+  tough: { n: "Thick Apron", d: "+10 max Confidence" }, cash: { n: "Tip Jar", d: "+60 Tips now" },
+};
+const COMMON = ["egg", "bread", "tomato", "butter", "rice", "onion", "chili", "garlic", "stock", "soy", "tortilla", "mise"];
+const UNCOMMON = ["chicken", "beef", "fish", "pasta", "noodles", "mushroom", "cheese", "tsauce", "stare", "crowd", "chop", "breath"];
+const RARE = ["flambe"];
+
+// ================================================================ helpers
+const rnd = Math.random;
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, n) => shuffle(a).slice(0, n);
+let UID = 1;
+const inst = (id) => ({ uid: UID++, id });
+const fits = (id, step) => step.startsWith("card:") ? id === step.slice(5) : CARDS[id].tags.includes(step);
+const fmt = (n) => n.toLocaleString("en-US");
+const esc = (s) => String(s).replace(/</g, "&lt;");
+
+// ================================================================ run state
+let run, duel, screen = "title", screenData = null, log = [];
+const records = () => JSON.parse(store.getItem("gauntlet_records") || '{"runs":0,"wins":0,"bestAnte":0,"serve":0}');
+const BLINDS = ["small", "big", "boss"];
+const BLIND_NAMES = { small: "SMALL TABLE", big: "BIG TABLE", boss: "HEAD CHEF" };
+
+function newRun() {
+  run = { deck: START_DECK.slice(), maxConf: CFG.start_conf, conf: CFG.start_conf, level: 1, mods: {}, books: ["basics"],
+    tips: 0, tipsEarned: 0, ante: 1, blind: 0, wins: 0, skipped: 0, tags: [], removals: 0, bestServe: 0, met: [], beatenBy: "",
+    started: Date.now(), rules: sample(Object.keys(BOSS_RULES), 3), done: [] };
+  rollAnte(); goAnte();
+}
+function rollAnte() {
+  run.tables = BLINDS.map((b) => rivalFor(run.ante, b));
+  run.blindTags = [pick(Object.keys(TAGS)), pick(Object.keys(TAGS))];
+  run.done = [];
+}
+const mod = (id) => run.mods[id] || 0;
+const rule = (id) => !!(duel && !duel.over && duel.rule === id);
+const handSize = () => CFG.hand + (run.level >= 3 ? 1 : 0) + mod("prep") - (rule("hand") ? 1 : 0);
+const maxHeat = () => CFG.heat + (run.level >= 4 ? 1 : 0) + mod("burner");
+const ocCap = () => CFG.overcook_cap + 3 * mod("steady") - (rule("small") ? 4 : 0);
+const myRecipes = () => RECIPES.filter((r) => run.books.includes(r.book));
+function costOf(id) {
+  const d = CARDS[id]; let c = d.cost;
+  if (rule("spicy") && d.tags.includes("SPICE")) c++;
+  if (rule("tech") && d.type === "tech" && id !== "signature") c++;
+  return c;
+}
+function priceOf(id) { return RARE.includes(id) ? CFG.rare_price : UNCOMMON.includes(id) ? CFG.uncommon_price : CFG.common_price; }
+
+function rivalFor(ante, blind) {
+  if (blind === "boss") {
+    const b = GBOSSES[ante - 1], lvl = 2 * ante, s = scaleT(lvl, CFG.boss_hp, CFG.boss_atk, STYLES[b.style]);
+    return { n: b.n, title: "HEAD CHEF · " + b.title, lvl, cuisine: b.cuisine, style: b.style, hp: s.hp, atk: s.atk, boss: true, rule: run.rules[ante - 1], blind };
+  }
+  if (ante === 1 && blind === "small") return { n: "Tony", title: "Street Noodle Cook · tutorial", lvl: 1, cuisine: "ASIAN", style: "greedy", hp: 135, atk: 4, tutorial: true, blind };
+  const lvl = blind === "small" ? 2 * ante - 1 : 2 * ante, cuisine = pick(Object.keys(KITCHENS)), style = pick(Object.keys(STYLES));
+  const name = pick(NAMES[cuisine].filter((n) => !run.met.includes(n))) || pick(NAMES[cuisine]);
+  run.met.push(name);
+  const s = scaleT(lvl, CFG[blind + "_hp"], CFG[blind + "_atk"], STYLES[style]);
+  return { n: name, title: RANKS[lvl - 1] + " · " + cuisine + " · " + style, lvl, cuisine, style, hp: s.hp, atk: s.atk, boss: false, blind };
+}
+function scaleT(lvl, hpM, atk, st) {
+  return { hp: Math.round(CFG.hp_unit * hpM * (1 + CFG.hp_per_level * (lvl - 1))), atk: atk * (1 + CFG.atk_per_level * (lvl - 1)) * st.atk };
+}
+
+// ================================================================ duel
+function startDuel(rival) {
+  const st = STYLES[rival.style];
+  run.conf = run.maxConf;
+  duel = {
+    rule: rival.rule || null,
+    rival: Object.assign({ maxhp: rival.hp, comp: 0, spicy: 0, rattle: 0, fluster: 0, next: 0, intent: null, st }, rival),
+    draw: shuffle(run.deck.map(inst)), discard: [], hand: [], counter: [],
+    heat: 0, comp: 0, overcook: 0, served: false, cleared: false, armed: false, heckled: false,
+    hype: 0, sigGiven: false, focus: 0, inspired: 0, turn: 0, over: false,
+  };
+  log = [];
+  if (rival.tutorial) { // tutorial opening: Bread + Butter first (Toast ×2)
+    for (const id of ["butter", "bread"]) { const i = duel.draw.findIndex((c) => c.id === id); if (i >= 0) duel.draw.push(duel.draw.splice(i, 1)[0]); }
+  }
+  rivalPlan();
+  startTurn();
+  screen = "duel"; render();
+}
+function drawCards(n) {
+  for (let i = 0; i < n; i++) {
+    if (!duel.draw.length) { duel.draw = shuffle(duel.discard); duel.discard = []; }
+    if (!duel.draw.length) return;
+    duel.hand.push(duel.draw.pop());
+  }
+}
+function startTurn() {
+  duel.turn++;
+  duel.comp = 3 * mod("thick");
+  duel.heat = maxHeat();
+  duel.served = false; duel.cleared = false;
+  if (duel.counter.length) duel.overcook += 2;
+  drawCards(handSize() + duel.inspired); duel.inspired = 0;
+  if (!duel.hand.some((c) => CARDS[c.id].type === "ing")) { // Mise en Place guarantee
+    const i = duel.draw.findIndex((c) => CARDS[c.id].type === "ing");
+    if (i >= 0) { duel.discard.push(duel.hand.pop()); duel.hand.push(duel.draw.splice(i, 1)[0]); say("Mise en place! One ingredient guaranteed."); }
+  }
+}
+function say(s) { log.unshift(s); if (log.length > 60) log.pop(); }
+
+// Best set of dishes on a counter (contiguous exact-order runs; consecutive dishes may share one card).
+function findIntervals(ids, recipes) {
+  const out = [];
+  for (const r of recipes) for (let i = 0; i + r.steps.length <= ids.length; i++)
+    if (r.steps.every((s, k) => fits(ids[i + k], s))) out.push({ r, a: i, b: i + r.steps.length - 1 });
+  return out.sort((x, y) => x.a - y.a || x.b - y.b);
+}
+function evaluate(ids, opts = {}) {
+  const recipes = opts.recipes || myRecipes();
+  const iv = findIntervals(ids, recipes);
+  let best = null;
+  const rec = (start, chosen, lastEnd) => {
+    const sc = scoreOf(ids, chosen, opts);
+    if (!best || sc.damage > best.damage) best = sc;
+    for (let k = start; k < iv.length; k++) if (iv[k].a >= lastEnd) rec(k + 1, chosen.concat([iv[k]]), iv[k].b);
+  };
+  rec(0, [], 0);
+  return best;
+}
+function scoreOf(ids, dishes, opts) {
+  const used = new Set(); dishes.forEach((d) => { for (let i = d.a; i <= d.b; i++) used.add(i); });
+  let base = 0;
+  ids.forEach((id, i) => { base += CARDS[id].q * (!used.has(i) && mod("plating") ? 2 : 1); });
+  let mult = 1, links = 0, chains = 0;
+  dishes.forEach((d, k) => {
+    base += d.r.p + 3 * mod("sharp");
+    mult += d.r.steps.length - 1;
+    if (k > 0) {
+      const p = dishes[k - 1];
+      if (d.a === p.b) { links++; mult += rule("nolink") ? 0 : 1; }
+      if (d.a <= p.b + 1 && d.r.cuisine !== "HOME" && d.r.cuisine === p.r.cuisine) chains++;
+    }
+  });
+  let m = mult;
+  if (!(opts.heckled ?? (duel && duel.heckled))) m *= Math.pow(1.5, chains);
+  if (opts.armed ?? (duel && duel.armed)) m *= 2;
+  m *= Math.pow(1.25, mod("encore"));
+  if (rule("half") && dishes.length < 2) m *= 0.5;
+  const damage = ids.length ? Math.round(base * m) : 0;
+  return { base, mult: Math.round(m * 100) / 100, damage, dishes, links, chains };
+}
+function hitOf(sc) { let h = sc.damage + (sc.damage ? duel.focus : 0); if (duel.rival.rattle) h = Math.round(h * 1.5); return h; }
+
+// Recipe hint: the order of up to 4 hand ingredients that hits hardest this turn (keeps 1 Heat for the Serve).
+function plan() {
+  const ings = duel.hand.filter((c) => CARDS[c.id].type === "ing");
+  const base = duel.counter.map((c) => c.id), budget = duel.heat - (duel.served ? 0 : 1);
+  let best = { seq: [], dmg: evaluate(base).damage };
+  const rec = (seq, cost) => {
+    if (seq.length) {
+      const ids = base.concat(seq.map((c) => c.id));
+      if (duel.overcook + seq.length < ocCap()) { const d = evaluate(ids).damage; if (d > best.dmg) best = { seq: seq.slice(), dmg: d }; }
+    }
+    if (seq.length >= 4) return;
+    for (const c of ings) if (!seq.includes(c) && cost + costOf(c.id) <= budget) { seq.push(c); rec(seq, cost + costOf(c.id)); seq.pop(); }
+  };
+  rec([], 0);
+  return best;
+}
+function building() {
+  const ids = duel.counter.map((c) => c.id);
+  let best = null;
+  for (const r of myRecipes()) for (let k = Math.min(r.steps.length - 1, ids.length); k >= 1; k--) {
+    if (r.steps.slice(0, k).every((s, j) => fits(ids[ids.length - k + j], s))) { if (!best || k / r.steps.length > best.k / best.r.steps.length) best = { r, k }; break; }
+  }
+  if (!best) return "";
+  const nx = best.r.steps[best.k];
+  return `${best.r.n} ${best.k}/${best.r.steps.length}, next: ${nx.startsWith("card:") ? CARDS[nx.slice(5)].n : "any " + nx.toLowerCase()}`;
+}
+
+function play(uid) {
+  if (duel.over) return;
+  const i = duel.hand.findIndex((c) => c.uid === uid), c = duel.hand[i], d = CARDS[c.id];
+  const cost = costOf(c.id);
+  if (cost > duel.heat) return;
+  duel.heat -= cost;
+  duel.hand.splice(i, 1);
+  if (d.type === "ing") {
+    duel.counter.push(c); duel.overcook++;
+    applyFx(d.fx, d.n);
+  } else {
+    if (d.fx.sig) { duel.armed = true; say("SIGNATURE DISH armed: next Serve ×2!"); }
+    else { applyFx(d.fx, d.n); duel.discard.push(c); }
+  }
+  checkEnd(); render();
+}
+function applyFx(fx, src) {
+  const r = duel.rival;
+  if (fx.pressure) { const dmg = hitRival(fx.pressure + duel.focus); say(`${src}: ${dmg} Pressure.`); }
+  if (fx.comp) duel.comp += fx.comp;
+  if (fx.draw) drawCards(fx.draw);
+  if (fx.spicy) r.spicy += fx.spicy;
+  if (fx.rattle) r.rattle += fx.rattle;
+  if (fx.fluster) r.fluster += fx.fluster;
+  if (fx.hype) addHype(fx.hype);
+  if (fx.heal) { const h = Math.min(fx.heal, run.maxConf - run.conf); run.conf += h; }
+  if (fx.focus) duel.focus += fx.focus;
+  if (fx.inspired) duel.inspired += fx.inspired;
+}
+function hitRival(n) {
+  const r = duel.rival; let dmg = r.rattle ? Math.round(n * 1.5) : n;
+  const blocked = Math.min(r.comp, dmg); r.comp -= blocked; dmg -= blocked;
+  r.hp = Math.max(0, r.hp - dmg); floatText("-" + dmg, "rival"); return dmg;
+}
+function addHype(n) {
+  duel.hype = Math.min(100, duel.hype + n);
+  if (duel.hype >= 100 && !duel.sigGiven) { duel.sigGiven = true; duel.hand.push(inst("signature")); say("Hype full! The Signature Dish card is in your hand."); }
+}
+function serve() {
+  if (duel.over || duel.served || duel.heat < 1 || !duel.counter.length) return;
+  duel.heat--; duel.served = true;
+  const sc = evaluate(duel.counter.map((c) => c.id));
+  for (const dsh of sc.dishes) { applyFx(dsh.r.fx, dsh.r.n); addHype(Math.round((10 + 5 * dsh.r.steps.length) * (1 + 0.5 * mod("crowdfav")))); }
+  const hit = hitRival(sc.damage + duel.focus);
+  run.bestServe = Math.max(run.bestServe, hit);
+  const names = sc.dishes.map((d) => d.r.n).join(" + ") || "no dish";
+  say(`SERVE ${names}: ${sc.base} × ${sc.mult} = ${hit}${duel.armed ? " (SIGNATURE)" : ""}`);
+  if (sc.dishes.length >= 3 || duel.armed) floatText(duel.armed ? "SIGNATURE!" : "COMBO!", "center");
+  duel.discard.push(...duel.counter); duel.counter = []; duel.overcook = 0; duel.armed = false; duel.heckled = false;
+  checkEnd(); render();
+}
+function clearCounter() {
+  if (duel.over || duel.cleared || !duel.counter.length) return;
+  duel.cleared = true; duel.discard.push(...duel.counter); duel.counter = []; duel.overcook = 0; say("Counter cleared."); render();
+}
+function endTurn() {
+  if (duel.over) return;
+  if (duel.overcook >= ocCap() && duel.counter.length) {
+    say(`ON FIRE! The Counter burns: ${duel.counter.length} cards lost, −${CFG.burn} Confidence.`);
+    duel.discard.push(...duel.counter); duel.counter = []; duel.overcook = 0; hurtApis(CFG.burn);
+  }
+  duel.discard.push(...duel.hand); duel.hand = [];
+  if (checkEnd()) return render();
+  rivalTurn();
+  if (checkEnd()) return render();
+  startTurn(); render();
+}
+function hurtApis(n) {
+  const b = Math.min(duel.comp, n); duel.comp -= b; n -= b;
+  run.conf = Math.max(0, run.conf - n); if (n) floatText("-" + n, "apis", true); return n;
+}
+// Rival turn: Spicy ticks, the telegraphed disruption lands, then its dish hits.
+function rivalTurn() {
+  const r = duel.rival;
+  if (r.spicy) { const s = r.spicy; r.hp = Math.max(0, r.hp - s); r.spicy = Math.max(0, s - 1); say(`${r.n} burns: Spicy −${s}.`); if (r.hp <= 0) return; }
+  r.comp = 0;
+  if (r.intent) {
+    if (r.intent === "Knock") { if (duel.counter.length) { const k = duel.counter.splice(-2); duel.discard.push(...k); say(`${r.n} KNOCKS your Counter: ${k.map((c) => CARDS[c.id].n).join(", ")} lost.`); } else say("Knock missed."); }
+    if (r.intent === "Splash") { if (duel.counter.length) { duel.overcook += 3; say(`${r.n} SPLASHES: +3 Overcook.`); } else say("Splash missed."); }
+    if (r.intent === "Heckle") { duel.heckled = true; say(`${r.n} HECKLES: your next Serve gets no Chain.`); }
+  }
+  let atk = r.next; if (r.fluster) { atk = Math.round(atk * 0.75); r.fluster--; }
+  const lost = hurtApis(atk);
+  say(`${r.n} serves a dish: ${atk} Pressure (${lost} to Confidence).`);
+  if (r.st.spicy && rnd() < 0.35) { r.comp += 4; }
+  if (r.rattle) r.rattle--;
+  rivalPlan();
+}
+function rivalPlan() {
+  const r = duel.rival;
+  r.next = Math.max(1, Math.round(r.atk * (1 - CFG.atk_spread + rnd() * 2 * CFG.atk_spread)));
+  const ch = (duel.counter.length >= CFG.greedy_at ? CFG.intent_greedy : CFG.intent_chance) * r.st.intent;
+  r.intent = !r.tutorial && rnd() < ch ? pick(["Knock", "Knock", "Splash", "Heckle"]) : null;
+}
+function checkEnd() {
+  if (duel.over) return true;
+  if (duel.rival.hp <= 0) { duel.over = true; setTimeout(() => winTable(), 500); return true; }
+  if (run.conf <= 0) { duel.over = true; run.beatenBy = duel.rival.n; setTimeout(() => gameOver(), 500); return true; }
+  return false;
+}
+
+// ================================================================ between tables
+function goAnte() { screen = "ante"; screenData = {}; render(); }
+function fightTable() { startDuel(run.tables[run.blind]); }
+function skipTable() {
+  const tag = run.blindTags[run.blind];
+  run.done[run.blind] = "skipped"; run.skipped++; run.blind++;
+  if (tag === "cash") { run.tips += 60; run.tipsEarned += 60; }
+  if (tag === "tough") { run.maxConf += 10; run.conf = run.maxConf; }
+  if (["free", "double", "trim"].includes(tag)) run.tags.push(tag);
+  if (tag === "uncommon") { screen = "cards"; screenData = { offer: sample(UNCOMMON, 3), title: "Secret Pantry: pick an Uncommon card", steps: [], after: goAnte, noDuel: true }; return render(); }
+  goAnte();
+}
+function winTable() {
+  const r = duel.rival;
+  let tips = CFG[r.blind + "_tips"];
+  const dbl = run.tags.indexOf("double"); if (dbl >= 0) { tips *= 2; run.tags.splice(dbl, 1); }
+  run.tips += tips; run.tipsEarned += tips; run.wins++;
+  const steps = [];
+  if (r.blind !== "small") steps.push("cards");
+  if (r.blind === "boss") { run.level++; run.maxConf += CFG.level_conf; steps.push("level"); }
+  const last = run.ante === 3 && r.blind === "boss";
+  if (!last) steps.push("shop");
+  run.done[run.blind] = "won"; run.blind++;
+  if (run.blind > 2 && !last) { run.ante++; run.blind = 0; rollAnte(); }
+  screen = "results"; screenData = { rival: r, tips, doubled: dbl >= 0, steps, after: last ? champion : goAnte }; render();
+}
+function nextStep() {
+  const s = screenData.steps.shift();
+  if (!s) return screenData.after();
+  if (s === "level") {
+    const pool = Object.keys(MODS).filter((m) => STACKS.includes(m) || !run.mods[m]);
+    screen = "level"; screenData.offer = sample(pool, 3); screenData.lvl = run.level;
+  } else if (s === "cards") {
+    screen = "cards"; screenData.offer = cardOffer(screenData.rival); screenData.title = `From ${screenData.rival.n}'s kitchen`;
+  } else if (s === "shop") return openShop();
+  render();
+}
+function cardOffer(rival) {
+  const k = KITCHENS[rival.cuisine] || [];
+  const out = [rival.boss ? pick(UNCOMMON.concat(RARE)) : pick(k)];
+  while (out.length < 3) { const c = pick(rnd() < 0.5 ? k : GENERAL); if (!out.includes(c)) out.push(c); }
+  return out;
+}
+function openShop() {
+  screen = "shop";
+  screenData.stock = sample(COMMON.concat(COMMON, UNCOMMON, RARE), CFG.market_cards * 2).filter((v, i, a) => a.indexOf(v) === i).slice(0, CFG.market_cards).map((id) => ({ id, sold: false }));
+  const left = Object.keys(BOOKS).filter((b) => !run.books.includes(b));
+  screenData.book = left.length ? { id: pick(left), sold: false } : null;
+  screenData.removed = false;
+  render();
+}
+const cardPrice = (id) => run.tags.includes("free") ? 0 : priceOf(id);
+const removePrice = () => run.tags.includes("trim") ? 0 : CFG.remove_price + run.removals * CFG.remove_step;
+function useTag(t) { const i = run.tags.indexOf(t); if (i >= 0) run.tags.splice(i, 1); }
+function buyCard(i) {
+  const s = screenData.stock[i], p = cardPrice(s.id);
+  if (s.sold || run.tips < p) return;
+  run.tips -= p; run.deck.push(s.id); s.sold = true; if (p === 0) useTag("free"); render();
+}
+function buyBook() {
+  const b = screenData.book; if (!b || b.sold || run.tips < CFG.book_price) return;
+  run.tips -= CFG.book_price; run.books.push(b.id); b.sold = true; render();
+}
+function reroll() {
+  if (run.tips < CFG.reroll_price) return;
+  run.tips -= CFG.reroll_price;
+  const book = screenData.book, removed = screenData.removed; openShop(); screenData.book = book; screenData.removed = removed; render();
+}
+function champion() { saveRecord(true); screen = "champion"; render(); }
+function gameOver() { saveRecord(false); screen = "over"; render(); }
+function saveRecord(won) {
+  const rec = records(), reached = (run.ante - 1) * 3 + run.blind + (won ? 1 : 0);
+  screenData = { old: rec, minutes: Math.round((Date.now() - run.started) / 60000) };
+  store.setItem("gauntlet_records", JSON.stringify({ runs: rec.runs + 1, wins: rec.wins + (won ? 1 : 0), bestAnte: Math.max(rec.bestAnte, reached), serve: Math.max(rec.serve, run.bestServe) }));
+}
+
+// ================================================================ render
+const $ = (s) => document.querySelector(s);
+function cardHtml(id, extra = "", attrs = "") {
+  const d = CARDS[id], fx = d.fx;
+  const fxs = [fx.pressure && `${fx.pressure} Pressure`, fx.comp && `+${fx.comp} Composure`, fx.draw && `Draw ${fx.draw}`, fx.spicy && `Spicy ${fx.spicy}`,
+    fx.rattle && `Rattled ${fx.rattle}`, fx.fluster && `Flustered ${fx.fluster}`, fx.hype && `Hype +${fx.hype}`, fx.sig && "Next Serve ×2"].filter(Boolean).join("<br>");
+  return `<div class="card ${d.cls} ${extra}" ${attrs}><span class="cost">${costOf(id)}</span><div class="nm">${esc(d.n)}</div>
+    <div class="tag">${d.tags.join(" ") || "Technique"}</div>${d.type === "ing" ? `<div class="q">Q${d.q}</div>` : ""}<div class="fx">${fxs}</div></div>`;
+}
+function topBar() {
+  return `<div class="bar"><span class="chip" style="background:var(--gold);color:#241b17">GAUNTLET</span>
+    <span class="chip">ANTE <b>${Math.min(run.ante, 3)}/3</b> · ${BLIND_NAMES[BLINDS[Math.min(run.blind, 2)]]}</span>
+    <span class="chip">Tips <b>${run.tips}</b></span>
+    <span class="chip">LV <b>${run.level}</b></span>
+    <span class="chip">Confidence ${run.maxConf}</span>
+    <span class="chip">Deck ${run.deck.length}</span>
+    <span class="chip">Books: ${run.books.map((b) => BOOKS[b].n.split(" ")[0]).join(", ")}</span>
+    ${Object.keys(run.mods).length ? `<span class="chip">Mods: ${Object.entries(run.mods).map(([k, v]) => MODS[k].n + (v > 1 ? " ×" + v : "")).join(", ")}</span>` : ""}
+    ${run.tags.length ? `<span class="chip gold">Tags: ${run.tags.map((t) => TAGS[t].n).join(", ")}</span>` : ""}</div>`;
+}
+const hpBar = (v, max, cls = "") => `<div class="hp ${cls}"><i style="width:${Math.max(0, 100 * v / max)}%"></i><span>${v} / ${max}</span></div>`;
+
+function render() {
+  const app = $("#app");
+  if (screen === "title") return renderTitle(app);
+  let h = topBar();
+  if (screen === "duel" || duel && duel.over && ["results", "level", "cards", "over", "champion"].includes(screen) && !(screenData && screenData.noDuel)) h += duelHtml();
+  else h += `<div style="height:420px"></div>`;
+  h += overlayHtml();
+  h += tuningHtml();
+  app.innerHTML = h;
+  bind();
+}
+function renderTitle(app) {
+  const rec = records();
+  app.innerHTML = `<div class="frame gold" style="max-width:600px;margin:60px auto;text-align:center">
+    <h1>FINALE</h1><h2 class="gold">GAUNTLET · prototype</h2>
+    <p class="muted">3 Antes. Each Ante: Small table, Big table, Head Chef.<br>Skip a table for a Tag, or fight it for Tips and cards. The shop opens after every win.<br>Every Head Chef has a Boss Rule. Confidence is full at every table, but one loss ends the run.</p>
+    <p>Champion <b class="gold">${rec.wins}</b> of ${rec.runs} runs · furthest table ${rec.bestAnte}/9 · best Serve ${fmt(rec.serve)}</p>
+    <button class="primary" id="bStart">START GAUNTLET</button>
+    <p class="small muted" style="margin-top:16px">Keys: click a card to play it · S = Serve · C = Clear · E = End turn</p>
+    <button id="bReset" class="small">Reset records</button></div>` + tuningHtml();
+  $("#bStart").onclick = newRun;
+  $("#bReset").onclick = () => { store.removeItem("gauntlet_records"); render(); };
+  bindTuning();
+}
+function duelHtml() {
+  const d = duel, r = d.rival;
+  const ids = d.counter.map((c) => c.id), sc = evaluate(ids), p = d.over ? { seq: [] } : plan();
+  const inDish = new Map();
+  sc.dishes.forEach((ds, k) => { for (let i = ds.a; i <= ds.b; i++) inDish.set(i, inDish.has(i) ? "link" : "dish"); });
+  const fire = d.overcook >= ocCap();
+  const st = (n, v) => v ? `<span class="chip small">${n} ${v}</span> ` : "";
+  return `<div class="row">
+  <div class="frame ${r.boss ? "red" : ""}">
+    <h3 class="${r.boss ? "redt" : ""}">${esc(r.n)} <span class="muted small">LV ${r.lvl}</span></h3>
+    <div class="small muted">${esc(r.title)}</div>
+    ${d.rule ? `<div class="intent" style="border-color:var(--gold)"><b class="gold">BOSS RULE · ${BOSS_RULES[d.rule].n}</b><br>${BOSS_RULES[d.rule].d}</div>` : ""}
+    <div style="margin:6px 0">${hpBar(r.hp, r.maxhp)}</div>
+    <div>${st("Composure", r.comp)}${st("Spicy", r.spicy)}${st("Rattled", r.rattle)}${st("Flustered", r.fluster)}</div>
+    ${d.over ? "" : `<div class="intent">Next turn: serves <b>~${r.fluster ? Math.round(r.next * .75) : r.next}</b> Pressure${r.intent ? `<br><b class="gold">+ ${r.intent}</b> <span class="small">${{ Knock: "removes the top 2 Counter cards", Splash: "+3 Overcook", Heckle: "no Chain on your next Serve" }[r.intent]}</span>` : ""}</div>`}
+    <hr style="border-color:#3e332e">
+    <h3>Apis</h3>
+    <div>Confidence</div>${hpBar(run.conf, run.maxConf)}
+    <div style="margin-top:6px">Hype</div>${hpBar(d.hype, 100, "hype")}
+    <div style="margin-top:6px">${st("Composure", d.comp)}${st("Focus", d.focus)}${d.armed ? '<span class="chip gold">SIGNATURE ×2 armed</span>' : ""}${d.heckled ? '<span class="chip redt">Heckled</span>' : ""}</div>
+    <div style="margin-top:6px">Heat <span class="pips">${Array.from({ length: maxHeat() }, (_, i) => `<i class="${i < d.heat ? "on" : ""}"></i>`).join("")}</span></div>
+    <div class="small muted" style="margin-top:6px">Draw ${d.draw.length} · Discard ${d.discard.length} · Turn ${d.turn}</div>
+  </div>
+  <div class="frame">
+    <div class="bar" style="justify-content:space-between"><b>COUNTER</b><span class="small muted">Overcook ${d.overcook}/${ocCap()} ${fire ? '<b class="redt">ON FIRE: End Turn burns it!</b>' : ""}</span></div>
+    <div class="oc ${fire ? "fire" : ""}">${Array.from({ length: ocCap() }, (_, i) => `<i class="${i < d.overcook ? "on" : ""}"></i>`).join("")}</div>
+    <div class="counter">${d.counter.map((c, i) => cardHtml(c.id, inDish.get(i) || "")).join("") || '<span class="muted" style="margin:auto">Click ingredients to put them on the Counter (order matters)</span>'}</div>
+    <div class="score"><span class="b">BASE ${sc.base}</span> × <span class="m">MULT ${sc.mult}</span> = <span class="d">${hitOf(sc)}</span></div>
+    <div class="dishes">${sc.dishes.map((x) => x.r.n).join(" + ")}${sc.links ? ` · ${sc.links} Link` : ""}${sc.chains && !d.heckled ? ` · ${sc.chains} Chain ×1.5` : ""}</div>
+    <div class="small muted" style="text-align:center">${building()}${p.seq.length ? ` · hint: play <b class="gold">1, 2…</b> for ${p.dmg}` : ""}</div>
+    <div class="hand">${d.hand.map((c) => { const k = p.seq.indexOf(c); return cardHtml(c.id, costOf(c.id) > d.heat ? "cant" : "", `data-uid="${c.uid}"`).replace('<div class="nm">', (k >= 0 ? `<span class="step">${k + 1}</span>` : "") + '<div class="nm">'); }).join("")}</div>
+    <div class="bar" style="justify-content:center;margin-top:10px">
+      <button class="primary" id="bServe" ${d.served || d.heat < 1 || !d.counter.length || d.over ? "disabled" : ""}>SERVE (1 Heat) [S]</button>
+      <button id="bClear" ${d.cleared || !d.counter.length || d.over ? "disabled" : ""}>Clear [C]</button>
+      <button id="bEnd" ${d.over ? "disabled" : ""}>End turn [E]</button>
+    </div>
+  </div>
+  <div class="frame">
+    <b>Log</b><div class="log">${log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>
+    <details><summary>Recipes (${myRecipes().length})</summary><div class="recipes">${myRecipes().map((r) => `<div><b>${r.n}</b> <span class="muted">${r.steps.map((s) => s.startsWith("card:") ? CARDS[s.slice(5)].n : s).join(" → ")}</span> · ${r.p}</div>`).join("")}</div></details>
+  </div></div>`;
+}
+function poster(i) {
+  const t = run.tables[i], b = BLINDS[i], cur = i === run.blind, done = run.done[i];
+  const cls = b === "boss" ? "red" : cur ? "gold" : "";
+  const reward = b === "small" ? `${CFG.small_tips} Tips` : b === "big" ? `${CFG.big_tips} Tips + card` : `${CFG.boss_tips} Tips + card + LEVEL UP`;
+  const extra = b === "boss" ? `<div class="redt" style="margin-top:6px">BOSS RULE: ${BOSS_RULES[t.rule].n}</div><div class="small">${BOSS_RULES[t.rule].d}</div><div class="small muted">Cannot be skipped</div>`
+    : `<div class="muted small" style="margin-top:6px">SKIP TAG:</div><div class="gold">${TAGS[run.blindTags[i]].n}</div><div class="small">${TAGS[run.blindTags[i]].d}</div>`;
+  const btns = cur ? `<div style="margin-top:10px"><button class="primary" id="bFight">FIGHT</button> ${b !== "boss" ? '<button id="bSkip">SKIP</button>' : ""}</div>`
+    : done ? `<div style="margin-top:10px" class="${done === "won" ? "gold" : "muted"}">${done === "won" ? "CLEARED" : "SKIPPED"}</div>` : "";
+  return `<div class="frame opt ${cls}" style="width:240px;cursor:default;${!cur ? "opacity:.6" : ""}">
+    <div class="small muted">${BLIND_NAMES[b]}</div><h3 class="${b === "boss" ? "redt" : ""}">${esc(t.n)} · LV ${t.lvl}</h3>
+    <div class="small muted">${esc(t.title)}</div>
+    <div style="margin-top:6px">Confidence ${t.hp} · hits ~${Math.round(t.atk)}</div>
+    <div class="gold">Win: ${reward}</div>${extra}${btns}</div>`;
+}
+function overlayHtml() {
+  const D = screenData;
+  const wrap = (cls, inner) => `<div class="overlay"><div class="frame ${cls}">${inner}</div></div>`;
+  switch (screen) {
+    case "ante":
+      return wrap("gold", `<h1>ANTE ${run.ante} / 3</h1><p class="muted">Fight the next table, or skip it for its Tag (a skipped table gives no Tips and no shop).</p>
+        <div class="opts">${[0, 1, 2].map(poster).join("")}</div><div class="small muted">Tips ${run.tips} · Confidence ${run.maxConf} (full at every table)</div>`);
+    case "results":
+      return wrap("gold", `<h1>Apis beats ${esc(D.rival.n)}!</h1><p>+${D.tips} Tips${D.doubled ? " (Big Tipper ×2)" : ""} · total ${run.tips}${D.rival.boss ? ` · <b class="gold">LEVEL UP!</b>` : ""}</p>
+        <p class="muted">${D.rival.boss && run.ante <= 3 && D.after === goAnte ? `Ante ${run.ante - 1} cleared!` : ""}</p><button class="primary" id="bNext">Continue</button>`);
+    case "level":
+      return wrap("gold", `<h1>LEVEL ${D.lvl}!</h1><p>+${CFG.level_conf} max Confidence${D.lvl === 3 ? " · +1 card drawn per turn" : D.lvl === 4 ? " · +1 Heat per turn" : ""}</p>
+        <p>Pick a permanent run modifier</p><div class="opts">${D.offer.map((m) => `<div class="frame opt plum" data-mod="${m}"><h3>${MODS[m].n}</h3><div>${MODS[m].d}</div>${run.mods[m] ? `<div class="small muted">owned ×${run.mods[m]}</div>` : ""}</div>`).join("")}</div>`);
+    case "cards":
+      return wrap("", `<h2>${D.title || "Pick a card"}</h2><div class="deckgrid">${D.offer.map((id, i) => cardHtml(id, "", `data-take="${i}"`)).join("")}</div><button id="bSkipPick">Skip</button>`);
+    case "shop": {
+      const rp = removePrice();
+      return wrap("plum", `<h1>BETWEEN TABLES</h1><p>Tips <b class="gold">${run.tips}</b>${run.tags.length ? ` · Tags: ${run.tags.map((t) => TAGS[t].n).join(", ")}` : ""}</p>
+        <h3>Market</h3><div class="deckgrid">${D.stock.map((s, i) => `<div style="text-align:center">${s.sold ? '<div class="card" style="opacity:.2"></div>' : cardHtml(s.id, cardPrice(s.id) > run.tips ? "cant" : "", `data-buy="${i}"`)}<div class="${s.sold ? "muted" : "gold"}">${s.sold ? "SOLD" : cardPrice(s.id) + " Tips"}</div></div>`).join("")}</div>
+        <div class="opts">
+          ${D.book ? `<div class="frame opt red" id="bBook" style="${D.book.sold || run.tips < CFG.book_price ? "opacity:.45" : ""}"><h3>${BOOKS[D.book.id].n}</h3><div class="small">${BOOKS[D.book.id].d}</div><div class="gold">${D.book.sold ? "BOUGHT" : CFG.book_price + " Tips"}</div></div>` : ""}
+          <div class="frame opt plum" id="bRemove" style="${D.removed || run.tips < rp || run.deck.length <= 8 ? "opacity:.45" : ""}"><h3>Remove a card</h3><div class="small">Once per shop · deck ${run.deck.length}</div><div class="gold">${D.removed ? "DONE" : rp + " Tips"}</div></div>
+        </div>
+        <button id="bReroll" ${run.tips < CFG.reroll_price ? "disabled" : ""}>Reroll market (${CFG.reroll_price})</button> <button class="primary" id="bLeave">NEXT TABLE ▶</button>`);
+    }
+    case "remove":
+      return wrap("plum", `<h2>Remove a card (${removePrice()} Tips)</h2><div class="deckgrid">${run.deck.map((id, i) => cardHtml(id, "", `data-rm="${i}"`)).join("")}</div><button id="bBack">Back</button>`);
+    case "over":
+      return wrap("red", `<h1 class="redt">RUN OVER</h1><p>Beaten by ${esc(run.beatenBy)} at Ante ${run.ante}, ${BLIND_NAMES[BLINDS[run.blind]]}</p>
+        <p>Tables won ${run.wins} · skipped ${run.skipped} · Tips earned ${run.tipsEarned} · best Serve ${fmt(run.bestServe)} · ~${D.minutes} min</p>
+        <button class="primary" id="bAgain">AGAIN</button> <button id="bTitle">Title</button>`);
+    case "champion":
+      return wrap("gold", `<h1 class="gold">CHAMPION!</h1><p>Bruno is beaten. Antes 3/3.</p>
+        <p>Tables won ${run.wins} · skipped ${run.skipped} · Tips earned ${run.tipsEarned} · best Serve ${fmt(run.bestServe)} · Level ${run.level} · ~${D.minutes} min</p>
+        <button class="primary" id="bAgain">NEW RUN</button> <button id="bTitle">Title</button>`);
+  }
+  return "";
+}
+function tuningHtml() {
+  return `<details id="tuning" ${store.getItem("gauntlet_tune_open") ? "open" : ""}><summary>Tuning (applies to the next Ante; saved in this browser)</summary>
+    <div class="tune">${Object.keys(DEFAULT_CFG).map((k) => `<label>${k}<input data-cfg="${k}" type="number" step="any" value="${CFG[k]}"></label>`).join("")}</div>
+    <div class="bar" style="margin-top:8px"><button id="bTuneSave">Save</button><button id="bTuneReset">Defaults</button></div></details>`;
+}
+function bindTuning() {
+  const t = $("#tuning"); if (!t) return;
+  t.ontoggle = () => t.open ? store.setItem("gauntlet_tune_open", "1") : store.removeItem("gauntlet_tune_open");
+  $("#bTuneSave").onclick = () => { document.querySelectorAll("[data-cfg]").forEach((i) => CFG[i.dataset.cfg] = parseFloat(i.value)); store.setItem("gauntlet_cfg", JSON.stringify(CFG)); render(); };
+  $("#bTuneReset").onclick = () => { CFG = Object.assign({}, DEFAULT_CFG); store.removeItem("gauntlet_cfg"); render(); };
+}
+function bind() {
+  bindTuning();
+  const on = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
+  document.querySelectorAll(".hand [data-uid]").forEach((e) => e.onclick = () => play(+e.dataset.uid));
+  on("bServe", serve); on("bClear", clearCounter); on("bEnd", endTurn);
+  on("bFight", fightTable); on("bSkip", skipTable);
+  on("bNext", nextStep); on("bSkipPick", nextStep);
+  document.querySelectorAll("[data-mod]").forEach((e) => e.onclick = () => { const m = e.dataset.mod; run.mods[m] = (run.mods[m] || 0) + 1; nextStep(); });
+  document.querySelectorAll("[data-take]").forEach((e) => e.onclick = () => { run.deck.push(screenData.offer[+e.dataset.take]); nextStep(); });
+  document.querySelectorAll("[data-buy]").forEach((e) => e.onclick = () => buyCard(+e.dataset.buy));
+  on("bBook", buyBook); on("bReroll", reroll); on("bLeave", nextStep);
+  on("bRemove", () => { if (!screenData.removed && run.tips >= removePrice() && run.deck.length > 8) { screen = "remove"; render(); } });
+  document.querySelectorAll("[data-rm]").forEach((e) => e.onclick = () => {
+    run.tips -= removePrice(); if (run.tags.includes("trim")) useTag("trim"); else run.removals++;
+    run.deck.splice(+e.dataset.rm, 1); screenData.removed = true; screen = "shop"; render();
+  });
+  on("bBack", () => { screen = "shop"; render(); });
+  on("bAgain", newRun);
+  on("bTitle", () => { screen = "title"; render(); });
+}
+function floatText(s, where, hurt) {
+  const el = document.createElement("div"); el.className = "float" + (hurt ? " hurt" : ""); el.textContent = s;
+  el.style.left = (where === "rival" ? 140 : where === "apis" ? 140 : innerWidth / 2 - 60) + "px";
+  el.style.top = (where === "rival" ? 120 : where === "apis" ? 300 : 260) + "px";
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+addEventListener("keydown", (e) => {
+  if (screen !== "duel" || e.target.tagName === "INPUT") return;
+  if (e.key === "s" || e.key === "S") serve();
+  if (e.key === "c" || e.key === "C") clearCounter();
+  if (e.key === "e" || e.key === "E") endTurn();
+});
+render();
+</script>
+</body>
+</html>
