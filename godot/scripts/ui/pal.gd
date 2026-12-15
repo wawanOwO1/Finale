@@ -43,6 +43,7 @@ const TAG := {
 	DAIRY = Color("#8fb3d1"),
 	SPICE = Color("#d8342c"),
 	SAUCE = Color("#9a4a2a"),
+	SWEET = Color("#dd8a9c"),
 	technique = Color("#7c63b5"),
 }
 

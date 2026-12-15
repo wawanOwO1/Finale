@@ -7,7 +7,7 @@ const ICON_DIR := "res://assets/icons/%s.svg"
 const PIXEL_ICON_DIR := "res://assets/pixel/icons/%s.png"
 ## Pixel-art picture of one ingredient card: icon name "card:<id>" (falls back to its tag icon).
 const CARD_ART_DIR := "res://assets/pixel/card_art/%s.png"
-## Cuisine emblems: icon name "cuisine:<ASIAN|...|unknown>".
+## Cuisine emblems: icon name "cuisine:<BREAKFAST|...|unknown>".
 const CUISINE_DIR := "res://assets/pixel/cuisine/%s.png"
 
 ## Keyword / tooltip box width (detail text stays at least ~20 px at 1080p).

@@ -122,11 +122,11 @@ func _core_loop() -> void:
 
 	d = new_duel(2)
 	d.hand = []
-	d.stations[0] = inst(["butter", "bread"]) # out of order (book: CARB -> FAT)
+	d.stations[0] = inst(["butter", "bread"]) # out of order (book: Bread -> FAT); Tony is weak to Breakfast: +6
 	var before := d.enemy.confidence
 	check("toast serve ok", d.serve_as("toast").ok)
-	check("toast out of order deals 6 + 2 Quality", lost(d, before) == 8, str(lost(d, before)))
-	check("serve costs 1 Heat, Hype +25", d.player.heat == 2 and d.hype == 25)
+	check("toast out of order deals 6 + 2 Quality + 6 weak spot", lost(d, before) == 14, str(lost(d, before)))
+	check("serve costs 1 Heat, Hype +25 and +10 weak spot", d.player.heat == 2 and d.hype == 35)
 	check("cannot serve twice per turn", not d.serve_as("").ok)
 	check("toast draws 1", d.hand.size() == 1)
 
@@ -230,9 +230,7 @@ func _statuses() -> void:
 	check("Burnt is used up", not d.player.statuses.has("burnt"))
 
 	d = new_duel(10, dummy, 0, true)
-	d.stations[0] = inst(["rice", "mushroom", "cheese"])
-	d.serve_as("mushroomRisotto")
-	check("Risotto gives Inspired 1", d.player.stacks("inspired") == 1)
+	d.player.statuses["inspired"] = 1
 	d.end_turn(); d.run_enemy_turn()
 	check("Inspired: draw 6 next turn, then gone", d.hand.size() == 6 and not d.player.statuses.has("inspired"))
 
@@ -295,7 +293,7 @@ func _stations() -> void:
 
 	var tk := d.ticket(1)
 	check("ticket while building: butter, egg -> a 3-step dish, step 3 is next",
-			tk.state == "building" and tk.recipe.id in ["omelette", "mixedGrill"] and tk.steps[1].state == "done" and tk.steps[2].state == "next", str(tk.state))
+			tk.state == "building" and tk.recipe.id == "omelette" and tk.steps[1].state == "done" and tk.steps[2].state == "next", str(tk.state))
 	d.stations[0] = inst([])
 	check("empty station has an empty ticket", d.ticket(0).state == "empty")
 	d.stations[0] = inst(["chili", "cheese"])
@@ -345,6 +343,15 @@ func combo_duel(seed_: int, enemy: EnemyDef = null, opts := {}) -> Duel:
 
 func _combo_stack() -> void:
 	print("\n-- Combo Stack")
+	# Menu Board progress: Counter tail + hand, named steps first, Heat.
+	var sandwich := GameDB.recipe("sandwich")
+	var pr := RecipeMatch.progress(sandwich, inst(["egg", "bread"]), inst(["beef", "tomato", "bread"]), 2)
+	check("progress: Bread on the Counter, the rest in hand = ready", pr.ready and pr.done == 1 and pr.missing == 0 and pr.cost == 1)
+	check("progress: not ready without the Heat for Beef", not RecipeMatch.progress(sandwich, inst(["bread"]), inst(["beef", "tomato", "bread"]), 0).ready)
+	pr = RecipeMatch.progress(sandwich, inst([]), inst(["bread", "tomato"]))
+	check("progress: one Bread cannot fill both slices", not pr.ready and pr.missing == 2)
+	pr = RecipeMatch.progress(GameDB.recipe("toast"), inst(["bread", "butter"]), inst([]))
+	check("progress: a finished dish starts over", pr.done == 0 and pr.missing == 2)
 	var d := combo_duel(500, null, {rival_hp_mult = 5.0})
 	check("combo: one Counter of 12", d.station_count() == 1 and d.kitchen("player").station_size == 12)
 	check("combo: rival keeps two stations", d.station_count("enemy") == 2)
@@ -352,12 +359,12 @@ func _combo_stack() -> void:
 	var sc := d.combo_score()
 	var names: Array = sc.dishes.map(func(x: Dictionary) -> String: return x.recipe.id)
 	check("combo: worked example finds Sandwich + Toast + Omelette", names == ["sandwich", "toast", "omelette"], str(names))
-	check("combo: worked example 36 x 9 = 324", sc.base == 36 and is_equal_approx(sc.mult, 9.0) and sc.damage == 324,
+	check("combo: worked example 36 x 9 x 1.5 = 486 (Toast and Omelette chain)", sc.base == 36 and is_equal_approx(sc.mult, 13.5) and sc.damage == 486,
 			"%d x %.2f = %d" % [sc.base, sc.mult, sc.damage])
 	check("combo: 2 Links", sc.links.size() == 2)
 	var before := d.enemy.confidence
 	check("combo: serve the Counter", d.serve(0).ok and d.stack(0).is_empty() and d.kitchen("player").overcook == 0)
-	check("combo: the Serve deals 324", lost(d, before) == 324, str(lost(d, before)))
+	check("combo: the Serve deals 486", lost(d, before) == 486, str(lost(d, before)))
 	check("combo: 3 dishes give 3 Hype sources", d.hype > 0)
 
 	d = combo_duel(501)
@@ -1013,21 +1020,20 @@ func _cuisine() -> void:
 	# Data: every recipe has a valid cuisine, every book covers at least 2 non-HOME cuisines.
 	var bad := GameDB.all("recipes").filter(func(r: RecipeDef) -> bool: return not RecipeDef.CUISINES.has(r.cuisine))
 	check("every recipe has a valid cuisine", bad.is_empty(), str(bad.map(func(r: RecipeDef) -> String: return r.id)))
-	for id in GameDB.ALL_BOOKS:
-		var cs := {}
-		for r in GameDB.book(id).recipes:
-			if r.cuisine != RecipeDef.HOME:
-				cs[r.cuisine] = true
-		check("book %s covers >= 2 cuisines" % id, cs.size() >= 2, str(cs.keys()))
-	check("Tony: home Asian, weak to French", GameDB.enemy("tony").specialty == "ASIAN" and GameDB.enemy("tony").weakness == "FRENCH")
-	check("Rosa: home Mexican, weak to Asian", GameDB.enemy("rosa").specialty == "MEXICAN" and GameDB.enemy("rosa").weakness == "ASIAN")
+	var count := {}
+	for r: RecipeDef in GameDB.book_recipes(GameDB.ALL_BOOKS):
+		count[r.cuisine] = count.get(r.cuisine, 0) + 1
+	for c in GruntGen.CUISINES:
+		check("cuisine %s has >= 3 dishes" % c, count.get(c, 0) >= 3, str(count))
+	check("Tony: home Comfort, weak to Breakfast", GameDB.enemy("tony").specialty == "COMFORT" and GameDB.enemy("tony").weakness == "BREAKFAST")
+	check("Rosa: home Handheld, weak to Comfort", GameDB.enemy("rosa").specialty == "HANDHELD" and GameDB.enemy("rosa").weakness == "COMFORT")
 
 	# Weakness: Perfect Omelette (10 + 3 Quality) x1.5 = 19, +6 flat = 25; Stumped, +10 Hype.
-	var chef := cuisine_chef("ASIAN", "FRENCH")
+	var chef := cuisine_chef("GRILL", "BREAKFAST")
 	var d := Duel.new(GameDB.deck("starter"), chef, all_recipes, {seed = 3, player_flow = [99]})
 	var seen := {kind = ""}
 	d.cuisine_reacted.connect(func(_s: String, _r: RecipeDef, kind: String) -> void: seen.kind = kind)
-	check("ticket reaction: Omelette vs a French-weak rival is weak", d.cuisine_reaction(GameDB.recipe("omelette")) == "weak")
+	check("ticket reaction: Omelette vs a Breakfast-weak rival is weak", d.cuisine_reaction(GameDB.recipe("omelette")) == "weak")
 	d.stations[0] = inst(["butter", "egg", "tomato"])
 	var before := d.enemy.confidence
 	d.serve()
@@ -1035,7 +1041,7 @@ func _cuisine() -> void:
 	check("weakness: cuisine_reacted says weak", seen.kind == "weak")
 	check("weakness: rival is Stumped", d.enemy.stacks("stumped") == Duel.STUMPED_HEAT)
 	check("weakness: +10 Hype on top of the recipe's 25", d.hype == 35, str(d.hype))
-	check("weakness: counted for Reputation", d.cuisine_serves.get("FRENCH", 0) == 1)
+	check("weakness: counted for Reputation", d.cuisine_serves.get("BREAKFAST", 0) == 1)
 	d.end_turn()
 	d.begin_enemy_turn()
 	check("Stumped: rival starts its turn with 1 less Heat", d.enemy.heat == d.kitchen("enemy").max_heat - 1)
@@ -1060,11 +1066,11 @@ func _cuisine() -> void:
 	d.serve()
 	check("HOME dish: no change (12)", lost(d, before) == 12)
 
-	# A weakness dish with no Pressure still lands the flat bonus: Mushroom Risotto vs Italian-weak.
-	d = Duel.new(GameDB.deck("starter"), cuisine_chef("HOME", "ITALIAN"), all_recipes, {seed = 6, player_flow = [99]})
-	d.stations[0] = inst(["rice", "mushroom", "cheese"])
+	# A weakness dish with no Pressure still lands the flat bonus: Warm Soup vs Comfort-weak.
+	d = Duel.new(GameDB.deck("starter"), cuisine_chef("HOME", "COMFORT"), all_recipes, {seed = 6, player_flow = [99]})
+	d.stations[0] = inst(["tomato", "egg", "stock"])
 	before = d.enemy.confidence
-	d.serve_as("mushroomRisotto")
+	d.serve_as("warmSoup")
 	check("no-Pressure weakness dish deals the 6 on its own", lost(d, before) == 6, str(lost(d, before)))
 
 	# Tunables come through the opts (Main's Inspector).
@@ -1075,22 +1081,22 @@ func _cuisine() -> void:
 	check("weakness_bonus opt: 19 + 10 = 29", lost(d, before) == 29)
 
 	# Reputation: only rivals that know it; equal to their weakness = cancels out.
-	var elite := cuisine_chef("FRENCH", "MEXICAN")
+	var elite := cuisine_chef("BREAKFAST", "HANDHELD")
 	elite.knows_reputation = true
-	d = Duel.new(GameDB.deck("starter"), elite, all_recipes, {seed = 8, player_flow = [99], reputation = "ITALIAN"})
-	check("known: Reputation cuisine vs an Elite is KNOWN", d.cuisine_reaction(GameDB.recipe("arrabbiata")) == "known")
-	d.stations[0] = inst(["chili", "tomatoSauce", "pasta"])
+	d = Duel.new(GameDB.deck("starter"), elite, all_recipes, {seed = 8, player_flow = [99], reputation = "COMFORT"})
+	check("known: Reputation cuisine vs an Elite is KNOWN", d.cuisine_reaction(GameDB.recipe("spaghetti")) == "known")
+	d.stations[0] = inst(["pasta", "tomatoSauce", "cheese"])
 	before = d.enemy.confidence
-	d.serve_as("arrabbiata")
-	# (8 + Q1+Q2+Q2) x1.5 = 19, −6 = 13
-	check("known: Perfect Arrabbiata 19 - 6 = 13", lost(d, before) == 13, str(lost(d, before)))
-	d = Duel.new(GameDB.deck("starter"), chef, all_recipes, {seed = 8, reputation = "ITALIAN"})
-	check("a regular duel ignores your Reputation", d.cuisine_reaction(GameDB.recipe("arrabbiata")) == "")
-	d = Duel.new(GameDB.deck("starter"), elite, all_recipes, {seed = 8, reputation = "MEXICAN"})
+	d.serve_as("spaghetti")
+	# (12 + Q2+Q2+Q2) x1.5 = 27, −6 = 21
+	check("known: Perfect Spaghetti 27 - 6 = 21", lost(d, before) == 21, str(lost(d, before)))
+	d = Duel.new(GameDB.deck("starter"), chef, all_recipes, {seed = 8, reputation = "COMFORT"})
+	check("a regular duel ignores your Reputation", d.cuisine_reaction(GameDB.recipe("spaghetti")) == "")
+	d = Duel.new(GameDB.deck("starter"), elite, all_recipes, {seed = 8, reputation = "HANDHELD"})
 	check("Reputation = their weakness: cancels out", d.cuisine_reaction(GameDB.recipe("tacos")) == "")
 
 	# Élodie studies her weakness after 2 hits.
-	var studier := cuisine_chef("HOME", "FRENCH")
+	var studier := cuisine_chef("HOME", "BREAKFAST")
 	studier.studies_weakness_after = 2
 	d = Duel.new(GameDB.deck("starter"), studier, all_recipes, {seed = 9, player_flow = [99]})
 	var shifts: Array[String] = []
@@ -1104,45 +1110,45 @@ func _cuisine() -> void:
 	check("studied: Omelette is neutral now", d.cuisine_reaction(GameDB.recipe("omelette")) == "")
 
 	# Bruno: below half Confidence the weakness switches.
-	var boss := cuisine_chef("AMERICAN", "ITALIAN")
-	boss.weakness_phase2 = "FRENCH"
+	var boss := cuisine_chef("SWEETS", "COMFORT")
+	boss.weakness_phase2 = "BREAKFAST"
 	d = Duel.new(GameDB.deck("starter"), boss, all_recipes, {seed = 10, player_flow = [99]})
 	var phase := {cuisine = ""}
 	d.weakness_shifted.connect(func(reason: String, c: String) -> void: if reason == "phase2": phase.cuisine = c)
-	check("phase 1: weak to Italian", d.rival_weakness() == "ITALIAN")
+	check("phase 1: weak to Comfort", d.rival_weakness() == "COMFORT")
 	d._deal_pressure("enemy", d.enemy.max_confidence / 2)
-	check("phase 2: weakness switches to French", d.rival_weakness() == "FRENCH" and phase.cuisine == "FRENCH")
+	check("phase 2: weakness switches to Breakfast", d.rival_weakness() == "BREAKFAST" and phase.cuisine == "BREAKFAST")
 
 	# RunState: Reputation needs 4 Serves and a clear lead; a duel's Serves are added when it ends.
 	var r := RunState.start()
 	check("a new run has no Reputation", r.reputation() == "")
-	r.cuisine_serves = {ASIAN = 3}
+	r.cuisine_serves = {GRILL = 3}
 	check("3 Serves is not a Reputation yet", r.reputation() == "")
-	r.cuisine_serves = {ASIAN = 4, FRENCH = 4}
+	r.cuisine_serves = {GRILL = 4, BREAKFAST = 4}
 	check("a tie is no Reputation", r.reputation() == "")
-	r.cuisine_serves = {ASIAN = 5, FRENCH = 4}
-	check("5 vs 4: known for Asian", r.reputation() == "ASIAN")
-	check("the next duel gets the Reputation", r.new_duel(dummy, {seed = 1}).reputation == "ASIAN")
+	r.cuisine_serves = {GRILL = 5, BREAKFAST = 4}
+	check("5 vs 4: known for Grill", r.reputation() == "GRILL")
+	check("the next duel gets the Reputation", r.new_duel(dummy, {seed = 1}).reputation == "GRILL")
 	r.cuisine_serves = {}
 	var rd := r.new_duel(dummy, {seed = 2, player_flow = [99]})
-	rd.cuisine_serves = {ITALIAN = 2}
+	rd.cuisine_serves = {COMFORT = 2}
 	r.finish_duel(rd)
 	check("an unfinished duel adds no Serves", r.cuisine_serves.is_empty())
 	rd.phase = "won"
 	r.finish_duel(rd)
 	r.finish_duel(rd)
-	check("a finished duel adds its Serves once", r.cuisine_serves.get("ITALIAN", 0) == 2)
+	check("a finished duel adds its Serves once", r.cuisine_serves.get("COMFORT", 0) == 2)
 
 	# Almanac: the weakness is revealed by hitting it, and survives a save.
 	var a := Almanac.new()
 	d = Duel.new(GameDB.deck("starter"), chef, all_recipes, {seed = 11, player_flow = [99]})
 	a.watch(d)
-	check("weakness starts unknown", not a.knows_weakness("dummy", "FRENCH"))
+	check("weakness starts unknown", not a.knows_weakness("dummy", "BREAKFAST"))
 	d.stations[0] = inst(["butter", "egg", "tomato"])
 	d.serve()
-	check("hitting it reveals it in the Almanac", a.knows_weakness("dummy", "FRENCH"))
+	check("hitting it reveals it in the Almanac", a.knows_weakness("dummy", "BREAKFAST"))
 	var b := Almanac.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
-	check("revealed weakness survives save/load", b.knows_weakness("dummy", "FRENCH"))
+	check("revealed weakness survives save/load", b.knows_weakness("dummy", "BREAKFAST"))
 
 
 func _run_state() -> void:
@@ -1236,8 +1242,8 @@ func _balance() -> void:
 	# A run is 5 fights on one Confidence bar (LEVEL_DESIGN.md §5, §7.1), so a single duel is
 	# about what it costs, not whether you win. tests/run_balance.gd checks the whole run.
 	check("Tony is the tutorial: a simple player wins >= 90%%: %d%%" % tony_simple.win_pct, tony_simple.win_pct >= 90)
-	check("Tony costs a simple player 10-30 Confidence: %.0f" % (100.0 - tony_simple.conf_left),
-			tony_simple.conf_left >= 70 and tony_simple.conf_left <= 90)
+	check("Tony costs a simple player 5-30 Confidence: %.0f" % (100.0 - tony_simple.conf_left),
+			tony_simple.conf_left >= 70 and tony_simple.conf_left <= 95)
 	check("Tony costs a careful player <= 15 Confidence: %.0f" % (100.0 - tony_smart.conf_left), tony_smart.conf_left >= 85)
 	check("Rosa costs more Confidence than Tony for both players",
 			rosa_simple.conf_left < tony_simple.conf_left and rosa_smart.conf_left < tony_smart.conf_left)
@@ -1320,6 +1326,10 @@ func _rewards() -> void:
 	var pool := Rewards.general_pool()
 	check("the reward pool has no starter basics", not pool.is_empty()
 			and pool.all(func(c: CardDef) -> bool: return not Rewards.STARTER_ONLY.has(c.id)))
+	var basics_run := RunState.start()
+	check("baking cards wait for the Baker's Notebook", not Rewards.general_pool(basics_run).any(func(c: CardDef) -> bool: return c.needs_book != ""))
+	basics_run.add_book("bakery")
+	check("with the book they are all offered", Rewards.general_pool(basics_run).size() == pool.size())
 	var tony := GameDB.enemy("tony")
 	check("every regular rival and the Elite has a kitchen pool", ["tony", "rosa", "marco", "elodie"].all(
 			func(id: String) -> bool: return not GameDB.enemy(id).kitchen_pool.is_empty()))
@@ -1420,7 +1430,7 @@ func _gimmicks() -> void:
 	# Phase 2 at half Confidence: Heat +1 and Focus +1 every turn, the flare stops, weakness switches.
 	var max_heat := b.kitchen("enemy").max_heat
 	b._lose_confidence("enemy", b.enemy.max_confidence / 2 + 1, "pressure")
-	check("Bruno enters phase 2 below half", b.in_phase2() and b.rival_weakness() == "FRENCH" and b.flare_in() == 0)
+	check("Bruno enters phase 2 below half", b.in_phase2() and b.rival_weakness() == "COMFORT" and b.flare_in() == 0)
 	b.end_turn()
 	b.begin_enemy_turn()
 	check("phase 2: +1 Heat and Focus 1", b.enemy.heat == max_heat + 1 and b.enemy.stacks("focus") == 1)

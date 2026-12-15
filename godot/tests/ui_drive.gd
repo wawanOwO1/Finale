@@ -110,7 +110,7 @@ func _initialize() -> void:
 		await _wait(0.2)
 		_check("plain click does not play a card", duel.hand.size() == n)
 	# Serve
-	# The worked example (GDD §4.5): Sandwich + Toast + Omelette, 2 Links, 36 × 9.
+	# The worked example (GDD §4.5): Sandwich + Toast + Omelette, 2 Links, a Chain, 36 × 13.5.
 	duel.stations[0] = _inst(duel, ["bread", "beef", "tomato", "bread", "butter", "egg", "onion"])
 	duel.rival_intent = "knock"
 	duel.changed.emit()
@@ -120,11 +120,30 @@ func _initialize() -> void:
 	var dishes_text: String = ui.get_node("%ComboDishes").text
 	_check("combo: the dish list names all three dishes (%s)" % dishes_text,
 			"Sandwich" in dishes_text and "Toast" in dishes_text and "Omelette" in dishes_text and "2 Links" in dishes_text)
-	_check("combo: the score slot reads Base 36 × Mult 9 (%s × %s = %s)" % [ui.get_node("%ComboBase").text,
+	_check("combo: the score slot reads Base 36 × Mult 13.50 (%s × %s = %s)" % [ui.get_node("%ComboBase").text,
 			ui.get_node("%ComboMult").text, ui.get_node("%ComboScoreText").text],
-			ui.get_node("%ComboBase").text == "36" and ui.get_node("%ComboMult").text == "9")
+			ui.get_node("%ComboBase").text == "36" and ui.get_node("%ComboMult").text == "13.50")
 	_check("combo: Counter marks draw 3 dish brackets and 2 Links", ui.get_node("%CounterMarks").dishes.size() == 3
 			and ui.get_node("%CounterMarks").links.size() == 2)
+	duel.stations[0] = _inst(duel, ["bread"])
+	var real_hand := duel.hand
+	duel.hand = _inst(duel, ["butter", "beef", "tomato", "bread", "flour"])
+	duel.changed.emit()
+	await _wait(0.2)
+	var board: MenuBoard = ui.get_node("%MenuBoard")
+	var toast := board.entries.filter(func(e: Dictionary) -> bool: return e.recipe.id == "toast")
+	_check("Menu Board: Toast is ready with Bread on the Counter and Butter in hand",
+			board.is_visible_in_tree() and toast.size() == 1 and toast[0].ready and toast[0].done == 1)
+	await _move(board.tickets()[board.entries.find(toast[0])].get_global_rect().get_center())
+	await _wait(0.3)
+	_check("Menu Board: pointing at a ticket numbers its cards", ui._views.any(func(v: CardView) -> bool:
+			return v.card.def.id == "butter" and v.get_node("%Hint").visible and v.get_node("%Hint").text == "2"))
+	_shot("5f_menu_board")
+	duel.hand = real_hand
+	duel.stations[0] = _inst(duel, ["bread", "beef", "tomato", "bread", "butter", "egg", "onion"])
+	duel.rival_intent = "knock"
+	duel.changed.emit()
+	await _wait(0.2)
 	_check("combo: the rival's Knock intent shows", ui.get_node("%RivalIntentBubble").visible
 			and "KNOCK" in ui.get_node("%RivalIntentText").text)
 	duel.rival_intent = ""

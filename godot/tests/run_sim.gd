@@ -30,7 +30,7 @@ const MAIN_OPTS := {player_flow = "player_flow", weakness_bonus = "weakness_bonu
 const MOD_PRIORITY: PackedStringArray = ["encore", "prep_cook", "extra_burner", "crowd_favorite", "plating_pro",
 		"steady_hands", "mise_master", "hot_pan", "spice_whisperer", "second_wind", "free_move"]
 ## Smart bot's book order (Grill = big Pressure, Comfort = sustain and the cuisine spread).
-const BOOK_ORDER: PackedStringArray = ["grill", "comfort", "spice"]
+const BOOK_ORDER: PackedStringArray = ["grill", "comfort", "bakery"]
 const MAX_TURNS := 60
 
 var director := SeasonDirector.new()

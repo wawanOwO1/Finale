@@ -9,7 +9,8 @@ extends RefCounted
 ## a stream named after the day or level, derived from one run seed, so a saved run reloads to
 ## exactly the same offers without storing RNG state.
 
-const SAVE_VERSION := 1
+## 2: meal-kind cuisines and the Baker's Notebook (15 Dec); older runs are dropped.
+const SAVE_VERSION := 2
 const TIERS: PackedStringArray = ["easy", "even", "hard"]
 
 # ---------------------------------------------------------------- tuning (SeasonDirector copies its Inspector values in)
@@ -449,7 +450,7 @@ func rarity_unlocked(r: int) -> bool:
 func market_stock() -> Array[Dictionary]:
 	var rng := SeededRng.stream(run_seed, "market_%d" % day)
 	var pool: Array[CardDef] = []
-	for c in Rewards.general_pool():
+	for c in Rewards.general_pool(run):
 		if rarity_unlocked(c.rarity):
 			pool.append(c)
 	var out: Array[Dictionary] = []

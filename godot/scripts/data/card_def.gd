@@ -7,7 +7,7 @@ enum Type { INGREDIENT, TECHNIQUE }
 enum Rarity { COMMON, UNCOMMON, RARE, SIGNATURE }
 
 ## Valid ingredient tags (GDD §4.4).
-const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "SPICE", "SAUCE"]
+const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "SPICE", "SAUCE", "SWEET"]
 
 ## Unique id; decks and recipes ("card:<id>") refer to it.
 @export var id := ""
@@ -16,6 +16,9 @@ const TAGS: PackedStringArray = ["PROTEIN", "CARB", "VEGGIE", "FAT", "DAIRY", "S
 @export_range(0, 5) var cost := 0
 ## Shop tier (GDD §5.6). Rare and Signature cards should change how a turn plays.
 @export var rarity: Rarity = Rarity.COMMON
+## Recipe Book id ("" = none): rewards and the Market only offer the card once you own this book, so
+## baking ingredients never clutter a deck that cannot use them.
+@export var needs_book := ""
 ## Optional pixel-art picture for the card's art window (64x64, transparent background).
 ## Without one the card shows its tag icon (or the technique/signature symbol).
 @export var art: Texture2D

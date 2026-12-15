@@ -11,14 +11,19 @@ extends RefCounted
 const STARTER_ONLY: PackedStringArray = ["egg", "bread", "tomato", "butter", "quickChop", "deepBreath"]
 
 
-## The general reward pool, sorted by id so an offer is reproducible from a seed.
-static func general_pool() -> Array[CardDef]:
+## The general reward pool, sorted by id so an offer is reproducible from a seed. With a run, cards
+## that need a Recipe Book the run does not own (CardDef.needs_book) are left out.
+static func general_pool(run: RunState = null) -> Array[CardDef]:
 	var out: Array[CardDef] = []
 	for c: CardDef in GameDB.all("cards"):
-		if c.special == "" and not STARTER_ONLY.has(c.id):
+		if c.special == "" and not STARTER_ONLY.has(c.id) and _offered(c, run):
 			out.append(c)
 	out.sort_custom(func(a: CardDef, b: CardDef) -> bool: return a.id < b.id)
 	return out
+
+
+static func _offered(c: CardDef, run: RunState) -> bool:
+	return run == null or c.needs_book == "" or run.has_book(c.needs_book)
 
 
 ## [{card: CardDef, kitchen: bool}]: general cards first, the kitchen card (if any) last.
@@ -29,12 +34,14 @@ static func card_offer(run: RunState, enemy: EnemyDef, rng: SeededRng, size := 3
 	var out: Array[Dictionary] = []
 	var kitchen: CardDef = null
 	if enemy and not enemy.kitchen_pool.is_empty() and rng.next() < kitchen_chance:
-		var pool := enemy.kitchen_pool.duplicate()
+		var pool := enemy.kitchen_pool.filter(func(c: CardDef) -> bool: return _offered(c, run))
+		if pool.is_empty():
+			pool = enemy.kitchen_pool.duplicate()
 		pool.sort_custom(func(a: CardDef, b: CardDef) -> bool: return a.id < b.id)
 		kitchen = pool[rng.index(pool.size())]
 	var recipes := run.recipes()
 	var candidates: Array[CardDef] = []
-	candidates.assign(general_pool().filter(func(c: CardDef) -> bool: return c != kitchen))
+	candidates.assign(general_pool(run).filter(func(c: CardDef) -> bool: return c != kitchen))
 	var weights: Array[float] = []
 	for c in candidates:
 		weights.append(build_weight if not Almanac.uses_of(c, recipes).is_empty() else 1.0)

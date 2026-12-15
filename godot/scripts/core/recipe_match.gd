@@ -121,6 +121,47 @@ static func building(known: Array[RecipeDef], stack: Array[CardInstance]) -> Dic
 	return out
 
 
+## Menu Board: how far `recipe` is, counting the Counter's tail (the longest tail that is the start
+## of it) and the hand. { recipe, done: steps already on the Counter, uids: Array[int] per step (the
+## hand card that fills it, -1 = on the Counter or missing), cards: the id of the card on each step
+## ("" = missing), missing: int, cost: Heat of those cards,
+## ready: nothing missing and the cards cost at most `heat` }. A finished dish at the tail counts as 0 done.
+static func progress(recipe: RecipeDef, stack: Array[CardInstance], hand: Array[CardInstance], heat := 99) -> Dictionary:
+	var n := recipe.requires.size()
+	var best := {}
+	for done in range(mini(n - 1, stack.size()), -1, -1):
+		if not is_prefix(recipe, stack.slice(stack.size() - done)):
+			continue
+		var uids: Array[int] = []
+		uids.resize(n)
+		uids.fill(-1)
+		var cards: Array[String] = []
+		cards.resize(n)
+		for i in done:
+			cards[i] = stack[stack.size() - done + i].def.id
+		var missing := 0
+		var cost := 0
+		# Named ingredients first, so "any Veggie" never takes the one card another step needs.
+		for named in [true, false]:
+			for i in range(done, n):
+				if recipe.requires[i].begins_with("card:") != named:
+					continue
+				var pick: CardInstance = null
+				for c in hand:
+					if fits(recipe.requires[i], c) and not uids.has(c.uid) and (pick == null or c.def.cost < pick.def.cost):
+						pick = c
+				if pick:
+					uids[i] = pick.uid
+					cards[i] = pick.def.id
+					cost += pick.def.cost
+				else:
+					missing += 1
+		if best.is_empty() or missing < best.missing:
+			best = {recipe = recipe, done = done, uids = uids, cards = cards, missing = missing, cost = cost,
+					ready = missing == 0 and cost <= heat}
+	return best
+
+
 ## The Order Ticket over a station (ART_DIRECTION §6.3).
 ## { state: "empty" | "building" | "perfect" | "cooked" | "improvised", recipe: RecipeDef or null,
 ##   steps: Array of { req: String, state: "done" | "next" | "todo" }, garnish: int }
@@ -202,24 +243,40 @@ static func windows(known: Array[RecipeDef], stack: Array[CardInstance]) -> Arra
 ## Links) }. Duel.combo_score adds Quality and the multipliers.
 static func find_dishes(known: Array[RecipeDef], stack: Array[CardInstance], chain_mult := 1.5) -> Dictionary:
 	var wins := windows(known, stack)
-	var state := {best = _combo_eval(stack, [], chain_mult)}
-	_combo_pick(wins, 0, -1, [], stack, chain_mult, state)
-	return state.best
+	if wins.is_empty():
+		return _combo_eval(stack, [], chain_mult)
+	var q := plate_quality(stack)
+	var state := {raw = float(q), chosen = []}
+	_combo_pick(wins, 0, [], q, 1, 1.0, chain_mult, state)
+	return _combo_eval(stack, state.chosen, chain_mult)
 
 
-static func _combo_pick(wins: Array[Dictionary], i: int, last_to: int, chosen: Array, stack: Array[CardInstance],
+## Walks every valid split, carrying its base (Quality + dish bases), add and chain factor along,
+## so only the winner is written out by _combo_eval.
+static func _combo_pick(wins: Array[Dictionary], i: int, chosen: Array, base: int, add: int, chain: float,
 		chain_mult: float, state: Dictionary) -> void:
 	if i == wins.size():
-		var e := _combo_eval(stack, chosen, chain_mult)
-		if e.raw > state.best.raw:
-			state.best = e
+		var raw := base * add * chain
+		if raw > state.raw:
+			state.raw = raw
+			state.chosen = chosen.duplicate()
 		return
 	var w: Dictionary = wins[i]
-	if w.from >= last_to:
+	var r: RecipeDef = w.recipe
+	var p: Dictionary = chosen.back() if not chosen.is_empty() else {}
+	if p.is_empty() or w.from >= p.to:
+		var more := r.combo_mult() + (1 if not p.is_empty() and w.from == p.to else 0)
+		var c := chain
+		if not p.is_empty() and w.from <= p.to + 1 and r.cuisine == p.recipe.cuisine and r.cuisine != RecipeDef.HOME:
+			c *= chain_mult
 		chosen.append(w)
-		_combo_pick(wins, i + 1, w.to, chosen, stack, chain_mult, state)
+		_combo_pick(wins, i + 1, chosen, base + r.combo_base(), add + more, c, chain_mult, state)
 		chosen.pop_back()
-	_combo_pick(wins, i + 1, last_to, chosen, stack, chain_mult, state)
+		# Nothing later collides with this dish: leaving it out can never score more (2-step dishes may
+		# sit between two chained ones, so those still try both).
+		if r.requires.size() > 2 and (i + 1 == wins.size() or wins[i + 1].from >= w.to):
+			return
+	_combo_pick(wins, i + 1, chosen, base, add, chain, chain_mult, state)
 
 
 static func _combo_eval(stack: Array[CardInstance], chosen: Array, chain_mult: float) -> Dictionary:

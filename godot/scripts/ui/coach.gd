@@ -29,7 +29,7 @@ signal closed(key: String)
 ## Every tip's text. Keywords are highlighted like card text (Keywords.highlight).
 const TIPS := {
 	# The duel (Day 1 vs Tony teaches all of these).
-	cookbook = ["Your recipe book", "These are the dishes you can cook. Each one is a row of ingredients in a fixed order. You can open this book again from the Almanac."],
+	cookbook = ["Your recipe book", "These are the dishes you can cook. Each one is a row of ingredients in a fixed order. In a duel they hang at the top as tickets: a gold frame means you can cook it now."],
 	drag = ["Cook!", "Drag an ingredient card from your hand onto the Counter. Cards go on the right end, so the order you play them is the order on the Counter. Gold numbers on your cards show an order that cooks a dish: play 1, then 2, then 3."],
 	score = ["The score", "Every card adds its Quality to Base. Cards that follow a recipe in order make a dish, and each dish raises Mult. Damage = Base × Mult."],
 	serve = ["Serve", "Ring the bell (1 Heat) to Serve the whole Counter at the rival. The Counter is empty again after. One Serve per turn."],

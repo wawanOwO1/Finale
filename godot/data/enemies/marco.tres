@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="EnemyDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_def.gd" id="card_def"]
-[ext_resource type="Resource" path="res://data/cards/mushroom.tres" id="pool_mushroom"]
+[ext_resource type="Resource" path="res://data/cards/flour.tres" id="pool_flour"]
 [ext_resource type="Resource" path="res://data/cards/tomatoSauce.tres" id="pool_tomatoSauce"]
-[ext_resource type="Resource" path="res://data/cards/pasta.tres" id="pool_pasta"]
+[ext_resource type="Resource" path="res://data/cards/cheese.tres" id="pool_cheese"]
 [ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
 [ext_resource type="Resource" path="res://data/decks/marco.tres" id="4"]
@@ -25,12 +25,12 @@ gimmick = "Showtime: a stack Marco keeps on a Station into his next turn glows, 
 confidence = 50
 pressure_scale = 0.6
 tips = 30
-kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_pasta"), ExtResource("pool_tomatoSauce"), ExtResource("pool_mushroom")])
-specialty = "ITALIAN"
-weakness = "AMERICAN"
-weakness_hint = "Pizza, pasta, the classics of the old country. Your greasy diner food? I don't touch it."
+kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_flour"), ExtResource("pool_tomatoSauce"), ExtResource("pool_cheese")])
+specialty = "HANDHELD"
+weakness = "GRILL"
+weakness_hint = "Dough, sauce, cheese, applause. Raw meat over a fire? Where is the show in that?"
 deck = ExtResource("4")
-books = PackedStringArray("basics", "grill", "spice")
+books = PackedStringArray("basics", "grill", "bakery")
 max_heat = 3
 hand_size = 5
 ai = SubResource("ai")

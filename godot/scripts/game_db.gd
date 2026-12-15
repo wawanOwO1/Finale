@@ -13,7 +13,7 @@ const DATA_DIRS := {
 	tools = "res://data/tools",
 }
 ## Book order used for "all books" (dev deck).
-const ALL_BOOKS: PackedStringArray = ["basics", "grill", "spice", "comfort"]
+const ALL_BOOKS: PackedStringArray = ["basics", "grill", "comfort", "bakery"]
 
 static var _tables := {}
 

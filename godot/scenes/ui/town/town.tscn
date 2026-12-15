@@ -991,7 +991,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(170, 56)
 layout_mode = 2
 focus_mode = 0
-text = "Cuisine"
+text = "Kitchen"
 
 [node name="TabTrivia" type="Button" parent="Stage/Vs/VsTabs"]
 unique_name_in_owner = true

@@ -56,8 +56,8 @@ const PIECES = [
     const cx = 220; ellipse(cx + 1, 172, 66, 18, "#a88a66"); ellipse(cx, 170, 66, 18, PAPERT.lo); ellipse(cx, 168, 62, 15, PAPERT.base); ellipse(cx, 168, 46, 10, "#e8d6b6");
     R(134, 300, 172, 1, PAGE_LO); arrowSide(134, 314, -1, INKP); arrowSide(298, 314, 1, INKP);
     R(334, 84, 172, 1, PAGE_LO); R(334, 226, 172, 1, PAGE_LO); S(334, 266, 172, 30, PAGE_DK, 2);`, "108,18,426,326"],
-  ...[["basics", "SAGE"], ["grill", "REDT"], ["spice", "SPICE"], ["comfort", "BRASS"]].flatMap(([id, t]) => [false, true].map((on) => [M, `book_ribbon_${id}${on ? "_on" : ""}`,
-    `const t = ${t}, y = 4, w = ${on ? 84 : 74};
+  ...[["basics", "SAGE"], ["grill", "REDT"], ["comfort", "BRASS"], ["bakery", "PINKT"]].flatMap(([id, t]) => [false, true].map((on) => [M, `book_ribbon_${id}${on ? "_on" : ""}`,
+    `const PINKT = { base: "#b0566e", hi: "#cc7a8c", lo: "#843d52" }; const t = ${t}, y = 4, w = ${on ? 84 : 74};
     S(520 + 1, y + 2, w, 22, K.shadow, 1); S(520, y, w, 22, t.lo, 1); S(520, y, w, 21, t.base, 1); R(521, y, w - 2, 1, t.hi);
     for (let j = 0; j < 11; j++) { R(520 + w, y + j, 4 - Math.floor(j / 3), 1, t.lo); R(520 + w, y + 21 - j, 4 - Math.floor(j / 3), 1, t.lo); }`, "520,4,90,24"])),
   // Signature cut-in: the slanted ink bar with its gold rules (full width).
@@ -95,7 +95,7 @@ const PIECES = [
 // Almanac (almanac.html): the cover with pages, corners and close X at grid (34, 26); bookmark tabs
 // (80x28 with shadow, open / shut); chapter ribbons (42x24) for the Recipes tab.
 const A = "almanac.html";
-const BOOKS_ALM = [["all", "{ base: K.m2, hi: K.l1, lo: K.m1 }", null], ["basics", "SAGE", "tomato"], ["grill", "REDT", "knife"], ["spice", "TAGT.SPICE", "chili"], ["comfort", "BRASS", "bowl"]];
+const BOOKS_ALM = [["all", "{ base: K.m2, hi: K.l1, lo: K.m1 }", null], ["basics", "SAGE", "tomato"], ["grill", "REDT", "knife"], ["comfort", "BRASS", "bowl"], ["bakery", '{ base: "#b0566e", hi: "#cc7a8c", lo: "#843d52" }', "bread"]];
 PIECES.push(
   [A, "almanac_cover", `S(35, 45, 574, 306, K.shadow, 6); S(34, 42, 574, 306, LEATHER.lo, 6); S(34, 42, 574, 303, LEATHER.base, 6); R(40, 42, 562, 1, LEATHER.hi);
     for (const [x, y] of [[40, 48], [596, 48], [40, 336], [596, 336]]) { R(x, y, 6, 6, K.goldLo); R(x, y, 6, 1, K.gold); }
@@ -110,4 +110,6 @@ PIECES.push(
     for (let j = 0; j < 11; j++) { R(x + w, y + j, 4 - Math.floor(j / 3), 1, t.lo); R(x + w, y + 21 - j, 4 - Math.floor(j / 3), 1, t.lo); }
     ${art ? `ICON.${art}(x + 16 + ${on ? 4 : 0}, y + 10, 0.42);` : "sprite(x + 12, y + 7, STAR, GOLDMAP);"}`, "4,4,43,24"])),
 );
-for (const [page, name, expr, crop] of PIECES) run(page, name, expr, crop);
+// Optional piece names after the script name export only those.
+const only = process.argv.slice(2);
+for (const [page, name, expr, crop] of PIECES) if (!only.length || only.includes(name)) run(page, name, expr, crop);

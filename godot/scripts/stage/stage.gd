@@ -10,6 +10,7 @@ const TAG_COLORS := {
 	VEGGIE = Color("#d8342c"),
 	FAT = Color("#fff1a8"),
 	DAIRY = Color("#fafafa"),
+	SWEET = Color("#dd8a9c"),
 	SPICE = Color("#b8261f"),
 	SAUCE = Color("#8a3b1e"),
 }

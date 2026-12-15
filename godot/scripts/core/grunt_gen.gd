@@ -9,16 +9,22 @@ const PREFIX := "grunt_"
 ## Fighting style → the named rival whose deck, AI and gimmick it borrows.
 const ARCHETYPES := {greedy = "tony", trickster = "rosa", showman = "marco"}
 const STYLE_NAMES := {greedy = "Greedy", trickster = "Trickster", showman = "Showman"}
-## Cuisine → the named rival whose kitchen (card reward pool) holds that cuisine's ingredients.
-const KITCHENS := {ASIAN = "tony", MEXICAN = "rosa", ITALIAN = "marco", FRENCH = "elodie", AMERICAN = "bruno"}
-const CUISINES: PackedStringArray = ["ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN"]
-## First names per cuisine (50 in all). A run never sends the same name twice in a row of days.
+## Cuisine → the ingredients their kitchen holds (card reward pool, extra cards per level).
+const KITCHENS := {
+	BREAKFAST = ["egg", "butter", "bread", "milk"],
+	HANDHELD = ["tortilla", "chili", "onion", "cheese"],
+	COMFORT = ["noodles", "rice", "soySauce"],
+	GRILL = ["beef", "chicken", "chili"],
+	SWEETS = ["butter", "egg", "flour", "sugar", "fruit"],
+}
+const CUISINES: PackedStringArray = ["BREAKFAST", "HANDHELD", "COMFORT", "GRILL", "SWEETS"]
+## First names per cuisine (50 in all), mixed from everywhere. A run never sends the same name twice in a row of days.
 const NAMES := {
-	ASIAN = ["Ken", "Mei", "Jin", "Hana", "Bao", "Lin", "Taro", "Suki", "Wen", "Aiko"],
-	MEXICAN = ["Lupe", "Diego", "Carmen", "Paco", "Inés", "Rafa", "Marisol", "Chuy", "Toño", "Yesenia"],
-	ITALIAN = ["Gino", "Paola", "Luca", "Bianca", "Sal", "Fina", "Enzo", "Carla", "Nico", "Rita"],
-	FRENCH = ["Luc", "Amélie", "Jacques", "Margaux", "Bastien", "Coline", "Hugo", "Odette", "Gaspard", "Lise"],
-	AMERICAN = ["Hank", "Darla", "Buck", "Peggy", "Earl", "Tammy", "Duke", "Lou", "Wade", "Jolene"],
+	BREAKFAST = ["Ken", "Lupe", "Gino", "Amélie", "Hank", "Lin", "Rafa", "Fina", "Hugo", "Peggy"],
+	HANDHELD = ["Mei", "Diego", "Paola", "Jacques", "Darla", "Taro", "Marisol", "Enzo", "Odette", "Earl"],
+	COMFORT = ["Jin", "Carmen", "Luca", "Margaux", "Buck", "Suki", "Chuy", "Carla", "Gaspard", "Tammy"],
+	GRILL = ["Hana", "Paco", "Bianca", "Bastien", "Duke", "Wen", "Toño", "Nico", "Lise", "Lou"],
+	SWEETS = ["Bao", "Inés", "Sal", "Coline", "Wade", "Aiko", "Yesenia", "Rita", "Luc", "Jolene"],
 }
 ## Nickname from their tool, from `NICK_LEVEL` on ("Cleaver" Bao).
 const NICK := {spoon = "Spoons", ladle = "Ladle", spatula = "Flip", whisk = "Whisk", cleaver = "Cleaver", knife = "Knives",
@@ -75,7 +81,7 @@ static func enemy(g: Dictionary, level: int) -> EnemyDef:
 	var e: EnemyDef = base.duplicate()
 	e.id = g.id
 	e.name = g.get("name", g.first)
-	e.title = "%s · %s %s" % [rank(level), STYLE_NAMES[g.style], RecipeDef.cuisine_name(g.cuisine)]
+	e.title = "%s · %s · %s" % [rank(level), STYLE_NAMES[g.style], RecipeDef.cuisine_name(g.cuisine)]
 	e.gimmick = base.gimmick.replace(base.name, g.first)
 	e.specialty = g.cuisine
 	e.weakness = g.weakness
@@ -83,7 +89,10 @@ static func enemy(g: Dictionary, level: int) -> EnemyDef:
 	e.weakness_hint = ""
 	e.boss = false
 	e.knows_reputation = false
-	var kitchen := GameDB.enemy(KITCHENS[g.cuisine])
-	if kitchen:
-		e.kitchen_pool = kitchen.kitchen_pool.duplicate()
+	var pool: Array[CardDef] = []
+	pool.assign(KITCHENS[g.cuisine].map(func(id: String) -> CardDef: return GameDB.card(id)))
+	e.kitchen_pool = pool
+	# A Sweets cook knows how to bake, whatever their style's own books are.
+	if g.cuisine == "SWEETS" and not e.books.has("bakery"):
+		e.books = e.books + PackedStringArray(["bakery"])
 	return e

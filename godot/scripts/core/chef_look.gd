@@ -8,23 +8,23 @@ const HAIR_COLORS: PackedStringArray = ["#2a1a10", "#3b2414", "#5a3722", "#8a5a2
 		"#d8342c", "#f2efe6"]
 const HAIR_A: PackedStringArray = ["short", "spiky", "slick", "buzz", "curly", "mohawk", "bald", "topknot", "afro"]
 const HAIR_B: PackedStringArray = ["long", "bob", "ponytail", "bun", "bangs", "curly", "afro", "short"]
-const CUISINE_COLORS := {ASIAN = "#d8342c", MEXICAN = "#e07b28", ITALIAN = "#4d9a4a", FRENCH = "#3f7fae", AMERICAN = "#7a4e30"}
+const CUISINE_COLORS := {COMFORT = "#d8342c", HANDHELD = "#e07b28", BREAKFAST = "#4d9a4a", SWEETS = "#3f7fae", GRILL = "#7a4e30"}
 
-## Part pools per cuisine (GDD §4.11 cuisines).
+## Part pools per cuisine (GDD §4.11): what that kind of cook wears and holds.
 const THEMES := {
-	ASIAN = {hats = ["headband", "bandana", "paper", "hairnet", "toque"], tops = ["wrap", "tank", "coat", "tee"],
+	COMFORT = {hats = ["headband", "bandana", "paper", "hairnet", "toque"], tops = ["wrap", "tank", "coat", "tee"],
 			colors = ["#d8342c", "#1e1410", "#fbf3e2", "#2f6f7a"], tools = ["wok", "cleaver", "knife", "ladle"],
 			apron = "waist", stache = ["pencil", "chevron"], aprons = ["#1e1410", "#d8342c", "#2f6f7a"]},
-	MEXICAN = {hats = ["sombrero", "bandana", "cap", "none"], tops = ["tee", "vest", "flannel"],
+	HANDHELD = {hats = ["bandana", "cap", "none"], tops = ["tee", "vest", "flannel"],
 			colors = ["#4d9a4a", "#e07b28", "#e0508a", "#f2b632", "#3f7fae"], tools = ["sauce", "tongs", "skewers", "pan"],
 			apron = "serape", stache = ["chevron", "walrus", "handlebar"], aprons = ["#d8342c", "#4d9a4a"]},
-	ITALIAN = {hats = ["toque", "beret", "none", "paper"], tops = ["coat", "vest", "stripe"],
+	BREAKFAST = {hats = ["toque", "beret", "none", "paper"], tops = ["coat", "vest", "stripe"],
 			colors = ["#fbf3e2", "#4d9a4a", "#d8342c"], tools = ["peel", "rollingpin", "dough", "ladle"],
 			apron = "full", stache = ["handlebar", "walrus", "chevron"], aprons = ["#4d9a4a", "#d8342c", "#fbf3e2"]},
-	FRENCH = {hats = ["toque", "beret", "toque"], tops = ["stripe", "coat", "vest"],
+	SWEETS = {hats = ["toque", "beret", "toque"], tops = ["stripe", "coat", "vest"],
 			colors = ["#3f7fae", "#fbf3e2", "#1e1410"], tools = ["whisk", "piping", "knife", "pan"],
 			apron = "waist", stache = ["pencil", "handlebar"], aprons = ["#1e1410", "#3f7fae", "#fbf3e2"]},
-	AMERICAN = {hats = ["cap", "cowboy", "paper", "beanie"], tops = ["flannel", "tee", "tank"],
+	GRILL = {hats = ["cap", "cowboy", "paper", "beanie"], tops = ["flannel", "tee", "tank"],
 			colors = ["#d8342c", "#3f7fae", "#f2b632", "#7a4e30"], tools = ["spatula", "tongs", "fork", "pan"],
 			apron = "denim", stache = ["walrus", "chevron"], aprons = ["#3f6a9a", "#7a4e30"]},
 }
@@ -108,7 +108,7 @@ static func grunt(seed: int, level: int, cuisine: String, gear: Array = []) -> D
 	rng.seed = seed
 	var pick := func(a: Variant) -> Variant: return a[rng.randi() % a.size()]
 	var chance := func(p: float) -> bool: return rng.randf() < p
-	var t: Dictionary = THEMES.get(cuisine, THEMES.ASIAN)
+	var t: Dictionary = THEMES.get(cuisine, THEMES.COMFORT)
 	var lashes: bool = chance.call(0.45)
 	var old: bool = chance.call(0.15)
 	var colors: Array = t.colors

@@ -212,7 +212,7 @@ The mood is vague: the player knows "a big attack is coming" but not how much or
 |---|---|---|
 | Tony | Simple pattern | `greedy`, Heat 2, hand 4. Tutorial opponent. |
 | Rosa | Often Taunts | Deck full of Onion/Stare Down, `trickster`. |
-| Marco | 2-turn Cooking | `showman`: holds a stack for 2 turns for Mixed Grill/Classic Steak. The Confident mood appears one turn earlier. |
+| Marco | 2-turn Cooking | `showman`: holds a stack for 2 turns for Pizza/Steak. The Confident mood appears one turn earlier. |
 | Élodie | Full Plate → Rattled | Gimmick: if any player station holds ≥ 5 cards at the start of the rival's turn, the player is Rattled 1. |
 | Bruno | Burnt every 2 turns, Phase 2 Focus | Gimmick: Burnt every 2 turns. Phase 2 (≤ 50%): Heat +1 and Focus +1 per turn. |
 
@@ -355,7 +355,7 @@ AI decisions do not shift the cards the player will draw. A run can still be rep
 | Recipe | You master its book (fully unlocked), **or** a rival serves it (unlocked, tagged "Seen from Tony"), or its book was seen in the Shop |
 | Rival | When the duel starts (gimmick unlocks after the duel ends) |
 
-Locked entries: a silhouette + "???" + a hint ("Found in Spice Route Journal").
+Locked entries: a silhouette + "???" + a hint ("Found in The Baker's Notebook").
 
 **Persistence:** discovery is saved across runs (`user://almanac.save`). This is **knowledge, not power**, so it does not contradict the "no meta-progression" decision (GDD §11).
 

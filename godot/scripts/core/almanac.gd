@@ -237,7 +237,9 @@ static func from_dict(data: Dictionary) -> Almanac:
 		var entry: Dictionary = riv[id]
 		a.rivals[str(id)] = {finished = bool(entry.get("finished", false))}
 		if entry.has("weak"):
-			a.rivals[str(id)].weak = Array(entry.weak).map(func(x: Variant) -> String: return str(x))
+			# Cuisine names from before 15 Dec are dropped.
+			a.rivals[str(id)].weak = Array(entry.weak).map(func(x: Variant) -> String: return str(x)).filter(
+					func(x: String) -> bool: return RecipeDef.CUISINES.has(x))
 	var srv: Dictionary = data.get("served", {})
 	for id in srv:
 		a.served[str(id)] = Array(srv[id]).map(func(x: Variant) -> String: return str(x))

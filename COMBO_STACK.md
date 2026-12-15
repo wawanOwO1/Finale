@@ -43,7 +43,7 @@ Base = Σ Quality of every card on the Counter
 Mult = 1
      + Σ dish Mult (new per-recipe field)
      + 1 per Link
-     × 1.5 per Chain pair (two adjacent dishes of the same cuisine)
+     × 1.5 per Chain pair (two adjacent dishes of the same kind, GDD §4.11)
      × modifier and Signature multipliers
 Damage = round(Base × Mult)   → goes through Composure, then Confidence, as today
 ```
@@ -55,13 +55,13 @@ Damage = round(Base × Mult)   → goes through Composure, then Confidence, as t
 
 | Stack | Bread · Beef · Tomato · Bread · Butter · Egg · Onion |
 |---|---|
-| Dishes | **Sandwich** (cards 1–4) · **Toast** (4–5, Bread → FAT) · **Omelette** (5–7, FAT → Egg → VEGGIE) |
+| Dishes | **Sandwich** (cards 1–4) · **Toast** (4–5, Bread → Butter) · **Omelette** (5–7, Butter → Egg → VEGGIE) |
 | Links | Bread (card 4), Butter (card 5) = 2 Links |
 | Base | Quality 8 + dish bases 12 + 6 + 10 = **36** |
-| Mult | 1 + (3 + 1 + 2) + 2 Links = 9. No Chain (HOME, HOME, FRENCH) → **×9** |
-| Damage | 36 × 9 = **324** |
+| Mult | 1 + (3 + 1 + 2) + 2 Links = 9. Chain: Toast and Omelette are both Breakfast, × 1.5 → **×13.5** |
+| Damage | 36 × 13.5 = **486** |
 
-The same Sandwich served alone: Base 5 + 12 = 17, Mult 1 + 3 = 4, damage **68**. Seven cards hit about **5× harder** than four. That superlinear curve is the whole point: every extra card is tempting.
+The same Sandwich served alone: Base 5 + 12 = 17, Mult 1 + 3 = 4, damage **68**. Seven cards hit about **7× harder** than four. That superlinear curve is the whole point: every extra card is tempting.
 
 ### 1.4 Overcook (greed meter, player only)
 - The Counter has an **Overcook** meter, cap **12** *(guess)*.
@@ -92,6 +92,8 @@ The rival keeps its short dishes (2–4 cards, Serve often, today's damage scale
 - **Chef's Flow**: +1 per Perfect dish served (a 3-dish Serve gives +3). At most **one** modifier pick per Serve.
 
 ### 1.8 Sim results (7 Dec, `tests/combo_sim.gd`)
+*Measured with the menu of 7 Dec, when the worked example was 324 (no Chain). The 15 Dec menu (GDD §6.3) makes Chains more common.*
+
 Pure-logic prototype of §1.2–§1.4 on the real card and recipe data. It checks the worked example (324, and 68 for the Sandwich alone) and the overlap and Chain rules, then plays 2 000 solo runs of 12 turns per row. The player places the card with the best preview (plus a small bonus for keeping a recipe open at the end of the Counter) and Serves once the Counter reaches *N* cards, or earlier if holding would set it On Fire. **No modifiers, no rival disruption**, so these are upper-middle numbers for a careful player.
 
 | Serve at | Starter deck, basics book: dmg/turn | dmg/Serve | dishes/Serve | Mid-run deck (20 cards), all books: dmg/turn | dmg/Serve |
@@ -123,7 +125,7 @@ Modifiers and Kitchen Tools become the rule-benders that make each run different
 | **Bread Basket** | Bread matches any CARB step | Sandwich ↔ Toast ↔ Burger loops |
 | **Spice Rack** | Every SPICE ×1.1 Mult | Long spicy tails |
 | **Mirror Plate** | Recipes also count in reverse order | Palindrome stacks |
-| **Fusion** | Chain also counts between cuisines that share a tag | Cross-cuisine combos |
+| **Fusion** | Chain also counts between kinds that share a tag | Mixed combos |
 | **Leftovers** | After a Serve, the last card stays on the Counter | Chain the next combo |
 | **Slow Cooker** | No Overcook from holding between turns | Very long, slow builds |
 | **Bigger Pan** | Overcook cap +4 | Greed |

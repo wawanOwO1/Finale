@@ -143,7 +143,7 @@ func _worked_example() -> void:
 	print("worked example: %s  base %d x mult %.1f = %d  (links %d, chains %d)" % [
 		names, s.base, s.mult, s.damage, s.links, s.chains])
 	_check(names == ["sandwich", "toast", "omelette"], "worked example dishes")
-	_check(s.base == 36 and s.damage == 324, "worked example 36 x 9 = 324")
+	_check(s.base == 36 and s.damage == 486, "worked example 36 x 9 x 1.5 (Toast + Omelette chain) = 486")
 	var alone := score(basics, _cards(["bread", "beef", "tomato", "bread"]))
 	print("sandwich alone: base %d x mult %.1f = %d" % [alone.base, alone.mult, alone.damage])
 	_check(alone.damage == 68, "sandwich alone = 68")
@@ -157,8 +157,8 @@ func _overlap_rules() -> void:
 	# Two dishes sharing two cards may not both count.
 	var s := score(all, _cards(["butter", "beef", "chili"]))  # Classic Steak 1-3, Skewers 2-3
 	_check(s.dishes.size() == 1, "max one shared card")
-	# Chain: two ASIAN dishes touching (Skewers then Fried Rice).
-	var c := score(all, _cards(["beef", "chili", "rice", "egg", "soySauce"]))
+	# Chain: two GRILL dishes touching (Skewers then Steak).
+	var c := score(all, _cards(["beef", "chili", "butter", "beef", "chili"]))
 	print("chain test: %d dishes, chains %d, %d x %.2f = %d" % [c.dishes.size(), c.chains,
 		c.base, c.mult, c.damage])
 	_check(c.chains == 1, "same-cuisine touching dishes chain")

@@ -15,16 +15,16 @@ const G := 3.0
 const TABS: PackedStringArray = ["Ingredients", "Techniques", "Recipes", "Rivals", "Keywords"]
 ## Rules words that are not in Keywords.BASE (GRAND_DESIGN §6.1).
 const EXTRA_KEYWORDS := [
-	{name = "Perfect Order", icon = "check",
-			text = "A recipe's steps stacked in Recipe Book order, bottom to top. Its effect is x1.5."},
-	{name = "Cooked", icon = "serve",
-			text = "The right ingredients in any other order. The dish still cooks, at x1."},
-	{name = "Garnish", icon = "hype",
-			text = "Ingredients stacked on top of a finished dish. Their Quality counts, and they never break a Perfect Order."},
-	{name = "Improvised Dish", icon = "burnt",
-			text = "A Serve that matches no recipe: 2 Pressure per ingredient, no Hype."},
+	{name = "Dish", icon = "check",
+			text = "A recipe's steps side by side on the Counter, in its exact order. Each dish adds Base and Mult."},
+	{name = "Link", icon = "serve",
+			text = "The last card of one dish is also the first card of the next. +1 Mult."},
+	{name = "Chain", icon = "hype",
+			text = "Two dishes of the same kind next to each other, like two Breakfast dishes. Mult x1.5."},
+	{name = "Overcook", icon = "burnt",
+			text = "Every card on the Counter heats it. A full meter sets it On Fire: Serve before you end the turn."},
 	{name = "Chef's Flow", icon = "crown",
-			text = "Perfect Serves fill the Flow meter. When it is full, pick 1 of 3 modifiers for the rest of the duel."},
+			text = "Dishes you Serve fill the Flow meter. When it is full, pick 1 of 3 modifiers for the rest of the duel."},
 ]
 
 # Canvas colors (lib/pixel.js K, almanac.html).
@@ -45,11 +45,12 @@ const BRASS := {base = Color("#e2ad5e"), hi = Color("#f3cf8c"), lo = Color("#a87
 const GREY := {base = Color("#8b705b"), hi = Color("#a8896f"), lo = Color("#6e5848")}
 const SPICE := {base = Color("#b5653c"), hi = Color("#cc7e52"), lo = Color("#8a4a2a")}
 const DAIRY := {base = Color("#c9c0a8"), hi = Color("#e2dac4"), lo = Color("#a39a84")}
-const TAGT := {PROTEIN = REDT, CARB = BRASS, VEGGIE = SAGE, FAT = GOLD, DAIRY = DAIRY, SPICE = SPICE, SAUCE = PLUMT}
-const BOOKT := {basics = SAGE, grill = REDT, spice = SPICE, comfort = BRASS}
+const PINK := {base = Color("#b0566e"), hi = Color("#cc7a8c"), lo = Color("#843d52")}
+const TAGT := {PROTEIN = REDT, CARB = BRASS, VEGGIE = SAGE, FAT = GOLD, DAIRY = DAIRY, SPICE = SPICE, SAUCE = PLUMT, SWEET = PINK}
+const BOOKT := {basics = SAGE, grill = REDT, comfort = BRASS, bakery = PINK}
 ## Card art shown for a recipe without a key ingredient: one card per tag.
 const TAG_ART := {PROTEIN = "beef", CARB = "bread", VEGGIE = "tomato", FAT = "butter", DAIRY = "cheese",
-		SPICE = "chili", SAUCE = "tomatoSauce"}
+		SPICE = "chili", SAUCE = "tomatoSauce", SWEET = "sugar"}
 ## Right page origin and width (grid px).
 const DX := 334.0
 const DW := 248.0
@@ -867,7 +868,7 @@ func _detail_recipe(r: RecipeDef) -> void:
 	var box: Control = %DetailBox
 	var cx := DX + DW / 2.0
 	var bt: Dictionary = BOOKT.get(r.book, GREY)
-	_label(box, "%s · %s cuisine" % [_source_text(r), RecipeDef.cuisine_name(r.cuisine)], DX, 64, INKS, DW, 1)
+	_label(box, "%s · %s" % [_source_text(r), RecipeDef.cuisine_name(r.cuisine)], DX, 64, INKS, DW, 1)
 	var k := 3 if PixelText.text_w(r.name) * 3 <= DW - 30 else 2
 	_big(box, r.name, DX, 76 if k == 3 else 79, k, REDT.lo, DW)
 	var tw := PixelText.text_w(r.name.to_upper()) * k
@@ -877,7 +878,7 @@ func _detail_recipe(r: RecipeDef) -> void:
 				PxDraw.r(c, absi(3 - j), j, 7 - 2 * absi(3 - j), 1, REDT.hi if j < 3 else REDT.base))
 	_shape(box, cx - 56, 94, 112, 84, func(c: Control) -> void: PxDraw.s(c, 0, 0, 112, 84, bt.lo, 2))
 	_art(box, _recipe_art(r), cx - 54, 96, 2)
-	_rule(box, DX, 186, DW, "COOKING ORDER, BOTTOM FIRST")
+	_rule(box, DX, 186, DW, "COOKING ORDER, STEP 1 FIRST")
 	var n := r.requires.size()
 	var dy := 19 if n <= 3 else floori(57.0 / n)
 	for i in n:
@@ -910,7 +911,7 @@ func _detail_recipe(r: RecipeDef) -> void:
 	for e in r.effects:
 		stats.append([_effect_words(e), _effect_tone(e)])
 	stats.append(["Hype +%d" % r.hype, GOLD])
-	stats.append(["Perfect ×%s" % Duel.PERFECT_ORDER_MULT, SAGE])
+	stats.append(["Mult +%d" % r.combo_mult(), SAGE])
 	for i in mini(stats.size(), 6):
 		var sx := DX + (i % 2) * 126
 		var y := 264 + (i / 2) * 12
@@ -919,7 +920,7 @@ func _detail_recipe(r: RecipeDef) -> void:
 			PxDraw.ellipse(c, 5, 5, 4, 4, t.lo)
 			PxDraw.ellipse(c, 4.5, 4.5, 3.2, 3.2, t.base))
 		_label(box, stats[i][0], sx + 22, y + 3, INKP)
-	_label(box, "The first effect also gets the Quality of every ingredient on the plate. Any other order still cooks, at ×1.",
+	_label(box, "Lay the steps side by side on the Counter in this exact order. Any other order is not the dish.",
 			DX, 302, INKS, DW)
 
 
@@ -955,7 +956,7 @@ func _detail_rival(e: EnemyDef) -> void:
 		_pill(box, DX + 104, py, p[0], p[1], p[2])
 		py += 15
 	_label(box, "Beaten" if almanac.rival_finished(e.id) else "Not beaten yet", DX + 104, 160, SAGE.lo)
-	_rule(box, DX, 182, DW, "CUISINE")
+	_rule(box, DX, 182, DW, "KITCHEN")
 	var weak := almanac.known_weaknesses(e.id)
 	var weak_text := "???"
 	if not weak.is_empty():

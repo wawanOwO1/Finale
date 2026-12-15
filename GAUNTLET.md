@@ -86,21 +86,22 @@ Small hooks added to Season for this (no change in the Season's behaviour): `adj
 Set with `gauntlet_sim` (§6). Target: the careful bot is Champion in about 55–70% of runs, the new
 player reaches Ante 2, and most losses are at Head Chefs.
 
-**15 Dec, 60 runs per row:**
+**15 Dec, 60 runs per row, with the new menu (GDD §6.3).** With the old menu the same rows gave 80 / 70 / 33 / 0 %.
 
 | Bot | Champion | Where runs end | Turns per table |
 |---|---|---|---|
-| smart, never skips | 80 % | Rosa 2, Élodie 6, Bruno 4 | 5.7 |
-| smart, skips Small tables from Ante 2 | 70 % | Rosa 2, Élodie 11, Bruno 5 | 6.4 |
-| mixed | 33 % | Ante 1 Big 9, Rosa 14, Élodie 6, Bruno 7 | 7.5 |
-| simple (random cards) | 0 % | Ante 1 Big 20, Rosa 18, Ante 2 22 | 9.6 |
+| smart, never skips | 65 % | Rosa 2, Ante 2 Big 1, Élodie 9, Bruno 9 | 6.5 |
+| smart, skips Small tables from Ante 2 | 57 % | Rosa 2, Ante 2 Big 1, Élodie 10, Bruno 13 | 7.3 |
+| mixed | 23 % | Ante 1 Big 9, Rosa 9, Ante 2 Big 3, Élodie 9, Bruno 16 | 8.0 |
+| simple (random cards) | 2 % | Ante 1 Big 20, Rosa 13, Ante 2 21, Ante 3 5 | 10.1 |
 
-- The careful player is above the target on purpose: a judge plays one run blind. The first guess
+- The careful player is inside the target. Watch the mixed bot: if playtests feel too hard, lower the
+  Head Chef HP first (a judge plays one run blind). The first guess
   (`small_hp` 3.5, `big_hp` 5, Head Chefs 7 / 7 / 4.5) gave 15 %: with a starter deck and no levels,
   Season-strength tables end almost every run in Ante 1.
 - Skipping is a trade, not a free win: it costs a shop visit and the table's Tips, and the careful bot
-  wins 10 points less when it skips. The Tags have to feel worth that in playtests.
-- The random-card bot never wins; a human learns, and the Coach tips run in Tony's duel as in the Season.
+  wins 8 points less when it skips. The Tags have to feel worth that in playtests.
+- The random-card bot almost never wins; a human learns, and the Coach tips run in Tony's duel as in the Season.
 
 ## 6. Tests
 

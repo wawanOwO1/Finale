@@ -79,20 +79,21 @@ Fixed order: **YOUR TURN** banner → player turn (no timer) → **RIVAL'S TURN*
 
 ### 4.3 The Counter and dishes
 - One Counter for Apis, at most **12** cards (`Duel.COUNTER_SIZE`, a layout limit; Overcook is the real one). Cards lie left to right, the newest fully visible.
-- After every card the Counter is scanned for **dishes**: every **contiguous run of cards that matches a known recipe in its exact order** (`RecipeMatch.find_dishes`). Each recipe step asks for a tag (`FAT`) or a **key ingredient** (`card:beef`); the source of truth is `godot/data/recipes/*.tres`.
+- After every card the Counter is scanned for **dishes**: every **contiguous run of cards that matches a known recipe in its exact order** (`RecipeMatch.find_dishes`). Each recipe step asks for a tag (`VEGGIE`, shown as "any Veggie") or a **key ingredient** (`card:beef`); the source of truth is `godot/data/recipes/*.tres`.
 - Two dishes may **share one card** (the last card of one is the first of the next): a **Link**. More overlap is not allowed. When several splits are possible, the one with the most damage counts.
 - Cards in no dish are **filler**: they only add their Quality to Base. A wrong-order card is just filler, never an error.
-- Two dishes that touch (Linked or neighbours) and share a non-HOME cuisine form a **Chain** pair.
+- Two dishes that touch (Linked or neighbours) and share a non-HOME kind (§4.11) form a **Chain** pair.
 
 | Tag | Example ingredients |
 |---|---|
 | `PROTEIN` | Egg, Chicken, Beef, Fish |
-| `CARB` | Rice, Bread, Pasta, Noodles, Tortilla |
+| `CARB` | Rice, Bread, Pasta, Noodles, Tortilla, Flour |
 | `VEGGIE` | Tomato, Onion, Mushroom |
 | `FAT` | Butter |
-| `DAIRY` | Cheese |
+| `DAIRY` | Cheese, Milk |
 | `SPICE` | Chili, Garlic |
 | `SAUCE` | Stock, Tomato Sauce, Soy Sauce |
+| `SWEET` | Sugar, Fruit |
 
 ### 4.4 Overcook, burning and Clear
 - **+1** per card placed, **+2** at the start of Apis's turn while the Counter holds cards. Cap **12** (`overcook_cap` on `Main`).
@@ -106,13 +107,14 @@ Base = Σ Quality of every card on the Counter   (Plating Pro: filler ×2)
 Mult = 1 + Σ dish Mult (recipe steps − 1: 2-card +1 … 5-card +4) + 1 per Link
      × 1.5 per Chain pair (none while Heckled)
      × 2 Signature Dish · × 0.5 Burnt · × 1.25 per Encore
-Damage = round(Base × Mult) → Focus / Flustered / Rattled → ± cuisine (§4.11) → Composure, then Confidence
+Damage = round(Base × Mult) → Focus / Flustered / Rattled → ± kind (§4.11) → Composure, then Confidence
 ```
 - The **live score** (Base × Mult = damage) sits in the centre of the pass and updates as cards land; dragging a card over the Counter previews what it would add.
 - **Recipe hints** (14 Dec, playtest: a new player served ×1 piles of 7 damage and the tutorial took ~10 turns): the hand cards get gold **step numbers 1, 2, 3** in the order that cooks the most dishes this turn (`Duel.combo_plan`: every order of up to 4 ingredients that fits the Heat and Overcook, scored like a Serve; `recipe_hints` on DuelUI). The line under the score names the recipe the Counter is half-way through and its next step ("Omelette 2/3, next: any Veggie", `RecipeMatch.building`). Measured: following the numbers beats tutorial Tony in 3.6 turns instead of 9.8.
+- **Menu Board** (15 Dec, `%MenuBoard`, `scripts/ui/hud/menu_board.gd`): order tickets hang from the rail over the rival's tray for the whole duel, so nobody has to remember recipes. A ticket shows one recipe as ingredient pictures in cooking order: green tick = on the Counter, full colour = in hand (the very card that fits), faded = missing. A tag-coloured frame means "any card of this tag". A ticket that can be finished this turn (cards and Heat, with the Serve kept back) turns bright with a gold frame (`RecipeMatch.progress`). At most 5 tickets: with more recipes, the ones closest to done. Pointing at a ticket lists its steps and numbers its cards in the hand.
 - Each dish's **other effects** (Composure, statuses, draw, heal) fire **once per dish**, in Counter order, before the damage. The recipe's Pressure number is the dish base, not a separate hit.
 - A Counter with no dish still deals its Quality (Base × 1).
-- Worked example (COMBO_STACK §1.3): Bread · Beef · Tomato · Bread · Butter · Egg · Onion = Sandwich + Toast + Omelette with 2 Links → 36 × 9 = **324**.
+- Worked example (COMBO_STACK §1.3): Bread · Beef · Tomato · Bread · Butter · Egg · Onion = Sandwich + Toast + Omelette with 2 Links and a Breakfast Chain (Toast + Omelette) → 36 × (9 × 1.5) = **486**.
 
 ### 4.6 Hype & Signature Dish — the anime moment
 - **Hype Meter** (audience): every dish served adds its recipe's Hype (Omelette 25, Sandwich 30, Burger 40, …), plus some cards. When full (100) the **Signature Dish** card appears in hand, once per duel, **Apis only**.
@@ -171,26 +173,29 @@ Replaces the Intent system (the old §4.6). Always **1 vs 1**, and the rival pla
 ### 4.10 Almanac ✅
 A knowledge book in the HUD (book button or `Tab`, pauses the game). Tabs: Ingredients, Techniques, Recipes, Rivals, Keywords. Entries unlock when discovered (deck, reward/shop, or a rival serves it) and are saved across runs in `user://almanac.save`. This is **knowledge, not power**, so it does not break the no-meta-progression decision. The Recipes tab has a **combination finder**.
 
-### 4.11 Cuisines, rival weaknesses & Reputation ✅
-*Decided 24 Nov 2026, in the code 25 Nov* (Tony + Rosa data; Élodie/Bruno use the same EnemyDef fields when they are built). Tests: `tests/sim.gd` "Cuisine", `tests/ui_drive.gd`. Gives builds something to counter and something that counters them. Every rival has a home cuisine they shrug off and one cuisine they have never learned. On top of that, the city remembers what *you* cook.
+### 4.11 Kinds of dish, rival weaknesses & Reputation ✅
+*Decided 24 Nov 2026 as country cuisines; changed on 15 Dec to kinds of meal, so a casual player anywhere reads them at once and no dish is tied to a country.* The code still calls the field `cuisine`. Tests: `tests/sim.gd`, `tests/ui_drive.gd`.
 
-**Cuisines.** Every recipe has exactly one `cuisine`. Improvised dishes have none.
+**Kinds.** Every recipe has exactly one `cuisine`. A Counter with no dish has none.
 
-| Cuisine | Flavor | Home of |
+| Kind | Dishes | Specialty of |
 |---|---|---|
-| `HOME` | Family-kitchen basics. **Neutral:** never a weakness, specialty or reputation | Apis |
-| `ASIAN` | Noodles, rice, soy, skewers | Tony |
-| `MEXICAN` | Tortillas, chili, street food | Rosa |
-| `ITALIAN` | Pasta, risotto, tomato | Marco |
-| `FRENCH` | Eggs, butter, soups, technique | Élodie |
-| `AMERICAN` | Grill, diner, BBQ | Bruno |
+| `HOME` (shown as "Side dish") | Fresh Salad. **Neutral:** never a weakness, specialty, Chain or reputation | — |
+| `BREAKFAST` | Toast, Omelette, Pancakes, French Toast | — |
+| `HANDHELD` | Sandwich, Burger, Tacos, Pizza | Rosa, Marco |
+| `COMFORT` | Fried Rice, Warm Soup, Mac & Cheese, Spaghetti, Ramen | Tony |
+| `GRILL` | Steak, Skewers, Hot Wings | Bruno |
+| `SWEETS` | Cookies, Cake, Smoothie | Élodie |
 
-**Rival traits.** Each rival has a **Specialty** (their home cuisine) and a **Weakness** (a cuisine they cannot cook). The weaknesses form a loop, so each cuisine is exactly one rival's weakness and no single build counters everyone:
+**Rival traits.** Each rival has a **Specialty** and a **Weakness** (a kind they cannot cook). Every kind is the weakness of exactly one named rival (Bruno brings a second one in phase 2):
 
-```
-ASIAN → beats Rosa (MEXICAN) → beats Élodie (FRENCH) → beats Tony (ASIAN)
-AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
-```
+| Rival | Specialty | Weakness |
+|---|---|---|
+| Tony | Comfort | Breakfast |
+| Rosa | Handheld | Comfort |
+| Marco | Handheld | Grill |
+| Élodie | Sweets | Handheld |
+| Bruno | Grill | Sweets → Comfort in phase 2 |
 
 **When the player Serves a recipe** (each dish found on the Counter counts on its own: two weakness dishes add +6 twice; Stumped and the Hype bonus still trigger once per Serve):
 
@@ -204,20 +209,20 @@ AMERICAN → beats Marco (ITALIAN) → beats Bruno (AMERICAN)
 - The rival's own Serves are not affected. The player's counter-pressure comes from **Reputation** (below).
 - The weakness is a bonus, never a requirement. Every rival must stay beatable without it (`tests/balance.gd`).
 
-**Discovery (Almanac).** A rival's **Specialty is always public** (it is who they are: the taco truck queen cooks Mexican). The **Weakness starts as `???`**. It is hinted in the rival's pre-duel line (Rosa: *"Tacos, burritos, I've made it all... just not that fancy rice stuff."*) and **revealed** the first time the player hits it. After that it shows in the Almanac Rivals tab, on the rival's HUD badge, on that rival's Arena card and on the VS screen, so later runs can plan around it. This is knowledge, not power (it fits the no-meta-progression rule).
+**Discovery (Almanac).** A rival's **Specialty is always public** (it is who they are: the taco truck queen cooks food you hold). The **Weakness starts as `???`**. It is hinted in the rival's pre-duel line (Rosa: *"If you can't eat it standing up, I don't cook it."*) and **revealed** the first time the player hits it. After that it shows in the Almanac Rivals tab, on the rival's HUD badge, on that rival's Arena card and on the VS screen, so later runs can plan around it. This is knowledge, not power (it fits the no-meta-progression rule).
 
 **Adaptive rivals.**
 - **Élodie** *(Elite, `patient`)*: after the player hits her weakness **twice**, she has "studied it" and the weakness turns off for the rest of the duel (`STUDIED` chip).
-- **"Iron" Bruno** *(Boss)*: in phase 2 his weakness **switches** from `ITALIAN` to `FRENCH`, with an announcer callout. The player needs a plan B.
+- **"Iron" Bruno** *(Boss)*: in phase 2 his weakness **switches** from `SWEETS` to `COMFORT`, with an announcer callout. The player needs a plan B.
 
 **Reputation (the counter that points at the player).**
-- `RunState` counts the player's Cooked/Perfect Serves per cuisine over the whole run (`HOME` is not counted).
-- **Your Reputation** = the cuisine with the most Serves, if it has **≥ 4** and is strictly ahead of the rest. Otherwise you have no Reputation yet. It is shown on the run HUD/progress strip (*"Known for: ASIAN"*).
+- `RunState` counts the player's Cooked/Perfect Serves per kind over the whole run (`HOME` is not counted).
+- **Your Reputation** = the kind with the most Serves, if it has **≥ 4** and is strictly ahead of the rest. Otherwise you have no Reputation yet. It is shown on the run HUD/progress strip (*"Known for: COMFORT"*).
 - **Elites and the Boss come prepared:** your Reputation counts as an **extra Specialty** for them (−6 Pressure, `KNOWN` chip, pre-duel line *"So you're the noodle kid. I've practiced."*). Regular duels do not use it, so early specialization still pays off.
 - If your Reputation is that rival's Weakness, they **cancel out** (neutral): they prepared, but still can't really cook it.
-- Result: going all-in on one cuisine is strong early, but a second book or a mixed deck matters for the Elite and the Boss.
+- Result: going all-in on one kind is strong early, but a second book or a mixed deck matters for the Elite and the Boss.
 
-**UI summary.** Cuisine icon on recipe cards, the Recipe Book and the Order Ticket. The ticket's predicted recipe shows `WEAK!` / `HOME` / `KNOWN` *before* you Serve, so the choice is always informed. Rival HUD badge: Specialty + Weakness icons. VS screen shows both.
+**UI summary.** Kind icon on recipe cards, the Recipe Book and the Order Ticket. The ticket's predicted recipe shows `WEAK!` / `HOME` / `KNOWN` *before* you Serve, so the choice is always informed. Rival HUD badge: Specialty + Weakness icons. VS screen shows both.
 
 **Implementation.** `RecipeDef.cuisine` (enum) · `EnemyDef.specialty`, `weakness`, `weakness_phase2`, `studies_weakness_after` · the flat ±Pressure applies in `Duel`'s Serve resolution, which emits `cuisine_reaction(side, kind)` for the UI · `RunState` keeps the per-cuisine tally and passes Reputation into the duel · `Almanac` stores weakness discovery per rival · tunables (`weakness_bonus`, `specialty_penalty`, `reputation_threshold`, `stumped_heat`) are `@export` on the duel system node in `main.tscn`.
 
@@ -261,11 +266,11 @@ One street in a flat front view with clickable buildings: `assets/ui/town/street
 | **Practice Kitchen** | Spend Tips to upgrade a card, master a recipe or remove a card (§5.8). |
 | **Championship poster** | Always visible. Shows Bruno's portrait, his Specialty, the day count ("Championship in 4 days") and his Weakness once scouted. |
 
-The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: ASIAN", §4.11), and buttons for Deck, Recipe Book and Almanac.
+The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: COMFORT", §4.11), and buttons for Deck, Recipe Book and Almanac.
 
 ### 5.3 Arena: free-day duels
 - Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = base − 1, minimum 1), **Even** (= base) and **Hard** (= base + 1 or + 2). The **base** is the player level, but never below a day floor: `1 + (day − 2) / day_level_every` (default every 2 days), so a player who stops levelling still meets tougher cooks as the week goes on. Each card shows the 2D portrait, name, level, rank/style/cuisine, Specialty and the reward.
-- **Grunts, Swords & Sandals style** (decided 3 Dec): after Tony's tutorial every non-boss rival is **rolled fresh** from a seed (`GruntGen`): a cuisine (their Specialty), a Weakness, a **fighting style** that borrows a named rival's deck, AI and gimmick (`greedy` = Tony's, `trickster` = Rosa's, `showman` = Marco's), a first name from that cuisine's pool (10 per cuisine, 50 in all) and a look assembled from parts (`ChefLook.grunt`: body, skin, hair, hat, top, apron, tool, extras). Level adds a rank title (Dishwasher → Kitchen Legend), gear (Lv 2–7) and from Lv 4 a nickname from their tool ("Cleaver" Bao). Their card reward pool is the kitchen of their cuisine. A name fought on an earlier day does not come back in that run. The rolled identity is stored in the fight, so a save restores the same rivals. Tony (tutorial), Élodie and Bruno stay hand-made.
+- **Grunts, Swords & Sandals style** (decided 3 Dec): after Tony's tutorial every non-boss rival is **rolled fresh** from a seed (`GruntGen`): a kind of dish (their Specialty), a Weakness, a **fighting style** that borrows a named rival's deck, AI and gimmick (`greedy` = Tony's, `trickster` = Rosa's, `showman` = Marco's), a first name from that cuisine's pool (10 per cuisine, 50 in all) and a look assembled from parts (`ChefLook.grunt`: body, skin, hair, hat, top, apron, tool, extras). Level adds a rank title (Dishwasher → Kitchen Legend), gear (Lv 2–7) and from Lv 4 a nickname from their tool ("Cleaver" Bao). Their card reward pool is the kitchen of their cuisine. A name fought on an earlier day does not come back in that run. The rolled identity is stored in the fight, so a save restores the same rivals. Tony (tutorial), Élodie and Bruno stay hand-made.
 - Before the duel there is a **VS screen**: both chefs big and head to head in a VS pose (`ChefLook.vs_pose`: tool and a fist raised, Apis grinning, the rival scowling; the same pose in the duel's VS intro), names and levels, plus tabs *Recipes* (dishes this rival has been seen serving), *Specialty / Weakness* (Weakness shows "?" until discovered, from the Almanac) and *Trivia* (a line of flavour). Confirm → duel.
 - Confidence is **full at the start of every free-day duel**. Daily duels are about Tips and XP, not attrition.
 
@@ -312,19 +317,18 @@ All numbers are `@export` on the SeasonDirector (`easy_cards` / `even_cards` / `
 - *With the realtime duel* (8-card deck), bought cards go into the **collection**, and the player picks the 8 they take into a duel at a deck screen in the hub. Buying still matters because it widens the choices against each rival.
 
 ### 5.7 Recipe Books
-- Each book holds **2–3 themed recipes**. Buying a book means mastering all of its recipes.
+- Each book holds **4–6 themed recipes**. Buying a book means mastering all of its recipes.
 - The player starts with the **Basics Cookbook**. Other books are bought in the Bookshop (**150–220 Tips**; one random book is on sale each day, −25%).
 
 | Book | Build direction | Status |
 |---|---|---|
 | Basics Cookbook | All-rounder (starter) | ✅ |
 | Grill Master's Notes | Big Pressure | ✅ |
-| Spice Route Journal | Stack Spicy | ✅ |
 | Comfort Food Diary | Sustain/Composure | ✅ |
-| Pâtisserie Secrets | Long combos, Quality scaling | Stretch |
+| The Baker's Notebook | Breads, desserts and drinks; puts Milk, Flour, Sugar and Fruit on offer | ✅ |
 | Speed Kitchen Manual | 2-ingredient recipes, Serve every turn | Stretch |
 
-Books stay grouped by **playstyle**, not cuisine. Each one mixes cuisines so every build has counters (§4.11, §6.3).
+The four baking ingredients (`CardDef.needs_book`) only show up in rewards and the Market once the Baker's Notebook is owned, so they are never dead cards.
 
 ### 5.8 Practice Kitchen
 A hub building, not a map node. Paid services, as many as you can afford, but each service **once per day**:
@@ -336,7 +340,7 @@ There is no Rest option: Confidence is already full for every free-day duel.
 
 ### 5.9 Save & Continue
 - **One run save** in `user://run.save`. On the Web export `user://` lives in the browser's IndexedDB, so it survives closing the tab as long as it is the same browser and site. (To verify in the first Web test, §9.)
-- **Saved:** day, Tips, level, XP, max Confidence, deck (with upgrades), Recipe Books, Kitchen Tools, run modifiers, cuisine tally / Reputation, today's Arena and shop offers, used daily services, scouted info, RNG stream states, and the Championship round + current Confidence.
+- **Saved:** day, Tips, level, XP, max Confidence, deck (with upgrades), Recipe Books, Kitchen Tools, run modifiers, tally per kind / Reputation, today's Arena and shop offers, used daily services, scouted info, RNG stream states, and the Championship round + current Confidence. Save version 2 (15 Dec, new menu): older run saves are dropped.
 - **When:** every time the hub opens, and between Championship rounds. Never in the middle of a duel.
 - **Anti save-scum:** when a duel starts, the save gets `duel_in_progress = true`. If the game is continued with that flag set, the duel counts as **lost** (Tips penalty on a free day, run over in the Championship).
 - Title screen: **Continue** (only if a save exists) and **New Run** (asks for confirmation if it would overwrite a save). A finished or lost run deletes the save. The Almanac keeps its own save across runs (knowledge, not power).
@@ -389,7 +393,7 @@ Title → GAUNTLET → Ante 1: Small (Tony) → Big → Head Chef Rosa
 - **Shops** = the street: Market (Uncommon from the start, Rare from level 2, fresh stock per table), Bookshop without Rival Notes, Practice Kitchen (one removal per table). The Arena building goes back to the Ante screen.
 - **Records** (`user://gauntlet.save`): runs, champions, furthest table; shown under the title button.
 
-**Balance (15 Dec, `gauntlet_sim`, 60 runs per row):** careful bot (smart, never skips) Champion **80 %**, ~5.7 turns per table; skipping Ante 2+ Small tables 70 %; mixed bot 33 % (most fall to Rosa or a Big table in Ante 1); random-card bot 0 %, reaches Ante 2 about a third of the time. Head Chefs are where most careful runs end.
+**Balance (15 Dec, new menu, `gauntlet_sim`, 60 runs per row):** careful bot (smart, never skips) Champion **65 %**; skipping Ante 2+ Small tables 57 %; mixed bot 23 %; random-card bot 2 %, reaches Ante 2 about a third of the time. Head Chefs are where most careful runs end.
 
 **Next:** Endless Ante after the Champion screen (Keep cooking: Ante 4+ for a record), GAUNTLET.md §7. Later, only if there is time: unlockable starter decks or kitchens.
 
@@ -410,7 +414,7 @@ hand was only Techniques. Rival retune for the change: LEVEL_DESIGN §7.6.)
 | Quick Chop | Technique | 1 | 6 Pressure |
 | Deep Breath | Technique | 1 | 5 Composure |
 
-### 6.2 Reward pool (target ±33 cards total; **25 exist, 7 missing**)
+### 6.2 Reward pool (target ±33 cards total; **29 exist, 7 missing**)
 | Card | Type | Cost | Effect | Status |
 |---|---|---|---|---|
 | Chicken | `PROTEIN` | 1 | Q2 | ✅ |
@@ -438,32 +442,39 @@ hand was only Techniques. Rival retune for the change: LEVEL_DESIGN §7.6.)
 | Crowd Pleaser | Technique | 1 | Hype +20 | ✅ |
 | Soy Sauce | `SAUCE` | 0 | Q1, Fried Rice key ingredient (§4.11) | ✅ |
 | Noodles | `CARB` | 1 | Q2, Ramen key ingredient (§4.11) | ✅ |
-| Tortilla | `CARB` | 0 | Q1, Tacos/Quesadilla key ingredient (§4.11) | ✅ |
+| Tortilla | `CARB` | 0 | Q1, Tacos key ingredient | ✅ |
+| Milk | `DAIRY` | 0 | Q1, baking (needs the Baker's Notebook) | ✅ |
+| Flour | `CARB` | 0 | Q1, baking | ✅ |
+| Sugar | `SWEET` | 0 | Q1, baking | ✅ |
+| Fruit | `SWEET` | 1 | Q2, baking | ✅ |
 
 (Egg, Bread, Tomato, Butter, Quick Chop and Deep Breath from the starter deck are also ✅.)
 
-### 6.3 Recipes ✅ (17, all in `godot/data/recipes`)
-| Recipe | Book | Cuisine (§4.11) | Needs (tag/key ingredient) | Base effect |
-|---|---|---|---|---|
-| **Omelette** | Basics | `FRENCH` | `FAT` → *Egg* → `VEGGIE` | 10 Pressure, 5 Composure |
-| **Toast** | Basics | `HOME` | `CARB` → `FAT` | 6 Pressure, draw 1 |
-| **Fresh Salad** | Basics | `HOME` | `VEGGIE` → `VEGGIE` | 8 Composure, remove 1 debuff |
-| **Sandwich** *(new)* | Basics | `HOME` | *Bread* → `PROTEIN` → `VEGGIE` → *Bread* | 12 Pressure, 6 Composure |
-| **Fried Rice** ✅ | Basics | `ASIAN` | *Rice* → *Egg* → *Soy Sauce* | 8 Pressure, draw 1 |
-| **Classic Steak** | Grill Master | `AMERICAN` | `FAT` → *Beef* → `SPICE` | 20 Pressure |
-| **Skewers** | Grill Master | `ASIAN` | `PROTEIN` → `SPICE` | 8 Pressure, Focus 1 |
-| **Mixed Grill** | Grill Master | `AMERICAN` | `FAT` → `PROTEIN` → `PROTEIN` | 16 Pressure, opponent Rattled 1 |
-| **Burger** *(new)* | Grill Master | `AMERICAN` | *Bread* → *Beef* → *Cheese* → `VEGGIE` → *Bread* | 22 Pressure, 6 Composure |
-| **Arrabbiata** | Spice Route | `ITALIAN` | `SPICE` → `SAUCE` → `CARB` | 8 Pressure, Spicy 4 |
-| **Hot Wings** | Spice Route | `AMERICAN` | *Chicken* → `SPICE` → `SPICE` | 6 Pressure, Spicy 6 |
-| **Tacos** ✅ | Spice Route | `MEXICAN` | *Tortilla* → `PROTEIN` → `VEGGIE` → `SPICE` | 10 Pressure, Spicy 2 |
-| **Warm Soup** | Comfort Food | `FRENCH` | `VEGGIE` → `PROTEIN` → `SAUCE` | Restore 5 Confidence, 8 Composure |
-| **Mac & Cheese** | Comfort Food | `AMERICAN` | *Pasta* → `FAT` → `DAIRY` | 8 Pressure, 8 Composure |
-| **Mushroom Risotto** | Comfort Food | `ITALIAN` | *Rice* → *Mushroom* → `DAIRY` | 10 Composure, Inspired |
-| **Ramen** ✅ | Comfort Food | `ASIAN` | *Noodles* → `SAUCE` → *Egg* | Restore 4 Confidence, 6 Pressure, 6 Composure |
-| **Quesadilla** ✅ | Comfort Food | `MEXICAN` | *Tortilla* → *Cheese* → *Tortilla* | 6 Pressure, 8 Composure |
+### 6.3 Recipes ✅ (20, all in `godot/data/recipes`)
+Everyday dishes people know all over the world, in the order you would really make them.
 
-**Cuisine coverage rule:** every book has at least 2 non-`HOME` cuisines, so no build is shut out against any rival. Basics: French, Asian · Grill Master: American, Asian · Spice Route: Italian, American, Mexican · Comfort Food: French, American, Italian, Asian, Mexican. The 4 cuisine recipes' numbers are first guesses for `tests/balance.gd`.
+| Recipe | Book | Kind (§4.11) | Steps (tag = any card of it, *italic* = that ingredient) | Base effect |
+|---|---|---|---|---|
+| **Omelette** | Basics | `BREAKFAST` | *Butter* → *Egg* → `VEGGIE` | 10 Pressure, 5 Composure |
+| **Toast** | Basics | `BREAKFAST` | *Bread* → *Butter* | 6 Pressure, draw 1 |
+| **Fresh Salad** | Basics | `HOME` | `VEGGIE` → `VEGGIE` | 8 Composure, remove 1 debuff |
+| **Sandwich** | Basics | `HANDHELD` | *Bread* → `PROTEIN` → `VEGGIE` → *Bread* | 12 Pressure, 6 Composure |
+| **Fried Rice** | Basics | `COMFORT` | *Egg* → *Rice* → *Soy Sauce* | 8 Pressure, draw 1 |
+| **Steak** | Grill Master | `GRILL` | *Butter* → *Beef* → `SPICE` | 20 Pressure |
+| **Skewers** | Grill Master | `GRILL` | `PROTEIN` → `SPICE` | 8 Pressure, Focus 1 |
+| **Hot Wings** | Grill Master | `GRILL` | *Chicken* → `SPICE` → `SPICE` | 6 Pressure, Spicy 6 |
+| **Burger** | Grill Master | `HANDHELD` | *Bread* → *Beef* → *Cheese* → `VEGGIE` → *Bread* | 22 Pressure, 6 Composure |
+| **Tacos** | Grill Master | `HANDHELD` | *Tortilla* → `PROTEIN` → `VEGGIE` → `SPICE` | 10 Pressure, Spicy 2 |
+| **Warm Soup** | Comfort Food | `COMFORT` | `VEGGIE` → `PROTEIN` → `SAUCE` | Restore 5 Confidence, 8 Composure |
+| **Mac & Cheese** | Comfort Food | `COMFORT` | *Pasta* → *Butter* → *Cheese* | 8 Pressure, 8 Composure |
+| **Spaghetti** | Comfort Food | `COMFORT` | *Pasta* → *Tomato Sauce* → *Cheese* | 12 Pressure, 5 Composure |
+| **Ramen** | Comfort Food | `COMFORT` | *Noodles* → `SAUCE` → *Egg* | Restore 4 Confidence, 6 Pressure, 6 Composure |
+| **Pancakes** | Baker's Notebook | `BREAKFAST` | *Flour* → *Milk* → *Egg* | 10 Pressure, restore 3 |
+| **French Toast** | Baker's Notebook | `BREAKFAST` | *Egg* → *Milk* → *Bread* | 10 Pressure, 6 Composure |
+| **Pizza** | Baker's Notebook | `HANDHELD` | *Flour* → *Tomato Sauce* → *Cheese* | 14 Pressure, 4 Composure |
+| **Cookies** | Baker's Notebook | `SWEETS` | *Butter* → *Sugar* → *Flour* | 8 Pressure, draw 1 |
+| **Cake** | Baker's Notebook | `SWEETS` | *Butter* → *Sugar* → *Egg* → *Flour* | 16 Pressure, restore 4 |
+| **Smoothie** | Baker's Notebook | `SWEETS` | *Fruit* → *Milk* | 5 Pressure, restore 4 |
 
 *For Apis the Pressure number is the dish base in Base × Mult (§4.5); for rivals it is still base + Station Quality, × the Perfect multiplier (×1.5).*
 
@@ -485,13 +496,13 @@ Confidence scales to a player at 100 (phase G, 23 Nov). ✅ values were tuned wi
 
 | Opponent | Type | Confidence | AI profile | Specialty | Weakness | Gimmick | Status |
 |---|---|---|---|---|---|---|---|
-| **Tony**, street noodle cook | Tutorial (Day 1) + regular | **54**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2, §7.6) | `greedy`, Heat 2, hand 4 | `ASIAN` | `FRENCH` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
-| **Rosa**, taco truck queen | Regular | **48**, Pressure ×0.6 | `trickster`, Heat 3, hand 4 | `MEXICAN` | `ASIAN` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
-| **Marco**, pizza showman | Regular | **50**, Pressure ×0.6 | `showman` | `ITALIAN` | `AMERICAN` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
-| **Élodie**, rival pâtissière | Elite (Championship round 4) | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `FRENCH` + your Reputation | `MEXICAN` (*studied* after 2 hits) | If your Counter holds ≥ 7 cards at the start of her turn, you are Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
-| **"Iron" Bruno**, butcher-turned-grill master | Boss (Championship final) | **135**, 2 phases, Pressure ×1.0 (§7.6) | `boss` | `AMERICAN` + your Reputation | `ITALIAN` → `FRENCH` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
+| **Tony**, street noodle cook | Tutorial (Day 1) + regular | **54**, Pressure ×0.55 (run tuning, LEVEL_DESIGN §7.2, §7.6) | `greedy`, Heat 2, hand 4 | `COMFORT` | `BREAKFAST` | Serves as soon as a recipe is available. Tutorial opponent. | ✅ data + 3D model + animations |
+| **Rosa**, taco truck queen | Regular | **48**, Pressure ×0.6 | `trickster`, Heat 3, hand 4 | `HANDHELD` | `COMFORT` | Onion/Stare Down deck, often applies Flustered/Rattled. | ✅ data, ⏳ 3D model |
+| **Marco**, pizza showman | Regular | **50**, Pressure ×0.6 | `showman` | `HANDHELD` | `GRILL` | **Showtime:** a Station held ≥ 2 turns glows and gets +6 Pressure on Serve; the Confident mood shows a turn earlier. Teaches reading telegraphs. | ✅ data + gimmick, ⏳ 3D model |
+| **Élodie**, rival pâtissière | Elite (Championship round 4) | **56**, Pressure ×0.85, Composure ×0.35 (LEVEL_DESIGN §7.3) | `patient` | `SWEETS` + your Reputation | `HANDHELD` (*studied* after 2 hits) | If your Counter holds ≥ 7 cards at the start of her turn, you are Rattled 1 (reads the card *count*, which is public). | ✅ data + gimmick, ⏳ 3D model |
+| **"Iron" Bruno**, butcher-turned-grill master | Boss (Championship final) | **135**, 2 phases, Pressure ×1.0 (§7.6) | `boss` | `GRILL` + your Reputation | `SWEETS` → `COMFORT` in phase 2 | Phase 1: Burnt every 2 turns (countdown icon). Phase 2 (≤50%): Heat +1 and Focus +1 each turn. | ✅ data + gimmick, ⏳ 3D model |
 
-Regulars appear in the Arena at any rival level (§5.5) and fill Championship rounds 1–3. Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty cuisine so their dishes match who they are.
+Regulars appear in the Arena at any rival level (§5.5) and fill Championship rounds 1–3. Specialty/Weakness rules are in §4.11. Full rival ladder (Heat, hand, books, Flow thresholds, kitchen pools, Tips): [LEVEL_DESIGN.md §3](LEVEL_DESIGN.md). Rival decks should lean on their Specialty so their dishes match who they are.
 
 Balancing results (300 duels, starter deck): Tony loses ±80% of the time to a simple player (98% to the smart bot), Rosa 38% / 87%, duels last ±4.7–7.5 turns, the rival takes ±4.2–4.8 actions per turn. Details: [GRAND_DESIGN.md §8.2](GRAND_DESIGN.md). Marco, Élodie and Bruno need re-tuning for the 100-Confidence scale.
 
@@ -611,7 +622,7 @@ godot/
 - [x] ~~Pixel filter~~ → **used**, on by default.
 - [x] ~~Number of Stations~~ → **2**.
 - [x] ~~Do builds need a counter?~~ → **Cuisines, rival weaknesses & Reputation** (§4.11, 24 Nov).
-- [ ] **Judges as a per-duel modifier** (e.g. a judge who likes spice: `SPICE` recipes +30%)? Stretch candidate. If added, build it on the §4.11 cuisine tags (e.g. "today's crowd craves `MEXICAN`").
+- [ ] **Judges as a per-duel modifier** (e.g. a judge who likes spice: `SPICE` recipes +30%)? Stretch candidate. If added, build it on the §4.11 kinds (e.g. "today's crowd craves `SWEETS`").
 - [ ] **Weakness/Specialty values (±6 flat)**: check in `tests/balance.gd` that every rival stays beatable without its weakness and that a weakness hit feels big but doesn't end the duel.
 - [ ] **Is telegraphing enough without Intent?** Mood + the card count on the rival's stations must be enough for defensive decisions. Check in the first playtest; if not, add a "ready glow" on rival stations that can be Served.
 - [ ] **Élodie's and Bruno's Confidence scale** for a 100-Confidence player: tune with `tests/balance.gd` when they are built.

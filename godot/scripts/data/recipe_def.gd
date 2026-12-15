@@ -13,18 +13,20 @@ extends Resource
 @export var effects: Array[EffectDef] = []
 ## Hype gained when served (GDD §4.4).
 @export var hype := 25
-## Cuisine (GDD §4.11): rivals shrug off their Specialty and are weak to one other cuisine.
-## HOME is neutral (never a weakness, specialty or reputation).
-@export_enum("HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN") var cuisine := "HOME"
+## Cuisine (GDD §4.11) = the kind of meal, never a country: rivals shrug off their Specialty and are
+## weak to one other cuisine. HOME (side dishes) is neutral (never a weakness, specialty or reputation).
+@export_enum("HOME", "BREAKFAST", "HANDHELD", "COMFORT", "GRILL", "SWEETS") var cuisine := "HOME"
 @export_multiline var text := ""
 
 ## Every cuisine (GDD §4.11). HOME first: the neutral one.
 const HOME := "HOME"
-const CUISINES: PackedStringArray = ["HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN"]
+const CUISINES: PackedStringArray = ["HOME", "BREAKFAST", "HANDHELD", "COMFORT", "GRILL", "SWEETS"]
 
 
-## "Asian", "Home", … for HUD text.
+## "Breakfast", "Sweets", "Side dish", … for HUD text.
 static func cuisine_name(c: String) -> String:
+	if c == HOME:
+		return "Side dish"
 	return c.capitalize() if c != "" else "None"
 
 

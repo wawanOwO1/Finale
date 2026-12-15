@@ -115,7 +115,7 @@ func _grunts() -> void:
 	var e := s.enemy_def(offers[1])
 	_check("the grunt fights in their style and cuisine", e.specialty == g.cuisine and e.weakness == g.weakness
 			and e.weakness != e.specialty and e.deck == GameDB.enemy(g.base).deck and e.name == g.name)
-	_check("their kitchen is their cuisine's", e.kitchen_pool == GameDB.enemy(GruntGen.KITCHENS[g.cuisine]).kitchen_pool)
+	_check("their kitchen is their cuisine's", e.kitchen_pool.map(func(c: CardDef) -> String: return c.id) == GruntGen.KITCHENS[g.cuisine])
 	var r := s.rival(offers[1])
 	_check("the grunt duels", Duel.new(s.run.duel_deck(), r.enemy, s.run.recipes(), s.run.duel_opts(s.duel_opts(r))).enemy_def.id == g.id)
 	_check("a grunt has a 2D look", not s.look(offers[1]).is_empty() and s.look({enemy = "bruno"}).body == "huge")

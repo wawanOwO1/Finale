@@ -18,7 +18,7 @@ What F5 starts is set on the **Main** node in the Inspector:
 | `Use Course` off | One single duel against `Enemy Id` (dev/practice) |
 | `Dev Deck`, `Start Hype` | Debug deck / start with Hype filled |
 | `Combo Stack` | On = the Combo Stack duel (GDD §4). Off = the old two-Station duel (legacy) |
-| Balance / Cuisine / Combo Stack groups | Tunables, measured with `tests/combo_balance.gd` |
+| Balance / Cuisine (= kind of dish, GDD §4.11) / Combo Stack groups | Tunables, measured with `tests/combo_balance.gd` |
 
 **How to play (Combo Stack, GDD §4):** cards are **dragged**. Ingredient → drag onto the **Counter**; it goes on the
 right end and order matters. Technique → drag up out of the hand and release. Recipes found as contiguous runs in the

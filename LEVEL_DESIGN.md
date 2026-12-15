@@ -17,7 +17,7 @@
 | 4 | Élodie | **Mandatory** Elite at step 6. She is the story rival. |
 | 5 | Healing | **No automatic heal after a win.** Confidence only comes back from heal recipes, the **Second Wind** modifier, the Practice Kitchen, a Kitchen Tool and events. |
 | 6 | Tony Rematch | **Cut** for now. Those slots are events/shops. |
-| 7 | Rewards | **"Learn their kitchen"**: one of the 3 card slots after a duel always comes from the beaten rival's cuisine pool. |
+| 7 | Rewards | **"Learn their kitchen"**: one of the 3 card slots after a duel always comes from the beaten rival's kitchen pool. |
 
 ---
 
@@ -28,8 +28,8 @@
 | 1 | **Tony** | Stations, Serve, Perfect Order, the first weakness hit (Omelette) | Nothing, tutorial |
 | 2/4 | **Rosa** | Statuses (Flustered / Rattled / Spicy), Composure, Fresh Salad as a cleanse | Pure offense with no defense |
 | 2/4 | **Marco** | **Reading telegraphs**: he holds a stack for 2 turns, then makes a big Serve | Ignoring the rival's mood and card count |
-| 6 | **Élodie** (Elite) | Adapting: punishes long stacks, studies your weakness hits, knows your Reputation | One combo / one cuisine for everything |
-| 9 | **"Iron" Bruno** (Boss) | Everything at once, plus a plan B when his weakness switches in phase 2 | A deck with no second cuisine |
+| 6 | **Élodie** (Elite) | Adapting: punishes long stacks, studies your weakness hits, knows your Reputation | One combo / one kind of dish for everything |
+| 9 | **"Iron" Bruno** (Boss) | Everything at once, plus a plan B when his weakness switches in phase 2 | A deck with no second kind of dish |
 
 ---
 
@@ -57,7 +57,7 @@
 
 - Each step shows its options as **encounter cards** (type icon + reward hint). A step with one option still shows the card (a single click to continue) so the rhythm stays the same.
 - **Duel encounter cards** show the rival's Specialty, and their Weakness if it is already in the Almanac (GDD §4.11). The step-2 choice is a real build decision.
-- **The step-3 Shop matters:** the first chance to buy a book that opens a new weakness (Grill → AMERICAN for Marco).
+- **The step-3 Shop matters:** the first chance to buy a book that opens a new weakness (Grill Master's Notes → GRILL for Marco).
 - Non-fight options at steps 3/5/7 are drawn from the `offers` stream (seeded), with rules:
   - the 3 non-fight steps together contain **at least 1 Shop**;
   - no type twice in a row (Shop → Shop);
@@ -75,12 +75,12 @@
 | Confidence | 54 ✅ (§7.6) | 48 ✅ | 50 ✅ | 56 ✅ | 135 ✅ (2 phases, §7.6) |
 | Pressure scale (§7.2) | ×0.55 | ×0.6 | ×0.6 | ×0.85, Composure ×0.35 (§7.3) | ×1.0 (§7.6) |
 | Heat / hand | 2 / 4 | 3 / 4 | 3 / 5 | 3 / **4** | **2** / 4 → **3** / 4 in phase 2 |
-| Books | Basics | Basics + Spice | Basics + Grill (+ Pasta / Tomato Sauce cards) | Basics + Comfort | Grill + Comfort |
+| Books | Basics | Basics + Grill | Basics + Grill + Bakery | Basics + Bakery | Grill + Comfort |
 | AI profile | greedy | trickster | showman | patient | boss |
 | Flow thresholds | 3/4/5 | 3/4/5 | 2/4/5 | 2/3/4 | 2/3/4 |
-| Specialty | ASIAN | MEXICAN | ITALIAN | FRENCH + your Reputation | AMERICAN + your Reputation |
-| Weakness | FRENCH | ASIAN | AMERICAN | MEXICAN (studied after 2 hits) | ITALIAN → FRENCH (phase 2) |
-| Kitchen pool (§4.2) | Noodles, Soy Sauce, Rice | Tortilla, Chili, Onion | Pasta, Tomato Sauce, Mushroom | Butter, Egg, Cream | — |
+| Specialty | COMFORT | HANDHELD | HANDHELD | SWEETS + your Reputation | GRILL + your Reputation |
+| Weakness | BREAKFAST | COMFORT | GRILL | HANDHELD (studied after 2 hits) | SWEETS → COMFORT (phase 2) |
+| Kitchen pool (§4.2) | Noodles, Soy Sauce, Rice | Tortilla, Chili, Onion | Flour, Tomato Sauce, Cheese | Butter, Egg, Sugar, Flour | — |
 | Tips | 20 | 30 | 30 | 50 | — |
 
 Marco / Élodie / Bruno: first tuning pass on 26 Nov with `tests/balance.gd` (§7). Bruno starts slow (Heat 2) and escalates in phase 2.
@@ -89,7 +89,7 @@ Run tuning (26 Nov, §7.2): every rival hits and blocks softer (`pressure_scale`
 ### 3.1 Marco — "Showtime" ✅ (26 Nov)
 > In the code: `EnemyDef.showtime_held` (1 = a stack kept into his next turn) and `showtime_bonus` (6). `Duel.showtime_ready()`,
 > the face-down stack gets a gold border and a *SHOWTIME!* label, the AI counts the bonus when it previews a Serve.
-- `showman` profile: holds a stack for a big dish (Mixed Grill, Classic Steak, Burger).
+- `showman` profile: holds a stack for a big dish (Pizza, Steak, Burger).
 - **Gimmick:** a Station he has **held for ≥ 2 of his turns** gets **+6 Pressure** (flat, `@export`) when Served, and the stack **glows** on his table from the moment it qualifies. The Confident mood shows a turn earlier.
 - The glow is the "ready glow" from GDD §12's open question: Marco is the test of whether telegraphing works without Intent.
 - Counter: have Composure ready on the glow turn, or race him so he Serves early.
@@ -98,15 +98,15 @@ Run tuning (26 Nov, §7.2): every rival hits and blocks softer (`pressure_scale`
 > In the code: `EnemyDef.crowded_station` (5) against the old Stations and `crowded_counter` (7) against the Combo Stack Counter, `crowded_rattled` (1), checked at the start of her turn; toast + Smug emote.
 - `patient` profile: Perfect Order, defends when her Confidence < 40%.
 - **Gimmick:** if a player Station holds ≥ 5 cards at the start of her turn, the player is Rattled 1 (reads the public card count).
-- Weakness MEXICAN is **studied** after 2 hits (`STUDIED` chip). Your Reputation counts as an extra Specialty (`KNOWN`).
-- Directly counters Burger and other long combos, and one-cuisine decks.
+- Weakness HANDHELD is **studied** after 2 hits (`STUDIED` chip). Your Reputation counts as an extra Specialty (`KNOWN`).
+- Directly counters Burger and other long combos, and decks with one kind of dish.
 
 ### 3.3 "Iron" Bruno — Boss ✅ (26 Nov, no cutscene yet)
 > In the code: `EnemyDef.flare_every` (2), `phase2_heat` (1), `phase2_focus` (1); `Duel.flare_in()` drives the *Flare in N* label on
-> his HUD, *SERIOUS* in phase 2. The phase change is a toast (*"IRON" BRUNO GETS SERIOUS! Now weak to French.*) + shake + Angry emote,
+> his HUD, *SERIOUS* in phase 2. The phase change is a toast (*"IRON" BRUNO GETS SERIOUS! Now weak to Comfort.*) + shake + Angry emote,
 > not a cutscene yet. His Stations are **not** cleared at the phase change.
 - **Phase 1 (150 → 75):** "Grill flare" every 2 turns makes the player **Burnt** (next Serve −50%). A **countdown icon** on his HUD shows the turns until the next flare. Play around it: Serve before the flare, or serve something small to eat the Burnt.
-- **Phase transition (≤ 50%):** short cutscene + announcer line *"THE IRON CHEF GETS SERIOUS!"*. Weakness switches ITALIAN → FRENCH (announced). Optional, decide in balancing: his Stations are cleared as a fair reset.
+- **Phase transition (≤ 50%):** short cutscene + announcer line *"THE IRON CHEF GETS SERIOUS!"*. Weakness switches SWEETS → COMFORT (announced). Optional, decide in balancing: his Stations are cleared as a fair reset.
 - **Phase 2 (75 → 0):** Heat +1, and **Focus +1 every turn**. An escalation clock: the player must finish, the duel cannot drag.
 - VS screen before the duel (FX F4 already has one), boss music.
 
@@ -131,18 +131,17 @@ Every pick can be skipped.
 > node (`reward_cards` 3, `kitchen_chance` 1.0, `build_weight` 2.0, `elite_book_chance` 0.33). The general pool is every card
 > except the starter basics; cards a mastered recipe uses are twice as likely. The reward screen shows real cards, the kitchen
 > card last with a gold *"From Tony's kitchen"* ribbon, plus **Skip**. Offered cards are discovered in the Almanac.
-> Pools: Tony Noodles / Soy Sauce / Rice · Rosa Tortilla / Chili / Onion · Marco Pasta / Tomato Sauce / Mushroom · Élodie Butter / Egg / Cheese
-> (Cream once it exists). The Elite's Kitchen Tool pick (1 of 2 you do not own, or Skip) is built; only Family Recipe exists so far (§7.5). Tests: `tests/sim.gd` "Rewards", `tests/course_drive.gd`.
+> Pools: Tony Noodles / Soy Sauce / Rice · Rosa Tortilla / Chili / Onion · Marco Flour / Tomato Sauce / Cheese · Élodie Butter / Egg / Sugar / Flour
+> (Flour and Sugar only once the Baker's Notebook is owned). The Elite's Kitchen Tool pick (1 of 2 you do not own, or Skip) is built; only Family Recipe exists so far (§7.5). Tests: `tests/sim.gd` "Rewards", `tests/course_drive.gd`.
 
 After a duel, **one of the 3 card slots always comes from the beaten rival's kitchen pool** (`EnemyDef.kitchen_pool`), marked with a ribbon *"From Tony's kitchen"* and the rival's small portrait. The other two slots come from the general pool (weighted to the build, like modifier offers).
 
-Why: the pools chain into the weakness loop (GDD §4.11), so each rival's ingredients are a key to a later rival:
+Why: each rival's ingredients help against a later rival (GDD §4.11):
 
 ```
-Tony   → ASIAN ingredients    → Rosa is weak to ASIAN
-Rosa   → MEXICAN ingredients  → Élodie is weak to MEXICAN
-Marco  → ITALIAN ingredients  → Bruno phase 1 is weak to ITALIAN
-Élodie → FRENCH ingredients   → Bruno phase 2 is weak to FRENCH
+Tony  → Noodles, Soy Sauce, Rice → Comfort dishes  → Rosa, and Bruno in phase 2
+Rosa  → Tortilla, Chili, Onion   → Handheld, Grill → Élodie, Marco
+Marco → Tomato Sauce, Cheese     → Comfort dishes  → Bruno in phase 2
 ```
 
 The player feels "Apis grows by learning from every opponent" without a tutorial line.
@@ -153,8 +152,9 @@ The player feels "Apis grows by learning from every opponent" without a tutorial
 |---|---|---|
 | Soy Sauce, Rice | Fried Rice | Basics ✅ (usable at once) |
 | Noodles | Ramen | Comfort Food |
-| Tortilla | Tacos / Quesadilla | Spice Route / Comfort Food |
-| Pasta, Tomato Sauce | Arrabbiata / Mac & Cheese | Spice Route / Comfort Food |
+| Tortilla | Tacos | Grill Master |
+| Pasta, Tomato Sauce | Spaghetti / Mac & Cheese / Pizza | Comfort Food / Baker's Notebook |
+| Milk, Flour, Sugar, Fruit | Pancakes, Cookies, Cake, Smoothie… | Baker's Notebook (only on offer once owned) |
 | Butter, Egg | Omelette | Basics ✅ |
 
 This gives the Shop's books a clear reason. If playtests show it is too strong, make the slot appear 50% of the time (`@export`).

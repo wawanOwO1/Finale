@@ -162,6 +162,7 @@ var _mouse := Vector2(-1000, -1000)
 
 
 func _ready() -> void:
+	(%MenuBoard as MenuBoard).pointed.connect(_on_ticket_pointed)
 	%EndTurn.pressed.connect(_end_turn)
 	%RestartButton.pressed.connect(func() -> void:
 		# The result box closes; in a run the Course Path comes next (LEVEL_DESIGN.md §2).
@@ -599,6 +600,7 @@ func _refresh() -> void:
 	# Stations: solitaire stacks with an Order Ticket each (ART_DIRECTION §6), or the one Counter.
 	_refresh_stations()
 	_refresh_combo_hud()
+	_refresh_menu_board()
 	_refresh_hints(live)
 	_placed_uid = -1
 	%EndTurn.disabled = not live
@@ -770,7 +772,7 @@ var _rival_tops := {}
 ## Light tag colors get ink text, dark ones cream.
 const DARK_TAGS: PackedStringArray = ["VEGGIE", "SPICE", "SAUCE"]
 ## Recipe Book chapter ribbon colors (Recipe Book v2 board).
-const BOOK_COLORS := {basics = Color("#3f7fae"), grill = Color("#d9a42a"), spice = Color("#d8342c"), comfort = Color("#2f8a86")}
+const BOOK_COLORS := {basics = Color("#3f7fae"), grill = Color("#d9a42a"), comfort = Color("#2f8a86"), bakery = Color("#b0566e")}
 
 
 ## The rival's side, face down (GRAND_DESIGN §3.5): how many cards sit on each station and in
@@ -952,6 +954,45 @@ func _refresh_counter() -> void:
 	_cols.append(frame)
 
 
+## Menu Board (GDD §4.5): the tickets on the rail and their tooltips.
+func _refresh_menu_board() -> void:
+	var board: MenuBoard = %MenuBoard
+	var d := duel
+	board.visible = d.combo() and not d.over()
+	if not board.visible:
+		return
+	var k := d.kitchen("player")
+	board.refresh(k.recipes, d.stack(0), d.hand, d.player.heat - (0 if k.served_this_turn else Duel.SERVE_COST))
+	var hits := board.tickets()
+	for i in hits.size():
+		var r: RecipeDef = board.entries[i].recipe
+		var steps := PackedStringArray()
+		for j in r.requires.size():
+			steps.append("%d. %s" % [j + 1, _step_text(r.requires[j])])
+		_tip(hits[i], r.name, "%s\nMult +%d · Base +%d" % ["\n".join(steps), r.combo_mult(), r.combo_base()], "book")
+
+
+## "Egg", or "any Veggie (Tomato, Onion, Mushroom)".
+func _step_text(req: String) -> String:
+	if req.begins_with("card:"):
+		return _req_name(req)
+	var names := PackedStringArray()
+	for c: CardDef in GameDB.all("cards"):
+		if c.tags.has(req):
+			names.append(c.name)
+	return "any %s (%s)" % [_req_name(req), ", ".join(names)]
+
+
+## A Menu Board ticket under the pointer numbers its cards in the hand, over the usual hints.
+func _on_ticket_pointed(entry: Dictionary) -> void:
+	if entry.is_empty() or duel == null or duel.phase != "player":
+		_refresh_hints(duel != null and duel.phase == "player")
+		return
+	for v in _views:
+		var i: int = entry.uids.find(v.card.uid)
+		v.set_hint(str(i + 1) if i >= 0 else "")
+
+
 ## Recipe hints (GDD §4.5): number the hand cards in the order that cooks the most dishes this
 ## turn (Duel.combo_plan), so a new player sees which order makes the Mult grow.
 func _refresh_hints(live: bool) -> void:
@@ -1009,7 +1050,7 @@ func _refresh_combo_hud() -> void:
 	var head := " + ".join(parts) if not parts.is_empty() else ("" if b.recipe != null else \
 			("No dish yet" if sc.cards > 0 else "Ingredients in recipe order make dishes"))
 	%ComboDishes.text = head + (" · " if head != "" and not extra.is_empty() else "") + " · ".join(extra)
-	_tip(%ComboScore, "Combo", "Base = Quality of every card + each dish's base.\nMult = 1 + each dish's Mult + 1 per Link, ×1.5 per Chain.\nDamage = Base × Mult (after statuses and cuisine).", "serve")
+	_tip(%ComboScore, "Combo", "Base = Quality of every card + each dish's base.\nMult = 1 + each dish's Mult + 1 per Link, ×1.5 per Chain.\nDamage = Base × Mult (after statuses and the rival's taste).", "serve")
 	var meter: OvercookMeter = %OvercookBox
 	meter.cap = d.overcook_cap
 	meter.value = k.overcook
@@ -1159,7 +1200,7 @@ func _fill_ticket(i: int, tk: Dictionary) -> void:
 		var seq: PackedStringArray = []
 		for r in recipe.requires:
 			seq.append(_req_name(r))
-		line = "%s\n%s.\nOrder: %s.\nCuisine: %s." % [line, recipe.text, " > ".join(seq), RecipeDef.cuisine_name(recipe.cuisine)]
+		line = "%s\n%s.\nOrder: %s.\nKind: %s." % [line, recipe.text, " > ".join(seq), RecipeDef.cuisine_name(recipe.cuisine)]
 		var reaction := duel.cuisine_reaction(recipe)
 		if reaction != "":
 			line += "\n" + _cuisine_line(reaction)
@@ -1196,7 +1237,7 @@ func _cuisine_line(kind: String) -> String:
 			return "%s can't cook this: +%d Pressure, %s is Stumped (-%d Heat next turn), +%d Hype." % [
 					n, duel.weakness_bonus, n, duel.stumped_heat, duel.weakness_hype]
 		"home":
-			return "%s's home cuisine: -%d Pressure." % [n, duel.specialty_penalty]
+			return "%s cooks this every day: -%d Pressure." % [n, duel.specialty_penalty]
 		"known":
 			return "%s came prepared for your Reputation: -%d Pressure." % [n, duel.specialty_penalty]
 	return ""
@@ -1226,7 +1267,7 @@ func _fill_rival_cuisine() -> void:
 		var known := almanac_keeper != null and almanac_keeper.almanac.knows_weakness(e.id, w)
 		var weak := _emblem_chip("WEAK", w if known else "unknown", Pal.GREEN if known else Pal.INK)
 		_tip(weak, "Weakness", _cuisine_line("weak") if known else
-				("\"%s\"\nServe the right cuisine to find out." % e.weakness_hint if e.weakness_hint != "" else "Serve the right cuisine to find out."), "book")
+				("\"%s\"\nServe the right kind of dish to find out." % e.weakness_hint if e.weakness_hint != "" else "Serve the right kind of dish to find out."), "book")
 		box.add_child(weak)
 	var rep := duel.known_cuisine()
 	if rep != "":
@@ -2293,7 +2334,7 @@ func _show_dish(side: String, recipe: RecipeDef, perfect: bool, signature: bool,
 		"weak":
 			%DishTags.add_child(_dish_tag("", "Weakness +%d" % duel.weakness_bonus, Pal.GREEN, Pal.CREAM))
 		"home":
-			%DishTags.add_child(_dish_tag("", "Home cuisine -%d" % duel.specialty_penalty, Pal.HUD_EMPTY, Pal.CREAM))
+			%DishTags.add_child(_dish_tag("", "Their specialty -%d" % duel.specialty_penalty, Pal.HUD_EMPTY, Pal.CREAM))
 		"known":
 			%DishTags.add_child(_dish_tag("", "Known -%d" % duel.specialty_penalty, Pal.PURPLE, Pal.CREAM))
 	%DishTags.visible = %DishTags.get_child_count() > 0
@@ -2446,7 +2487,7 @@ func _show_book_page(i: int) -> void:
 	%PageDishName.text = r.name.to_upper()
 	%PageDishName.k = 3 if PixelText.text_w(r.name) * 3 <= 190 else 2
 	%PageDishName.position.y = (204 if %PageDishName.k == 3 else 207) * 3.0
-	%PageDishBook.text = "%d STEPS · %s CUISINE" % [r.requires.size(), RecipeDef.cuisine_name(r.cuisine).to_upper()]
+	%PageDishBook.text = "%d STEPS · %s" % [r.requires.size(), RecipeDef.cuisine_name(r.cuisine).to_upper()]
 	for c in %DishPills.get_children():
 		c.queue_free()
 	if duel:
@@ -2486,7 +2527,7 @@ func _dish_art(r: RecipeDef) -> void:
 	for k in r.requires.size():
 		var tag := _req_tag(r.requires[k])
 		var em := 4.2 if k == 0 else 3.4
-		var ic := Ui.icon(tag, Pal.tag_color(tag), em)
+		var ic := Ui.icon(r.requires[k], Pal.tag_color(tag), em)
 		var px := Pal.em(em)
 		ic.size = Vector2.ONE * px
 		ic.position = Vector2(100 * 3.0 - px / 2.0, y * 3.0 - px / 2.0)
@@ -2569,7 +2610,7 @@ func _fill_flow(box: HBoxContainer, side: String) -> void:
 		pip.add_theme_stylebox_override("panel", Ui.box(Pal.GOLD if i < k.flow else Pal.PAPER, Pal.INK, 0.1, 1.0, 0.0))
 		meter.add_child(pip)
 	_tip(meter, "Chef's Flow %d/%d" % [k.flow, k.flow_threshold()],
-			"Each Perfect Order Serve fills 1. Full: pick 1 of 3 modifiers for the rest of the duel.", "check")
+			"Every dish you Serve fills 1. Full: pick 1 of 3 modifiers for the rest of the duel.", "check")
 	box.add_child(meter)
 	for id: String in k.modifiers:
 		var m := GameDB.modifier(id)

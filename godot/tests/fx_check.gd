@@ -444,7 +444,9 @@ func _vs(main: Node) -> void:
 	vs.play(GruntGen.enemy(grunt, 5))
 	await _real_wait(0.1)
 	_check("a rolled grunt shows their 2D look and name", vs.get_node("Clip/RightPic").visible
-			and (vs.get_node("Clip/RightPic") as ChefPortrait).look == GruntGen.look(grunt, 5)
+			and ["skin", "hair", "hat", "top", "apron", "tool"].all(func(k: String) -> bool:
+				# The VS pose changes brows and arms, so only the parts that tell who it is are compared.
+				return (vs.get_node("Clip/RightPic") as ChefPortrait).look[k] == GruntGen.look(grunt, 5)[k])
 			and vs.get_node("RightName").text == String(grunt.name).to_upper() and vs.next_look.is_empty())
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT

@@ -1,9 +1,10 @@
 [gd_resource type="Resource" script_class="EnemyDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_def.gd" id="card_def"]
-[ext_resource type="Resource" path="res://data/cards/cheese.tres" id="pool_cheese"]
-[ext_resource type="Resource" path="res://data/cards/egg.tres" id="pool_egg"]
 [ext_resource type="Resource" path="res://data/cards/butter.tres" id="pool_butter"]
+[ext_resource type="Resource" path="res://data/cards/egg.tres" id="pool_egg"]
+[ext_resource type="Resource" path="res://data/cards/sugar.tres" id="pool_sugar"]
+[ext_resource type="Resource" path="res://data/cards/flour.tres" id="pool_flour"]
 [ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/data/ai_profile.gd" id="3"]
 [ext_resource type="Resource" path="res://data/decks/elodie.tres" id="4"]
@@ -26,12 +27,12 @@ confidence = 56
 pressure_scale = 0.85
 composure_scale = 0.35
 tips = 50
-kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_butter"), ExtResource("pool_egg"), ExtResource("pool_cheese")])
-specialty = "FRENCH"
-weakness = "MEXICAN"
-weakness_hint = "Butter, cream, technique. Street food with tortillas? Not in my kitchen."
+kitchen_pool = Array[ExtResource("card_def")]([ExtResource("pool_butter"), ExtResource("pool_egg"), ExtResource("pool_sugar"), ExtResource("pool_flour")])
+specialty = "SWEETS"
+weakness = "HANDHELD"
+weakness_hint = "Butter, sugar, technique. Food you hold in your hands? Not in my kitchen."
 deck = ExtResource("4")
-books = PackedStringArray("basics", "comfort")
+books = PackedStringArray("basics", "bakery")
 max_heat = 3
 hand_size = 4
 ai = SubResource("ai")

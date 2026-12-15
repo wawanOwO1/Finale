@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "milk"
+name = "Milk"
+type = 0
+cost = 0
+needs_book = "bakery"
+tags = Array[String](["DAIRY"])
+quality = 1
+text = "Quality 1"

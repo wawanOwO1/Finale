@@ -27,14 +27,14 @@ extends Resource
 
 @export_group("Cuisine (GDD §4.11)")
 ## Home cuisine: your dishes of it hit for less ("Seen it before"). Always public.
-@export_enum("HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN") var specialty := "HOME"
+@export_enum("HOME", "BREAKFAST", "HANDHELD", "COMFORT", "GRILL", "SWEETS") var specialty := "HOME"
 ## The cuisine they never learned: your dishes of it hit harder and Stump them. "???" in the
 ## Almanac until you hit it once. HOME = no weakness.
-@export_enum("HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN") var weakness := "HOME"
+@export_enum("HOME", "BREAKFAST", "HANDHELD", "COMFORT", "GRILL", "SWEETS") var weakness := "HOME"
 ## Pre-duel hint at the weakness (shown on the rival's HUD badge while it is still unknown).
 @export_multiline var weakness_hint := ""
 ## Boss: below `phase2_at` of their Confidence the weakness switches to this. HOME = never.
-@export_enum("HOME", "ASIAN", "MEXICAN", "ITALIAN", "FRENCH", "AMERICAN") var weakness_phase2 := "HOME"
+@export_enum("HOME", "BREAKFAST", "HANDHELD", "COMFORT", "GRILL", "SWEETS") var weakness_phase2 := "HOME"
 @export_range(0.0, 1.0, 0.05) var phase2_at := 0.5
 ## Élodie: after this many weakness hits she has "studied" it and it stops working. 0 = never.
 @export_range(0, 10) var studies_weakness_after := 0
