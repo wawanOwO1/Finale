@@ -614,9 +614,15 @@ func _refresh() -> void:
 	%PlayerHp.text = "%d/%d" % [d.player.confidence, d.player.max_confidence]
 	var pips := %HeatRow.get_children().filter(func(n: Node) -> bool: return n is TextureRect)
 	for i in pips.size():
-		pips[i].texture = heat_pip_on if i < d.player.heat else heat_pip_off
+		var pip := heat_pip_on if i < d.player.heat else heat_pip_off
+		# Spent or gained Heat pops its pip.
+		if pips[i].texture != pip:
+			pips[i].texture = pip
+			_bump(pips[i], 1.5)
 	%HeatText.text = str(d.player.heat)
 	%IconShield.modulate.a = 1.0 if d.player.composure > 0 else 0.35
+	if %ShieldValue.text != str(d.player.composure) and d.player.composure > 0:
+		_bump(%IconShield, 1.3)
 	%ShieldValue.text = str(d.player.composure)
 	%ShieldValue.visible = d.player.composure > 0
 	_fill_statuses(%PlayerStatuses, d.player)

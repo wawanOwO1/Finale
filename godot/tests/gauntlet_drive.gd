@@ -42,6 +42,7 @@ func _initialize() -> void:
 	await _finish(true)
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
+	await _wait(1.2)  # Tips count up
 	_check("results show the Small table Tips, no XP bar", town.is_open("Results") and "+%d Tips" % g.table_tips.small in _text("%ResultsLines")
 			and not "XP" in _text("%ResultsLines"))
 	await _press("ok")

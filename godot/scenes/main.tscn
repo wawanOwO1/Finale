@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/town/town.tscn" id="town"]
 [ext_resource type="PackedScene" path="res://scenes/ui/coach.tscn" id="coach"]
 [ext_resource type="Script" path="res://scripts/opengame_host.gd" id="opengame_host"]
+[ext_resource type="Script" path="res://scripts/ui/fx/button_juice.gd" id="button_juice"]
 
 [sub_resource type="AtlasTexture" id="counter_front_tex"]
 atlas = ExtResource("pass_counter")
@@ -294,3 +295,6 @@ course_def = ExtResource("course_market")
 
 [node name="OpenGameHost" type="Node" parent="."]
 script = ExtResource("opengame_host")
+
+[node name="ButtonJuice" type="Node" parent="."]
+script = ExtResource("button_juice")

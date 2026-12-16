@@ -37,6 +37,13 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 @export var picker_scale := 3.0
 ## A card on the starting kitchen screen (stage px).
 @export var kitchen_card_size := Vector2(480, 600)
+## Title menu: top of the first button, and the gap between rows (stage px).
+@export var title_menu_y := 450.0
+@export var title_menu_gap := 30.0
+## Buttons and cards of a screen pop in one after another, this many seconds apart (0 = all at once).
+@export_range(0.0, 0.2, 0.01) var stagger := 0.04
+## Results: seconds the Tips and XP take to count up.
+@export_range(0.1, 2.0, 0.05) var count_time := 0.7
 ## Seconds for a screen to fade in.
 @export var fade_time := 0.22
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
@@ -55,7 +62,7 @@ var _open_screen: Control
 func _ready() -> void:
 	_screens = [%Title, %DayCard, %Street, %Lobby, %Board, %Kitchens, %Results, %LevelUp, %Picker, %Market,
 			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen, %Ante]
-	for b: Button in [%GauntletButton, %ContinueButton, %NewRunButton, %DayContinue, %ResultsContinue, %BracketFight,
+	for b: Button in [%DayContinue, %ResultsContinue, %BracketFight,
 			%EndButton, %AnteFight]:
 		Ui.px_button(b, "big", 30, 36.0, 0.0)
 	for b: Button in [%LevelSkip, %PickerSkip, %TipsButton, %AnteSkip]:
@@ -105,10 +112,61 @@ func close() -> void:
 func title(saved: Season, gauntlet_note := "") -> String:
 	%GauntletInfo.text = gauntlet_note
 	%ContinueButton.visible = saved != null
+	_layout_title(saved != null)
 	%ContinueInfo.text = "Day %d  ·  Level %d  ·  %d Tips" % [saved.day, saved.level, saved.run.tips] if saved else ""
 	_show_tips_state()
 	_open(%Title)
+	_title_intro()
 	return String(await picked)
+
+
+## The menu column: the saved run first, then the Gauntlet, then a new Season. Only the first button is
+## gold, so the eye knows where to go.
+func _layout_title(has_save: bool) -> void:
+	var rows: Array = [[%GauntletButton, %GauntletInfo], [%NewRunButton, null]]
+	if has_save:
+		rows.push_front([%ContinueButton, %ContinueInfo])
+	%ContinueInfo.visible = has_save
+	var y := title_menu_y if has_save else title_menu_y + 50.0
+	for i in rows.size():
+		var b: Button = rows[i][0]
+		Ui.px_button(b, "big" if i == 0 else "tan", 30, 36.0, 0.0)
+		b.position.y = y
+		y += b.size.y
+		if rows[i][1]:
+			rows[i][1].position.y = y + 8.0
+			y += 44.0
+		y += title_menu_gap
+
+
+## The ribbon drops in, the letters land one by one, then the buttons rise (about 0.8 s; the buttons can
+## be clicked from the first frame).
+func _title_intro() -> void:
+	if _title_tw and _title_tw.is_valid():
+		_title_tw.kill()
+	_title_tw = create_tween().set_parallel()
+	var logo: Control = %Logo
+	logo.pivot_offset = logo.size / 2.0
+	logo.scale = Vector2(0.0, 1.0)
+	_title_tw.tween_property(logo, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var i := 0
+	for l: Control in logo.get_children():
+		if not l.has_meta("rest_y"):
+			l.set_meta("rest_y", l.position.y)
+		var y: float = l.get_meta("rest_y")
+		l.position.y = y - 150.0
+		l.modulate.a = 0.0
+		var at := 0.18 + 0.06 * i
+		_title_tw.tween_property(l, "modulate:a", 1.0, 0.05).set_delay(at)
+		_title_tw.tween_property(l, "position:y", y, 0.3).set_delay(at).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		i += 1
+	%Tagline.modulate.a = 0.0
+	_title_tw.tween_property(%Tagline, "modulate:a", 1.0, 0.3).set_delay(0.6)
+
+
+var _title_tw: Tween
+## Tips shown in the HUD chips last time (-1 = not yet).
+var _hud_tips := -1
 
 
 ## Tips On = the Coach is on; turning them back on shows every tip again from the start.
@@ -220,7 +278,38 @@ func results(won: bool, enemy_name: String, res: Dictionary) -> void:
 	if res.get("healed", 0) > 0:
 		%ResultsLines.add_child(_line("confidence", "+%d Confidence before the next round" % res.healed, TXT))
 	_open(%Results)
+	_results_intro(res)
 	await picked
+
+
+## The title drops in, then the lines land one by one; Tips count up and the XP bar fills.
+func _results_intro(res: Dictionary) -> void:
+	var tw := create_tween().set_parallel()
+	var audio := get_node_or_null("/root/Audio")
+	var head: Control = %ResultsTitle
+	head.pivot_offset = head.size / 2.0
+	head.scale = Vector2.ONE * 1.5
+	tw.tween_property(head, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var i := 0
+	for row: Control in %ResultsLines.get_children():
+		var wait := 0.25 + 0.22 * i
+		row.modulate.a = 0.0
+		tw.tween_property(row, "modulate:a", 1.0, 0.12).set_delay(wait)
+		if audio:
+			tw.tween_callback(audio.play_event.bind("stack_note", {step = i * 2, volume_db = -2.0})).set_delay(wait)
+		for bar in row.find_children("*", "ProgressBar", true, false):
+			var to: float = bar.value
+			bar.step = 0.01
+			# A level-up starts over from an empty bar; else it fills from the XP before this duel.
+			bar.value = maxf(0.0, to - float(res.get("xp", 0)))
+			tw.tween_property(bar, "value", to, count_time).set_delay(wait + 0.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		i += 1
+	var tips: int = res.get("tips", 0)
+	if tips > 0:
+		# The Tips line is always the first one.
+		var l: Label = %ResultsLines.get_child(0).find_children("*", "Label", true, false)[0]
+		l.custom_minimum_size.x = l.get_minimum_size().x
+		tw.tween_method(func(v: float) -> void: l.text = "+%d Tips" % roundi(v), 0.0, float(tips), count_time).set_delay(0.25)
 
 
 ## Level-up (GDD §5.5): pick 1 of 3 run modifiers. Returns the index, -1 = skip.
@@ -408,6 +497,8 @@ func toast(text: String) -> void:
 # ================================================================ building blocks
 
 func _open(screen: Control, hud := false, door := false, door_label := "Street") -> void:
+	# A shop opens itself again after every purchase: no fade or pop-in then.
+	var again := visible and _open_screen == screen
 	visible = true
 	_open_screen = screen
 	for s in _screens:
@@ -417,14 +508,47 @@ func _open(screen: Control, hud := false, door := false, door_label := "Street")
 		_fill_hud()
 	%Door.visible = door
 	%DoorLabel.text = door_label
+	if again:
+		return
 	screen.modulate.a = 0.0
 	create_tween().tween_property(screen, "modulate:a", 1.0, fade_time)
+	_stagger_in(screen)
+
+
+## A screen's buttons and cards pop in one after another. Only scale and alpha move, so containers, the
+## idle bob and clicks are not disturbed. The street's invisible building hotspots stay out of it.
+func _stagger_in(screen: Control) -> void:
+	if stagger <= 0.0:
+		return
+	var n := 0
+	for b: BaseButton in screen.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.has_meta("no_juice"):
+			continue
+		var tw := b.create_tween().set_parallel()
+		var wait := 0.05 + stagger * mini(n, 12)
+		b.modulate.a = 0.0
+		tw.tween_property(b, "modulate:a", 1.0, 0.14).set_delay(wait)
+		# The size is only known after the containers sorted: pivot and scale start with the delay.
+		tw.tween_callback(func() -> void:
+			b.pivot_offset = b.size / 2.0
+			b.scale = Vector2.ONE * 0.86).set_delay(wait)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.24).from(Vector2.ONE * 0.86).set_delay(wait + 0.01) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		n += 1
 
 
 func _fill_hud() -> void:
 	_clear(%Hud)
 	var run := season.run
-	%Hud.add_child(_chip("tips", str(run.tips), "Tips"))
+	var tips := _chip("tips", str(run.tips), "Tips")
+	%Hud.add_child(tips)
+	if run.tips != _hud_tips and _hud_tips >= 0:
+		# Tips earned or spent: the chip hops.
+		var tw := tips.create_tween()
+		tw.tween_callback(func() -> void: tips.pivot_offset = tips.size / 2.0).set_delay(0.02)
+		tw.tween_property(tips, "scale", Vector2.ONE * 1.2, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(tips, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hud_tips = run.tips
 	var g := season as Gauntlet
 	var lv := _chip("", "Lv %d" % season.level, "Head Chef = level up" if g else "%d / %d XP" % [season.xp, season.xp_for_next()], K_GOLD_HI)
 	%Hud.add_child(lv)
@@ -456,6 +580,7 @@ func _chip(icon_name: String, value: String, note: String, value_color := TXT) -
 
 func _style_hotspot(hot: Button) -> void:
 	hot.flat = true
+	hot.set_meta("no_juice", true)
 	hot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty := StyleBoxEmpty.new()
 	# Hover: a soft gold wash over the building, square like the pixel art (no rounded glow).

@@ -34,6 +34,7 @@ func _initialize() -> void:
 	await _finish(true)
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
+	await _wait(1.2)  # Tips count up
 	_check("results show the starter purse", town.is_open("Results") and "+100 Tips" in _text("%ResultsLines"))
 	_shot("s2_results")
 	await _press("ok")
@@ -85,6 +86,7 @@ func _initialize() -> void:
 	_check("a free-day loss says Continue", ui.get_node("%RestartButton").text == "Continue")
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
 	await _wait(0.5)
+	await _wait(1.2)  # Tips count up
 	_check("results show the lost Tips", town.is_open("Results") and "lost duel" in _text("%ResultsLines"))
 	_shot("s6_defeat")
 	await _press("ok")
