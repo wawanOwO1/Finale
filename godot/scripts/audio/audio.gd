@@ -90,9 +90,8 @@ const RIVAL_DB := -5.0
 ## Losing this share of max Confidence at once is a full-intensity hit (FxDirector's big hit is 0.25).
 const HIT_FULL := 0.25
 
-## Two players so tracks crossfade.
+## Three players: one song in, and up to two still fading out.
 var _music: Array[AudioStreamPlayer] = []
-var _active := 0
 var _music_key := ""
 var _voices: Array[AudioStreamPlayer] = []
 var _fade_tw: Tween
@@ -109,7 +108,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for k in LOOPING:
 		MUSIC[k].loop = true
-	for i in 2:
+	for i in 3:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"Music"
 		add_child(p)
@@ -132,25 +131,36 @@ func _on_button_pressed() -> void:
 	sfx("ui_click")
 
 
-## Crossfade to a MUSIC key ("" = fade out). Same key again keeps playing.
-func play_music(key: String) -> void:
+## Crossfade to a MUSIC key over `fade` seconds ("" = only fade out). Same key again keeps playing.
+## Every other song fades from the volume it has right now and stops, so quick changes never leave one behind.
+func play_music(key: String, fade := FADE) -> void:
 	if key == _music_key:
 		return
 	_music_key = key
-	var old := _music[_active]
-	_active = 1 - _active
-	var nxt := _music[_active]
 	if _fade_tw and _fade_tw.is_valid():
 		_fade_tw.kill()
-	_fade_tw = create_tween().set_parallel()
-	if old.playing:
-		_fade_tw.tween_property(old, "volume_db", -60.0, FADE)
-		_fade_tw.chain().tween_callback(old.stop)
+	var nxt: AudioStreamPlayer = null
 	if key != "":
+		# A free player, or the quietest one when all are still fading.
+		nxt = _music[0]
+		for p in _music:
+			if not p.playing:
+				nxt = p
+				break
+			if p.volume_linear < nxt.volume_linear:
+				nxt = p
+		nxt.stop()
+	_fade_tw = create_tween().set_parallel()
+	_fade_tw.tween_interval(fade)
+	for p in _music:
+		if p != nxt and p.playing:
+			_fade_tw.tween_property(p, "volume_linear", 0.0, fade)
+			_fade_tw.tween_callback(p.stop).set_delay(fade)
+	if nxt:
 		nxt.stream = MUSIC[key]
-		nxt.volume_db = -60.0
+		nxt.volume_linear = 0.0
 		nxt.play()
-		_fade_tw.tween_property(nxt, "volume_db", 0.0, FADE)
+		_fade_tw.tween_property(nxt, "volume_linear", 1.0, fade)
 
 
 func sfx(key: String, volume_db := 0.0, pitch := 1.0) -> void:

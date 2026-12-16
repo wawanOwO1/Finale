@@ -154,6 +154,7 @@ func _initialize() -> void:
 	duel.kitchen("player").flow = -10
 	if duel.can_serve(0).ok:
 		# Head room: a lucky Weak or Flow roll must not knock the rival out before the rival-turn checks.
+		duel.enemy.max_confidence += 1000
 		duel.enemy.confidence += 1000
 		var rival_before := duel.enemy.confidence
 		await _click(_serve_button(ui, 0).get_global_rect().get_center())
@@ -163,8 +164,19 @@ func _initialize() -> void:
 		_check("each card of the tally rings a higher note", ui._cu_step >= 2)
 		_shot("5d_countup")
 		_crop("5e_countup", Rect2(0.1, 0.35, 0.8, 0.45))
-		await _wait_served(duel)
+		# The attack: the bar drops bolt by bolt while the duel itself still waits for the last one.
+		var bar: HpBar = ui.hp_bar("enemy")
+		var steps := {}
+		var t0 := Time.get_ticks_msec()
+		while not duel.served_this_turn and Time.get_ticks_msec() - t0 < 9000:
+			steps[bar.ratio] = true
+			if steps.size() == 4 and not steps.has("shot"):
+				steps["shot"] = true
+				_shot("5g_attack")
+			await process_frame
+		_check("the Confidence bar drops card by card (%d values)" % steps.size(), steps.size() >= 6)
 		await _wait(0.35)
+		_check("the bar ends on the real Confidence", is_equal_approx(bar.ratio, float(duel.enemy.confidence) / duel.enemy.max_confidence))
 		_shot("6_served")
 		_crop("6a_served", Rect2(0.0, 0.1, 0.75, 0.45))
 		_check("the bell serves the whole Counter (%d damage, heat %d, locked %s)" % [rival_before - duel.enemy.confidence,

@@ -4,9 +4,19 @@ extends Control
 ## Confidence bar (HUD v2): ink frame, dark track, flat fill with a light top edge, a blue
 ## Composure cap on the right when shield > 0, and "now/max" text in the middle.
 
+## The real value. The drawn bar runs after it: the fill drops fast and a pale trail drains behind it;
+## a heal fills up behind a green preview. snap() skips that (a new duel).
 @export_range(0.0, 1.0) var ratio := 1.0:
 	set(v):
-		ratio = clampf(v, 0.0, 1.0)
+		v = clampf(v, 0.0, 1.0)
+		if v < ratio:
+			_trail_wait = trail_wait
+			_jolt = 1.0
+		ratio = v
+		if Engine.is_editor_hint() or not is_inside_tree():
+			snap()
+		else:
+			set_process(true)
 		queue_redraw()
 @export var shield := 0:
 	set(v):
@@ -32,6 +42,49 @@ extends Control
 		queue_redraw()
 var crack_seed := 0
 
+@export_group("Motion")
+@export var trail_color := Color("#f6d7a0")
+@export var heal_color := Color("#8fbf6a")
+## Seconds the trail waits after the last hit before it drains.
+@export_range(0.0, 1.0, 0.01) var trail_wait := 0.28
+## Share of the bar the trail drains per second.
+@export_range(0.1, 4.0, 0.05) var trail_speed := 0.9
+## Sideways jolt on a loss (px).
+@export var jolt_px := 6.0
+@export_group("")
+
+var _shown := 1.0
+var _trail := 1.0
+var _trail_wait := 0.0
+var _jolt := 0.0
+
+
+func _ready() -> void:
+	snap()
+
+
+## Draw the real value at once.
+func snap() -> void:
+	_shown = ratio
+	_trail = ratio
+	_jolt = 0.0
+	set_process(false)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_shown = move_toward(_shown, ratio, delta * (6.0 if ratio < _shown else 0.7))
+	_jolt = move_toward(_jolt, 0.0, delta * 5.0)
+	_trail_wait -= delta
+	if _trail < _shown:
+		_trail = _shown
+	elif _trail_wait <= 0.0:
+		_trail = move_toward(_trail, _shown, delta * trail_speed)
+	queue_redraw()
+	if _shown == ratio and _trail == ratio and _jolt == 0.0:
+		set_process(false)
+
+
 @export_group("Sprite skin")
 ## The Pass skin (art/the_pass): when set, the frame sprite is drawn over the whole bar and the
 ## fill sprite is cropped to `ratio` inside the trough. Colors above are then only for text/cracks.
@@ -50,6 +103,8 @@ var crack_seed := 0
 
 
 func _draw() -> void:
+	if _jolt > 0.0:
+		draw_set_transform(Vector2(roundf(sin(_jolt * 18.0) * _jolt * jolt_px), 0.0))
 	if frame_texture:
 		_draw_skinned()
 		return
@@ -62,7 +117,9 @@ func _draw() -> void:
 	var cap_w := 0.0
 	if shield > 0:
 		cap_w = maxf(size.y * 1.1, font.get_string_size(str(shield), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(font_size * 0.8)).x + 14.0)
-	var w := (inner.size.x - cap_w) * ratio
+	var full := inner.size.x - cap_w
+	var w := full * _shown
+	_draw_motion(inner, full)
 	if w > 0.0:
 		var f := Rect2(inner.position + Vector2(2, 2), Vector2(maxf(0.0, w - 4.0), inner.size.y - 4.0))
 		draw_rect(f, fill_color)
@@ -86,7 +143,9 @@ func _draw_skinned() -> void:
 	if shield_cap and shield > 0:
 		cap_w = maxf(inner.size.y * 1.4, font.get_string_size(str(shield), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(font_size * 0.8)).x + 10.0)
 	draw_texture_rect(frame_texture, Rect2(Vector2.ZERO, size), false)
-	var w := (inner.size.x - cap_w) * ratio
+	var full := inner.size.x - cap_w
+	var w := full * _shown
+	_draw_motion(inner, full)
 	if w > 0.0 and fill_texture:
 		var ts := fill_texture.get_size()
 		draw_texture_rect_region(fill_texture, Rect2(inner.position, Vector2(w, inner.size.y)), Rect2(Vector2.ZERO, Vector2(ts.x * w / inner.size.x, ts.y)))
@@ -100,6 +159,14 @@ func _draw_skinned() -> void:
 	if crack > 0.0:
 		_cracks(inner)
 	_text(Rect2(inner.position, Vector2(inner.size.x - cap_w, inner.size.y)), text, font_size)
+
+
+## Behind the fill: the pale trail of a loss, the green preview of a heal.
+func _draw_motion(inner: Rect2, full: float) -> void:
+	if _trail > _shown:
+		draw_rect(Rect2(inner.position, Vector2(full * _trail, inner.size.y)), trail_color)
+	elif ratio > _shown:
+		draw_rect(Rect2(inner.position, Vector2(full * ratio, inner.size.y)), heal_color)
 
 
 ## Two jagged ink lines top to bottom, with a light edge, on a 2 px step so they read as pixel art.

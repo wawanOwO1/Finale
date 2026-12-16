@@ -408,6 +408,33 @@ func _combo_stack() -> void:
 	plain.kitchen("player").signature_armed = false
 	plain.kitchen("player").heckled = true
 	check("combo: Heckle blocks Chains (none here, flag kept)", plain.combo_score().heckled)
+	# The per-card attack (Serve): shares always add up to the real hit.
+	var sh := combo_duel(507)
+	sh.stations[0] = inst(["bread", "beef", "tomato", "bread", "butter", "egg", "onion"])
+	var split := sh.hit_shares()
+	check("shares: worked example 54 68 54 95 99 58 58", split.cards == ([54, 68, 54, 95, 99, 58, 58] as Array[int]), str(split))
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 11
+	var pool: Array = []
+	for cid in ["bread", "beef", "tomato", "butter", "egg", "onion", "rice", "cheese", "flour", "milk", "garlic", "pasta"]:
+		if GameDB.card(cid) != null:
+			pool.append(cid)
+	var bad := ""
+	for _t in 500:
+		var ids: Array = []
+		for _n in srng.randi_range(0, 9):
+			ids.append(pool[srng.randi() % pool.size()])
+		sh.stations[0] = inst(ids)
+		sh.player.statuses = {rattled = 1} if srng.randf() < 0.2 else ({flustered = 2} if srng.randf() < 0.3 else {})
+		var got := sh.hit_shares()
+		var total: int = got.bonus
+		for n: int in got.cards:
+			total += n
+			if n < 0:
+				bad = str(ids)
+		if total != sh.combo_score().hit or got.bonus < 0 or got.cards.size() != ids.size():
+			bad = "%s %s vs %d" % [ids, got, sh.combo_score().hit]
+	check("shares: 500 random Counters add up to the hit", bad == "", bad)
 	check("combo: Free Move never offered", not combo_duel(505)._make_offer("player").any(
 			func(m: ModifierDef) -> bool: return m.id == "free_move"))
 

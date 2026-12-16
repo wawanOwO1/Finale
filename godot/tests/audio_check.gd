@@ -105,6 +105,17 @@ func _initialize() -> void:
 	duel.duel_ended.emit("player")
 	_check("win -> victory music", audio._music_key == "victory")
 	_check("win -> round won sfx", _playing(audio, "round_won"))
+	# Continue: the victory song fades away under the menu song; quick changes leave exactly one song.
+	await create_timer(0.7).timeout
+	audio.play_music("menu", 0.3)
+	_check("Continue: both songs play during the fade", _songs(audio) == 2)
+	await create_timer(0.5).timeout
+	_check("Continue: only the menu song is left", _songs(audio) == 1 and _loudest(audio) == audio.MUSIC["menu"])
+	for key in ["battle", "victory", "", "game_over", "menu", "battle"]:
+		audio.play_music(key, 0.2)
+		await process_frame
+	await create_timer(0.5).timeout
+	_check("six quick changes leave one song at full volume", _songs(audio) == 1 and _loudest(audio) == audio.MUSIC["battle"])
 
 	# Chef's Flow offer and a Serve that hits the rival's weakness have their own sounds.
 	var choices: Array[ModifierDef] = []
@@ -165,6 +176,18 @@ func _note_pitch(audio: Node) -> float:
 		if v.playing and v.stream in streams:
 			return v.pitch_scale
 	return NAN
+
+
+func _songs(audio: Node) -> int:
+	return audio._music.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size()
+
+
+## The song at full volume (null = none).
+func _loudest(audio: Node) -> AudioStream:
+	for p: AudioStreamPlayer in audio._music:
+		if p.playing and is_equal_approx(p.volume_linear, 1.0):
+			return p.stream
+	return null
 
 
 func _stop_all(audio: Node) -> void:

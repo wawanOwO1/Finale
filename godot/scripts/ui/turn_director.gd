@@ -80,6 +80,10 @@ func rival_turn() -> void:
 			await ui.rival_think(think)
 		if not _live(d):
 			break
+		if next == "serve":
+			await ui.rival_windup()
+			if not _live(d):
+				break
 		var a := d.enemy_step()
 		if a.kind == "end" or a.kind == "none":
 			break

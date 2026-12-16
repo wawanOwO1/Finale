@@ -92,16 +92,32 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export_group("Serve count-up")
 ## Balatro-style tally before a Counter Serve lands. Holding the mouse or Space plays it faster.
 @export var serve_countup := true
-@export_range(0.05, 1.0, 0.01) var countup_card_time := 0.3
-@export_range(0.05, 1.0, 0.01) var countup_dish_time := 0.36
-@export_range(0.05, 1.0, 0.01) var countup_link_time := 0.26
-@export_range(0.1, 1.5, 0.01) var countup_slam_time := 0.5
-@export_range(0.1, 1.5, 0.01) var countup_fly_time := 0.45
+@export_range(0.05, 1.0, 0.01) var countup_card_time := 0.16
+@export_range(0.05, 1.0, 0.01) var countup_dish_time := 0.27
+@export_range(0.05, 1.0, 0.01) var countup_link_time := 0.17
+@export_range(0.1, 1.5, 0.01) var countup_slam_time := 0.4
+## How far a counted card springs up, and how far it stays raised (px).
+@export var countup_lift := 40.0
+@export var countup_rest := 24.0
 @export_range(1.0, 6.0, 0.5) var countup_hold_speed := 3.0
 ## Every tally step rings the next note of data/sfx/stack_note.tres (do, re, mi, …), so a longer combo
 ## climbs higher. Highest note (7 = one octave up), and the level on top of the event's own.
 @export_range(7, 21) var countup_top_note := 16
 @export_range(-12.0, 12.0, 0.5) var countup_note_db := 5.0
+@export_group("Serve attack")
+## Dish note: top edge of its box for a rival Serve, and for Apis's Counter Serve.
+@export var banner_y := 528.0
+@export var banner_combo_y := 162.0
+@export_range(0.1, 1.5, 0.01) var attack_charge_time := 0.55
+## Seconds between two cards' bolts; a big Counter fires faster to stay under attack_max_time.
+@export_range(0.05, 0.5, 0.01) var attack_gap := 0.16
+@export_range(0.3, 3.0, 0.05) var attack_max_time := 1.3
+## Energy ball, from the middle of the score slot.
+@export var attack_ball_offset := Vector2(0, -150)
+@export_range(0.0, 0.5, 0.01) var attack_shake := 0.14
+## First damage number, from the corner of the rival's tray, and the step to the next column / row.
+@export var hit_number_at := Vector2(30, 14)
+@export var hit_number_step := Vector2(135, 46)
 @export_group("Drag + drop")
 ## Held card: extra size on top of the hand scale while its arrow is out.
 @export_range(1.0, 1.6, 0.01) var hold_scale := 1.12
@@ -172,6 +188,7 @@ var _mouse := Vector2(-1000, -1000)
 
 func _ready() -> void:
 	(%MenuBoard as MenuBoard).pointed.connect(_on_ticket_pointed)
+	(%ServeFx as ServeFx).bolt_landed.connect(_on_bolt_landed)
 	%EndTurn.pressed.connect(_end_turn)
 	%RestartButton.pressed.connect(func() -> void:
 		# The result box closes; in a run the Course Path comes next (LEVEL_DESIGN.md §2).
@@ -262,7 +279,15 @@ func bind(d: Duel) -> void:
 		var bad := StatusDefs.is_debuff(status)
 		_float(_anchor(target), "%s %d" % [StatusDefs.display_name(status), amount],
 				Color("#b46ad6") if bad else Color("#7ac36a"), 1.1, status, 0.24))
+	_strike = {}
+	_counted = false
+	(%ServeFx as ServeFx).clear()
+	%Hand.modulate = Color.WHITE
+	%MenuBoard.modulate = Color.WHITE
+	%CounterMarks.modulate = Color.WHITE
 	_refresh()
+	for side in ["player", "enemy"]:
+		hp_bar(side).snap()
 	_intro()
 
 
@@ -369,6 +394,9 @@ func serve_button(station: int) -> BaseButton:
 func serve_rect(side: String) -> Rect2:
 	if side == "enemy":
 		return target_rect("enemy") if focus_mode else %RivalKitchen.get_global_rect()
+	# The per-card attack lands on the rival, so its final hit plays there too.
+	if not _strike.is_empty():
+		return %RivalPortrait.get_global_rect()
 	var si := duel.last_served_station if duel else -1
 	if si >= 0 and si < _cols.size() and is_instance_valid(_cols[si]):
 		return _cols[si].get_global_rect()
@@ -1519,11 +1547,13 @@ func _serve(i: int) -> void:
 		return
 	if duel.combo() and serve_countup and duel.can_serve(i).ok and not duel.stack(i).is_empty():
 		_busy = true
+		_hide_tip()
 		await _combo_countup(duel.combo_score())
 		_busy = false
 		if duel == null:
 			return
 	_report(duel.serve(i))
+	_strike = {}
 
 
 # ---------------------------------------------------------------- Serve count-up (layout D)
@@ -1538,6 +1568,7 @@ var _counted := false
 
 func _cu_wait(t: float) -> void:
 	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE)
+	(%ServeFx as ServeFx).speed = countup_hold_speed if held else 1.0
 	await get_tree().create_timer(t / (countup_hold_speed if held else 1.0)).timeout
 
 
@@ -1568,9 +1599,11 @@ func _cu_pop(c: Control, amount := 1.18) -> void:
 	tw.tween_property(c, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Balatro-style tally: each card lights and adds its Quality to Base (blue), each dish bracket
-## flashes its +Mult (red), each Link adds +1, Chains multiply; then the slot slams the damage and
-## it flies to the rival's Confidence. ~4 s for 7 cards; hold the mouse or Space for ×3.
+## The Serve (GDD §4.5): count, charge, attack. Each card rises, lights and stays up while it adds its
+## Quality to Base (blue); each dish hops and adds its Mult (red), then Links and Chains; the slot slams
+## the damage. Light runs from the cards into an energy ball, and every card strikes on its own with its
+## share of the hit (Duel.hit_shares). The Confidence bar shows a preview: duel.serve() runs once, when the
+## last bolt lands. About 5 s for 7 cards; hold the mouse or Space for ×3.
 func _combo_countup(sc: Dictionary) -> void:
 	_counting = true
 	_cu_step = -1
@@ -1582,48 +1615,46 @@ func _combo_countup(sc: Dictionary) -> void:
 	%ComboMult.text = "1"
 	%ComboScoreText.text = "?"
 	var st := duel.stack(0)
-	for k in mini(st.size(), _counter_cards.size()):
-		var card := _counter_cards[k]
-		if not is_instance_valid(card):
-			continue
-		var y := card.position.y
-		var tw := create_tween()
-		tw.tween_property(card, "position:y", y - 16.0, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(card, "modulate", Color(1.35, 1.3, 1.15), 0.08)
-		tw.tween_property(card, "position:y", y, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(card, "modulate", Color.WHITE, 0.25)
+	var cards := _counter_cards.slice(0, st.size())
+	var marks: CounterMarks = %CounterMarks
+	var marks_y := marks.position.y
+	create_tween().tween_property(marks, "position:y", marks_y - countup_rest, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for k in cards.size():
+		_cu_raise(cards[k])
 		var q: int = st[k].def.quality
 		base += q
-		_float(card.get_global_rect().get_center() + Vector2(0, -counter_card_size.y * 0.55), "+%d" % q, blue, 1.3)
+		_float(cards[k].get_global_rect().get_center() + Vector2(0, -counter_card_size.y * 0.6), "+%d" % q, blue, 1.7)
 		%ComboBase.text = str(base)
 		_cu_pop(%BaseBox)
 		_cu_note()
 		await _cu_wait(countup_card_time)
-	var cm: CounterMarks = %CounterMarks
-	var cm_x := cm.get_global_transform()
-	for di in mini(sc.dishes.size(), cm.dishes.size()):
-		var r: RecipeDef = sc.dishes[di].recipe
+	for di in mini(sc.dishes.size(), marks.dishes.size()):
+		var dish: Dictionary = sc.dishes[di]
+		var r: RecipeDef = dish.recipe
 		base += r.combo_base()
 		mult += r.combo_mult()
-		var at: Vector2 = cm_x * cm.tag_center(di)
-		_float(at + Vector2(0, -Pal.em(1.2)), "+%d Mult" % r.combo_mult(), red, 1.4)
+		_float(marks.get_global_transform() * marks.tag_center(di) + Vector2(0, -Pal.em(1.2)), "+%d Mult" % r.combo_mult(), red, 1.6)
 		%ComboBase.text = str(base)
 		%ComboMult.text = _mult_text(mult)
 		_cu_pop(%MultBox, 1.25)
 		_cu_note()
-		_cu_glow(cm, di)
+		_cu_glow(marks, di)
+		for k in range(dish.from, mini(dish.to + 1, cards.size())):
+			_cu_hop(cards[k])
 		await _cu_wait(countup_dish_time)
-	for li in mini(sc.links.size(), cm.links.size()):
+	for li in mini(sc.links.size(), marks.links.size()):
 		mult += 1.0
-		_float(cm_x * cm.link_center(li) + Vector2(0, -Pal.em(1.0)), "Link +1", red, 1.2)
+		_float(marks.get_global_transform() * marks.link_center(li) + Vector2(0, -Pal.em(1.0)), "Link +1", red, 1.3)
 		%ComboMult.text = _mult_text(mult)
 		_cu_pop(%MultBox, 1.2)
 		_cu_note()
-		_cu_glow(cm, "link%d" % li)
+		_cu_glow(marks, "link%d" % li)
+		if sc.links[li] < cards.size():
+			_cu_hop(cards[sc.links[li]])
 		await _cu_wait(countup_link_time)
 	for ci in int(sc.chains):
 		mult *= 1.5
-		_float(%MultBox.get_global_rect().get_center() + Vector2(0, -Pal.em(2.0)), "Chain ×1.5", red, 1.4)
+		_float(%MultBox.get_global_rect().get_center() + Vector2(0, -Pal.em(2.0)), "Chain ×1.5", red, 1.5)
 		%ComboMult.text = _mult_text(mult)
 		_cu_pop(%MultBox, 1.3)
 		_cu_note()
@@ -1637,18 +1668,173 @@ func _combo_countup(sc: Dictionary) -> void:
 	_bump(%ComboScore, 1.08)
 	_shake_board()
 	await _cu_wait(countup_slam_time)
-	# The damage flies to the rival's Confidence bar.
-	var fly := Ui.outlined(str(sc.hit), 2.4, Pal.GOLD, 0.12)
-	add_child(fly)
-	fly.global_position = %ComboScoreText.get_global_rect().get_center() - fly.size / 2.0
-	var to: Vector2 = %RivalHp.get_global_rect().get_center() - fly.size / 2.0
-	var ft := create_tween()
-	ft.tween_property(fly, "global_position", to, countup_fly_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	ft.parallel().tween_property(fly, "scale", Vector2.ONE * 0.6, countup_fly_time)
-	ft.tween_callback(fly.queue_free)
-	await _cu_wait(countup_fly_time)
+	if sc.hit > 0:
+		await _cu_attack(sc, cards)
 	_counting = false
 	_counted = true
+	marks.position.y = marks_y
+	marks.modulate.a = 1.0
+
+
+## A counted card springs up out of the row, lights and stays raised at countup_rest.
+func _cu_raise(card: Control) -> void:
+	card.pivot_offset = card.size / 2.0
+	card.z_index = 1
+	var tw := create_tween()
+	tw.tween_property(card, "position:y", counter_card_top - countup_lift, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE * 1.14, 0.09)
+	tw.parallel().tween_property(card, "modulate", Color(1.5, 1.42, 1.2), 0.09)
+	tw.tween_property(card, "position:y", counter_card_top - countup_rest, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE * 1.03, 0.2)
+	tw.parallel().tween_property(card, "modulate", Color(1.12, 1.1, 1.04), 0.25)
+	tw.tween_callback(card.set_z_index.bind(0))
+
+
+## A raised card hops (its dish or Link is being counted).
+func _cu_hop(card: Control) -> void:
+	var y := counter_card_top - countup_rest
+	var tw := create_tween()
+	tw.tween_property(card, "position:y", y - 14.0, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "position:y", y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## Charge the ball, then one bolt per card. Returns when the last bolt lands (the caller serves then).
+func _cu_attack(sc: Dictionary, cards: Array) -> void:
+	var sfx: ServeFx = %ServeFx
+	var d := duel
+	var st := duel.stack(0)
+	var shares := duel.hit_shares()
+	_cu_focus(true)
+	var from: Array[Vector2] = []
+	for c: Control in cards:
+		from.append(c.get_global_rect().get_center())
+	var at: Vector2 = %ComboScore.get_global_rect().get_center() + attack_ball_offset
+	sfx.low = LuxeFx.low_quality
+	sfx.charge(from, at, sc.hit, attack_charge_time, duel.player.stacks("burnt") > 0)
+	_sfx("buff")
+	await _cu_wait(attack_charge_time)
+	if d != duel:
+		return
+	# The Signature keeps its own cutscene and lands as one giant hit.
+	if duel.kitchen("player").signature_armed:
+		sfx.release()
+		_cu_focus(false)
+		return
+	# Who strikes: every card with a share, then the weakness / flat bonus as its own bolt.
+	var shots: Array[Dictionary] = []
+	for k in cards.size():
+		if shares.cards[k] > 0:
+			shots.append({card = cards[k], n = shares.cards[k], color = Pal.tag_color(st[k].def.first_tag()),
+					icon = Ui.icon_tex("card:" + st[k].def.id)})
+	if shares.bonus > 0:
+		shots.append({card = null, n = shares.bonus, color = Pal.GREEN, icon = Ui.icon_tex("crown")})
+	_strike = {shots = shots, shield = duel.enemy.composure, hp = duel.enemy.confidence, done = 0}
+	var gap := minf(attack_gap, attack_max_time / maxf(1.0, shots.size()))
+	var to: Vector2 = %RivalPortrait.get_global_rect().get_center()
+	var left: int = sc.hit
+	for i in shots.size():
+		var s := shots[i]
+		left -= s.n
+		if is_instance_valid(s.card):
+			_cu_lunge(s.card)
+		sfx.fire(i, to, s.color.lightened(0.15), s.icon, sc.hit, float(left) / sc.hit)
+		if i < shots.size() - 1:
+			await _cu_wait(gap)
+			if d != duel:
+				return
+	create_tween().tween_property(%CounterMarks, "modulate:a", 0.0, 0.12)
+	# The used cards fly to the discard pile while the last bolt travels.
+	for k in cards.size():
+		_cu_discard(cards[k], 0.015 * k)
+	while _strike.get("done", 0) < shots.size() and d == duel:
+		await get_tree().process_frame
+	_cu_focus(false)
+
+
+## The struck values the rival's bar previews while bolts land ({} = none running).
+var _strike := {}
+
+
+func _cu_lunge(card: Control) -> void:
+	var y := counter_card_top - countup_rest
+	card.z_index = 1
+	var tw := create_tween()
+	tw.tween_property(card, "position:y", y - 34.0, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "modulate", Color(1.7, 1.6, 1.3), 0.06)
+	tw.tween_property(card, "position:y", counter_card_top, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "modulate", Color(0.6, 0.57, 0.55), 0.16)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.16)
+
+
+func _cu_discard(card: Control, delay: float) -> void:
+	if not is_instance_valid(card):
+		return
+	var to: Vector2 = %DiscardPile.get_global_rect().get_center() - card.size / 2.0
+	var tw := create_tween()
+	tw.tween_interval(delay + 0.04)
+	tw.tween_property(card, "global_position", to, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE * 0.4, 0.2)
+
+
+## A bolt landed: the number, a small hit and the bar's preview. The last one belongs to duel.serve(),
+## which lands the full-size hit (slam number, hitstop, big cue) in the same frame.
+func _on_bolt_landed(i: int) -> void:
+	if i < 0 or _strike.is_empty() or duel == null or i >= _strike.shots.size():
+		return
+	_strike.done += 1
+	var n: int = _strike.shots[i].n
+	var blocked := mini(_strike.shield, n)
+	_strike.shield -= blocked
+	_strike.hp = maxi(0, _strike.hp - (n - blocked))
+	var bar := hp_bar("enemy")
+	bar.ratio = float(_strike.hp) / duel.enemy.max_confidence
+	bar.shield = _strike.shield
+	bar.text = "%d/%d" % [_strike.hp, duel.enemy.max_confidence]
+	var r: Rect2 = %RivalPortrait.get_global_rect()
+	_hit_number(i, "-%d" % n, Color("#7fc0ff") if blocked == n else Pal.GOLD)
+	_bump(%RivalPortrait, 1.12)
+	if i >= _strike.shots.size() - 1:
+		return
+	if fx:
+		fx.shake.add(attack_shake)
+		fx.hud.pixel("hit_spark", r.get_center(), 1.0)
+		fx.hud.burst("sparks", r.get_center(), _strike.shots[i].color, 0.5)
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		audio.play_event("hit", {intensity = 0.1 + 0.3 * float(i) / _strike.shots.size(), semitones = i, volume_db = -4.0})
+
+
+## One card's damage, in its own slot beside the rival (4 rows, then the next column) so a fast volley
+## stays readable.
+func _hit_number(i: int, text: String, color: Color) -> void:
+	var l := Ui.outlined(text, 2.1, color, 0.12)
+	%Floaters.add_child(l)
+	l.reset_size()
+	l.pivot_offset = l.size / 2.0
+	@warning_ignore("integer_division")
+	var col := (i / 4) % 2
+	l.global_position = %RivalKitchen.get_global_rect().position + hit_number_at + Vector2(col * hit_number_step.x, (i % 4) * hit_number_step.y)
+	l.scale = Vector2.ONE * 1.8
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.75)
+	tw.tween_property(l, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(l.queue_free)
+
+
+## The hand and the Menu Board step back while the ball is up.
+func _cu_focus(on: bool) -> void:
+	var tw := create_tween().set_parallel()
+	for c: Control in [%Hand, %MenuBoard]:
+		tw.tween_property(c, "modulate", Color(0.5, 0.48, 0.48) if on else Color.WHITE, 0.2)
+
+
+## The rival's Serve: one bolt from their tray to Apis, just before the damage lands.
+func rival_windup() -> void:
+	var sfx: ServeFx = %ServeFx
+	sfx.speed = 1.0
+	sfx.shoot(%RivalKitchen.get_global_rect().get_center(), %PlayerPortraitFrame.get_global_rect().get_center(), Pal.RED)
+	await get_tree().create_timer(sfx.bolt_time).timeout
 
 
 func _cu_glow(cm: CounterMarks, key: Variant) -> void:
@@ -2356,6 +2542,9 @@ func _show_dish(side: String, recipe: RecipeDef, perfect: bool, signature: bool,
 		%DishName.text = " + ".join(names) if not names.is_empty() else "%d ingredients" % sc.get("cards", 0)
 		%DishTags.add_child(_dish_tag("serve", "%d × %s = %d" % [sc.get("base", 0), _mult_text(sc.get("mult", 1.0)), sc.get("damage", 0)],
 				Pal.GOLD, Pal.INK))
+		if sc.get("cuisine", 0) != 0:
+			%DishTags.add_child(_dish_tag("", "%s %+d" % ["Weakness" if sc.cuisine > 0 else "Their specialty", sc.cuisine],
+					Pal.GREEN if sc.cuisine > 0 else Pal.HUD_EMPTY, Pal.CREAM))
 		if sc.get("links", []).size() > 0:
 			%DishTags.add_child(_dish_tag("", "%d Link" % sc.links.size(), Color(1, 1, 1, 0.13), Pal.CREAM))
 		if sc.get("chains", 0) > 0:
@@ -2377,20 +2566,23 @@ func _show_dish(side: String, recipe: RecipeDef, perfect: bool, signature: bool,
 			%DishTags.add_child(_dish_tag("", "Known -%d" % duel.specialty_penalty, Pal.PURPLE, Pal.CREAM))
 	%DishTags.visible = %DishTags.get_child_count() > 0
 	%DishName.text = %DishName.text.to_upper()
-	# Serve frame (duel_moments.html 2): the dimmed table, the box centred, it pops in and fades.
+	# Serve frame (duel_moments.html 2): the box pops in and fades. A Counter Serve has just been shown card
+	# by card, so it only leaves a short note over the rival's tray and the table stays lit.
 	var b: Control = %DishBanner
 	var box: Control = %Box
 	b.show()
 	b.modulate.a = 0.0
 	box.pivot_offset = box.size / 2.0
 	box.scale = Vector2.ONE * 0.6
+	%DishDim.visible = not combo_serve
+	box.position.y = banner_combo_y if combo_serve else banner_y
 	if _banner_tw and _banner_tw.is_valid():
 		_banner_tw.kill()
 	_banner_tw = create_tween()
 	_banner_tw.tween_property(b, "modulate:a", 1.0, 0.18)
 	_banner_tw.parallel().tween_property(box, "scale", Vector2.ONE * 1.06, 0.2)
 	_banner_tw.tween_property(box, "scale", Vector2.ONE, 0.12)
-	_banner_tw.tween_interval(1.25)
+	_banner_tw.tween_interval(0.9 if combo_serve else 1.25)
 	_banner_tw.tween_property(b, "modulate:a", 0.0, 0.28)
 	_banner_tw.tween_callback(b.hide)
 

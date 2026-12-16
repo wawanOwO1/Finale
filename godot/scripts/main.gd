@@ -56,6 +56,8 @@ extends Node
 ## Run (RunState): after a win the next duel starts with the Confidence you have left.
 ## Off = every duel starts at full Confidence (handy for replaying one matchup).
 @export var carry_confidence := true
+## Seconds the victory / lose song takes to fade into the menu song after Continue.
+@export_range(0.1, 3.0, 0.1) var result_music_fade := 0.8
 ## Vertical resolution of the 3D view when the pixel filter is on.
 @export var pixel_height := 270
 ## The pixel filter is always on for players (no toggle). Only the 3D view; the HUD stays sharp.
@@ -186,6 +188,8 @@ func _begin_run() -> void:
 
 ## The result button: Continue / New run in a run, Duel again for a single duel.
 func _on_result_button() -> void:
+	# The victory / lose song fades under the menu song at once, not after the rewards and the shops.
+	Audio.play_music("menu", result_music_fade)
 	if not use_course:
 		_start_duel()
 		return

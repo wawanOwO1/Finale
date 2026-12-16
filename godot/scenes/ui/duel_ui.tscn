@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/duel_ui.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/fx/serve_fx.gd" id="serve_fx"]
 [ext_resource type="Texture2D" path="res://assets/icons/heat.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/icons/draw.svg" id="6"]
 [ext_resource type="Texture2D" path="res://assets/icons/discard.svg" id="7"]
@@ -2011,6 +2012,18 @@ text = "Hold click or Space to speed up  >>"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="ServeFx" type="Control" parent="Root"]
+z_index = 88
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("serve_fx")
+
 [node name="Floaters" type="Control" parent="Root"]
 z_index = 90
 unique_name_in_owner = true
@@ -2033,7 +2046,8 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 
-[node name="Dim" type="TextureRect" parent="Root/DishBanner"]
+[node name="DishDim" type="TextureRect" parent="Root/DishBanner"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0

@@ -922,6 +922,41 @@ func combo_score_with(side: String, extras: Array[CardInstance]) -> Dictionary:
 			cuisine = flat, heckled = k.heckled, cards = st.size()}
 
 
+## How a Serve's hit splits over the Counter cards (the per-card attack, GDD §4.5). A card's share = its
+## Quality plus its part of each dish base it is in; shares are rounded so they add up exactly.
+## { cards: Array[int] (one per Counter card), bonus: int (weakness and flat Serve bonuses) };
+## cards + bonus = combo_score().hit. Only for show: the duel still lands one hit.
+func hit_shares(side := "player") -> Dictionary:
+	var sc := combo_score(side)
+	var st: Array = kitchen(side).stack(0)
+	var weights := PackedFloat64Array()
+	for i in st.size():
+		var q: int = st[i].def.quality
+		if i in sc.filler and mods(side, "plating_pro") > 0:
+			q *= int(GameDB.modifier("plating_pro").amount)
+		weights.append(q)
+	for d: Dictionary in sc.dishes:
+		for i in range(d.from, d.to + 1):
+			weights[i] += float(d.recipe.combo_base()) / (d.to - d.from + 1)
+	var total := 0.0
+	for w in weights:
+		total += w
+	var pool: int = mini(pressure_from(side, sc.damage), sc.hit) if not st.is_empty() else 0
+	var cards: Array[int] = []
+	var rest: Array = []
+	var left := pool
+	for i in weights.size():
+		var exact := pool * (weights[i] / total if total > 0.0 else 1.0 / weights.size())
+		cards.append(floori(exact))
+		left -= cards[i]
+		rest.append([exact - cards[i], i])
+	# Largest remainders first (ties: the earlier card) take what rounding down left over.
+	rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] + 0.000001 or (absf(a[0] - b[0]) <= 0.000001 and a[1] < b[1]))
+	for k in left:
+		cards[rest[k % rest.size()][1]] += 1
+	return {cards = cards, bonus = sc.hit - pool}
+
+
 ## The dish a Counter Serve is named after: the one with the most steps (ties: the first).
 static func headline_dish(dishes: Array) -> RecipeDef:
 	var best: RecipeDef = null

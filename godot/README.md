@@ -233,7 +233,7 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | Title and every screen between duels (street, shops, Recipe Book) | `music/Main_Menu_03.mp3` (loop) |
 | A normal duel (rival without `boss`) | `music/Battle_02_Theme.mp3` (loop) + `sfx/Round start` |
 | Boss / grand final duel (`EnemyDef.boss = true`) | `sfx/Boss appearance sting`, the battle theme is **not** played |
-| Win | `sfx/Round won` + `music/Clear_Victory.mp3` |
+| Win | `sfx/Round won` + `music/Clear_Victory.mp3` (Continue fades it, or the lose song, into the menu song: `Main.result_music_fade`) |
 | Lose | `music/Game_Over_Smile.mp3` |
 | New turn | `sfx/Turn change` |
 | Any card played (either side) | event `card_place` |

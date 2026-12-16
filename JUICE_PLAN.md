@@ -1,6 +1,6 @@
 # JUICE_PLAN.md — FINALE juice pass (17 Dec 2026)
 
-Status: **plan, nothing built yet.** Owner doc for this pass; when a phase ships, its rules move into
+Status: **steps 1 and 2 built 17 Dec** (§6); the rest is in progress. Owner doc for this pass; when a phase ships, its rules move into
 `GDD.md` §4.5/§8 and `FX_MASTERPLAN.md`, and its row in §6 is ticked.
 
 Request (playtest, 17 Dec): the victory / lose song must fade when the player clicks Continue; every card
@@ -57,8 +57,8 @@ Measured on a real 7-card Serve (Sandwich + Toast + Omelette) and read from the 
 | | **To the last hit (7 cards)** | **5.05 s** | **about 5.0 s** |
 | | Small Serve (3 cards, 1 dish) | about 2.7 s | about 2.5 s |
 
-- The result banner no longer covers the table: dish names and the formula show as a strip on the pass rail during
-  the attack, and the dimming goes away. That saves the 1.9 s after the hit.
+- The result banner no longer covers the table: dish names and the formula show as a short note over the rival's tray after
+  the last hit, and the dimming goes away. That saves the 1.9 s after the hit.
 - Holding the mouse or Space still runs everything at ×3.
 
 ### 3.2 Splitting the damage
@@ -140,8 +140,8 @@ Entries close **18 Dec 23:59 PT = 19 Dec 14:59 WIB**.
 | Step | Work | Risk | Done |
 |---|---|---|---|
 | 0 | Deploy the current build once as a safety net (user) | none | |
-| 1 | Phase 1 Music | low | |
-| 2 | Phase 2 Serve, with 4A (bars) because the attack needs it | **highest**: touches the core moment | |
+| 1 | Phase 1 Music | low | ✅ |
+| 2 | Phase 2 Serve, with 4A (bars) because the attack needs it | **highest**: touches the core moment | ✅ 5.1 s measured for 7 cards |
 | 3 | Phase 3 Main menu | low | |
 | 4 | 4B, 4C, 4D | low | |
 | 5 | New Web export, playtest, deploy | — | |
@@ -153,7 +153,7 @@ Each step is merged to `main` on its own after `run_tests.ps1 -Quick`, so it can
 
 Not in this pass: balance, new cards, Endless Ante, boss music.
 
-## 7. Open question
+## 7. Decided
 
-Attack style: **energy bolts with the ingredient's icon** (recommended: cards stay readable and it is light on the Web)
-or **the cards themselves fly at the rival** (more literal, but large sprites cross the rival's tray and Menu Board).
+Attack style (user, 17 Dec): **energy bolts with the ingredient's icon** (cards stay readable and it is light on the Web),
+not **the cards themselves flying at the rival** (more literal, but large sprites cross the rival's tray and Menu Board).
