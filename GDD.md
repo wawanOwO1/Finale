@@ -589,7 +589,7 @@ godot/
 - **Run layer (⏳):** `RunState` (pure logic in `scripts/core/`: calendar, Tips, XP/level, deck, offers, save/load) plus a `Run` system node in `main.tscn` with the `@export` tunables (`free_days`, rewards, loss penalty, XP curve, `championship_heal`, prices). Hub, Arena, VS and results screens are scenes under `scenes/ui/`.
 
 **Jam requirements checklist** (hands-on procedure: [RELEASE.md](RELEASE.md))
-- [ ] Static Web build, `index.html` at the root (Web preset exists, not yet tested in a browser)
+- [ ] Static Web build, `index.html` at the root (tested in Chromium 16 Dec, RELEASE.md §5)
 - [ ] First frame < 10 seconds, initial download < 50 MB, 45+ fps at 1080p
 - [ ] Responsive at 1920×1080, 1366×768, 2560×1440, 3440×1440, 1024×640 (`tests/hit_probe.gd` already exists)
 - [ ] No login, ads, tracking or API keys in the build

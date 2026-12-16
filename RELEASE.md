@@ -30,9 +30,9 @@ first (`mkdir godot\build\web`); otherwise the exporter fails with "Target folde
 - [ ] Export log has no errors (warnings about unused files are fine).
 - [ ] No debug or test code in the pack: `Select-String -Path godot\build\web\index.pck -Pattern gauntlet_debug,balance_runner -SimpleMatch -Quiet` prints `False`.
 - [ ] `index.html` sits at the root of `build/web/` next to `index.pck`, `index.wasm`, `index.js`.
-- [ ] Size: record it below. The jam limit is < 50 MB for the initial download. Uncompressed the build is ~67 MB
-      (`index.wasm` 39.5 MB is the Godot engine itself), **~34 MB gzipped**; check that the host serves it compressed.
-      The pck (28 MB) is mostly audio and textures: that is the part to shrink if needed.
+- [ ] Size: record it below. The jam limit is < 50 MB for the initial download. Uncompressed the build is ~62 MB
+      (`index.wasm` 39.5 MB is the Godot engine itself), **~28.5 MB gzipped**; check that the host serves it compressed
+      (uncompressed it is over the limit). The pck (22 MB) is mostly audio and textures: that is the part to shrink if needed.
 
 ## 3. Local browser test
 
@@ -47,10 +47,12 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 
 - [ ] First frame < 10 s; title screen appears.
 - [ ] A full day: Market Street → Arena → duel (drag cards, Serve, End Turn, Signature) → result → back to the street.
-      Card dragging needs a real mouse: automated browser tools cannot drive Godot's drag (synthetic events are ignored).
+      Automated drag works only with the events Godot listens to: `mousedown` on the canvas, then `PointerEvent("pointermove")`
+      in ~20 steps over ~0.4 s, then `mouseup` (an instant drag or `mousemove` is ignored).
 - [ ] Recipes match in the Web build (a dish forms on the Counter; guards the binary-conversion bug above).
 - [ ] Audio plays after the first click (browsers block audio before a user gesture).
 - [ ] No errors in the browser console. F3 overlay: ≥ 45 fps on a real laptop GPU (SwiftShader numbers do not count).
+      In the Claude browser pane, measure only while the pane is shown: hidden, it is throttled to ~3 fps.
 - [ ] Window sizes: 1920×1080, 1366×768, 1280×720 (resize the browser; every button clickable).
 - [ ] Text uses a real font, not Godot's fallback (the theme's SystemFont "Trebuchet MS" does not exist on the web;
       ship an OFL font in `assets/` and set it in `assets/ui_theme.tres` before the upload).
@@ -77,3 +79,4 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 | Date | Commit | Size (MB) | Result |
 |---|---|---|---|
 | 8 Dec 2026 | workflow-audit branch | 67 raw / ~34 gzip | Dry run in Chromium (Claude browser pane): title → Day 1 → VS → Recipe Book (recipe steps intact) → duel → End Turn → rival turn, no console errors. Not checked: dragging cards, a full duel, FPS on a real GPU, Firefox. |
+| 16 Dec 2026 | bc9ec80 | 62 raw / ~28.5 gzip | Export clean, no test or debug code in the pack. Chromium (Claude browser pane), RTX 2060, 1600×900: Gauntlet → Grill → a full duel with Tony won in 3 turns by dragging cards → Victory. Recipes match, Serve notes play (do-re-mi, then the chord), 60 fps (one 100 ms frame at the KO), no console errors. Season save and Tips setting survive a reload; title and day card fine at 1366×768 and 1280×720. Found: the Overcook count is cut ("0 / 12" shows as "0 / 1"). Not checked: Firefox, a weak laptop GPU, the sound by ear, Head Chef duels, the duel at small sizes, the upload host. |
