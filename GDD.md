@@ -593,7 +593,7 @@ godot/
 - [ ] First frame < 10 seconds, initial download < 50 MB, 45+ fps at 1080p
 - [ ] Responsive at 1920×1080, 1366×768, 2560×1440, 3440×1440, 1024×640 (`tests/hit_probe.gd` already exists)
 - [ ] No login, ads, tracking or API keys in the build
-- [ ] `og:ready` signal via the OpenGame SDK
+- [x] `og.ready()` signal via the OpenGame SDK (`OpenGameHost`, RELEASE.md §2)
 - [ ] Credits and a check of the fal & ElevenLabs terms
 - [ ] Fully playable with a mouse
 - [x] Git from day one (proof of development history)

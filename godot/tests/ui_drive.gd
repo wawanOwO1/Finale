@@ -153,6 +153,8 @@ func _initialize() -> void:
 	# 3 dishes = +3 Flow: keep this Serve from opening a pick (the Flow test below opens one).
 	duel.kitchen("player").flow = -10
 	if duel.can_serve(0).ok:
+		# Head room: a lucky Weak or Flow roll must not knock the rival out before the rival-turn checks.
+		duel.enemy.confidence += 1000
 		var rival_before := duel.enemy.confidence
 		await _click(_serve_button(ui, 0).get_global_rect().get_center())
 		# Layout D count-up: cards light one by one, then the slot slams and the damage flies.
@@ -326,7 +328,7 @@ func _initialize() -> void:
 	await _wait(0.4)
 	_crop("8b_emote", Rect2(0.45, 0.0, 0.4, 0.4))
 	# Win: emote Sad, FINISHED, YOU WINS!, then the overlay
-	duel._lose_confidence("enemy", 999, "pressure")
+	duel._lose_confidence("enemy", 9999, "pressure")
 	duel.changed.emit()
 	await _wait(1.0)
 	_shot("9a_finished")

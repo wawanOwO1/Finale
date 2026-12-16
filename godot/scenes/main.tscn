@@ -28,6 +28,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/pass/bg/bg_back_counter.png" id="pass_counter"]
 [ext_resource type="PackedScene" path="res://scenes/ui/town/town.tscn" id="town"]
 [ext_resource type="PackedScene" path="res://scenes/ui/coach.tscn" id="coach"]
+[ext_resource type="Script" path="res://scripts/opengame_host.gd" id="opengame_host"]
 
 [sub_resource type="AtlasTexture" id="counter_front_tex"]
 atlas = ExtResource("pass_counter")
@@ -290,3 +291,6 @@ course_def = ExtResource("course_market")
 [node name="Town" parent="." instance=ExtResource("town")]
 
 [node name="Coach" parent="." instance=ExtResource("coach")]
+
+[node name="OpenGameHost" type="Node" parent="."]
+script = ExtResource("opengame_host")

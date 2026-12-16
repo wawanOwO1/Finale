@@ -21,11 +21,19 @@ Jam requirements come from GDD §9 ("Jam requirements checklist"); this file is 
 From the repo root:
 
 ```powershell
-& "H:\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --export-release "Web" build/web/index.html
+powershell -File tools\export_web.ps1
 ```
 
-The path is relative to `godot/`, so the build lands in `godot/build/web/` (git-ignored). Create that folder
-first (`mkdir godot\build\web`); otherwise the exporter fails with "Target folder does not exist". Check:
+It exports the Web preset to `godot/build/web/` (git-ignored), copies the OpenGame SDK (`tools/opengame_sdk/`) next to
+`index.html`, and fails if a file is missing or debug code got into the pack. Do not upload an export made from the
+editor: it has no SDK file, so the ready signal is never sent (the game still runs).
+
+**Ready signal:** node `OpenGameHost` in `main.tscn` (`scripts/opengame_host.gd`) calls `OpenGame.init()` and, after the first
+frames of the title, `OpenGame.ready()`. Builds without threads must ship the SDK themselves
+([docs](https://docs.opengame.io/engines/services)). To test it, load `index.html` in an iframe and listen for the message
+`{og: 1, type: "ready", phase: "playable"}`.
+
+Check:
 
 - [ ] Export log has no errors (warnings about unused files are fine).
 - [ ] No debug or test code in the pack: `Select-String -Path godot\build\web\index.pck -Pattern gauntlet_debug,balance_runner -SimpleMatch -Quiet` prints `False`.
@@ -69,8 +77,10 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
       sources (CC0), fonts (OFL, with their license files), Godot Engine (MIT).
 - [ ] Check the fal and ElevenLabs terms for commercial/jam use of generated assets.
 - [ ] No login, ads, tracking or API keys in the build (`grep -ri "key" godot/build/web/*.js` finds nothing of ours).
-- [ ] `og:ready` signal via the OpenGame SDK (⏳ not integrated: call it through `JavaScriptBridge.eval(...)` once the
-      first screen is shown).
+- [x] Ready signal (`og.ready()`) via the OpenGame SDK (§2). Check on the real host that the page reports it.
+- [ ] Optional: follow the page's pause and mute buttons (`onPause`, `audio.onHostMute`); the game ignores them now.
+- [ ] The OpenGame checks look for "a tip jar" under payments ([limits](https://docs.opengame.io/reference/limits)). Our Skip Tag is called
+      **Tip Jar** (in-game Tips, no real money): rename it, or watch for the finding.
 - [ ] Play the uploaded build once on the jam host itself (first frame < 10 s there too).
 - [ ] Tag the commit: `git tag jam-upload-1` (and `jam-final` for the last upload).
 
@@ -80,3 +90,4 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 |---|---|---|---|
 | 8 Dec 2026 | workflow-audit branch | 67 raw / ~34 gzip | Dry run in Chromium (Claude browser pane): title → Day 1 → VS → Recipe Book (recipe steps intact) → duel → End Turn → rival turn, no console errors. Not checked: dragging cards, a full duel, FPS on a real GPU, Firefox. |
 | 16 Dec 2026 | bc9ec80 | 62 raw / ~28.5 gzip | Export clean, no test or debug code in the pack. Chromium (Claude browser pane), RTX 2060, 1600×900: Gauntlet → Grill → a full duel with Tony won in 3 turns by dragging cards → Victory. Recipes match, Serve notes play (do-re-mi, then the chord), 60 fps (one 100 ms frame at the KO), no console errors. Season save and Tips setting survive a reload; title and day card fine at 1366×768 and 1280×720. Found: the Overcook count was cut ("0 / 12" showed as "0 / 1"); fixed the same day and exported again. Not checked: Firefox, a weak laptop GPU, the sound by ear, Head Chef duels, the duel at small sizes, the upload host. |
+| 16 Dec 2026 | OpenGame ready signal | 62 raw / ~28.5 gzip | Title loads; an iframe host page receives `ready` / `playable` 2.1 s after opening (local server). Not checked: the real OpenGame page. |

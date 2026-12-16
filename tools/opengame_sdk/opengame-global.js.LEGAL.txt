@@ -1,0 +1,1 @@
+This SDK build bundles no third-party runtime dependencies. Multiplayer is not part of the SDK.
