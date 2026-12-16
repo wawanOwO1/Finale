@@ -76,8 +76,10 @@ func _draw() -> void:
 			draw_rect(r, RIM, false, 2.0)
 	var shown := value + preview
 	var c := Color("#ff7a66") if shown >= cap else (OK if preview > 0 else CREAM)
-	draw_string(font, Vector2(0, size.y - 6.0), "%d / %d" % [mini(shown, 99), cap], HORIZONTAL_ALIGNMENT_CENTER, size.x,
-			font_size, c)
+	# Centered by hand like the caption: a width limit would cut "0 / 12" down to "0 / 1".
+	var count := "%d / %d" % [mini(shown, 99), cap]
+	var nw := font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(font, Vector2((size.x - nw) / 2.0, size.y - 6.0), count, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, c)
 
 
 ## Segment color: the lower ~60 % gold, then orange, the top one red.
