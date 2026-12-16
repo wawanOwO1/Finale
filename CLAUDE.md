@@ -17,6 +17,7 @@ Current (keep these true to the code):
 | `MODIFIERS.md` | Every Chef's Flow modifier |
 | `LEVEL_DESIGN.md` | Rival ladder, rewards, economy (Course Path §2/§6 superseded by the calendar) |
 | `ART_DIRECTION.md`, `UI_REDESIGN.md` | Visual direction, HUD; layout D is the shipped duel layout |
+| `JUICE_PLAN.md` | Juice pass of 17 Dec (plan): music fades, per-card Serve attack, plain main menu, missing animations |
 | `FX_MASTERPLAN.md` | FX tiers, cutscenes, Web performance budget |
 | `CHARACTER_PLAN.md`, `ANIMATION_DESIGN.md` | Characters, Blender → GLB pipeline, clips |
 | `godot/README.md` | How to run, project structure, test table, FX/audio wiring |
