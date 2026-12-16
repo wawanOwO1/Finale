@@ -44,6 +44,8 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 @export_range(0.0, 0.2, 0.01) var stagger := 0.04
 ## Results: seconds the Tips and XP take to count up.
 @export_range(0.1, 2.0, 0.05) var count_time := 0.7
+## Seconds a new screen ignores clicks.
+@export_range(0.0, 0.5, 0.01) var click_guard := 0.1
 ## Seconds for a screen to fade in.
 @export var fade_time := 0.22
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
@@ -510,6 +512,10 @@ func _open(screen: Control, hud := false, door := false, door_label := "Street")
 	%DoorLabel.text = door_label
 	if again:
 		return
+	# No clicks until the new screen is laid out: on its first frame the cards still sit on top of each
+	# other, so a click during a hitch (or a double click) could pick the wrong one.
+	screen.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	create_tween().tween_callback(screen.set_mouse_behavior_recursive.bind(Control.MOUSE_BEHAVIOR_INHERITED)).set_delay(click_guard)
 	screen.modulate.a = 0.0
 	create_tween().tween_property(screen, "modulate:a", 1.0, fade_time)
 	_stagger_in(screen)
