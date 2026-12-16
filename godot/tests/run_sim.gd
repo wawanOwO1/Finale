@@ -37,6 +37,8 @@ var director := SeasonDirector.new()
 var main_props := {}
 var season_sets := {}
 var verbose := false
+## Starting kitchen of every run (`kitchen=`, GDD §5.12).
+var kitchen := RunState.START_KITCHEN
 
 
 func _initialize() -> void:
@@ -52,6 +54,7 @@ func _initialize() -> void:
 			"n": n = int(v)
 			"rows": rows = v
 			"bot", "pick", "shop": one[k] = v
+			"kitchen": kitchen = v
 			"verbose": verbose = v == "1"
 			_:
 				if k.begins_with("d.") and k.substr(2) in director:
@@ -108,7 +111,7 @@ func _play_row(row: Dictionary, n: int) -> Array[Dictionary]:
 
 
 func _new_season(seed_: int) -> Season:
-	var run := RunState.start(int(main_props.get("player_confidence", Duel.PLAYER_CONFIDENCE)))
+	var run := RunState.start_kitchen(kitchen, int(main_props.get("player_confidence", Duel.PLAYER_CONFIDENCE)))
 	run.reputation_threshold = int(main_props.get("reputation_threshold", RunState.REPUTATION_THRESHOLD))
 	director.season = null
 	director.run_seed = seed_

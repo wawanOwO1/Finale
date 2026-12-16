@@ -221,6 +221,12 @@ func begin_fight(fight: Dictionary) -> void:
 		run.confidence = run.max_confidence
 
 
+## The VS intro plays before this fight: only for the named Head Chefs, every other duel goes
+## straight to 3 · 2 · 1.
+func has_vs_intro() -> bool:
+	return current.get("enemy", "") in [elite, boss]
+
+
 ## Caption of the VS intro before the duel.
 func vs_caption() -> String:
 	return "ROUND 1 · THE FIRST DUEL OF THE SEASON" if day == 1 and wins == 0 else "DAY %d · %d WINS SO FAR" % [day, wins]
@@ -292,10 +298,13 @@ func reward_xp(fight: Dictionary) -> int:
 ## Championship Confidence is full for every duel, so Chef's Flow never offers Second Wind there.
 func duel_opts(r: Dictionary) -> Dictionary:
 	var no_offer := PackedStringArray() if current.get("kind") == "championship" else PackedStringArray(["second_wind"])
+	var opening := GameDB.starter_kitchen(run.kitchen).opening
+	if opening.is_empty():
+		opening = tutorial_opening
 	return {player_modifiers = run_mods.duplicate(), player_hand_size = hand_size(),
 			player_max_heat = max_heat(), enemy_deck = r.deck, enemy_modifiers = r.modifiers,
 			player_no_offer = no_offer,
-			player_opening = tutorial_opening if current.get("kind") == "tutorial" else PackedStringArray()}
+			player_opening = opening if current.get("kind") == "tutorial" else PackedStringArray()}
 
 
 ## Last changes to the Duel opts, after Main and duel_opts() set theirs (the Gauntlet adds its Boss Rule).

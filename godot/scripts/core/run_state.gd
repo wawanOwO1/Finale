@@ -8,11 +8,14 @@ extends RefCounted
 ## the Practice Kitchen (heal). Modifiers and Chef's Flow are per duel and are NOT stored here
 ## (GRAND_DESIGN §5, MODIFIERS.md); Kitchen Tools are the permanent part.
 
+const START_KITCHEN := "diner"
 const START_DECK := "starter"
 const START_BOOKS: PackedStringArray = ["basics"]
 const REPUTATION_THRESHOLD := 4
 
 var deck: Array[CardDef] = []
+## The starting kitchen (StarterKitchenDef id, GDD §5.12).
+var kitchen := START_KITCHEN
 var confidence := Duel.PLAYER_CONFIDENCE
 var max_confidence := Duel.PLAYER_CONFIDENCE
 var tips := 0
@@ -47,6 +50,19 @@ static func start(max_confidence_ := Duel.PLAYER_CONFIDENCE, deck_id := START_DE
 	for id in book_ids:
 		r.add_book(id)
 	return r
+
+
+## A fresh run from a starting kitchen: its deck and its Recipe Books.
+static func start_kitchen(id: String, max_confidence_ := Duel.PLAYER_CONFIDENCE) -> RunState:
+	var k := GameDB.starter_kitchen(id)
+	var r := start(max_confidence_ + k.bonus_confidence, k.deck.id, k.books)
+	r.kitchen = k.id
+	return r
+
+
+## The kitchen's own cards (the Market and the rewards do not offer its basics again).
+func kitchen_cards() -> Array[CardDef]:
+	return GameDB.starter_kitchen(kitchen).deck.cards
 
 
 # ================================================================ duels
@@ -202,7 +218,7 @@ func to_dict() -> Dictionary:
 	var ids := PackedStringArray()
 	for c in deck:
 		ids.append(c.id)
-	return {deck = ids, confidence = confidence, max_confidence = max_confidence, tips = tips,
+	return {deck = ids, kitchen = kitchen, confidence = confidence, max_confidence = max_confidence, tips = tips,
 			books = books, tools = tools, duels_won = duels_won, cuisine_serves = cuisine_serves.duplicate(),
 			reputation_threshold = reputation_threshold}
 
@@ -213,6 +229,7 @@ static func from_dict(data: Dictionary) -> RunState:
 		var c := GameDB.card(id)
 		if c:
 			r.deck.append(c)
+	r.kitchen = String(data.get("kitchen", START_KITCHEN))
 	r.max_confidence = int(data.get("max_confidence", Duel.PLAYER_CONFIDENCE))
 	r.confidence = int(data.get("confidence", r.max_confidence))
 	r.tips = int(data.get("tips", 0))

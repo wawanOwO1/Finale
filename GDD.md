@@ -30,7 +30,7 @@ An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef wi
 - **City:** *Saporé City*, a fictional food city with an international feel.
 - **Tournament:** *The Grand Plate*. The jam version contains the first district, **Market Street**: a week of daily arena duels, then a Championship that ends with *"Iron" Bruno* (§5).
 - **Protagonist:** **Apis Tetrarch** ("Apis", placeholder name), a young chef with no reputation from a small family kitchen who wants to become the city's number one chef.
-- **Storytelling:** ⏳ a short intro (story panels with a text banner, skippable) that leads straight into the tutorial duel with Tony, a day card for each new day, a VS screen before every duel (one or two lines of dialogue), and a short ending that teases the next district. All names, lines and art are our own.
+- **Storytelling:** ⏳ a short intro (story panels with a text banner, skippable) that leads straight into the tutorial duel with Tony, a day card for each new day, a VS screen before each Head Chef, and a short ending that teases the next district. All names, lines and art are our own.
 
 ## 3. Core loop
 
@@ -38,7 +38,7 @@ An **over-the-top cooking-anime** roguelike deckbuilder. You are a young chef wi
 Title → [Gauntlet | Continue | New Season]     (Gauntlet: §5.11)               ⏳
   → Intro → Day 1: tutorial duel vs Tony → results (Tips, XP, level up)        ⏳
   → Day 2–7: Hub (Market · Bookshop · Practice Kitchen · Arena)                 ⏳
-       Arena: pick Easy / Even / Hard → VS screen → duel → results → next day
+       Arena: pick Easy / Even / Hard → duel → results → next day
   → Day 8: Championship — 3 qualifiers → Élodie → "Iron" Bruno, no shop between ⏳
   → Win: ending + run summary · Lose in the Championship: run over → New Run    ⏳
 ```
@@ -110,10 +110,11 @@ Mult = 1 + Σ dish Mult (recipe steps − 1: 2-card +1 … 5-card +4) + 1 per Li
 Damage = round(Base × Mult) → Focus / Flustered / Rattled → ± kind (§4.11) → Composure, then Confidence
 ```
 - The **live score** (Base × Mult = damage) sits in the centre of the pass and updates as cards land; dragging a card over the Counter previews what it would add.
-- **Recipe hints** (14 Dec, playtest: a new player served ×1 piles of 7 damage and the tutorial took ~10 turns): the hand cards get gold **step numbers 1, 2, 3** in the order that cooks the most dishes this turn (`Duel.combo_plan`: every order of up to 4 ingredients that fits the Heat and Overcook, scored like a Serve; `recipe_hints` on DuelUI). The line under the score names the recipe the Counter is half-way through and its next step ("Omelette 2/3, next: any Veggie", `RecipeMatch.building`). Measured: following the numbers beats tutorial Tony in 3.6 turns instead of 9.8.
+- **Recipe hints** (14 Dec, playtest: a new player served ×1 piles of 7 damage and the tutorial took ~10 turns): the hand cards get gold **step numbers 1, 2, 3** in the order that cooks the most dishes this turn (`Duel.combo_plan`: every order of up to 4 ingredients that fits the Heat and Overcook, scored like a Serve; `recipe_hints` on DuelUI). **Only in the first duel of a run** (16 Dec playtest: the numbers play the game for you; after the tutorial the player reads the Menu Board and finds the combos; `DuelUI.teach_order`, set by Main). The line under the score names the recipe the Counter is half-way through and its next step ("Omelette 2/3, next: any Veggie", `RecipeMatch.building`). Measured: following the numbers beats tutorial Tony in 3.6 turns instead of 9.8.
 - **Menu Board** (15 Dec, `%MenuBoard`, `scripts/ui/hud/menu_board.gd`): order tickets hang from the rail over the rival's tray for the whole duel, so nobody has to remember recipes. A ticket shows one recipe as ingredient pictures in cooking order: green tick = on the Counter, full colour = in hand (the very card that fits), faded = missing. A tag-coloured frame means "any card of this tag". A ticket that can be finished this turn (cards and Heat, with the Serve kept back) turns bright with a gold frame (`RecipeMatch.progress`). At most 5 tickets: with more recipes, the ones closest to done. Pointing at a ticket lists its steps and numbers its cards in the hand.
 - Each dish's **other effects** (Composure, statuses, draw, heal) fire **once per dish**, in Counter order, before the damage. The recipe's Pressure number is the dish base, not a separate hit.
 - A Counter with no dish still deals its Quality (Base × 1).
+- **Count-up sound:** every step of the Serve tally (card, dish, Link, Chain) rings the next note of a major scale, so a longer combo climbs higher; the slam lands on a chord (§8, `countup_top_note` on DuelUI).
 - Worked example (COMBO_STACK §1.3): Bread · Beef · Tomato · Bread · Butter · Egg · Onion = Sandwich + Toast + Omelette with 2 Links and a Breakfast Chain (Toast + Omelette) → 36 × (9 × 1.5) = **486**.
 
 ### 4.6 Hype & Signature Dish — the anime moment
@@ -253,7 +254,7 @@ New Run → Intro (story panels, skippable) → Day 1: tutorial duel vs Tony
 - **One Arena duel = one day.** Shopping, the Bookshop and the Practice Kitchen do not use up the day. That caps grinding at 6 free duels per run.
 - A **day card** ("Day 3", plus a short flavour line of our own) plays when a new day starts. On **Day 7** the hub warns: *"Tomorrow is the Championship. Last chance to shop."*
 - The calendar length (`free_days`, default 6) is an `@export` on the run node, so the run can be shortened if playtests run long (§12).
-- Losing a regular duel is **not** the end of the run (§5.3). Only a Championship loss ends it. There are no checkpoints: a new run starts with a new Apis, the starter deck and 0 Tips.
+- Losing a regular duel is **not** the end of the run (§5.3). Only a Championship loss ends it. There are no checkpoints: a new run starts with a new Apis, the deck of the kitchen you pick (§5.12) and 0 Tips.
 
 ### 5.2 Hub: Market Street
 One street in a flat front view with clickable buildings: `assets/ui/town/street.png`, 320×180 pixel art drawn in code on the canvas pages in `art/canvas/` (no image generation; style guide `art/canvas/README.md`), shown ×6. The Grand Plate (gold cloche dome, two towers) is the tallest, brightest shape; Market, Notice Board, Practice Kitchen and Books each have their own color and a framed sign whose pixel-font text is part of the art; the Godot labels on the street are only the hover tags. Every place is **its own screen**, with a round door button back to the street (TownView, `scenes/ui/town/town.tscn`). The screens follow the approved canvas page `art/canvas/town_screens.html` at ×3 on the 1920×1080 stage: each place has its own room backdrop (`assets/ui/town/room_*.png`, exported by `art/canvas/export_town.mjs`), a title banner in the place's color, and dark pixel frames, paper, tags and buttons (`assets/ui/px/`, exported by `art/canvas/export_ui.mjs`, used as 9-patches through `Ui.px_box` / `Ui.px_button`). Level up and the champion end screen get the luxe FX (`LuxeFx`: gold rays, falling confetti, twinkles), the same one as the duel's Chef's Flow pick and Victory; it keeps moving for as long as the screen is open (rays turn, glow breathes, confetti drifts down like snow, twinkles blink; FX_MASTERPLAN.md §5.5a), and the cards to pick from bob gently (`IdleBob`). In the Card picker the hovered card pops up with a gold light pillar running the full screen height behind it (`HoverPillar`). The player returns here after every free-day duel. Screens: title (Continue / New Run), day card, street, Arena lobby → duel board (3 posters) → VS, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
@@ -271,7 +272,7 @@ The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: COMFORT", �
 ### 5.3 Arena: free-day duels
 - Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = base − 1, minimum 1), **Even** (= base) and **Hard** (= base + 1 or + 2). The **base** is the player level, but never below a day floor: `1 + (day − 2) / day_level_every` (default every 2 days), so a player who stops levelling still meets tougher cooks as the week goes on. Each card shows the 2D portrait, name, level, rank/style/cuisine, Specialty and the reward.
 - **Grunts, Swords & Sandals style** (decided 3 Dec): after Tony's tutorial every non-boss rival is **rolled fresh** from a seed (`GruntGen`): a kind of dish (their Specialty), a Weakness, a **fighting style** that borrows a named rival's deck, AI and gimmick (`greedy` = Tony's, `trickster` = Rosa's, `showman` = Marco's), a first name from that cuisine's pool (10 per cuisine, 50 in all) and a look assembled from parts (`ChefLook.grunt`: body, skin, hair, hat, top, apron, tool, extras). Level adds a rank title (Dishwasher → Kitchen Legend), gear (Lv 2–7) and from Lv 4 a nickname from their tool ("Cleaver" Bao). Their card reward pool is the kitchen of their cuisine. A name fought on an earlier day does not come back in that run. The rolled identity is stored in the fight, so a save restores the same rivals. Tony (tutorial), Élodie and Bruno stay hand-made.
-- Before the duel there is a **VS screen**: both chefs big and head to head in a VS pose (`ChefLook.vs_pose`: tool and a fist raised, Apis grinning, the rival scowling; the same pose in the duel's VS intro), names and levels, plus tabs *Recipes* (dishes this rival has been seen serving), *Specialty / Weakness* (Weakness shows "?" until discovered, from the Almanac) and *Trivia* (a line of flavour). Confirm → duel.
+- Picking a rival goes **straight to 3 · 2 · 1** (16 Dec playtest: the town's VS panel, the recipe book and the VS intro in a row were too much waiting). The poster already shows Specialty and Weakness (`???` until discovered), the Menu Board shows the recipes, and the Almanac (Tab) keeps the full book. Only a **Head Chef** gets the 2 s VS intro (`Season.has_vs_intro`: Élodie and Bruno here, every Head Chef in the Gauntlet).
 - Confidence is **full at the start of every free-day duel**. Daily duels are about Tips and XP, not attrition.
 
 | Result | Easy | Even | Hard |
@@ -395,24 +396,35 @@ Title → GAUNTLET → Ante 1: Small (Tony) → Big → Head Chef Rosa
 
 **Balance (15 Dec, new menu, `gauntlet_sim`, 60 runs per row):** careful bot (smart, never skips) Champion **65 %**; skipping Ante 2+ Small tables 57 %; mixed bot 23 %; random-card bot 2 %, reaches Ante 2 about a third of the time. Head Chefs are where most careful runs end.
 
-**Next:** Endless Ante after the Champion screen (Keep cooking: Ante 4+ for a record), GAUNTLET.md §7. Later, only if there is time: unlockable starter decks or kitchens.
+**Next:** Endless Ante after the Champion screen (Keep cooking: Ante 4+ for a record), GAUNTLET.md §7. Later, only if there is time: more starting kitchens (§5.12), unlocked by wins.
+
+### 5.12 Starting kitchens ✅ built 16 Dec
+
+Playtest (two players): every run opened with the same Bread, Toast and Omelette combos. The bots agreed: one fixed deck
+made Toast, Omelette and Fresh Salad 97 % of the dishes in the first three duels. A new run (Season or Gauntlet) now starts by
+**picking a kitchen** (`town.kitchens`, `StarterKitchenDef` in `data/kitchens/`): its 10 cards, its Recipe Books, its first hand.
+
+| Kitchen | Deck (10) | Books | Cooks from the first duel |
+|---|---|---|---|
+| **The Diner** (Easy) | Bread ×2, Egg ×2, Butter, Tomato, Onion, Rice, Soy Sauce, Deep Breath | Basics | Toast, Omelette, Fresh Salad, Fried Rice, Sandwich |
+| **The Grill** (Even) | Beef, Chicken, Chili, Garlic, Butter, Tomato, Onion, Tortilla, Bread, Deep Breath | Basics, Grill | Skewers, Tacos, Steak, Hot Wings, Toast, Fresh Salad |
+| **The Bakery** (Hard, +40 max Confidence) | Bread ×2, Egg ×2, Milk ×2, Butter, Sugar, Flour, Fruit | Basics, Bakery | French Toast, Smoothie, Cookies, Pancakes, Cake, Toast |
+
+- **Singles over pairs.** A deck of mostly different ingredients cooks 5–6 dishes; pairs cook 3–4 and one of them takes over.
+- The basics your kitchen lacks (Egg, Bread, …) are offered in the Market and card rewards (`Rewards.general_pool`).
+- Gauntlet Champion rate, 80 runs (*hint* = follows the number hints, *smart* = RivalAI): Diner 65 % / 56 %, Grill 78 % / 48 %,
+  Bakery 49 % / 26 %. Season, smart bot, Even duels, 40 runs: 48 % / 55 % / 20 %. Most cooked dish in the first duel: Toast 47 %,
+  Skewers 30 %, French Toast 43 %. Bots measure variety and difficulty, not fun.
+- **Tried and dropped:** +Mult the first time a dish is served in a duel (no change in what gets cooked: a duel is 2–4 Serves and the
+  hand decides), a recipe with its cards before every fight (the deck bloats to 35 cards, 2 of 40 runs won), a card pick on the
+  Small table (little variety, fewer wins), stronger Sweets recipes (Élodie cooks them too).
 
 ## 6. Jam-version content
 
-### 6.1 Starter Deck (10) ✅
-8 ingredients, 2 Techniques: you attack by **cooking**; Techniques are the seasoning, not the main course.
-Every Basics dish (except Fried Rice) can be cooked from the starter: Sandwich needs both Breads, Fresh Salad both Tomatoes.
-(Before 4 Dec it was 5 ingredients + 3 Quick Chop + 2 Deep Breath: once the ingredients sat on Stations, the
-hand was only Techniques. Rival retune for the change: LEVEL_DESIGN §7.6.)
-
-| Card | Type | Cost | Effect |
-|---|---|---|---|
-| Egg ×2 | `PROTEIN` | 0 | Q1 |
-| Bread ×2 | `CARB` | 0 | Q1 |
-| Tomato ×2 | `VEGGIE` | 0 | Q1 |
-| Butter ×2 | `FAT` | 0 | Q1 |
-| Quick Chop | Technique | 1 | 6 Pressure |
-| Deep Breath | Technique | 1 | 5 Composure |
+### 6.1 Starting decks (10 cards each) ✅
+One per starting kitchen, listed in §5.12: 9 or 10 ingredients and at most one Technique, because you attack by **cooking**.
+The old single starter deck (`data/decks/starter.tres`: Egg, Bread, Tomato, Butter ×2 each, Quick Chop, Deep Breath) is only used
+by the single-duel and Course Path modes and the rule tests.
 
 ### 6.2 Reward pool (target ±33 cards total; **29 exist, 7 missing**)
 | Card | Type | Cost | Effect | Status |
@@ -528,12 +540,12 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 | Intro panels + day card | ⏳ text banner over story panels; black card "Day N" + flavour line |
 | Hub (Market Street) | ⏳ one street image with clickable signs, Championship poster, Tips / Level / Day HUD |
 | Arena board | ⏳ 3 opponent cards (Easy / Even / Hard) with level, Specialty, reward |
-| VS screen | ⏳ both portraits split diagonally, names + levels, tabs Recipes / Specialty-Weakness / Trivia |
+| VS intro | ✅ Head Chefs only, 2 s: both chefs split diagonally, names + level (`%VsIntro`) |
 | Results | ⏳ "Apis beats Tony", Tips, XP bar, LEVEL UP → modifier pick |
 | Market / Bookshop / Practice Kitchen | ⏳ cards on a counter with price tags; locked rarities show a padlock + level |
 | Card reward / Recipe Book reveal | ⏳ dark overlay, card reveal, "Click anywhere to continue" |
 | Pick a card / Kitchen Tool | ⏳ 3 choices, thick frames, keyword tooltips |
-| Tutorial | ✅ **Coach** tips (`scenes/ui/coach.tscn`, node `Coach` in main.tscn, texts in `coach.gd`): each shows once, the first time its feature matters, and is remembered across runs in `user://coach.save`. **Duel** (taught vs Tony on Day 1, the duel stays playable, a gold ring marks the HUD piece): recipe book → drag onto the Counter → the score (Base × Mult) → Serve → End Turn, then Overcook, the rival intent, Techniques, On Fire and the Signature Dish when they first come up. **Town** (modal, dims the screen): the street, the duel board (what Easy / Even / Hard pay), Market, Bookshop, Practice Kitchen, level-up, card reward, the first free-day loss, Championship day. Every tip has Got it and Skip tips; the title screen's **Tips: On/Off** button turns them off, or back on from the start |
+| Tutorial | ✅ **Coach** tips (`scenes/ui/coach.tscn`, node `Coach` in main.tscn, texts in `coach.gd`): each shows once, the first time its feature matters, and is remembered across runs in `user://coach.save`. **Duel** (taught vs Tony on Day 1, the duel stays playable, a gold ring marks the HUD piece): the Menu Board → drag onto the Counter → the score (Base × Mult) → Serve → End Turn, then Overcook, the rival intent, Techniques, On Fire and the Signature Dish when they first come up. **Town** (modal, dims the screen): the street, the duel board (what Easy / Even / Hard pay), Market, Bookshop, Practice Kitchen, level-up, card reward, the first free-day loss, Championship day. Every tip has Got it and Skip tips; the title screen's **Tips: On/Off** button turns them off, or back on from the start |
 | Deck & recipe viewer | ⏳ read-only (the Almanac already covers part of it) |
 
 ### 7.1 Assets (fal track)
@@ -608,7 +620,7 @@ godot/
 | Opponent Intent | **Replaced: rival drafting** | The opponent plays by the same rules, which is fairer and livelier |
 | Course Path (StS-style encounter cards) | **Replaced: hub + calendar + Arena + Championship** (3 Dec) | Inspired by classic hub-and-arena RPGs: winning every day matters, shopping is a real choice, and the boss is a known target to build toward |
 | Rest site | **Changed:** Practice Kitchen is a paid hub service, no Rest | Confidence is full for every free-day duel |
-| "No recipe hints" | **Changed:** the Order Ticket may give hints | New players need to know the right order |
+| "No recipe hints" | **Changed:** the Menu Board shows the recipes; number hints only in the first duel. Before: the Order Ticket may give hints | New players need to know the right order |
 | 3 districts (Gourmet Avenue, Grand Arena) | **Stretch:** Gourmet Avenue + Madame Céleste if run 1 is finished in week 3 | 4-week scope |
 | Meta-progression (Chef Rank, Kitchen Prep, Challenges) | ✂️ **Cut** | Judges play 1–2 runs. Exception: Almanac discovery (knowledge, not power). A run can be saved and continued (§5.9), but a lost run starts from zero |
 | Secret Seasoning (consumable) | ✂️ **Cut** | An extra system with little value for a jam |

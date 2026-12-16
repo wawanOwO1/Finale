@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_shops()
 	_save()
 	_tutorial_hints()
+	_kitchens()
 	print("season_check: %s" % ("OK" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures else 0)
 
@@ -313,6 +314,37 @@ func _tutorial_hints() -> void:
 	_check("Butter, Egg is Omelette 2/3, next a Veggie", b.recipe != null and b.recipe.id == "omelette" and b.done == 2 and b.next == "VEGGIE")
 	s.current = {kind = "arena", tier = "even"}
 	_check("Arena duels have no fixed opening", (s.duel_opts(r).player_opening as PackedStringArray).is_empty())
+
+
+## Starting kitchens (GDD §5.12): every kitchen is playable from the first hand.
+func _kitchens() -> void:
+	print("starting kitchens")
+	var list := GameDB.starter_kitchens()
+	_check("three kitchens, the Diner first", list.size() == 3 and list[0].id == RunState.START_KITCHEN)
+	for k in list:
+		var run := RunState.start_kitchen(k.id)
+		_check("%s: 10 cards, its books" % k.name, run.deck.size() == 10 and run.books == k.books)
+		var cards: Array[CardInstance] = []
+		for c in run.deck:
+			cards.append(CardInstance.new(cards.size(), c))
+		var cooks := run.recipes().filter(func(r: RecipeDef) -> bool:
+			return RecipeMatch.progress(r, [] as Array[CardInstance], cards, 99).missing == 0).map(func(r: RecipeDef) -> String: return r.id)
+		var shown := Array(k.dishes)
+		cooks.sort()
+		shown.sort()
+		_check("%s: the pick screen lists exactly the dishes it can cook %s" % [k.name, cooks], cooks == shown)
+		_check("%s: saved with the run" % k.name, RunState.from_dict(run.to_dict()).kitchen == k.id)
+		var s := Season.start(run, 11)
+		var fight := s.forced_fight()
+		s.begin_fight(fight)
+		var opts := run.duel_opts(s.duel_opts(s.rival(fight)))
+		opts.combo = true
+		var d := Duel.new(run.duel_deck(), s.rival(fight).enemy, run.recipes(), opts)
+		_check("%s: the first hand already cooks a dish" % k.name, d.combo_plan().dishes >= 1)
+	var diner := Rewards.general_pool(RunState.start_kitchen("diner"))
+	var grill := Rewards.general_pool(RunState.start_kitchen("grill"))
+	_check("a kitchen is only offered the basics it lacks", not diner.has(GameDB.card("egg")) and grill.has(GameDB.card("egg"))
+			and not grill.has(GameDB.card("bread")))
 
 
 func _card(id: String) -> CardInstance:

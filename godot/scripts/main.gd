@@ -166,9 +166,12 @@ func _process(_delta: float) -> void:
 
 
 ## A new run: the Inspector's deck / books / Confidence until the Course Path picks them.
-func _new_run() -> void:
-	run = RunState.start(player_confidence, "dev" if dev_deck else RunState.START_DECK,
-			GameDB.ALL_BOOKS if dev_deck else RunState.START_BOOKS)
+func _new_run(kitchen := "") -> void:
+	if kitchen != "" and not dev_deck:
+		run = RunState.start_kitchen(kitchen, player_confidence)
+	else:
+		run = RunState.start(player_confidence, "dev" if dev_deck else RunState.START_DECK,
+				GameDB.ALL_BOOKS if dev_deck else RunState.START_BOOKS)
 	run.reputation_threshold = reputation_threshold
 
 
@@ -352,8 +355,9 @@ func _start_duel() -> void:
 	stage.set_plate([])
 	stage.crowd_still = false
 	Audio.play_music("menu")
-	coach.set_rules(_coach_cookbook_rules())
-	await ui.show_cookbook(recipes)
+	# A run goes straight into the duel: the Menu Board shows the dishes, the Almanac keeps the book.
+	if not (use_course and calendar):
+		await ui.show_cookbook(recipes)
 	ui.round_number = round_number
 	var enemy := GameDB.enemy(enemy_id)
 	var opts := {hype = start_hype, player_flow = player_flow,
@@ -373,6 +377,8 @@ func _start_duel() -> void:
 		opts.merge(season.duel_opts(r), true)
 		season.adjust_opts(opts)
 		ui.loss_ends_run = season.loss_ends_run()
+		ui.show_vs = season.has_vs_intro()
+		ui.teach_order = season.current.get("kind") == "tutorial"
 	duel = run.new_duel(enemy, opts)
 	# Visuals listen to the duel's signals; the duel never knows about them (GDD §9).
 	duel.changed.connect(_sync_plate)
@@ -448,9 +454,6 @@ func _begin_calendar() -> void:
 	town.almanac = almanac_keeper.almanac
 	town.coach = coach
 	var choice := await town.title(saved, GauntletDirector.best_text(gauntlet_director.records()))
-	if choice == "gauntlet":
-		_begin_gauntlet()
-		return
 	if choice == "continue":
 		_use_season(saved)
 		if season.duel_in_progress:
@@ -460,8 +463,17 @@ func _begin_calendar() -> void:
 			town.toast("The duel was abandoned: it counts as a loss")
 		_season_loop()
 		return
+	# A new run picks its kitchen first (GDD §5.12); the door goes back to the title.
+	var kitchen := await town.kitchens(GameDB.starter_kitchens())
+	if kitchen == "":
+		_begin_calendar()
+		return
+	_new_run(kitchen)
+	if choice == "gauntlet":
+		_use_season(gauntlet_director.start(run))
+		_gauntlet_loop()
+		return
 	season_director.delete_save()
-	_new_run()
 	_use_season(season_director.start(run))
 	_season_loop()
 
@@ -501,7 +513,6 @@ func _season_loop() -> void:
 			while await town.lobby() != "championship":
 				pass
 		await town.bracket(season.championship_rounds(), season.champ_round)
-	await town.vs(forced, false)
 	_fight(forced)
 
 
@@ -513,6 +524,7 @@ func _fight(fight: Dictionary) -> void:
 	enemy_id = season.stand_in(fight)
 	ui.vs_intro().next_look = season.look(fight)
 	ui.vs_intro().caption = season.vs_caption()
+	ui.vs_intro().player_title = "LEVEL %d · %d HP" % [season.level, run.max_confidence]
 	town.close()
 	_start_duel()
 
@@ -538,7 +550,7 @@ func _street() -> void:
 				await town.poster()
 
 
-## The Grand Plate: lobby → duel board → VS. True when a duel started.
+## The Grand Plate: lobby → duel board → straight into the duel. True when a duel started.
 func _arena() -> bool:
 	while true:
 		if await town.lobby() != "duel":
@@ -549,9 +561,8 @@ func _arena() -> bool:
 			var pick := await town.board(offers)
 			if pick < 0:
 				break
-			if await town.vs(offers[pick], true):
-				_fight(offers[pick])
-				return true
+			_fight(offers[pick])
+			return true
 	return false
 
 
@@ -617,13 +628,7 @@ func _summary() -> PackedStringArray:
 
 
 # ================================================================ Gauntlet (GDD §5.11, GAUNTLET.md)
-# Ante screen → VS → duel → results, card pick, level-up → the street (shops) → Ante screen.
-
-func _begin_gauntlet() -> void:
-	_new_run()
-	_use_season(gauntlet_director.start(run))
-	_gauntlet_loop()
-
+# Kitchen pick → Ante screen → duel → results, card pick, level-up → the street (shops) → Ante screen.
 
 ## Between tables: level-up picks, then the Ante screen (Fight / Skip / the street).
 func _gauntlet_loop() -> void:
@@ -640,10 +645,8 @@ func _gauntlet_loop() -> void:
 		_coach_town("gauntlet")
 		match await town.ante(g):
 			"fight":
-				var f := g.current_table()
-				if await town.vs(f, true):
-					_fight(f)
-					return
+				_fight(g.current_table())
+				return
 			"skip":
 				var tag := g.skip()
 				if tag == "":
@@ -725,6 +728,7 @@ func _coach_duel_rules() -> Array[Dictionary]:
 	return [
 		{key = "on_fire", show = _tip_on_fire, done = _counter_empty, target = _ui_node.bind("%OvercookBox")},
 		{key = "signature", show = _tip_signature, done = _signature_armed, target = _ui_node.bind("%Hand")},
+		{key = "menu", show = _tip_menu, target = _ui_node.bind("%MenuBoard")},
 		{key = "drag", show = _tip_drag, done = _counter_filled, target = _ui_node.bind("%CounterSlab")},
 		{key = "score", show = _tip_score, target = _ui_node.bind("%ComboScore")},
 		{key = "serve", show = _tip_serve, done = _served, target = _ui_node.bind("%CounterBell")},
@@ -733,11 +737,6 @@ func _coach_duel_rules() -> Array[Dictionary]:
 		{key = "overcook", show = _tip_overcook, target = _ui_node.bind("%OvercookBox")},
 		{key = "technique", show = _tip_technique, target = _ui_node.bind("%Hand")},
 	]
-
-
-## The recipe book before a duel.
-func _coach_cookbook_rules() -> Array[Dictionary]:
-	return [{key = "cookbook", show = _tip_cookbook, target = _ui_node.bind("%BookSteps")}]
 
 
 func _ui_node(path: String) -> Control:
@@ -753,8 +752,8 @@ func _you() -> Kitchen:
 	return duel.kitchen("player")
 
 
-func _tip_cookbook() -> bool:
-	return ui.get_node("%Cookbook").visible
+func _tip_menu() -> bool:
+	return _tip_live()
 
 
 func _tip_on_fire() -> bool:

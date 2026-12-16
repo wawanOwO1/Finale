@@ -1329,7 +1329,7 @@ func _rewards() -> void:
 	var basics_run := RunState.start()
 	check("baking cards wait for the Baker's Notebook", not Rewards.general_pool(basics_run).any(func(c: CardDef) -> bool: return c.needs_book != ""))
 	basics_run.add_book("bakery")
-	check("with the book they are all offered", Rewards.general_pool(basics_run).size() == pool.size())
+	check("with the book they are all offered", pool.all(func(c: CardDef) -> bool: return Rewards.general_pool(basics_run).has(c)))
 	var tony := GameDB.enemy("tony")
 	check("every regular rival and the Elite has a kitchen pool", ["tony", "rosa", "marco", "elodie"].all(
 			func(id: String) -> bool: return not GameDB.enemy(id).kitchen_pool.is_empty()))

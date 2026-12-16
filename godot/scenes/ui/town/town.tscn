@@ -11,7 +11,6 @@
 [ext_resource type="Texture2D" path="res://assets/ui/town/room_market.png" id="room_market"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/room_books.png" id="room_books"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/room_practice.png" id="room_practice"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_vs.png" id="room_vs"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/room_results.png" id="room_results"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/frame_wood.png" id="px_frame_wood"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/day_page.png" id="px_day_page"]
@@ -843,7 +842,7 @@ alignment = 1
 theme_override_constants/separation = 48
 mouse_filter = 2
 
-[node name="Vs" type="Control" parent="Stage"]
+[node name="Kitchens" type="Control" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
@@ -853,7 +852,7 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="TextureRect" parent="Stage/Vs"]
+[node name="Bg" type="TextureRect" parent="Stage/Kitchens"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -861,187 +860,54 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("room_vs")
+texture = ExtResource("room_practice")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="VsApis" parent="Stage/Vs" instance=ExtResource("portrait")]
-unique_name_in_owner = true
+[node name="Ribbon" type="PanelContainer" parent="Stage/Kitchens"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 220.0
-offset_right = 820.0
-offset_bottom = 1080.0
-pixel_size = 16
-
-[node name="VsRival" type="Control" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1100.0
-offset_top = 220.0
-offset_right = 1920.0
-offset_bottom = 1080.0
+offset_left = 552.0
+offset_top = 96.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
+theme_override_styles/panel = SubResource("banner_teal")
 
-[node name="VsApisName" type="Label" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 60.0
-offset_top = 48.0
-offset_right = 900.0
-offset_bottom = 120.0
-text = "Apis"
-horizontal_alignment = 0
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 60
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Kitchens/Ribbon"]
+layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 6
+theme_override_constants/separation = 6
 
-[node name="VsApisLevel" type="Label" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 66.0
-offset_top = 126.0
-offset_right = 900.0
-offset_bottom = 156.0
-text = "Level 1"
-horizontal_alignment = 0
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
-theme_override_font_sizes/font_size = 15
-mouse_filter = 2
-theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 3
-
-[node name="VsRivalName" type="Label" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1020.0
-offset_top = 48.0
-offset_right = 1860.0
-offset_bottom = 120.0
-text = ""
-horizontal_alignment = 2
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.851, 0.635, 0.243, 1)
-theme_override_font_sizes/font_size = 60
-mouse_filter = 2
-theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 6
-
-[node name="VsRivalSub" type="Label" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1020.0
-offset_top = 126.0
-offset_right = 1860.0
-offset_bottom = 156.0
-text = ""
-horizontal_alignment = 2
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
-theme_override_font_sizes/font_size = 15
-mouse_filter = 2
-theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 3
-
-[node name="VsWord" type="Label" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 760.0
-offset_top = 110.0
-offset_right = 1160.0
-offset_bottom = 260.0
-text = "VS"
+[node name="Title" type="Label" parent="Stage/Kitchens/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Pick your kitchen"
 horizontal_alignment = 1
-vertical_alignment = 1
 theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
-theme_override_font_sizes/font_size = 135
-mouse_filter = 2
+theme_override_font_sizes/font_size = 30
 theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
 theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 14
+theme_override_constants/shadow_offset_y = 3
 
-[node name="VsTabs" type="HBoxContainer" parent="Stage/Vs"]
+[node name="Sub" type="Label" parent="Stage/Kitchens/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Each one starts with other cards and cooks other dishes"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="KitchenRow" type="HBoxContainer" parent="Stage/Kitchens"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 636.0
-offset_top = 564.0
-offset_right = 1284.0
-offset_bottom = 618.0
-alignment = 0
-theme_override_constants/separation = 12
+offset_left = 120.0
+offset_top = 252.0
+offset_right = 1800.0
+offset_bottom = 852.0
+alignment = 1
+theme_override_constants/separation = 48
 mouse_filter = 2
-
-[node name="TabRecipes" type="Button" parent="Stage/Vs/VsTabs"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 56)
-layout_mode = 2
-focus_mode = 0
-text = "Recipes"
-
-[node name="TabCuisine" type="Button" parent="Stage/Vs/VsTabs"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 56)
-layout_mode = 2
-focus_mode = 0
-text = "Kitchen"
-
-[node name="TabTrivia" type="Button" parent="Stage/Vs/VsTabs"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 56)
-layout_mode = 2
-focus_mode = 0
-text = "Trivia"
-
-[node name="VsTabBox" type="PanelContainer" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 636.0
-offset_top = 606.0
-offset_right = 1284.0
-offset_bottom = 780.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("paper")
-
-[node name="VsTabText" type="RichTextLabel" parent="Stage/Vs/VsTabBox"]
-unique_name_in_owner = true
-layout_mode = 2
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-mouse_filter = 2
-theme_override_colors/default_color = Color(0.184, 0.153, 0.141, 1)
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
-
-[node name="VsFight" type="Button" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 816.0
-offset_top = 816.0
-offset_right = 1104.0
-offset_bottom = 894.0
-text = "Fight!"
-focus_mode = 0
-mouse_default_cursor_shape = 2
-
-[node name="VsBack" type="Button" parent="Stage/Vs"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 60.0
-offset_top = 990.0
-offset_right = 240.0
-offset_bottom = 1035.0
-text = "Back"
-focus_mode = 0
-mouse_default_cursor_shape = 2
 
 [node name="Results" type="Control" parent="Stage"]
 unique_name_in_owner = true

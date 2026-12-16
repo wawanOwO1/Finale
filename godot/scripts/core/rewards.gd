@@ -7,7 +7,8 @@ extends RefCounted
 ## from the beaten rival's kitchen pool; the rest from the general pool, where cards a mastered
 ## recipe uses are `build_weight` times as likely (rewards lean toward your build).
 
-## Cards the general pool never offers: the starter basics (they are in every deck already).
+## The basics: the general pool only offers one when the run's starting kitchen does not have it
+## (a Bakery run can buy Bread). Without a run, never.
 const STARTER_ONLY: PackedStringArray = ["egg", "bread", "tomato", "butter", "quickChop", "deepBreath"]
 
 
@@ -16,10 +17,14 @@ const STARTER_ONLY: PackedStringArray = ["egg", "bread", "tomato", "butter", "qu
 static func general_pool(run: RunState = null) -> Array[CardDef]:
 	var out: Array[CardDef] = []
 	for c: CardDef in GameDB.all("cards"):
-		if c.special == "" and not STARTER_ONLY.has(c.id) and _offered(c, run):
+		if c.special == "" and not _basic(c, run) and _offered(c, run):
 			out.append(c)
 	out.sort_custom(func(a: CardDef, b: CardDef) -> bool: return a.id < b.id)
 	return out
+
+
+static func _basic(c: CardDef, run: RunState) -> bool:
+	return STARTER_ONLY.has(c.id) and (run == null or run.kitchen_cards().has(c))
 
 
 static func _offered(c: CardDef, run: RunState) -> bool:

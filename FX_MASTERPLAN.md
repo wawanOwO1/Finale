@@ -93,7 +93,7 @@ post shader** (`pixel_post.gdshader`) through a few uniforms, so they add no pas
 | `signature_served` | Apis | **T3** | **Signature cutscene** (§6.2) |
 | `duel_ended` | win / loss | **T3** | **Finish cutscene** (§6.3), then the existing announcer |
 | `flow_offer` / `modifier_gained` | | T0/T1 | Modifier card spins in, purple shine |
-| Duel start | | T2 | VS intro (§6.4) before 3·2·1 |
+| Duel start | | T2 | VS intro (§6.4) before 3·2·1, Head Chefs only |
 | Boss phase (Bruno) | stretch | T3 | Short "phase 2" cutscene |
 
 > **Anti-flood rule:** when several cues land on the same frame (a Serve fires `dish_served` + `pressure_dealt` +
@@ -309,7 +309,7 @@ Short version: skip 0.25–0.90 (the close-up) and go straight to the impact fra
 - **Win:** a long 0.25 s hitstop on the last Serve → impact frame → slow motion (`cutscene_factor = 0.3`) for 0.6 s while the camera slowly pushes toward the rival → rival `perform("lose")` → normal time scale → `FINISHED` → `YOU WINS!` (Announcer).
 - **Loss:** no impact frame. Gradual desaturation, the camera slowly lowers toward Apis kneeling, the crowd goes quiet (stops bobbing). Then the existing `LOSER`.
 
-### 6.4 VS intro (T2, ±2 s, before 3·2·1)
+### 6.4 VS intro (T2, ±2 s, before 3·2·1, Head Chefs only since 16 Dec)
 
 > **Decision F4:** portraits were rendered from the GLB (360×420, transparent), not drawn. *(Replaced 4 Dec: the 2D rig `ChefPortrait`; the PNGs and their render script were removed.)*
 > Only Apis and Tony at first; other rivals show name + title until their models exist.

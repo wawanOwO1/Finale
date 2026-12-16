@@ -29,6 +29,7 @@ func _initialize() -> void:
 		match k:
 			"n": n = int(v)
 			"bot", "shop", "skip": one[k] = v
+			"kitchen": kitchen = v
 			"verbose": verbose = v == "1"
 			_:
 				if k.begins_with("g.") and k.substr(2) in gdir:
@@ -61,7 +62,7 @@ func _initialize() -> void:
 
 
 func _play_gauntlet(row: Dictionary, seed_: int) -> Dictionary:
-	var run := RunState.start(int(main_props.get("player_confidence", Duel.PLAYER_CONFIDENCE)))
+	var run := RunState.start_kitchen(kitchen, int(main_props.get("player_confidence", Duel.PLAYER_CONFIDENCE)))
 	run.reputation_threshold = int(main_props.get("reputation_threshold", RunState.REPUTATION_THRESHOLD))
 	gdir.run_seed = seed_
 	var g := gdir.start(run)

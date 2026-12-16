@@ -54,7 +54,7 @@ func _process(_delta: float) -> void:
 	var in_duel: bool = main.duel != null and not town.visible and main.duel.phase == "player"
 	%Win.disabled = not in_duel
 	%Lose.disabled = not in_duel
-	%Jump.disabled = not (_between_tables() or town.is_open("Title"))
+	%Jump.disabled = not (_between_tables() or town.is_open("Title") or town.is_open("Kitchens"))
 	%State.text = "No Gauntlet running" if g == null else "Ante %d · %s · Lv %d · Tips %d · Deck %d · %s" % [
 			g.ante, Gauntlet.BLIND_NAMES[g.blind()], g.level, g.run.tips, g.run.deck.size(), g.status]
 
@@ -78,6 +78,9 @@ func _jump() -> void:
 	var to_table: int = %Table.get_selected_id()
 	if town.is_open("Title"):
 		town.press("gauntlet")
+		await get_tree().create_timer(0.3).timeout
+	if town.is_open("Kitchens"):
+		town.press(RunState.START_KITCHEN)
 		await get_tree().create_timer(0.3).timeout
 	if not _between_tables():
 		_log("Jump works between tables (Ante screen or the street).")

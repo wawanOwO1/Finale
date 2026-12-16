@@ -37,17 +37,16 @@ func _initialize() -> void:
 
 	_check("the title shows Tips: On", town.get_node("%TipsButton").visible and town.get_node("%TipsButton").text == "Tips: On")
 	await _press("new")
+	await _press("diner")
 	await _press("ok")
-	await _press(true)
-	await _wait(0.6)
-	_check("the recipe book shows its tip with a ring", coach.current() == "cookbook" and coach.get_node("%CoachRing").visible)
-	_shot("c1_cookbook_tip")
-	await _click(coach.get_node("%CoachGotIt").get_global_rect().get_center())
-	_check("Got it learns the tip", coach.current() == "" and coach.learned("cookbook"))
 	await _start_duel()
-
 	await _wait(0.3)
-	_check("first player turn: the drag tip rings the Counter", coach.current() == "drag" and coach.get_node("%CoachRing").visible)
+	_check("the duel opens with the menu tip and a ring", coach.current() == "menu" and coach.get_node("%CoachRing").visible)
+	_shot("c1_menu_tip")
+	await _click(coach.get_node("%CoachGotIt").get_global_rect().get_center())
+	await _wait(0.2)
+	_check("Got it learns the tip", coach.learned("menu"))
+	_check("then the drag tip rings the Counter", coach.current() == "drag" and coach.get_node("%CoachRing").visible)
 	_check("the tip box does not cover the Counter", not coach.get_node("%CoachBox").get_global_rect()
 			.intersects(ui.get_node("%CounterSlab").get_global_rect()))
 	var hinted: Array = ui._views.filter(func(v: CardView) -> bool: return v.get_node("%Hint").visible)
@@ -118,7 +117,6 @@ func _press(value: Variant) -> void:
 
 
 func _start_duel() -> void:
-	await _click(ui.get_node("%StartButton").get_global_rect().get_center())
 	var t0 := Time.get_ticks_msec()
 	while (ui._busy or main.duel.phase != "player") and Time.get_ticks_msec() - t0 < 15000:
 		await _wait(0.1)

@@ -1,7 +1,7 @@
 class_name TownView
 extends CanvasLayer
 ## The town between duels (GDD §5, art/progression_mockup): every place is its own screen. The
-## street is a picture with clickable buildings; the Arena lobby, the duel board, the VS screen,
+## street is a picture with clickable buildings; the Arena lobby, the duel board, the starting kitchens,
 ## the Market, the Bookshop, the Practice Kitchen, the poster, the Championship bracket, results,
 ## level-up and the day card each have a node in town.tscn. Main awaits one call per screen
 ## (`await town.street()` → "market", …); shop clicks change the Season directly.
@@ -35,6 +35,8 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 @export var market_scale := 1.5
 ## Scale of the cards in the Card picker (card rewards, the removal picker): the canvas draws them at 2x.
 @export var picker_scale := 3.0
+## A card on the starting kitchen screen (stage px).
+@export var kitchen_card_size := Vector2(480, 600)
 ## Seconds for a screen to fade in.
 @export var fade_time := 0.22
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
@@ -48,16 +50,15 @@ var almanac: Almanac
 var coach: Coach
 var _screens: Array[Control] = []
 var _open_screen: Control
-var _vs_tabs := {}
 
 
 func _ready() -> void:
-	_screens = [%Title, %DayCard, %Street, %Lobby, %Board, %Vs, %Results, %LevelUp, %Picker, %Market,
+	_screens = [%Title, %DayCard, %Street, %Lobby, %Board, %Kitchens, %Results, %LevelUp, %Picker, %Market,
 			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen, %Ante]
-	for b: Button in [%GauntletButton, %ContinueButton, %NewRunButton, %DayContinue, %VsFight, %ResultsContinue, %BracketFight,
+	for b: Button in [%GauntletButton, %ContinueButton, %NewRunButton, %DayContinue, %ResultsContinue, %BracketFight,
 			%EndButton, %AnteFight]:
 		Ui.px_button(b, "big", 30, 36.0, 0.0)
-	for b: Button in [%VsBack, %LevelSkip, %PickerSkip, %TipsButton, %AnteSkip]:
+	for b: Button in [%LevelSkip, %PickerSkip, %TipsButton, %AnteSkip]:
 		Ui.px_button(b, "tan", 15, 30.0, 0.0)
 	%ContinueButton.pressed.connect(picked.emit.bind("continue"))
 	%NewRunButton.pressed.connect(picked.emit.bind("new"))
@@ -66,8 +67,6 @@ func _ready() -> void:
 	%AnteSkip.pressed.connect(picked.emit.bind("skip"))
 	%TipsButton.pressed.connect(_toggle_tips)
 	%DayContinue.pressed.connect(picked.emit.bind("ok"))
-	%VsFight.pressed.connect(picked.emit.bind(true))
-	%VsBack.pressed.connect(picked.emit.bind(false))
 	%ResultsContinue.pressed.connect(picked.emit.bind("ok"))
 	%LevelSkip.pressed.connect(picked.emit.bind(-1))
 	%PickerSkip.pressed.connect(picked.emit.bind(-1))
@@ -80,9 +79,6 @@ func _ready() -> void:
 	_show_chef(%VendorFace, ChefLook.make({apron = {type = "full", color = "#57693f"}}), "bust", false)
 	for hot: Button in [%HotArena, %HotMarket, %HotBoard, %HotPractice, %HotBooks]:
 		_style_hotspot(hot)
-	for t in ["Recipes", "Cuisine", "Trivia"]:
-		var b: Button = get_node("%Tab" + t)
-		b.pressed.connect(_show_vs_tab.bind(t))
 	%Toast.hide()
 	%StreetBadge.hide()
 
@@ -170,34 +166,14 @@ func board(offers: Array[Dictionary]) -> int:
 	return v if v is int else -1
 
 
-## VS before a duel: both chefs, tabs Recipes / Cuisine / Trivia. True = fight, false = back.
-func vs(fight: Dictionary, can_back: bool) -> bool:
-	var e := season.enemy_def(fight)
-	_show_chef(%VsApis, ChefLook.vs_pose(ChefLook.named("apis"), false), "full", false)
-	%VsApisLevel.text = "Level %d" % season.level
-	_clear(%VsRival)
-	var f := _face(ChefLook.vs_pose(season.look(fight), true), "full", true)
-	f.pixel_size = %VsApis.pixel_size
-	Ui.fill(f)
-	%VsRival.add_child(f)
-	%VsRivalName.text = e.name
-	%VsRivalSub.text = _fight_label(fight)
-	var served := almanac.served_by(e.id) if almanac else PackedStringArray()
-	var names := PackedStringArray()
-	for id in served:
-		var r := GameDB.recipe(id)
-		if r:
-			names.append(r.name)
-	_vs_tabs = {
-		Recipes = "[b]Seen serving:[/b]\n" + (" · ".join(names) if not names.is_empty() else "Nothing yet. Watch what they cook."),
-		Cuisine = "[b]Specialty:[/b] %s  (your %s dishes hit softer)\n[b]Weakness:[/b] %s" % [
-				RecipeDef.cuisine_name(e.specialty), RecipeDef.cuisine_name(e.specialty), _weakness(e)],
-		Trivia = "[b]%s[/b]\n%s" % [e.title, e.gimmick if e.gimmick != "" else "A regular at The Grand Plate."],
-	}
-	_show_vs_tab("Cuisine")
-	%VsBack.visible = can_back
-	_open(%Vs)
-	return await picked == true
+## Starting kitchens (GDD §5.12) before a new run. Returns the picked kitchen's id, "" = back to the title.
+func kitchens(list: Array[StarterKitchenDef]) -> String:
+	_clear(%KitchenRow)
+	for k in list:
+		%KitchenRow.add_child(_kitchen_card(k))
+	_open(%Kitchens, false, true, "Title")
+	var v := String(await picked)
+	return "" if v == "back" else v
 
 
 ## The Gauntlet's Ante (GDD §5.11): its three tables, the current one lit. Returns "fight", "skip" or
@@ -582,6 +558,47 @@ func _rival_poster(i: int, o: Dictionary) -> Button:
 	return b
 
 
+## One starting kitchen: how hard it is, its emblem, the ingredients in its deck and what they cook.
+func _kitchen_card(k: StarterKitchenDef) -> Button:
+	var b := Button.new()
+	b.name = "Kitchen_" + k.id
+	b.custom_minimum_size = kitchen_card_size
+	_frame_button(b, "frame_tan")
+	var col := _column(b, 0.0, 30.0)
+	col.alignment = BoxContainer.ALIGNMENT_BEGIN
+	col.add_theme_constant_override("separation", 9)
+	var band := StyleBoxFlat.new()
+	band.bg_color = TIER_COLORS.get(k.tier, K_GOLD)
+	band.border_color = band.bg_color.darkened(0.25)
+	band.border_width_bottom = 3
+	band.content_margin_top = 9
+	band.content_margin_bottom = 6
+	col.add_child(Ui.panel(band, _t(k.tier.to_upper(), 15, TXT)))
+	col.add_child(_gap(3))
+	col.add_child(_center(Ui.icon("cuisine:" + k.emblem, TXT, 4.0)))
+	col.add_child(_t(k.name, 30, K_GOLD_HI))
+	col.add_child(_wrap(_t(k.text, 15, TXT, HORIZONTAL_ALIGNMENT_CENTER, false)))
+	col.add_child(_gap(6))
+	col.add_child(_t("YOU START WITH", 15, TXT_DIM))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 9)
+	for c in k.deck.cards:
+		if c.is_ingredient():
+			grid.add_child(Ui.ingredient_icon(c.id, TXT, 2.1))
+	col.add_child(_center(grid))
+	col.add_child(_gap(6))
+	col.add_child(_t("YOU CAN COOK", 15, TXT_DIM))
+	var names := PackedStringArray()
+	for id in k.dishes:
+		names.append(GameDB.recipe(id).name)
+	col.add_child(_wrap(_t("  ·  ".join(names), 15, TXT, HORIZONTAL_ALIGNMENT_CENTER, false)))
+	_ignore_mouse(col)
+	b.pressed.connect(picked.emit.bind(k.id))
+	return b
+
+
 func _modifier_card(i: int, m: ModifierDef) -> Button:
 	var b := Button.new()
 	b.name = "Mod%d" % i
@@ -842,33 +859,6 @@ func _show_chef(p: ChefPortrait, look: Dictionary, framing: String, face_left: b
 func _weakness(e: EnemyDef) -> String:
 	var known := season.scouted.has(e.id) or (almanac != null and almanac.knows_weakness(e.id, e.weakness))
 	return RecipeDef.cuisine_name(e.weakness) if known else "???"
-
-
-func _fight_label(fight: Dictionary) -> String:
-	if season is Gauntlet and fight.has("blind"):
-		return (season as Gauntlet).fight_label(fight)
-	match fight.get("kind", ""):
-		"tutorial":
-			return "Your first duel"
-		"championship":
-			return ["Qualifier", "Qualifier", "Qualifier", "Semi-final", "FINAL"][clampi(season.champ_round, 1, 5) - 1]
-	return "%s  ·  Level %d" % [String(fight.get("tier", "")).to_upper(), fight.get("level", 1)]
-
-
-func _show_vs_tab(t: String) -> void:
-	%VsTabText.text = _vs_tabs.get(t, "")
-	for n in ["Recipes", "Cuisine", "Trivia"]:
-		var b: Button = get_node("%Tab" + n)
-		var on: bool = n == t
-		var sb := Ui.px_box("tab_on" if on else "tab", 0, 0)
-		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			b.add_theme_stylebox_override(st, sb)
-		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			b.add_theme_color_override(c, INK if on else TXT)
-		b.add_theme_font_size_override("font_size", 15)
-		b.custom_minimum_size = Vector2(204, 54)
-		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _line(icon_name: String, text: String, color: Color) -> HBoxContainer:

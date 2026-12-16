@@ -30,6 +30,8 @@ func _initialize() -> void:
 	await _show("Title", "t01_title")
 	town.press("new")
 	await _wait(0.4)
+	town.press("diner")
+	await _wait(0.4)
 	var season: Season = main.season
 	town.season = season
 	town.day_card(2)
@@ -41,8 +43,8 @@ func _initialize() -> void:
 	var offers: Array[Dictionary] = season.arena_offers()
 	town.board(offers)
 	await _show("Board", "t05_board")
-	town.vs(offers[1], true)
-	await _show("Vs", "t06_vs")
+	town.kitchens(GameDB.starter_kitchens())
+	await _show("Kitchens", "t06_kitchens")
 	town.results(true, "Tony", {tips = 100, xp = 35})
 	await _show("Results", "t06b_results")
 	town.market()

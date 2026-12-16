@@ -149,17 +149,15 @@ func fight_number() -> int:
 	return day
 
 
+func has_vs_intro() -> bool:
+	return current.get("blind") == "boss"
+
+
 func vs_caption() -> String:
 	var f := current
 	if f.get("kind") == "tutorial":
 		return "ANTE 1 · YOUR FIRST DUEL"
 	return "ANTE %d OF %d · %s" % [f.get("ante", ante), ANTES, String(BLIND_NAMES.get(f.get("blind", ""), "")).to_upper()]
-
-
-func fight_label(f: Dictionary) -> String:
-	if f.get("blind") == "boss":
-		return "HEAD CHEF  ·  Ante %d" % f.get("ante", ante)
-	return "%s  ·  Level %d" % [String(BLIND_NAMES.get(f.get("blind", ""), "")).to_upper(), f.get("level", 1)]
 
 
 func loss_ends_run() -> bool:

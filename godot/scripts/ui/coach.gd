@@ -29,8 +29,8 @@ signal closed(key: String)
 ## Every tip's text. Keywords are highlighted like card text (Keywords.highlight).
 const TIPS := {
 	# The duel (Day 1 vs Tony teaches all of these).
-	cookbook = ["Your recipe book", "These are the dishes you can cook. Each one is a row of ingredients in a fixed order. In a duel they hang at the top as tickets: a gold frame means you can cook it now."],
-	drag = ["Cook!", "Drag an ingredient card from your hand onto the Counter. Cards go on the right end, so the order you play them is the order on the Counter. Gold numbers on your cards show an order that cooks a dish: play 1, then 2, then 3."],
+	menu = ["The menu", "These tickets are dishes you know. Each one is a row of ingredients in a fixed order. A gold frame means you can cook it now; point at a ticket to see its cards in your hand."],
+	drag = ["Cook!", "Drag an ingredient card from your hand onto the Counter. Cards go on the right end, so the order you play them is the order on the Counter. In this first duel gold numbers show an order that cooks a dish: play 1, then 2, then 3. After that you decide."],
 	score = ["The score", "Every card adds its Quality to Base. Cards that follow a recipe in order make a dish, and each dish raises Mult. Damage = Base × Mult."],
 	serve = ["Serve", "Ring the bell (1 Heat) to Serve the whole Counter at the rival. The Counter is empty again after. One Serve per turn."],
 	end_turn = ["End your turn", "When you are out of Heat or moves, press End Turn (or E). Your hand is discarded and you draw a new one. Food left on the Counter stays."],

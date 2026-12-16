@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DeckDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/cards/beef.tres" id="beef"]
+[ext_resource type="Resource" path="res://data/cards/chicken.tres" id="chicken"]
+[ext_resource type="Resource" path="res://data/cards/chili.tres" id="chili"]
+[ext_resource type="Resource" path="res://data/cards/garlic.tres" id="garlic"]
+[ext_resource type="Resource" path="res://data/cards/butter.tres" id="butter"]
+[ext_resource type="Resource" path="res://data/cards/tomato.tres" id="tomato"]
+[ext_resource type="Resource" path="res://data/cards/onion.tres" id="onion"]
+[ext_resource type="Resource" path="res://data/cards/tortilla.tres" id="tortilla"]
+[ext_resource type="Resource" path="res://data/cards/bread.tres" id="bread"]
+[ext_resource type="Resource" path="res://data/cards/deepBreath.tres" id="deepBreath"]
+[ext_resource type="Script" path="res://scripts/data/deck_def.gd" id="deck"]
+
+[resource]
+script = ExtResource("deck")
+id = "grill"
+cards = Array[ExtResource("1")]([ExtResource("beef"), ExtResource("chicken"), ExtResource("chili"), ExtResource("garlic"), ExtResource("butter"), ExtResource("tomato"), ExtResource("onion"), ExtResource("tortilla"), ExtResource("bread"), ExtResource("deepBreath")])

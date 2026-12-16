@@ -98,11 +98,20 @@ var anchors := {rival = Vector2(1400, 300), player = Vector2(600, 400), board = 
 @export_range(0.1, 1.5, 0.01) var countup_slam_time := 0.5
 @export_range(0.1, 1.5, 0.01) var countup_fly_time := 0.45
 @export_range(1.0, 6.0, 0.5) var countup_hold_speed := 3.0
+## Every tally step rings the next note of data/sfx/stack_note.tres (do, re, mi, …), so a longer combo
+## climbs higher. Highest note (7 = one octave up), and the level on top of the event's own.
+@export_range(7, 21) var countup_top_note := 16
+@export_range(-12.0, 12.0, 0.5) var countup_note_db := 5.0
 @export_group("Drag + drop")
 ## Held card: extra size on top of the hand scale while its arrow is out.
 @export_range(1.0, 1.6, 0.01) var hold_scale := 1.12
 ## Number the hand cards in the order that cooks the most dishes this turn (Duel.combo_plan).
 @export var recipe_hints := true
+## Set by Main: the number hints only teach the first duel of a run; after that the player reads the
+## Menu Board and finds the combos.
+var teach_order := true
+## Set by Main: the VS intro plays before the countdown (Head Chefs only, Season.has_vs_intro).
+var show_vs := true
 ## Other hand cards dim to this while a card is held.
 @export var hold_dim := Color(0.45, 0.45, 0.5)
 ## Seconds the card flies onto a station / toward its target on release.
@@ -266,8 +275,9 @@ func _intro() -> void:
 	for v in _views:
 		v.set_face_down(true)
 	var d := duel
-	# VS screen first (FX_MASTERPLAN.md §6.4), then 3 · 2 · 1.
-	await vs_intro().play(duel.enemy_def)
+	# Head Chefs get their VS screen first (FX_MASTERPLAN.md §6.4), then 3 · 2 · 1.
+	if show_vs:
+		await vs_intro().play(duel.enemy_def)
 	await _announcer.intro(round_number)
 	if d != duel:
 		return
@@ -308,12 +318,12 @@ func fx_debug() -> FxDebug:
 	return %FxDebug
 
 
-## VS screen before the countdown.
 ## The Course Path screen (LEVEL_DESIGN.md §2).
 func course_path() -> CoursePathView:
 	return %CoursePath
 
 
+## VS screen before the countdown.
 func vs_intro() -> VsIntro:
 	return %VsIntro
 
@@ -997,7 +1007,7 @@ func _on_ticket_pointed(entry: Dictionary) -> void:
 ## turn (Duel.combo_plan), so a new player sees which order makes the Mult grow.
 func _refresh_hints(live: bool) -> void:
 	var order := {}
-	if recipe_hints and live and duel.combo():
+	if recipe_hints and teach_order and live and duel.combo():
 		var plan := duel.combo_plan()
 		for i in plan.uids.size():
 			order[plan.uids[i]] = i + 1
@@ -1520,6 +1530,8 @@ func _serve(i: int) -> void:
 
 ## True while the tally runs (the live score stops following the Counter).
 var _counting := false
+## Last note of the tally's scale (-1 = none yet).
+var _cu_step := -1
 ## Set after a count-up so _on_combo_scored does not float the formula a second time.
 var _counted := false
 
@@ -1527,6 +1539,26 @@ var _counted := false
 func _cu_wait(t: float) -> void:
 	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE)
 	await get_tree().create_timer(t / (countup_hold_speed if held else 1.0)).timeout
+
+
+## The next note of the tally's scale.
+func _cu_note() -> void:
+	_cu_step += 1
+	_cu_play(mini(_cu_step, countup_top_note))
+
+
+## The slam lands on a full chord (do, mi, so) above the last note, so the scale resolves.
+func _cu_chord() -> void:
+	@warning_ignore("integer_division")
+	var root := mini((_cu_step / 7 + 1) * 7, 14)
+	for s in [root, root + 2, root + 4]:
+		_cu_play(s)
+
+
+func _cu_play(step: int) -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		audio.play_event("stack_note", {step = step, volume_db = countup_note_db})
 
 
 func _cu_pop(c: Control, amount := 1.18) -> void:
@@ -1541,6 +1573,7 @@ func _cu_pop(c: Control, amount := 1.18) -> void:
 ## it flies to the rival's Confidence. ~4 s for 7 cards; hold the mouse or Space for ×3.
 func _combo_countup(sc: Dictionary) -> void:
 	_counting = true
+	_cu_step = -1
 	var blue := Color("#7fc0ff")
 	var red := Color("#ff7a66")
 	var base := 0
@@ -1564,6 +1597,7 @@ func _combo_countup(sc: Dictionary) -> void:
 		_float(card.get_global_rect().get_center() + Vector2(0, -counter_card_size.y * 0.55), "+%d" % q, blue, 1.3)
 		%ComboBase.text = str(base)
 		_cu_pop(%BaseBox)
+		_cu_note()
 		await _cu_wait(countup_card_time)
 	var cm: CounterMarks = %CounterMarks
 	var cm_x := cm.get_global_transform()
@@ -1576,6 +1610,7 @@ func _combo_countup(sc: Dictionary) -> void:
 		%ComboBase.text = str(base)
 		%ComboMult.text = _mult_text(mult)
 		_cu_pop(%MultBox, 1.25)
+		_cu_note()
 		_cu_glow(cm, di)
 		await _cu_wait(countup_dish_time)
 	for li in mini(sc.links.size(), cm.links.size()):
@@ -1583,6 +1618,7 @@ func _combo_countup(sc: Dictionary) -> void:
 		_float(cm_x * cm.link_center(li) + Vector2(0, -Pal.em(1.0)), "Link +1", red, 1.2)
 		%ComboMult.text = _mult_text(mult)
 		_cu_pop(%MultBox, 1.2)
+		_cu_note()
 		_cu_glow(cm, "link%d" % li)
 		await _cu_wait(countup_link_time)
 	for ci in int(sc.chains):
@@ -1590,12 +1626,14 @@ func _combo_countup(sc: Dictionary) -> void:
 		_float(%MultBox.get_global_rect().get_center() + Vector2(0, -Pal.em(2.0)), "Chain ×1.5", red, 1.4)
 		%ComboMult.text = _mult_text(mult)
 		_cu_pop(%MultBox, 1.3)
+		_cu_note()
 		await _cu_wait(countup_link_time)
 	# Slam: the real numbers (statuses, cuisine and Signature included) and the damage.
 	%ComboBase.text = str(sc.base)
 	%ComboMult.text = _mult_text(sc.mult)
 	%ComboScoreText.text = str(sc.hit)
 	_cu_pop(%ComboScoreText, 1.7)
+	_cu_chord()
 	_bump(%ComboScore, 1.08)
 	_shake_board()
 	await _cu_wait(countup_slam_time)

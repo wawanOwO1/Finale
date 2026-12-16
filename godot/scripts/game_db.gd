@@ -8,6 +8,7 @@ const DATA_DIRS := {
 	enemies = "res://data/enemies",
 	books = "res://data/books",
 	decks = "res://data/decks",
+	kitchens = "res://data/kitchens",
 	modifiers = "res://data/modifiers",
 	courses = "res://data/courses",
 	tools = "res://data/tools",
@@ -37,6 +38,18 @@ static func book(id: String) -> BookDef:
 static func deck(id: String) -> Array[CardDef]:
 	var d: DeckDef = _lookup("decks", id)
 	return d.cards.duplicate() if d else ([] as Array[CardDef])
+
+
+## A starting kitchen (GDD §5.12), and all of them in menu order.
+static func starter_kitchen(id: String) -> StarterKitchenDef:
+	return _lookup("kitchens", id)
+
+
+static func starter_kitchens() -> Array[StarterKitchenDef]:
+	var out: Array[StarterKitchenDef] = []
+	out.assign(all("kitchens"))
+	out.sort_custom(func(a: StarterKitchenDef, b: StarterKitchenDef) -> bool: return a.order < b.order)
+	return out
 
 
 static func all(table: String) -> Array:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StarterKitchenDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/starter_kitchen_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/decks/diner.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "diner"
+name = "The Diner"
+order = 0
+tier = "easy"
+emblem = "BREAKFAST"
+text = "Quick plates from a few basics. The easiest one to learn."
+deck = ExtResource("2")
+books = PackedStringArray("basics")
+bonus_confidence = 0
+dishes = PackedStringArray("toast", "omelette", "freshSalad", "friedRice", "sandwich")
+opening = PackedStringArray()

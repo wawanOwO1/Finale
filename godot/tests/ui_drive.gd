@@ -158,6 +158,7 @@ func _initialize() -> void:
 		# Layout D count-up: cards light one by one, then the slot slams and the damage flies.
 		await _wait(1.2)
 		_check("the Serve count-up runs before the damage lands", ui._counting and not duel.served_this_turn)
+		_check("each card of the tally rings a higher note", ui._cu_step >= 2)
 		_shot("5d_countup")
 		_crop("5e_countup", Rect2(0.1, 0.35, 0.8, 0.45))
 		await _wait_served(duel)

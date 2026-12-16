@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StarterKitchenDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/starter_kitchen_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/decks/grill.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "grill"
+name = "The Grill"
+order = 1
+tier = "even"
+emblem = "GRILL"
+text = "Meat and spice. Big hits, but the meat costs Heat."
+deck = ExtResource("2")
+books = PackedStringArray("basics", "grill")
+bonus_confidence = 0
+dishes = PackedStringArray("skewers", "tacos", "classicSteak", "hotWings", "toast", "freshSalad")
+opening = PackedStringArray("chicken", "chili")

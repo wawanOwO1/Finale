@@ -1,6 +1,6 @@
 extends SceneTree
 ## The Gauntlet debug tool (debug/gauntlet_debug.tscn) in a window: jump from the title to Ante 2's
-## Big table, the odds buttons, the VS pose, Win this duel, then a jump to Ante 3's Head Chef.
+## Big table, the odds buttons, Win this duel, then a jump to Ante 3's Head Chef.
 ## Saves screenshots. Run (needs a window):
 ##   godot --path godot --resolution 1600x900 --script res://tests/debug_drive.gd -- <out_dir>
 
@@ -45,15 +45,8 @@ func _initialize() -> void:
 	dbg._toggle()
 	town.press("fight")
 	await _wait(0.6)
-	_check("the VS screen", town.is_open("Vs"))
-	_shot("d3_vs")
-	town.press(true)
+	_check("the duel starts right away", not town.visible and main.duel != null)
 	var t0 := Time.get_ticks_msec()
-	while not main.ui.get_node("%StartButton").is_visible_in_tree() and Time.get_ticks_msec() - t0 < 5000:
-		await _wait(0.1)
-	await _wait(0.3)
-	await _click(main.ui.get_node("%StartButton").get_global_rect().get_center())
-	t0 = Time.get_ticks_msec()
 	while (main.duel == null or main.ui._busy or main.duel.phase != "player") and Time.get_ticks_msec() - t0 < 15000:
 		await _wait(0.1)
 	_check("Win this duel is live in the duel", not dbg.get_node("%Win").disabled)

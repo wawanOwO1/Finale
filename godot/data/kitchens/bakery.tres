@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StarterKitchenDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/starter_kitchen_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/decks/bakery.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "bakery"
+name = "The Bakery"
+order = 2
+tier = "hard"
+emblem = "SWEETS"
+text = "Dough and sugar. Longer recipes, so you start with +40 max Confidence."
+deck = ExtResource("2")
+books = PackedStringArray("basics", "bakery")
+bonus_confidence = 40
+dishes = PackedStringArray("frenchToast", "smoothie", "cookies", "pancakes", "cake", "toast")
+opening = PackedStringArray("egg", "milk", "bread")

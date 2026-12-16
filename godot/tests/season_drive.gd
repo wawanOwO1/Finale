@@ -25,12 +25,10 @@ func _initialize() -> void:
 	_check("a new run opens on the title, no Continue", town.is_open("Title") and not town.get_node("%ContinueButton").visible)
 	_shot("s0_title")
 	await _press("new")
+	_check("a new run picks its kitchen first", town.is_open("Kitchens"))
+	await _press("diner")
 	_check("then the Day 1 card", town.is_open("DayCard") and town.get_node("%DayNumber").text == "1")
 	await _press("ok")
-	_check("Day 1 opens on the VS screen vs Tony, no Back", town.is_open("Vs")
-			and town.get_node("%VsRivalName").text == "Tony" and not town.get_node("%VsBack").visible)
-	_shot("s1_vs_tony")
-	await _press(true)
 	await _start_duel()
 	_check("Day 1 is Tony, ROUND 1, town hidden", main.duel.enemy_def.id == "tony" and ui.round_number == 1 and not town.visible)
 	await _finish(true)
@@ -78,9 +76,8 @@ func _initialize() -> void:
 	_shot("s5b_board")
 	var offer: Dictionary = main.season.arena_offers()[2]
 	await _press(2)
-	_check("VS shows the Hard rival with Back", town.is_open("Vs") and town.get_node("%VsBack").visible)
-	await _press(true)
-	await _start_duel("s5c_vs_intro_grunt")
+	_check("picking a rival starts the duel, no VS", not town.visible and not ui.get_node("%VsIntro").visible)
+	await _start_duel()
 	_check("the Hard rival is scaled up", main.duel.enemy_def.id == offer.enemy
 			and main.duel.enemy.max_confidence > main.season.enemy_def(offer).confidence)
 	var tips: int = main.run.tips
@@ -110,7 +107,6 @@ func _initialize() -> void:
 	await _press("arena")
 	await _press("duel")
 	await _press(0)
-	await _press(true)
 	await _start_duel()
 	await _finish(true)
 	await _click(ui.get_node("%RestartButton").get_global_rect().get_center())
@@ -126,7 +122,9 @@ func _initialize() -> void:
 	_check("the bracket shows 5 rounds, round 1 lit", town.is_open("Bracket") and town.get_node("%BracketRow").get_child_count() == 5)
 	_shot("s9_bracket")
 	await _press("fight")
-	_check("then VS round 1 without Back", town.is_open("Vs") and not town.get_node("%VsBack").visible)
+	_check("then round 1 starts, no VS for a qualifier", not town.visible and not ui.get_node("%VsIntro").visible)
+	main.season.begin_fight(main.season.championship_rounds()[3])
+	_check("the semi-final and the final get the VS screen", main.season.has_vs_intro())
 	DirAccess.remove_absolute(save_path)
 	print("SEASON DRIVE: %s" % ("all checks passed" if failures == 0 else "%d failed" % failures))
 	quit(1 if failures else 0)
@@ -170,15 +168,14 @@ func _text(node: String) -> String:
 	return out
 
 
-## Recipe Book → Start, then wait for the VS screen and countdown to hand over input.
+## Wait for the countdown (and a Head Chef's VS screen) to hand over input.
 func _start_duel(shot := "") -> void:
-	await _click(ui.get_node("%StartButton").get_global_rect().get_center())
 	var t0 := Time.get_ticks_msec()
 	if shot != "":
 		while not ui.get_node("%VsIntro").visible and Time.get_ticks_msec() - t0 < 5000:
 			await _wait(0.05)
 		await _wait(0.6)
-		_check("the duel's VS intro draws the rolled rival", ui.get_node("%VsIntro/Clip/RightPic").visible)
+		_check("the VS intro draws the rival", ui.get_node("%VsIntro/Clip/RightPic").visible)
 		_shot(shot)
 	while (ui._busy or main.duel.phase != "player") and Time.get_ticks_msec() - t0 < 15000:
 		await _wait(0.1)

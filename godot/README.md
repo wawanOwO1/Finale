@@ -25,7 +25,7 @@ right end and order matters. Technique → drag up out of the hand and release. 
 Counter are **dishes**; the live `Base × Mult = damage` slot shows what a **Serve** (the bell, 1 Heat) would deal.
 Every card adds Overcook; ending a turn **On Fire** burns the Counter. **Clear** empties it for free once per turn.
 
-Match flow: VS screen → 3 · 2 · 1 → ROUND N / FIGHT! → YOUR TURN / RIVAL'S TURN banners → FINISHED → YOU WINS! or LOSER
+Match flow: (VS intro, Head Chefs only) → 3 · 2 · 1 → ROUND N / FIGHT! → YOUR TURN / RIVAL'S TURN banners → FINISHED → YOU WINS! or LOSER
 (`scripts/ui/announcer.gd`; the announcer blocks clicks while it plays). The rival shows emotes beside its head
 (`scripts/ui/emote_bubble.gd`).
 
@@ -92,6 +92,7 @@ card played → `chop`, dish served → `busy`, duel finished → `victory` / `l
   It holds tags (`FAT`) or key cards (`card:beef`).
 - **Rival:** `EnemyDef` with a `pattern` of `IntentDef` (attack `-1` = does not attack,
   status `none` = no status).
+- **Starting kitchen:** `StarterKitchenDef` (`data/kitchens/`): deck, books, first hand, the dishes shown on the pick screen (`season_check` checks they match the deck).
 - **Deck / recipe book:** `DeckDef` / `BookDef`, drag `.tres` files into the arrays in the Inspector.
 
 The `.tres` files in `data/` are now the **source of truth**. `../scripts/export-godot-data.ts` was only used
@@ -122,10 +123,10 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `glb_check.gd` | headless | 1 s | apis/tony.glb contain the 5 clips with loop flags |
 | `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure); checks the Flow pick and Victory FX keep moving (`7e2_…`, `9c_…` shots) |
 | `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
-| `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board/VS, loss, Continue, Championship |
-| `debug_drive.gd` | window | ~60 s | The Gauntlet debug tool (`debug/gauntlet_debug.tscn`): jump to Ante 2 Big, odds buttons, VS pose, Win this duel, jump to Ante 3's Head Chef |
-| `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → Ante screen → Tony → street → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
-| `coach_drive.gd` | window | ~40 s | Tips (Coach): recipe book tip, Day 1 duel steps drag → score → serve → end turn, a town tip with its dim, Skip tips |
+| `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board, loss, Continue, Championship |
+| `debug_drive.gd` | window | ~60 s | The Gauntlet debug tool (`debug/gauntlet_debug.tscn`): jump to Ante 2 Big, odds buttons, Win this duel, jump to Ante 3's Head Chef |
+| `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → kitchen pick → Ante screen → Tony → street → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
+| `coach_drive.gd` | window | ~40 s | Tips (Coach): Menu Board tip, Day 1 duel steps drag → score → serve → end turn, a town tip with its dim, Skip tips |
 | `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`); checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |
 | `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
 | `gimmick_drive.gd` | window | ~20 s | Rival gimmick HUD (Marco Showtime, Bruno flare + phase 2) |
@@ -199,7 +200,7 @@ the crowd cheers. Loss: slow motion ×0.5, the screen fades, the camera lowers t
 a Signature ends the duel, the Finish starts exactly on the Signature impact. Click to skip. Both cutscenes use the
 `FxCutscene` base class (`scripts/fx/fx_cutscene.gd`).
 
-**VS screen** (`%VsIntro` in `duel_ui.tscn`, `scripts/fx/vs_intro.gd`): ±2 s before 3·2·1, a diagonal split screen,
+**VS screen** (`%VsIntro` in `duel_ui.tscn`, `scripts/fx/vs_intro.gd`): ±2 s before 3·2·1 of a Head Chef duel (`Season.has_vs_intro`), a diagonal split screen,
 both chefs drawn by the 2D rig (`ChefPortrait`, ART_DIRECTION §2.4); grunts use their rolled look (`next_look`, set by
 Main). A rival without a look shows only its name. Click to skip.
 
@@ -237,6 +238,7 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 | New turn | `sfx/Turn change` |
 | Any card played (either side) | event `card_place` |
 | Ingredient placed on the Counter (player, combo) | event `stack_note`, `step` = cards on the Counter - 1 (major-scale ladder) |
+| Serve count-up: each card, dish, Link and Chain, then a chord on the slam | event `stack_note`, one step higher each time (`DuelUI._cu_note`, `_cu_chord`) |
 | Ingredient placed (either side) | event `chop` |
 | Technique card played | event `sizzle` |
 | Signature Dish card played | `sfx/Signature Dish activation` |

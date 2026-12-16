@@ -14,7 +14,7 @@ and its shops, VS, results, level-ups and the card picker.
 ## 2. The loop
 
 ```
-Title → GAUNTLET
+Title → GAUNTLET → pick a starting kitchen (GDD §5.12)
   Ante 1: Small table (Tony, the tutorial) → Big table → Head Chef Rosa
   Ante 2: Small table → Big table → Head Chef Élodie
   Ante 3: Small table → Big table → Head Chef "Iron" Bruno   → CHAMPION
@@ -24,13 +24,14 @@ Title → GAUNTLET
 ```
 
 Planned next (§7): **Endless Ante** after the Champion screen ("Keep cooking": Ante 4+ for a record).
-Later, only if there is time: unlockable starter decks or kitchens.
+Later, only if there is time: more starting kitchens, unlocked by wins.
 
 ## 3. Rules
 
 - **Tables.** Small = a rolled grunt at level 2a − 1, Big = a grunt at level 2a (a = the Ante). Ante 1's
   Small table is Tony with the tutorial opening, and it cannot be skipped. The Head Chef is a named rival
   (Rosa, Élodie, Bruno) with its own HP and hit multiplier per Ante.
+- **Fight goes straight to 3 · 2 · 1.** No recipe book and no VS panel; only the Head Chef has the 2 s VS intro.
 - **Confidence is full at every table.** A loss ends the run (Champion or Run over).
 - **Rewards.** Tips per table (Small 40, Big 70, Head Chef 140). Big and Head Chef add a card pick (the
   Head Chef's has one Uncommon or better). A Head Chef win is a level-up: +max Confidence and one run
@@ -102,6 +103,8 @@ player reaches Ante 2, and most losses are at Head Chefs.
 - Skipping is a trade, not a free win: it costs a shop visit and the table's Tips, and the careful bot
   wins 8 points less when it skips. The Tags have to feel worth that in playtests.
 - The random-card bot almost never wins; a human learns, and the Coach tips run in Tony's duel as in the Season.
+
+Since 16 Dec a run starts from one of three kitchens; Champion rates per kitchen are in GDD §5.12 (`gauntlet_sim -- kitchen=grill`). The tables above were measured with the old single deck.
 
 ## 6. Tests
 
