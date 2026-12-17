@@ -66,6 +66,8 @@
 [ext_resource type="Script" path="res://scripts/ui/hud/counter_marks.gd" id="counter_marks_script"]
 [ext_resource type="Script" path="res://scripts/ui/hud/menu_board.gd" id="menu_board_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/kitchen.png" id="kitchen"]
+[ext_resource type="Shader" path="res://assets/shaders/tile_backdrop.gdshader" id="tile_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/backdrop_icons.png" id="backdrop_icons"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/frame_wood.png" id="px_frame_wood"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/paper.png" id="px_paper"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/frame_deep.png" id="px_frame_deep"]
@@ -403,6 +405,17 @@ texture_margin_top = 15.0
 texture_margin_right = 18.0
 texture_margin_bottom = 21.0
 
+[sub_resource type="ShaderMaterial" id="duel_backdrop"]
+shader = ExtResource("tile_backdrop")
+shader_parameter/icons = ExtResource("backdrop_icons")
+shader_parameter/check_a = Color(0.141, 0.255, 0.247, 1)
+shader_parameter/check_b = Color(0.122, 0.224, 0.216, 1)
+shader_parameter/icon_color = Color(0.184, 0.318, 0.302, 1)
+shader_parameter/drift = Vector2(10, -10)
+shader_parameter/cell = 40.0
+shader_parameter/tile = 160.0
+shader_parameter/grid = 3.0
+
 [sub_resource type="StyleBoxTexture" id="d_slab_player"]
 content_margin_left = 15.0
 content_margin_top = 15.0
@@ -646,6 +659,7 @@ texture = ExtResource("p_bg_stall_frame")
 expand_mode = 1
 
 [node name="TableBg" type="TextureRect" parent="Root/PassLayout"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -656,6 +670,16 @@ mouse_filter = 2
 texture = ExtResource("kitchen")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="DuelBackdrop" type="ColorRect" parent="Root/PassLayout"]
+material = SubResource("duel_backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="BgStringLights" type="TextureRect" parent="Root/PassLayout"]
 visible = false
@@ -1621,6 +1645,15 @@ mouse_filter = 2
 texture = ExtResource("p_heat_pip_on")
 expand_mode = 1
 stretch_mode = 0
+
+[node name="PileSlab" type="Panel" parent="Root/PassLayout"]
+layout_mode = 0
+offset_left = 1572.0
+offset_top = 561.0
+offset_right = 1848.0
+offset_bottom = 768.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("d_slab_player")
 
 [node name="DrawPile" type="TextureRect" parent="Root/PassLayout"]
 unique_name_in_owner = true

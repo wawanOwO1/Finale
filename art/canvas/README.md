@@ -7,7 +7,7 @@ scenes are approved. Then each page's **Export PNG** (or `render.mjs`) gives the
 |---|---|---|
 | `town_street.html` | Town street (clickable places) | Approved 9 Dec 2026, style reference; in the game as `godot/assets/ui/town/street.png` (1×) |
 | `title.html` | Title screen (flat dark color, faint kitchen-icon pattern, gold corners, logo ribbon + buttons) | Built 17 Dec 2026 |
-| `kitchen_duel.html` | Duel backdrop, top-down: rival counter, the pass, player table (HUD layout overlay) | Approved 9 Dec 2026 |
+| `kitchen_duel.html` | Former duel backdrop, top-down: rival counter, the pass, player table (HUD layout overlay) | Replaced 17 Dec 2026 by the drifting tablecloth; kept hidden in the scene |
 | `duel_hud.html` | Duel HUD on the kitchen backdrop: 640×360 HUD grid (×3) over the 320×180 scene (×6); panels, score band, cards, Counter, piles, END | Approved 9 Dec 2026 |
 | `town_screens.html` | Town screens (Prev/Next): 1–7 Arena lobby, duel board, Market, Bookshop, Practice Kitchen, VS, results; 8–13 day card, level-up, card picker, Championship poster, bracket, end screen. Room at ×6, UI at ×3; chef busts stand in for the ChefRig2D portraits | All approved 9 Dec 2026 (lobby without the red carpet; 9 Level up uses the Chef's Flow pick luxe FX from lib/fx.js; 10 hover light pillar; 11 poster with the chibi Bruno; 12 bracket with chibis; 13 end screen with the luxe FX and the chibi Apis on a podium) |
 | `card_art.html` | Card art window study: NOW (flat icon) vs A still life, B burst, C scene; tomato, bread, chili | B (Burst) approved 9 Dec 2026, on every card |
@@ -44,7 +44,7 @@ node art/canvas/render.mjs art/canvas/title.html title_value.png 3 --value
 | `lib/page.css` | Page chrome |
 | `render.mjs` | Node renderer: runs a page's scripts, writes a PNG (supports `rgba()` fills, written as alpha) |
 | `export_town.mjs` | Exports the town room backdrops (town_screens ROOMS) as `godot/assets/ui/town/room_*.png` |
-| `export_title.mjs` | Exports the title pattern tile, logo ribbon and gold corner as `godot/assets/ui/town/title_*.png` |
+| `export_title.mjs` | Exports the title pattern tile, logo ribbon and gold corner as `godot/assets/ui/town/title_*.png`, and the duel backdrop's icon tile `godot/assets/ui/duel/backdrop_icons.png` |
 | `export_ui.mjs` | Exports frames, buttons, title banners, tags and the door as 9-patch PNGs at ×3 in `godot/assets/ui/px/` (margins in `Ui.PX_MARGINS`) |
 | `export_duel.mjs` | Exports the duel kitchen backdrop (`godot/assets/ui/duel/kitchen.png`), the HUD sprites at ×3 (same names in `godot/assets/ui/pass/ui/`) and the duel 9-patch pieces (`px/`) |
 | `export_cards.mjs` | Exports every card face and its 54×40 art window (`godot/assets/ui/cards/`, `cards/art/<id>.png`) |
