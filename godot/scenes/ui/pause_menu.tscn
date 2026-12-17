@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="script"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 40
+script = ExtResource("script")
+
+[node name="OpenButton" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 42.0
+offset_top = 978.0
+offset_right = 120.0
+offset_bottom = 1044.0
+focus_mode = 0
+tooltip_text = "Menu (Esc)"
+
+[node name="Bar1" type="ColorRect" parent="OpenButton"]
+layout_mode = 0
+offset_left = 21.0
+offset_top = 15.0
+offset_right = 57.0
+offset_bottom = 21.0
+mouse_filter = 2
+color = Color(0.941, 0.886, 0.784, 1)
+
+[node name="Bar2" type="ColorRect" parent="OpenButton"]
+layout_mode = 0
+offset_left = 21.0
+offset_top = 27.0
+offset_right = 57.0
+offset_bottom = 33.0
+mouse_filter = 2
+color = Color(0.941, 0.886, 0.784, 1)
+
+[node name="Bar3" type="ColorRect" parent="OpenButton"]
+layout_mode = 0
+offset_left = 21.0
+offset_top = 39.0
+offset_right = 57.0
+offset_bottom = 45.0
+mouse_filter = 2
+color = Color(0.941, 0.886, 0.784, 1)
+
+[node name="Screen" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.086, 0.075, 0.071, 0.62)
+
+[node name="Panel" type="PanelContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 660.0
+offset_bottom = 600.0
+custom_minimum_size = Vector2(660, 0)
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Screen/Panel/Rows"]
+layout_mode = 2
+text = "Menu"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.941, 0.773, 0.416, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 30
+
+[node name="MusicRow" type="HBoxContainer" parent="Screen/Panel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Label" type="Label" parent="Screen/Panel/Rows/MusicRow"]
+layout_mode = 2
+text = "Music"
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 30
+
+[node name="MusicDown" type="Button" parent="Screen/Panel/Rows/MusicRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 66)
+focus_mode = 0
+text = "-"
+
+[node name="MusicValue" type="Label" parent="Screen/Panel/Rows/MusicRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "100%"
+custom_minimum_size = Vector2(132, 0)
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 30
+
+[node name="MusicUp" type="Button" parent="Screen/Panel/Rows/MusicRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 66)
+focus_mode = 0
+text = "+"
+
+[node name="SoundRow" type="HBoxContainer" parent="Screen/Panel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Label" type="Label" parent="Screen/Panel/Rows/SoundRow"]
+layout_mode = 2
+text = "Sound"
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 30
+
+[node name="SoundDown" type="Button" parent="Screen/Panel/Rows/SoundRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 66)
+focus_mode = 0
+text = "-"
+
+[node name="SoundValue" type="Label" parent="Screen/Panel/Rows/SoundRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "100%"
+custom_minimum_size = Vector2(132, 0)
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 30
+
+[node name="SoundUp" type="Button" parent="Screen/Panel/Rows/SoundRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 66)
+focus_mode = 0
+text = "+"
+
+[node name="Resume" type="Button" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 78)
+focus_mode = 0
+text = "Resume"
+
+[node name="Quit" type="Button" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+focus_mode = 0
+text = "Main menu"
+
+[node name="QuitNote" type="Label" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(570, 0)
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.765, 0.635, 0.518, 1)
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 15

@@ -6,7 +6,7 @@ extends Control
 ## Undiscovered entries are dark "?" tiles. Opening it pauses the game (this node runs while
 ## paused). DuelUI decides *when* it may open (never in the middle of the rival's turn).
 ##
-## Lives in duel_ui.tscn (node "Almanac"): the book, tabs and page slots are scene nodes; the
+## Lives in duel_ui.tscn (node "Almanac" on its own layer, so the hub can open it too): the book, tabs and page slots are scene nodes; the
 ## entries are built here on the 640x360 grid (G stage px per grid px).
 
 signal closed
@@ -67,6 +67,7 @@ var picks: PackedStringArray = []
 ## Selected entry: "card:<id>", "recipe:<id>", "rival:<id>", "keyword:<name>".
 var selected := ""
 var _was_paused := false
+var _closing := false
 
 
 func _ready() -> void:
@@ -82,22 +83,22 @@ func open(a: Almanac) -> void:
 	almanac = a
 	_was_paused = get_tree().paused
 	get_tree().paused = true
-	show()
-	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
+	_closing = false
 	show_tab(tab)
+	Pop.open(self)
 
 
 func close() -> void:
-	if not visible:
+	if not visible or _closing:
 		return
-	hide()
+	_closing = true
 	get_tree().paused = _was_paused
+	await Pop.close(self).finished
 	closed.emit()
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _closing:
 		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and key.keycode in [KEY_TAB, KEY_ESCAPE]:

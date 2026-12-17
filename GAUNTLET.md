@@ -8,7 +8,7 @@ and the tuning notes.*
 
 The Season (GDD §5) is 60–120 minutes. That is too long for a jam judge and for one evening of
 playtesting. The Season stays as it is. The Gauntlet is a short run (about 25 minutes, 9 duels) with a
-clear finish line, built almost entirely from Season parts: the Combo Stack duel, GruntGen, the street
+clear finish line, built almost entirely from Season parts: the Combo Stack duel, GruntGen, the hub
 and its shops, VS, results, level-ups and the card picker.
 
 ## 2. The loop
@@ -19,7 +19,7 @@ Title → GAUNTLET → pick a starting kitchen (GDD §5.12)
   Ante 2: Small table → Big table → Head Chef Élodie
   Ante 3: Small table → Big table → Head Chef "Iron" Bruno   → CHAMPION
   every table: full Confidence. One loss ends the run.
-  after a win: results → card pick (Big, Head Chef) → level-up (Head Chef) → the street (shops) → Ante screen
+  after a win: results → card pick (Big, Head Chef) → level-up (Head Chef) → the hub (shops) → Ante screen
   skip (Small or Big): take the table's Tag, no Tips, no shop → Ante screen
 ```
 
@@ -52,7 +52,7 @@ Later, only if there is time: more starting kitchens, unlocked by wins.
   - **Heavy Hands:** Knock takes 1 more card, Splash adds 2 more Overcook.
 
   All six are Duel options, so the duel code does not change.
-- **Shops** are the street: Market, Bookshop (no Rival Notes) and Practice Kitchen, with a fresh stock
+- **Shops** are the hub: Market, Bookshop (no Rival Notes) and Practice Kitchen, with a fresh stock
   after each win. Uncommon cards are in the Market from the start, Rare from level 2.
 - **No mid-run save** in v1: a run is short. The Season save is never touched.
 - **Records** in `user://gauntlet.save`: runs, champions, furthest table.
@@ -63,9 +63,9 @@ Later, only if there is time: more starting kitchens, unlocked by wins.
 |---|---|
 | `scripts/core/gauntlet.gd` | `Gauntlet extends Season`. `day` is the table number (1–9), so the Season's seeded streams, Market stock and once-a-day removal work per table. Overrides `forced_fight`, `rival`, `begin_fight`, `_settle`, `card_offer`, `reward_tips`, `fight_number`, `vs_caption`, `loss_ends_run`, `adjust_opts`, `notes_for_sale`, `removal_cost`. New: `ante_tables`, `skip`, `pantry_offer`, `ante_rule` |
 | `scripts/gauntlet_director.gd` | `GauntletDirector` node in `main.tscn`: the Gauntlet's `@export` tuning, records file. Shared tuning (shop prices, level stats, grunt scaling) comes from the sibling SeasonDirector |
-| `main.gd` | `title()` returns `"continue" / "new" / "gauntlet"`. `_gauntlet_loop`, `_after_gauntlet_duel`, `_gauntlet_street` |
+| `main.gd` | `title()` returns `"continue" / "new" / "gauntlet"`. `_gauntlet_loop`, `_after_gauntlet_duel`, `_gauntlet_hub` |
 | `town_view.gd`, `town.tscn` | Title button **Gauntlet** (first) with the record under it; `%Ante` screen (three table panels, Fight / Skip); HUD chips; Bookshop without notes; results without XP |
-| `coach.gd` | Tips `gauntlet` (Ante screen) and `gauntlet_shop` (the street after a win) |
+| `coach.gd` | Tips `gauntlet` (Ante screen) and `gauntlet_shop` (the hub after a win) |
 
 Small hooks added to Season for this (no change in the Season's behaviour): `adjust_opts`,
 `loss_ends_run`, `vs_caption`.

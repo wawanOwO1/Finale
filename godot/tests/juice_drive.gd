@@ -70,6 +70,28 @@ func _initialize() -> void:
 	_check("a card you cannot pay for shakes and settles", not is_equal_approx(b.position.x, x), "%s" % x)
 	_check("no card flew", layer.get_child_count() == 0)
 
+	# The Almanac over the hub, and the wipe between two screens.
+	town.press("back")
+	await _wait(0.6)
+	town.press("almanac")
+	await _wait(0.4)
+	var alm: AlmanacView = main.ui.get_node("%Almanac")
+	_shot("j2_almanac")
+	_check("the hub opens the Almanac", alm.visible and paused)
+	alm.close()
+	await _wait(0.3)
+	_check("and it closes back on the hub", not alm.visible and not paused and town.is_open("Hub"))
+	_shot("j2_hub")
+	town.press("books")
+	await _wait(0.1)
+	_shot("j2_wipe_a")
+	_check("the old screen stays until it is covered", main.wipe.closing() and town.get_node("%Hub").visible and not town.get_node("%Bookshop").visible)
+	await _wait(0.25)
+	_shot("j2_wipe_b")
+	_check("the new one opens under the cloth", town.get_node("%Bookshop").visible and not town.get_node("%Hub").visible)
+	await _wait(0.5)
+	_check("the cloth is gone", not main.wipe.busy() and not main.wipe.visible)
+
 	# The Ante: beat the Small table, then look again.
 	town.press("back")
 	await _wait(0.4)
@@ -80,7 +102,7 @@ func _initialize() -> void:
 	_check("the arrow stands over table 1", mark.visible and _over(mark, row.get_child(0)))
 	g.table_states = PackedStringArray(["won", "current", "locked"])
 	g.table = 1
-	town.press("back")  # the street and in again
+	town.press("back")  # the hub and in again
 	await _wait(0.4)
 	town.press("arena")
 	await _wait(0.46)
@@ -93,7 +115,7 @@ func _initialize() -> void:
 	_check("the beaten table is stamped", st != null and st.modulate.a == 1.0 and st.scale.is_equal_approx(Vector2.ONE))
 	_check("the arrow hopped to table 2", _over(mark, row.get_child(1)))
 	town.press("back")
-	await _wait(0.1)
+	await _wait(0.3)
 	_check("the arrow leaves with the screen", not mark.visible)
 
 	# The bracket, with the tables standing in for its rounds.
@@ -149,6 +171,39 @@ func _initialize() -> void:
 	await _wait(0.5)
 	_check("Hype fills smoothly", v > 0.0 and v < 60.0 and is_equal_approx(ui.get_node("%HypeBar").value, 60.0), str(v))
 
+	# The menu over the duel: volume, then out to the title.
+	var menu: PauseMenu = main.pause_menu
+	_key(KEY_ESCAPE)
+	await _wait(0.3)
+	_shot("j7_menu")
+	_check("Esc opens the menu, leaving has a price", menu.is_open() and menu.get_node("%Quit").visible and menu.get_node("%QuitNote").text != "")
+	var bus := AudioServer.get_bus_index(&"Music")
+	var db := AudioServer.get_bus_volume_db(bus)
+	menu.get_node("%MusicDown").pressed.emit()
+	_check("Music - turns the bus down", AudioServer.get_bus_volume_db(bus) < db and menu.get_node("%MusicValue").text == "90%")
+	for i in 9:
+		menu.get_node("%MusicDown").pressed.emit()
+	_check("0% is silent", AudioServer.is_bus_mute(bus))
+	for i in 10:
+		menu.get_node("%MusicUp").pressed.emit()
+	_check("100% is the level it had", is_equal_approx(AudioServer.get_bus_volume_db(bus), db) and not AudioServer.is_bus_mute(bus))
+	var turn := duel.turn
+	_key(KEY_E)
+	await _wait(0.1)
+	_check("the duel does not hear E under the menu", duel.turn == turn and duel.phase == "player")
+	_key(KEY_ESCAPE)
+	await _wait(0.3)
+	_check("Esc closes it", not menu.is_open())
+	menu.open()
+	menu.get_node("%Quit").pressed.emit()
+	_check("Main menu asks first", menu.is_open())
+	current_scene = main
+	menu.get_node("%Quit").pressed.emit()
+	await _wait(1.5)
+	main = current_scene
+	_check("then the title, as after a fresh start", main != null and main.town.is_open("Title") and main.town.visible and main.duel == null)
+	_shot("j7_title")
+
 	print("JUICE DRIVE: %s" % ("all checks passed" if failures == 0 else "%d failed" % failures))
 	quit(1 if failures else 0)
 
@@ -179,6 +234,14 @@ func _check(what: String, ok: bool, more := "") -> void:
 
 func _shot(shot: String) -> void:
 	root.get_texture().get_image().save_png(out_dir.path_join(shot + ".png"))
+
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.pressed = down
+		root.push_input(e)
 
 
 func _until(f: Callable, limit: float) -> void:

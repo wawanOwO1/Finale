@@ -1,6 +1,7 @@
 # JUICE_PLAN.md — FINALE juice pass (17 Dec 2026)
 
-Status: **everything built 17 Dec** (§6). Owner doc for this pass; when a phase ships, its rules move into
+Status: **everything built 17 Dec** (§6). Later the same day the title and town backdrops of §4 became the duel's
+tablecloth and screens got a wipe: GDD §7 "One backdrop", "Changing screens". Owner doc for this pass; when a phase ships, its rules move into
 `GDD.md` §4.5/§8 and `FX_MASTERPLAN.md`, and its row in §6 is ticked.
 
 Request (playtest, 17 Dec): the victory / lose song must fade when the player clicks Continue; every card
@@ -142,7 +143,7 @@ Entries close **18 Dec 23:59 PT = 19 Dec 14:59 WIB**.
 | 0 | Deploy the current build once as a safety net (user) | none | |
 | 1 | Phase 1 Music | low | ✅ |
 | 2 | Phase 2 Serve, with 4A (bars) because the attack needs it | **highest**: touches the core moment | ✅ 5.1 s measured for 7 cards |
-| 3 | Phase 3 Main menu | low | ✅ without the steam wisps (the pattern is enough) |
+| 3 | Phase 3 Main menu | low | ✅ without the steam wisps; the pattern and corners are now the shared tablecloth |
 | 4 | 4B, 4C, 4D; from 4E the Heat pips and shield, from 4F the Tips chip | low | ✅ |
 | 5 | 4E to 4I: the rest (`juice_drive` checks them) | low | ✅ |
 | 6 | New Web export, playtest, deploy | — | |

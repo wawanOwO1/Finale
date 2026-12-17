@@ -2683,9 +2683,7 @@ func end_cutin(time := 0.15) -> void:
 
 
 func _pop_in(box: Control) -> void:
-	box.modulate.a = 0.0
-	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(box, "modulate:a", 1.0, 0.25)
+	Pop.open(box)
 
 
 # ================================================================ Recipe Book

@@ -257,18 +257,18 @@ New Run → Intro (story panels, skippable) → Day 1: tutorial duel vs Tony
 - The calendar length (`free_days`, default 6) is an `@export` on the run node, so the run can be shortened if playtests run long (§12).
 - Losing a regular duel is **not** the end of the run (§5.3). Only a Championship loss ends it. There are no checkpoints: a new run starts with a new Apis, the deck of the kitchen you pick (§5.12) and 0 Tips.
 
-### 5.2 Hub: Market Street
-One street in a flat front view with clickable buildings: `assets/ui/town/street.png`, 320×180 pixel art drawn in code on the canvas pages in `art/canvas/` (no image generation; style guide `art/canvas/README.md`), shown ×6. The Grand Plate (gold cloche dome, two towers) is the tallest, brightest shape; Market, Notice Board, Practice Kitchen and Books each have their own color and a framed sign whose pixel-font text is part of the art; the Godot labels on the street are only the hover tags. Every place is **its own screen**, with a round door button back to the street (TownView, `scenes/ui/town/town.tscn`). The screens follow the approved canvas page `art/canvas/town_screens.html` at ×3 on the 1920×1080 stage: each place has its own room backdrop (`assets/ui/town/room_*.png`, exported by `art/canvas/export_town.mjs`), a title banner in the place's color, and dark pixel frames, paper, tags and buttons (`assets/ui/px/`, exported by `art/canvas/export_ui.mjs`, used as 9-patches through `Ui.px_box` / `Ui.px_button`). Level up and the champion end screen get the luxe FX (`LuxeFx`: gold rays, falling confetti, twinkles), the same one as the duel's Chef's Flow pick and Victory; it keeps moving for as long as the screen is open (rays turn, glow breathes, confetti drifts down like snow, twinkles blink; FX_MASTERPLAN.md §5.5a), and the cards to pick from bob gently (`IdleBob`). In the Card picker the hovered card pops up with a gold light pillar running the full screen height behind it (`HoverPillar`). The player returns here after every free-day duel. The **title** (17 Dec playtest: the street behind the menu fought with the buttons) is one flat dark color with a faint, slowly drifting pattern of kitchen icons that fades out behind the menu, thin gold corners, and the logo in gold on a plum ribbon (`art/canvas/title.html`, exported by `export_title.mjs`); only the first button (Continue, else Gauntlet) is gold. Buttons and cards of every screen pop in one after another, Results count up the Tips and fill the XP bar, and every button in the game pops on hover and squashes on press (`ButtonJuice` in `main.tscn`). Screens: title (Continue / Gauntlet / New Season), day card, street, Arena lobby → duel board (3 posters) → VS, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
+### 5.2 Hub
+Between duels there is no town to walk through (17 Dec, user's choice: the street and the painted rooms no longer matched the duel). Every screen is a set of panels over the **same drifting tablecloth as the duel** (§7), in its own color, and the hub is a menu: one big gold button for the next fight (with the face you will meet) and a tile each for Market, Bookshop, Practice and Almanac, plus the Championship in the Season. A tile's picture has the color of the cloth you land on; a NEW tag marks fresh Rival Notes or Almanac entries. `TownView` (`scenes/ui/town/town.tscn`) holds every screen; Back (round red button) goes one step back. Panels, title banners, paper, tags and buttons are 9-patches from `assets/ui/px/` (`Ui.px_box` / `Ui.px_button`). Level up and the champion end screen get the luxe FX (`LuxeFx`, FX_MASTERPLAN.md §5.5a) for as long as they are open, and the cards to pick from bob gently (`IdleBob`). In the Card picker the hovered card pops up with a gold light pillar behind it (`HoverPillar`). The **title** has the logo in gold on a plum ribbon; only the first button (Continue, else Gauntlet) is gold. Buttons and cards of every screen pop in one after another, Results count up the Tips and fill the XP bar, and every button in the game pops on hover and squashes on press (`ButtonJuice` in `main.tscn`). Screens: title (Continue / Gauntlet / New Season), day card, hub, duel board (3 posters), Championship lobby, results, level-up, card picker, Market, Bookshop, Practice Kitchen, Championship poster, Championship bracket, end screen.
 
 | Place | What it does |
 |---|---|
-| **The Grand Plate** (Arena) | Pick today's duel (§5.3). On Day 8 it is the only thing you can click. |
+| **Daily Duel** (Arena) | Straight to today's three rivals (§5.3). On Day 8 the Championship lobby opens instead of the hub. |
 | **Market** (Shop) | Cards and Kitchen Tools (§5.6). Stock refreshes each morning. |
 | **Bookshop** | Recipe Books (§5.7) and **scouting** (§5.4). |
-| **Practice Kitchen** | Spend Tips to upgrade a card, master a recipe or remove a card (§5.8). |
-| **Championship poster** | Always visible. Shows Bruno's portrait, his Specialty, the day count ("Championship in 4 days") and his Weakness once scouted. |
+| **Practice Kitchen** | Spend Tips to remove a card (§5.8; upgrading a card and mastering a recipe are not built and not shown). |
+| **Championship poster** | Season only. Shows Bruno's portrait, his Specialty, the day count ("Championship in 4 days") and his Weakness once scouted. |
 
-The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: COMFORT", §4.11), and buttons for Deck, Recipe Book and Almanac.
+The hub HUD shows Tips, Level + XP bar, Day, Reputation ("Known for: COMFORT", §4.11), the Championship count and the Deck size.
 
 ### 5.3 Arena: free-day duels
 - Every free day the Arena offers **3 opponent cards**: **Easy** (rival level = base − 1, minimum 1), **Even** (= base) and **Hard** (= base + 1 or + 2). The **base** is the player level, but never below a day floor: `1 + (day − 2) / day_level_every` (default every 2 days), so a player who stops levelling still meets tougher cooks as the week goes on. Each card shows the 2D portrait, name, level, rank/style/cuisine, Specialty and the reward.
@@ -383,7 +383,7 @@ What it says:
 Title → GAUNTLET → Ante 1: Small (Tony) → Big → Head Chef Rosa
                    Ante 2: Small → Big → Head Chef Élodie
                    Ante 3: Small → Big → Head Chef "Iron" Bruno → CHAMPION
-  win:  results → card pick (Big, Head Chef) → level-up (Head Chef) → the street (shops) → Ante screen
+  win:  results → card pick (Big, Head Chef) → level-up (Head Chef) → the hub (shops) → Ante screen
   skip: Small or Big table, take its Tag → Ante screen        loss: Run over → title
 ```
 
@@ -392,7 +392,7 @@ Title → GAUNTLET → Ante 1: Small (Tony) → Big → Head Chef Rosa
 - **Rewards.** Tips 40 / 70 / 140. Big and Head Chef add a card pick (the Head Chef's holds an Uncommon or better). A Head Chef win is a level-up: +15 max Confidence and one run modifier (§5.5); no XP.
 - **Skip Tags** (Small and Big): Tip Jar (+60 Tips), Thick Apron (+10 max Confidence), Big Tipper (double Tips on the next win), Clean Slate (next removal free), Secret Pantry (pick 1 of 3 cards, one Uncommon or better). A skipped table pays no Tips and opens no shop.
 - **Boss Rules** (3 of 6 per run): Small Burner (Overcook cap −4), Short Staffed (draw 1 less), Hot Kitchen (held food +1 Overcook per turn), Strict Inspector (a burn costs double), Rowdy Kitchen (many more Knock / Splash / Heckle), Heavy Hands (Knock +1 card, Splash +2 Overcook). All are Duel options.
-- **Shops** = the street: Market (Uncommon from the start, Rare from level 2, fresh stock per table), Bookshop without Rival Notes, Practice Kitchen (one removal per table). The Arena building goes back to the Ante screen.
+- **Shops** = the hub: Market (Uncommon from the start, Rare from level 2, fresh stock per table), Bookshop without Rival Notes, Practice Kitchen (one removal per table). **Next table** goes back to the Ante screen.
 - **Records** (`user://gauntlet.save`): runs, champions, furthest table; shown under the title button.
 
 **Balance (15 Dec, new menu, `gauntlet_sim`, 60 runs per row):** careful bot (smart, never skips) Champion **65 %**; skipping Ante 2+ Small tables 57 %; mixed bot 23 %; random-card bot 2 %, reaches Ante 2 about a third of the time. Head Chefs are where most careful runs end.
@@ -537,21 +537,28 @@ The full visual direction, 24-color palette, pixel pipeline, HUD, emotes, announ
 | Screen | Status |
 |---|---|
 | Duel (HUD v2, Card v2, Recipe Book v2, Station Stack, Almanac) | ✅ |
-| Title (Continue / New Run) | ⏳ |
+| Title (Continue / Gauntlet / New Season) | ✅ |
 | Intro panels + day card | ⏳ text banner over story panels; black card "Day N" + flavour line |
-| Hub (Market Street) | ⏳ one street image with clickable signs, Championship poster, Tips / Level / Day HUD |
+| Hub | ✅ a menu: next fight, Market, Bookshop, Practice, Almanac, Championship; Tips / Level / Day HUD |
+| Menu (Esc or the ≡ button) | ✅ Music and Sound volume, Main menu (`scenes/ui/pause_menu.tscn`) |
 | Arena board | ⏳ 3 opponent cards (Easy / Even / Hard) with level, Specialty, reward |
 | VS intro | ✅ Head Chefs only, 2 s: both chefs split diagonally, names + level (`%VsIntro`) |
 | Results | ⏳ "Apis beats Tony", Tips, XP bar, LEVEL UP → modifier pick |
 | Market / Bookshop / Practice Kitchen | ⏳ cards on a counter with price tags; locked rarities show a padlock + level |
 | Card reward / Recipe Book reveal | ⏳ dark overlay, card reveal, "Click anywhere to continue" |
 | Pick a card / Kitchen Tool | ⏳ 3 choices, thick frames, keyword tooltips |
-| Tutorial | ✅ **Coach** tips (`scenes/ui/coach.tscn`, node `Coach` in main.tscn, texts in `coach.gd`): each shows once, the first time its feature matters, and is remembered across runs in `user://coach.save`. **Duel** (taught vs Tony on Day 1, the duel stays playable, a gold ring marks the HUD piece): the Menu Board → drag onto the Counter → the score (Base × Mult) → Serve → End Turn, then Overcook, the rival intent, Techniques, On Fire and the Signature Dish when they first come up. **Town** (modal, dims the screen): the street, the duel board (what Easy / Even / Hard pay), Market, Bookshop, Practice Kitchen, level-up, card reward, the first free-day loss, Championship day. Every tip has Got it and Skip tips; the title screen's **Tips: On/Off** button turns them off, or back on from the start |
+| Tutorial | ✅ **Coach** tips (`scenes/ui/coach.tscn`, node `Coach` in main.tscn, texts in `coach.gd`): each shows once, the first time its feature matters, and is remembered across runs in `user://coach.save`. **Duel** (taught vs Tony on Day 1, the duel stays playable, a gold ring marks the HUD piece): the Menu Board → drag onto the Counter → the score (Base × Mult) → Serve → End Turn, then Overcook, the rival intent, Techniques, On Fire and the Signature Dish when they first come up. **Between duels** (modal, dims the screen): the hub, the duel board (what Easy / Even / Hard pay), Market, Bookshop, Practice Kitchen, level-up, card reward, the first free-day loss, Championship day. Every tip has Got it and Skip tips; the title screen's **Tips: On/Off** button turns them off, or back on from the start |
 | Deck & recipe viewer | ⏳ read-only (the Almanac already covers part of it) |
 
 **Small motions (17 Dec, JUICE_PLAN §5):** a bought or picked card flies to the Deck counter, a removed one drops away; Tips count up or down; a bought tool or book gets a SOLD stamp and slides off; a price you cannot pay shakes its button. On the Ante screen and the bracket a beaten table is stamped WON, then a gold arrow hops to the next one (`StepMarker`, `Stamp` in `scripts/ui/fx/`). Hype fills smoothly. The picked Chef's Flow card flies to its chip beside Apis while the others fall. None of it blocks input or changes the rules.
 
-**Duel backdrop (17 Dec, user's choice from three previews):** behind the panels and cards there is only a dark teal checkered tablecloth with faint kitchen icons, drifting slowly up and to the right (`DuelBackdrop` in `duel_ui.tscn`, `tile_backdrop.gdshader`; colors, speed and cell size are shader parameters in the Inspector). The draw and discard piles sit on their own panel so the teal card back stays readable. The old pixel kitchen is kept as the hidden `TableBg` node: show it and hide `DuelBackdrop` to go back.
+**One backdrop (17 Dec, user's choice from three previews, then for every screen):** behind all panels there is only a checkered tablecloth with faint kitchen icons, drifting slowly up and to the right (`tile_backdrop.gdshader`; speed and cell size are shader parameters). Each screen has its own `base` color, the light squares and icons are shades of it: teal in the duel, brick on the title and the hub, wine for fights between duels (board, Ante, bracket, poster), orange Market, blue Bookshop, purple Practice and kitchen pick, gold for a win, grey for a loss (`TownView.cloth` in the Inspector). In the duel the draw and discard piles sit on their own panel so the teal card back stays readable.
+
+**Changing screens (17 Dec):** going somewhere and opening something move differently.
+- **Another screen** (menu, shop, hub, duel): `ScreenWipe` (node `Wipe` in `main.tscn`). The next screen's tablecloth is laid over the old one square by square, corner to corner, the screens swap under it, and the squares shrink away: 0.2 s + 0.28 s. It is the same shader as the backdrop and follows the same drift, so the squares become the new backdrop. Back runs it the other way. Clicks wait only until the swap. The first frame of the game opens the same way.
+- **A window over the screen** (Almanac, menu, result box, tips): `Pop` grows it from 85 % with a small bounce while the screen dims, 0.2 s, and shrinks it away in 0.12 s.
+
+**Menu (17 Dec):** the ≡ button (bottom left; top right in a duel) or Esc opens Music and Sound volume in steps of 10 % (saved in `user://settings.cfg`) and **Main menu**. Main menu says what leaving costs (a Season is saved, a duel in progress counts as a loss, a Gauntlet is lost) and asks once more. The game does not stop underneath: on your turn nothing moves anyway, and the rival's turn plays on.
 
 ### 7.1 Assets (fal track)
 - **3D:** the Market Street stage, the MC, 5 chefs, and ±13 dish models that appear on Serve. Characters: GLBs with a Mixamo rig. ✅ **Apis** and **Tony** (idle, chop, busy, victory, lose animations). ⏳ Rosa, Marco, Élodie, Bruno, the stage, the dishes. Made through image-to-3D on **fal** from concept art, then cleaned up, or modeled as simple low-poly if the result falls short.
@@ -629,7 +636,7 @@ godot/
 | 3 districts (Gourmet Avenue, Grand Arena) | **Stretch:** Gourmet Avenue + Madame Céleste if run 1 is finished in week 3 | 4-week scope |
 | Meta-progression (Chef Rank, Kitchen Prep, Challenges) | ✂️ **Cut** | Judges play 1–2 runs. Exception: Almanac discovery (knowledge, not power). A run can be saved and continued (§5.9), but a lost run starts from zero |
 | Secret Seasoning (consumable) | ✂️ **Cut** | An extra system with little value for a jam |
-| Resolution/fullscreen settings | **Replaced:** volume only | The game runs in a browser |
+| Resolution/fullscreen settings | **Replaced:** volume only (the menu, §7) | The game runs in a browser |
 | Windows build / itch.io | **Replaced:** web-only OpenGame | Jam rules |
 | "No voice acting" | **Changed:** short voice lines via ElevenLabs | Sponsor track |
 

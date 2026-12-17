@@ -2,22 +2,14 @@
 
 [ext_resource type="Script" path="res://scripts/ui/town/town_view.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/ui/fx/step_marker.gd" id="step_marker"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/street.png" id="street"]
+[ext_resource type="Shader" path="res://assets/shaders/tile_backdrop.gdshader" id="tile_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ui/duel/backdrop_icons.png" id="backdrop_icons"]
 [ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="portrait"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/title_pattern.png" id="title_pattern"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/title_ribbon.png" id="title_ribbon"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/title_corner.png" id="title_corner"]
-[ext_resource type="Script" path="res://scripts/ui/fx/pattern_drift.gd" id="pattern_drift"]
 [ext_resource type="Script" path="res://scripts/ui/pixel_text.gd" id="pixel_text"]
 [ext_resource type="PackedScene" path="res://scenes/ui/fx/luxe_fx.tscn" id="luxe_fx"]
 [ext_resource type="Script" path="res://scripts/ui/fx/hover_pillar.gd" id="hover_pillar"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/big_button.png" id="px_big_button"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_lobby.png" id="room_lobby"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_board.png" id="room_board"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_market.png" id="room_market"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_books.png" id="room_books"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_practice.png" id="room_practice"]
-[ext_resource type="Texture2D" path="res://assets/ui/town/room_results.png" id="room_results"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/frame_wood.png" id="px_frame_wood"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/day_page.png" id="px_day_page"]
 [ext_resource type="Texture2D" path="res://assets/ui/px/pill.png" id="px_pill"]
@@ -202,21 +194,18 @@ texture_margin_top = 12.0
 texture_margin_right = 15.0
 texture_margin_bottom = 18.0
 
-[sub_resource type="Gradient" id="title_clear_grad"]
-offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
-colors = PackedColorArray(0.1255, 0.102, 0.1059, 0, 0.1255, 0.102, 0.1059, 1, 0.1255, 0.102, 0.1059, 1, 0.1255, 0.102, 0.1059, 0)
-
-[sub_resource type="GradientTexture2D" id="title_clear"]
-gradient = SubResource("title_clear_grad")
-width = 256
-height = 4
+[sub_resource type="ShaderMaterial" id="cloth"]
+shader = ExtResource("tile_backdrop")
+shader_parameter/icons = ExtResource("backdrop_icons")
+shader_parameter/base = Color(0.361, 0.173, 0.149, 1)
 
 [node name="Town" type="CanvasLayer"]
 layer = 10
 visible = false
 script = ExtResource("script")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Cloth" type="ColorRect" parent="."]
+material = SubResource("cloth")
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -224,7 +213,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.071, 0.043, 0.024, 1)
+mouse_filter = 2
 
 [node name="Stage" type="Control" parent="."]
 unique_name_in_owner = true
@@ -251,77 +240,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="ColorRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = -1000.0
-offset_top = -600.0
-offset_right = 2920.0
-offset_bottom = 1680.0
-color = Color(0.1255, 0.102, 0.1059, 1)
-mouse_filter = 2
-
-[node name="Pattern" type="TextureRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = -960.0
-offset_top = -720.0
-offset_right = 3360.0
-offset_bottom = 2160.0
-mouse_filter = 2
-texture_filter = 1
-texture = ExtResource("title_pattern")
-stretch_mode = 1
-script = ExtResource("pattern_drift")
-
-[node name="ClearColumn" type="TextureRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = 360.0
-offset_top = -600.0
-offset_right = 1560.0
-offset_bottom = 1680.0
-mouse_filter = 2
-texture = SubResource("title_clear")
-expand_mode = 1
-
-[node name="Corner1" type="TextureRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = 42.0
-offset_top = 42.0
-offset_right = 144.0
-offset_bottom = 144.0
-mouse_filter = 2
-texture = ExtResource("title_corner")
-
-[node name="Corner2" type="TextureRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = 1776.0
-offset_top = 42.0
-offset_right = 1878.0
-offset_bottom = 144.0
-mouse_filter = 2
-texture = ExtResource("title_corner")
-flip_h = true
-
-[node name="Corner3" type="TextureRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = 42.0
-offset_top = 936.0
-offset_right = 144.0
-offset_bottom = 1038.0
-mouse_filter = 2
-texture = ExtResource("title_corner")
-flip_v = true
-
-[node name="Corner4" type="TextureRect" parent="Stage/Title"]
-layout_mode = 0
-offset_left = 1776.0
-offset_top = 936.0
-offset_right = 1878.0
-offset_bottom = 1038.0
-mouse_filter = 2
-texture = ExtResource("title_corner")
-flip_h = true
-flip_v = true
 
 [node name="Logo" type="TextureRect" parent="Stage/Title"]
 unique_name_in_owner = true
@@ -430,7 +348,7 @@ offset_left = 0.0
 offset_top = 330.0
 offset_right = 1920.0
 offset_bottom = 370.0
-text = "The Grand Plate  ·  Market Street"
+text = "The Grand Plate"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.764, 0.635, 0.518, 1)
@@ -519,29 +437,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/DayCard"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.086, 0.075, 0.071, 1)
-mouse_filter = 2
-
-[node name="DayStreet" type="TextureRect" parent="Stage/DayCard"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-modulate = Color(0.45, 0.43, 0.42, 1)
-texture = ExtResource("street")
-expand_mode = 1
-stretch_mode = 6
-
 [node name="DayPage" type="Panel" parent="Stage/DayCard"]
 layout_mode = 0
 offset_left = 720.0
@@ -628,7 +523,7 @@ text = "Continue"
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="Street" type="Control" parent="Stage"]
+[node name="Hub" type="Control" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 0.0
@@ -638,163 +533,99 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="StreetArt" type="TextureRect" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("street")
-expand_mode = 1
-stretch_mode = 6
+[node name="Ribbon" type="PanelContainer" parent="Stage/Hub"]
+layout_mode = 0
+offset_left = 552.0
+offset_top = 96.0
+offset_right = 1368.0
+offset_bottom = 222.0
 mouse_filter = 2
-texture_filter = 1
+theme_override_styles/panel = SubResource("banner_red")
 
-[node name="HotArena" type="Button" parent="Stage/Street"]
+[node name="RibbonText" type="VBoxContainer" parent="Stage/Hub/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Stage/Hub/Ribbon/RibbonText"]
+layout_mode = 2
+text = "The Grand Plate"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.984, 0.953, 0.886, 1)
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="Sub" type="Label" parent="Stage/Hub/Ribbon/RibbonText"]
+layout_mode = 2
+text = "Arena lobby"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+
+[node name="HubFight" type="Button" parent="Stage/Hub"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 636.0
-offset_top = 132.0
-offset_right = 1284.0
-offset_bottom = 948.0
-text = ""
+offset_left = 186.0
+offset_top = 276.0
+offset_right = 806.0
+offset_bottom = 756.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotArenaTag" type="Label" parent="Stage/Street"]
+[node name="HubMarket" type="Button" parent="Stage/Hub"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 700.0
-offset_top = 966.0
-offset_right = 1220.0
-offset_bottom = 1016.0
-text = "The Grand Plate  ·  duels & Championship"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 24
-mouse_filter = 2
-
-[node name="HotMarket" type="Button" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 12.0
-offset_top = 306.0
-offset_right = 516.0
-offset_bottom = 912.0
-text = ""
+offset_left = 842.0
+offset_top = 276.0
+offset_right = 1274.0
+offset_bottom = 594.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotMarketTag" type="Label" parent="Stage/Street"]
+[node name="HubBoard" type="Button" parent="Stage/Hub"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 4.0
-offset_top = 966.0
-offset_right = 524.0
-offset_bottom = 1016.0
-text = "Market  ·  cards & Kitchen Tools"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 24
-mouse_filter = 2
-
-[node name="HotBoard" type="Button" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 516.0
-offset_top = 552.0
-offset_right = 726.0
-offset_bottom = 948.0
-text = ""
+offset_left = 186.0
+offset_top = 780.0
+offset_right = 806.0
+offset_bottom = 936.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotBoardTag" type="Label" parent="Stage/Street"]
+[node name="HubPractice" type="Button" parent="Stage/Hub"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 361.0
-offset_top = 966.0
-offset_right = 881.0
-offset_bottom = 1016.0
-text = "Notice Board  ·  the Championship"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 24
-mouse_filter = 2
-
-[node name="HotPractice" type="Button" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1224.0
-offset_top = 360.0
-offset_right = 1608.0
-offset_bottom = 912.0
-text = ""
+offset_left = 842.0
+offset_top = 618.0
+offset_right = 1274.0
+offset_bottom = 936.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotPracticeTag" type="Label" parent="Stage/Street"]
+[node name="HubBooks" type="Button" parent="Stage/Hub"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1156.0
-offset_top = 966.0
-offset_right = 1676.0
-offset_bottom = 1016.0
-text = "Practice Kitchen  ·  remove a card"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 24
-mouse_filter = 2
-
-[node name="HotBooks" type="Button" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1602.0
-offset_top = 330.0
-offset_right = 1914.0
-offset_bottom = 912.0
-text = ""
+offset_left = 1302.0
+offset_top = 276.0
+offset_right = 1734.0
+offset_bottom = 594.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="HotBooksTag" type="Label" parent="Stage/Street"]
+[node name="HubAlmanac" type="Button" parent="Stage/Hub"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 1394.0
-offset_top = 966.0
-offset_right = 1914.0
-offset_bottom = 1016.0
-text = "Bookshop  ·  Recipe Books & Rival Notes"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_font_sizes/font_size = 24
-mouse_filter = 2
-
-[node name="StreetBadge" type="Label" parent="Stage/Street"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1846.0
-offset_top = 342.0
-offset_right = 1896.0
-offset_bottom = 392.0
-text = "!"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 34
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/outline_size = 8
-theme_override_colors/font_shadow_color = Color(0.102, 0.071, 0.051, 1)
-theme_override_constants/shadow_offset_x = 6
-theme_override_constants/shadow_offset_y = 6
+offset_left = 1302.0
+offset_top = 618.0
+offset_right = 1734.0
+offset_bottom = 936.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
 
 [node name="Lobby" type="Control" parent="Stage"]
 unique_name_in_owner = true
@@ -805,18 +636,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="TextureRect" parent="Stage/Lobby"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_lobby")
-expand_mode = 1
-stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Lobby"]
 layout_mode = 0
@@ -921,18 +740,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="TextureRect" parent="Stage/Board"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_board")
-expand_mode = 1
-stretch_mode = 6
-
 [node name="Cork" type="Panel" parent="Stage/Board"]
 layout_mode = 0
 offset_left = 156.0
@@ -997,18 +804,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="TextureRect" parent="Stage/Kitchens"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_practice")
-expand_mode = 1
-stretch_mode = 6
-
 [node name="Ribbon" type="PanelContainer" parent="Stage/Kitchens"]
 layout_mode = 0
 offset_left = 552.0
@@ -1063,18 +858,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="TextureRect" parent="Stage/Results"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_results")
-expand_mode = 1
-stretch_mode = 6
 
 [node name="ResultsTitle" type="Label" parent="Stage/Results"]
 unique_name_in_owner = true
@@ -1137,16 +920,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="ColorRect" parent="Stage/LevelUp"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.086, 0.075, 0.071, 1)
-mouse_filter = 2
 
 [node name="LuxeFx" parent="Stage/LevelUp" instance=ExtResource("luxe_fx")]
 layout_mode = 1
@@ -1235,16 +1008,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="ColorRect" parent="Stage/Picker"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.086, 0.075, 0.071, 1)
-mouse_filter = 2
-
 [node name="HoverPillar" type="Control" parent="Stage/Picker"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -1321,18 +1084,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="TextureRect" parent="Stage/Market"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_market")
-expand_mode = 1
-stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Market"]
 layout_mode = 0
@@ -1451,18 +1202,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="TextureRect" parent="Stage/Bookshop"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_books")
-expand_mode = 1
-stretch_mode = 6
-
 [node name="Ribbon" type="PanelContainer" parent="Stage/Bookshop"]
 layout_mode = 0
 offset_left = 552.0
@@ -1555,18 +1294,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="TextureRect" parent="Stage/Practice"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_practice")
-expand_mode = 1
-stretch_mode = 6
-
 [node name="Ribbon" type="PanelContainer" parent="Stage/Practice"]
 layout_mode = 0
 offset_left = 552.0
@@ -1621,20 +1348,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="PosterStreet" type="TextureRect" parent="Stage/Poster"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("street")
-expand_mode = 1
-stretch_mode = 6
-modulate = Color(0.3, 0.27, 0.25, 1)
-mouse_filter = 2
-texture_filter = 1
 
 [node name="PosterSheet" type="Panel" parent="Stage/Poster"]
 unique_name_in_owner = true
@@ -1767,18 +1480,6 @@ offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
 
-[node name="Bg" type="TextureRect" parent="Stage/Bracket"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_lobby")
-expand_mode = 1
-stretch_mode = 6
-
 [node name="Ribbon" type="PanelContainer" parent="Stage/Bracket"]
 layout_mode = 0
 offset_left = 552.0
@@ -1844,18 +1545,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="TextureRect" parent="Stage/Ante"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("room_lobby")
-expand_mode = 1
-stretch_mode = 6
 
 [node name="Ribbon" type="PanelContainer" parent="Stage/Ante"]
 layout_mode = 0
@@ -1933,16 +1622,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 visible = false
 mouse_filter = 0
-
-[node name="Bg" type="ColorRect" parent="Stage/EndScreen"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.086, 0.075, 0.071, 1)
-mouse_filter = 2
 
 [node name="LuxeFx" parent="Stage/EndScreen" instance=ExtResource("luxe_fx")]
 layout_mode = 1
@@ -2072,7 +1751,7 @@ offset_left = -60.0
 offset_top = 99.0
 offset_right = 156.0
 offset_bottom = 129.0
-text = "Street"
+text = "Back"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.941, 0.886, 0.784, 1)
@@ -2082,7 +1761,10 @@ theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 3
 
-[node name="FlyLayer" type="Control" parent="Stage"]
+[node name="FlyTop" type="CanvasLayer" parent="."]
+layer = 26
+
+[node name="FlyLayer" type="Control" parent="FlyTop"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 1920.0

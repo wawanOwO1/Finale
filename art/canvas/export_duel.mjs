@@ -1,5 +1,4 @@
 // Exports the approved duel art for Godot (duel_hud.html, lib/duelhud.js):
-// - the kitchen backdrop as godot/assets/ui/duel/kitchen.png (640x360, each scene pixel 2x2),
 // - the HUD sprites at 3x (one HUD grid pixel = 3 px at 1080p). Sprites that replace the old generated
 //   ones keep their file names in godot/assets/ui/pass/ui/ so the scenes stay wired; new 9-patch pieces go
 //   to godot/assets/ui/px/ (margins in Ui.PX_MARGINS).
@@ -44,9 +43,6 @@ const GREY_DK = { base: K.d3, hi: K.d2, lo: K.d4 };
 const BRASS_HI = { base: K.litHi, hi: "#fff4dc", lo: K.lit };
 const TEAL_B = { base: K.tealLo, hi: K.teal, lo: "#2a3e3b" };
 `;
-
-// Backdrop.
-run(join(godot, "duel/kitchen.png"), 1, "W = 320; H = 180; Z = 2; drawKitchen();");
 
 // name: [dir, draw code at origin (4,4), crop w, crop h]
 const P = "pass/ui", X = "px";

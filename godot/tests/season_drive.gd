@@ -1,6 +1,6 @@
 extends SceneTree
 ## Calendar run drive (GDD §5) in the real game, through the town screens (TownView): title, Day 1
-## vs Tony, the street, the Market, the Arena lobby / board / VS, a loss that keeps the run going,
+## vs Tony, the hub, the Market, the duel board, a loss that keeps the run going,
 ## Continue from the save, then Championship day's lobby and bracket. Saves screenshots.
 ## Run (needs a window, not --headless):
 ##   godot --path godot --resolution 1600x900 --script res://tests/season_drive.gd -- <out_dir>
@@ -41,12 +41,12 @@ func _initialize() -> void:
 	await _skip_level_ups()
 	_check("Day 2 card", town.is_open("DayCard") and town.get_node("%DayNumber").text == "2")
 	await _press("ok")
-	_check("then the street with the HUD", town.is_open("Street") and town.get_node("%Hud").visible and main.run.tips == 100)
-	_shot("s3_street")
+	_check("then the hub with the HUD", town.is_open("Hub") and town.get_node("%Hud").visible and main.run.tips == 100)
+	_shot("s3_hub")
 
-	await _click(town.get_node("%HotMarket").get_global_rect().get_center())
+	await _click(town.get_node("%HubMarket").get_global_rect().get_center())
 	await _wait(0.4)
-	_check("clicking the Market building opens the Market", town.is_open("Market") and town.get_node("%Door").visible)
+	_check("clicking the Market button opens the Market", town.is_open("Market") and town.get_node("%Door").visible)
 	_check("Market shows 5 cards with prices", town.get_node("%MarketCards").get_children()
 			.filter(func(n: Node) -> bool: return n is Button).size() == 5 and "Tips" in _text("%MarketCards"))
 	_shot("s4_market")
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	_check("buying adds the card and spends Tips", main.run.deck.size() == deck_before + 1 and main.run.tips < 100)
 	await _click(town.get_node("%Door").get_global_rect().get_center())
 	await _wait(0.4)
-	_check("the door goes back to the street", town.is_open("Street"))
+	_check("the door goes back to the hub", town.is_open("Hub"))
 
 	await _press("books")
 	_check("Bookshop is its own screen", town.is_open("Bookshop"))
@@ -69,9 +69,6 @@ func _initialize() -> void:
 	await _press("back")
 
 	await _press("arena")
-	_check("the Arena opens on the lobby, Championship locked", town.is_open("Lobby") and town.get_node("%LobbyChampionship").disabled)
-	_shot("s5_lobby")
-	await _press("duel")
 	_check("the duel board shows 3 posters", town.is_open("Board") and town.get_node("%BoardPosters").get_child_count() == 3
 			and "EASY" in _text("%BoardPosters") and "HARD" in _text("%BoardPosters"))
 	_shot("s5b_board")
@@ -92,7 +89,7 @@ func _initialize() -> void:
 	await _press("ok")
 	await _skip_level_ups()
 	await _press("ok")
-	_check("the run goes on: street on Day 3, a Hard loss costs 15% of the Tips", town.is_open("Street") and main.season.day == 3
+	_check("the run goes on: the hub on Day 3, a Hard loss costs 15% of the Tips", town.is_open("Hub") and main.season.day == 3
 			and main.run.tips == tips - floori(tips * main.season.hard_loss_tips_fraction))
 	tips = main.run.tips
 
@@ -103,11 +100,10 @@ func _initialize() -> void:
 	_shot("s7_continue")
 	await _press("continue")
 	await _press("ok")
-	_check("Continue returns to Day 3 with the same Tips", town.is_open("Street") and main.season.day == 3 and main.run.tips == tips)
+	_check("Continue returns to Day 3 with the same Tips", town.is_open("Hub") and main.season.day == 3 and main.run.tips == tips)
 
 	main.season.day = 7
 	await _press("arena")
-	await _press("duel")
 	await _press(0)
 	await _start_duel()
 	await _finish(true)

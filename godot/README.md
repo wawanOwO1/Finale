@@ -13,7 +13,7 @@ What F5 starts is set on the **Main** node in the Inspector:
 
 | `Main` export | Effect |
 |---|---|
-| `Use Course` + `Calendar` (both on, default) | The calendar season (GDD §5): title → Market Street hub → Arena duels → Championship, via `SeasonDirector` |
+| `Use Course` + `Calendar` (both on, default) | The calendar season (GDD §5): title → hub → Arena duels → Championship, via `SeasonDirector` |
 | `Use Course` on, `Calendar` off | The old Course Path run (`RunDirector`, superseded, kept for `course_drive`) |
 | `Use Course` off | One single duel against `Enemy Id` (dev/practice) |
 | `Dev Deck`, `Start Hype` | Debug deck / start with Hype filled |
@@ -63,7 +63,9 @@ godot/
     stage/                Stage (3D diorama), Chef
     ui/                   DuelUI (HUD + drag), TurnDirector, CardView, Announcer, Ui (builder), Pal (palette), Keywords
     ui/hud/               HUD widgets placed in duel_ui.tscn (counter marks, Overcook meter, bars, badges)
-    ui/town/              TownView: title, Market Street hub, shops, Arena screens
+    ui/town/              TownView: title, hub, shops, Arena screens
+    ui/pause_menu.gd      The menu (Esc): volume, back to the title
+    ui/fx/                ScreenWipe (between screens), Pop (windows), stamps, button motion
     fx/                   FxDirector, HitStop, Shake, FxHud, cutscenes, VS intro
     audio/                Audio autoload
   scenes/
@@ -123,12 +125,12 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `glb_check.gd` | headless | 1 s | apis/tony.glb contain the 5 clips with loop flags |
 | `ui_drive.gd` | window | ~2 min | Full duel through the real UI with simulated mouse input + screenshots (timing-sensitive; rerun once on a pacing failure); checks the Flow pick and Victory FX keep moving (`7e2_…`, `9c_…` shots) |
 | `hit_probe.gd` | window | ~25 s | Every HUD button fully clickable at 1366×768 and after resizes |
-| `season_drive.gd` | window | ~1 min | Town screens: title, street, Market, Arena lobby/board, loss, Continue, Championship |
+| `season_drive.gd` | window | ~1 min | Screens between duels: title, hub, Market, duel board, loss, Continue, Championship |
 | `debug_drive.gd` | window | ~60 s | The Gauntlet debug tool (`debug/gauntlet_debug.tscn`): jump to Ante 2 Big, odds buttons, Win this duel, jump to Ante 3's Head Chef |
-| `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → kitchen pick → Ante screen → Tony → street → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
+| `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → kitchen pick → Ante screen → Tony → hub → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
 | `coach_drive.gd` | window | ~40 s | Tips (Coach): Menu Board tip, Day 1 duel steps drag → score → serve → end turn, a town tip with its dim, Skip tips |
-| `juice_drive.gd` | window | ~25 s | Small motions: card flight to the Deck, Tips count, shake, SOLD / WON / SERVED stamps, the arrow on the Ante and bracket, ticket swing, Flow pick flight, Hype fill; each plays and cleans up |
-| `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`); checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |
+| `juice_drive.gd` | window | ~25 s | Small motions: card flight to the Deck, Tips count, shake, SOLD / WON / SERVED stamps, the arrow on the Ante and bracket, ticket swing, Flow pick flight, Hype fill; the wipe between screens, the Almanac over the hub, the menu (volume, keys, back to the title); each plays and cleans up |
+| `town_gallery.gd` | window | ~20 s | Opens every screen between duels straight from code and saves a screenshot of each ; checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |
 | `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
 | `gimmick_drive.gd` | window | ~20 s | Rival gimmick HUD (Marco Showtime, Bruno flare + phase 2) |
 | `chef_drive.gd` | window | ~20 s | Chef clips follow duel events |
@@ -231,7 +233,7 @@ Buses: `Music` (-6 dB) and `SFX` in `default_bus_layout.tres`. Test: `tests/audi
 
 | Condition | File |
 |---|---|
-| Title and every screen between duels (street, shops, Recipe Book) | `music/Main_Menu_03.mp3` (loop) |
+| Title and every screen between duels (hub, shops, Recipe Book) | `music/Main_Menu_03.mp3` (loop) |
 | A normal duel (rival without `boss`) | `music/Battle_02_Theme.mp3` (loop) + `sfx/Round start` |
 | Boss / grand final duel (`EnemyDef.boss = true`) | `sfx/Boss appearance sting`, the battle theme is **not** played |
 | Win | `sfx/Round won` + `music/Clear_Victory.mp3` (Continue fades it, or the lose song, into the menu song: `Main.result_music_fade`) |

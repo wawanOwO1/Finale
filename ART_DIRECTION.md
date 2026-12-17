@@ -124,8 +124,7 @@ backdrop a different hue family from the chef's main colors.
 > order in its tooltip). Pixel sprites and BG layers in `art/the_pass/` (breakdown: `art/the_pass/ASSETS.md`),
 > positions in `art/the_pass/layout.json`, edited on the canvas
 > [The Pass Layout](https://claude.ai/artifact/Pi5WcL1E8md1TiqtszmPr6). In Godot: `PassLayout` in
-> `duel_ui.tscn` (HUD + front BG layers) and `PassBackdrop` in `main.tscn` (sky, crowd, back counter
-> behind the 3D chefs; `Stage.backdrop_mode` hides the graybox set). The text below is the older v1 layout.
+> `duel_ui.tscn`. The painted BG layers are gone: every screen has the tablecloth backdrop (GDD §7). The text below is the older v1 layout.
 
 > Editable canvas: [Finale HUD Layout](https://claude.ai/artifact/2LPfQEPSEpKToxQ2iBWAqF). It contains the Duel HUD, HUD Kit, Station Stack, Emotes and 4 announcer screens. That canvas is the main reference, the text wireframe below is only a summary.
 

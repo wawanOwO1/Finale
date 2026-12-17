@@ -1,5 +1,5 @@
 extends "res://tests/season_drive.gd"
-## Gauntlet drive (GDD §5.11) in the real game: title → Ante screen → Tony → the street → skip the
+## Gauntlet drive (GDD §5.11) in the real game: title → Ante screen → Tony → the hub → skip the
 ## Big table → Rosa with her Boss Rule → card pick and level-up → Ante 2 → a loss ends the run → the
 ## record on the title. Saves screenshots.
 ## Run (needs a window, not --headless):
@@ -46,13 +46,13 @@ func _initialize() -> void:
 	_check("results show the Small table Tips, no XP bar", town.is_open("Results") and "+%d Tips" % g.table_tips.small in _text("%ResultsLines")
 			and not "XP" in _text("%ResultsLines"))
 	await _press("ok")
-	_check("then the street to shop", town.is_open("Street") and "Ante 1 / 3" in _text("%Hud"))
-	_shot("g2_street")
-	await _click(town.get_node("%HotBooks").get_global_rect().get_center())
+	_check("then the hub to shop", town.is_open("Hub") and "Ante 1 / 3" in _text("%Hud"))
+	_shot("g2_hub")
+	await _click(town.get_node("%HubBooks").get_global_rect().get_center())
 	await _wait(0.4)
 	_check("the Bookshop has no Rival Notes", town.is_open("Bookshop") and not town.get_node("%NotesList").visible)
 	await _press("back")
-	await _click(town.get_node("%HotArena").get_global_rect().get_center())
+	await _click(town.get_node("%HubFight").get_global_rect().get_center())
 	await _wait(0.4)
 	_check("the Arena goes back to the Ante screen, Big table lit", town.is_open("Ante") and g.table == 1
 			and town.get_node("%AnteSkip").visible)
@@ -73,8 +73,8 @@ func _initialize() -> void:
 	await _press(-1)
 	_check("then the level-up", town.is_open("LevelUp"))
 	await _press(0)
-	_check("level 2, Ante 2, the street", g.level == 2 and g.ante == 2 and town.is_open("Street"))
-	await _click(town.get_node("%HotArena").get_global_rect().get_center())
+	_check("level 2, Ante 2, the hub", g.level == 2 and g.ante == 2 and town.is_open("Hub"))
+	await _click(town.get_node("%HubFight").get_global_rect().get_center())
 	await _wait(0.4)
 	_check("Ante 2's screen", town.is_open("Ante") and g.ante_tables()[2].enemy == "elodie")
 	_shot("g5_ante2")

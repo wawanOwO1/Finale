@@ -60,7 +60,7 @@ func _process(_delta: float) -> void:
 
 
 func _between_tables() -> bool:
-	return main.season is Gauntlet and (town.is_open("Ante") or town.is_open("Street"))
+	return main.season is Gauntlet and (town.is_open("Ante") or town.is_open("Hub"))
 
 
 func _add_tips() -> void:
@@ -83,7 +83,7 @@ func _jump() -> void:
 		town.press(RunState.START_KITCHEN)
 		await get_tree().create_timer(0.3).timeout
 	if not _between_tables():
-		_log("Jump works between tables (Ante screen or the street).")
+		_log("Jump works between tables (Ante screen or the hub).")
 		return
 	var g := main.season as Gauntlet
 	if to_ante * 3 + to_table < g.ante * 3 + g.table:
@@ -105,7 +105,7 @@ func _jump() -> void:
 	_refresh()
 
 
-## Redraw the Ante screen for the run as it is now (Main is waiting on the Ante screen or the street).
+## Redraw the Ante screen for the run as it is now (Main is waiting on the Ante screen or the hub).
 func _refresh() -> void:
 	if not _between_tables():
 		return

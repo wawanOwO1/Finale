@@ -85,9 +85,9 @@ func _initialize() -> void:
 			await _wait(0.4)
 	await _press("ok")
 	await _wait(0.3)
-	_check("the street opens with its tip over a dim", town.is_open("Street") and coach.current() == "street"
+	_check("the hub opens with its tip over a dim", town.is_open("Hub") and coach.current() == "hub"
 			and coach.get_node("%CoachDim").visible)
-	_shot("c6_street_tip")
+	_shot("c6_hub_tip")
 	await _click(coach.get_node("%CoachSkip").get_global_rect().get_center())
 	_check("Skip tips turns them all off", not coach.is_on() and coach.current() == "")
 	await _press("market")

@@ -1,10 +1,11 @@
 class_name TownView
 extends CanvasLayer
-## The town between duels (GDD §5, art/progression_mockup): every place is its own screen. The
-## street is a picture with clickable buildings; the Arena lobby, the duel board, the starting kitchens,
+## The screens between duels (GDD §5): panels over the game's tablecloth, which takes each screen's color
+## (`cloth`). The hub has one button per place; the Arena lobby, the duel board, the starting kitchens,
 ## the Market, the Bookshop, the Practice Kitchen, the poster, the Championship bracket, results,
 ## level-up and the day card each have a node in town.tscn. Main awaits one call per screen
-## (`await town.street()` → "market", …); shop clicks change the Season directly.
+## (`await town.hub()` → "market", …); shop clicks change the Season directly. Screens swap under the
+## ScreenWipe.
 
 ## One click on a screen (a place id, a button value or an index).
 signal picked(value: Variant)
@@ -27,7 +28,7 @@ const K_GOLD_HI := Color("#f0c56a")
 const K_RED_HI := Color("#bf6359")
 const K_TEAL_HI := Color("#5f8a84")
 const K_PLUM_HI := Color("#8f72a3")
-const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke over the stalls",
+const DAY_LINES := ["The Grand Plate opens", "The stalls light their stoves", "Smoke over the stalls",
 		"Halfway to the Championship", "The crowd knows your name", "Rivals sharpen their knives",
 		"Tomorrow is the Championship", "Championship Day"]
 
@@ -46,8 +47,16 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 @export_range(0.1, 2.0, 0.05) var count_time := 0.7
 ## Seconds a new screen ignores clicks.
 @export_range(0.0, 0.5, 0.01) var click_guard := 0.1
-## Seconds for a screen to fade in.
-@export var fade_time := 0.22
+## The tablecloth's color on each screen (node name; "Won" / "Lost" are the results and the end of a run).
+@export var cloth: Dictionary[String, Color] = {
+	Title = Color("#5c2c26"), DayCard = Color("#5c2c26"), Hub = Color("#5c2c26"),
+	Lobby = Color("#4d2030"), Board = Color("#4d2030"), Poster = Color("#4d2030"),
+	Bracket = Color("#4d2030"), Ante = Color("#4d2030"),
+	Market = Color("#70461f"), Bookshop = Color("#25395c"),
+	Practice = Color("#433059"), Kitchens = Color("#433059"),
+	LevelUp = Color("#5e4a1c"), Picker = Color("#3a332e"),
+	Won = Color("#6b5220"), Lost = Color("#3b3b40"),
+}
 ## Seconds a bought or picked card takes to fly to the Deck counter.
 @export var fly_time := 0.45
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
@@ -55,6 +64,8 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 ## Idle bob of the Level up and Card picker cards (grid pixels; 0 = still).
 @export var idle_bob := 2.0
 
+## The wipe between screens (main.tscn "Wipe"); null = screens just swap.
+var wipe: ScreenWipe
 var season: Season
 var almanac: Almanac
 ## The tips (main.tscn node "Coach"); the title screen turns them on or off.
@@ -65,10 +76,14 @@ var _refused := ""
 ## Gauntlet Ante / Championship -> the table shown last, so a newly beaten one gets its stamp.
 var _steps_seen := {}
 var _open_screen: Control
+## Won or lost, for the screens that have two colors.
+var _won := true
+## The last click was Back: the wipe runs the other way.
+var _back := false
 
 
 func _ready() -> void:
-	_screens = [%Title, %DayCard, %Street, %Lobby, %Board, %Kitchens, %Results, %LevelUp, %Picker, %Market,
+	_screens = [%Title, %DayCard, %Hub, %Lobby, %Board, %Kitchens, %Results, %LevelUp, %Picker, %Market,
 			%Bookshop, %Practice, %Poster, %Bracket, %EndScreen, %Ante]
 	for b: Button in [%DayContinue, %ResultsContinue, %BracketFight,
 			%EndButton, %AnteFight]:
@@ -92,20 +107,21 @@ func _ready() -> void:
 	_style_door()
 	_show_chef(%HostFace, ChefLook.named("tony"), "full", false)
 	_show_chef(%VendorFace, ChefLook.make({apron = {type = "full", color = "#57693f"}}), "bust", false)
-	for hot: Button in [%HotArena, %HotMarket, %HotBoard, %HotPractice, %HotBooks]:
-		_style_hotspot(hot)
+	for pair in [[%HubFight, "arena"], [%HubMarket, "market"], [%HubBoard, "board"], [%HubPractice, "practice"],
+			[%HubBooks, "books"], [%HubAlmanac, "almanac"]]:
+		(pair[0] as Button).pressed.connect(picked.emit.bind(pair[1]))
+	picked.connect(func(v: Variant) -> void: _back = v is String and v == "back")
 	%Toast.hide()
-	%StreetBadge.hide()
 
 
-## Click from code (tests): the same as the player pressing that button or building.
+## Click from code (tests): the same as the player pressing that button.
 func press(value: Variant) -> void:
-	if visible:
+	if _open_screen:
 		picked.emit(value)
 
 
 func is_open(screen_name: String) -> bool:
-	return visible and _open_screen != null and _open_screen.name == screen_name
+	return _open_screen != null and _open_screen.name == screen_name
 
 
 func close() -> void:
@@ -124,8 +140,7 @@ func title(saved: Season, gauntlet_note := "") -> String:
 	%ContinueInfo.text = "Day %d  ·  Level %d  ·  %d Tips" % [saved.day, saved.level, saved.run.tips] if saved else ""
 	_show_tips_state()
 	_hud_tips = -1
-	_open(%Title)
-	_title_intro()
+	_open(%Title, false, false, "", _title_intro)
 	return String(await picked)
 
 
@@ -203,14 +218,86 @@ func day_card(day: int) -> void:
 	await picked
 
 
-## The street hub: returns "arena", "market", "board", "practice" or "books".
-func street() -> String:
-	%StreetBadge.visible = not season.notes_for_sale().is_empty()
-	_open(%Street, true)
+## The hub: one button per place. Returns "arena", "market", "board", "practice", "books" or "almanac".
+func hub() -> String:
+	var g := season as Gauntlet
+	_fill_fight(g)
+	%HubBoard.visible = g == null
+	var notes := not season.notes_for_sale().is_empty()
+	_fill_tile(%HubMarket, "Market", "card:tomato", "Market", "Buy cards and Kitchen Tools")
+	_fill_tile(%HubBooks, "Bookshop", "book", "Bookshop", "New dishes to cook" if g else "New dishes and Rival Notes",
+			"NEW" if notes else "")
+	_fill_tile(%HubPractice, "Practice", "discard", "Practice", "Remove a weak card")
+	_fill_tile(%HubAlmanac, "Title", "inspired", "Almanac", "Everything you have discovered",
+			"NEW" if almanac and not almanac.unseen.is_empty() else "")
+	_open(%Hub, true)
 	return String(await picked)
 
 
-## The Grand Plate lobby: "duel", "championship" or "back".
+## The big gold button: the next fight, with the face you will see.
+func _fill_fight(g: Gauntlet) -> void:
+	var head: Label = %Hub.get_node("Ribbon/RibbonText/Title")
+	var sub: Label = %Hub.get_node("Ribbon/RibbonText/Sub")
+	var b: Button = %HubFight
+	_clear(b)
+	_frame_button(b, "frame_gold")
+	b.size.y = (660.0 if g else 480.0)
+	var col := _column(b, 0.0, 30.0)
+	col.add_theme_constant_override("separation", 9)
+	var well := StyleBoxFlat.new()
+	well.bg_color = cloth.Ante
+	var face_box := Ui.panel(well)
+	face_box.clip_contents = true
+	face_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(face_box)
+	if g:
+		var f := g.current_table()
+		head.text = "Ante %d of %d" % [g.ante, Gauntlet.ANTES]
+		sub.text = "Spend your Tips, then take the next table"
+		face_box.add_child(_face(season.look(f), "bust"))
+		col.add_child(_gap(3))
+		col.add_child(_t("Next table", 45, K_GOLD_HI))
+		col.add_child(_wrap(_t("%s  ·  %s" % [season.enemy_def(f).name, Gauntlet.BLIND_NAMES[f.blind]], 15, TXT)))
+	else:
+		var left := season.days_to_championship()
+		head.text = "Day %d" % season.day
+		sub.text = "Championship in %d day%s" % [left, "" if left == 1 else "s"]
+		face_box.add_child(_face(ChefLook.named("apis"), "bust", false))
+		col.add_child(_gap(3))
+		col.add_child(_t("Daily Duel", 45, K_GOLD_HI))
+		col.add_child(_wrap(_t("Pick 1 of 3 rivals. The day ends after the duel.", 15, TXT)))
+		_clear(%HubBoard)
+		_frame_button(%HubBoard, "frame_red")
+		var row := _line("crown", "The Championship: who is waiting?", TXT)
+		Ui.fill(row)
+		%HubBoard.add_child(row)
+		_ignore_mouse(row)
+	_ignore_mouse(col)
+
+
+## One place on the hub: its icon on the color of the cloth you will land on, its name and one line.
+func _fill_tile(b: Button, screen: String, icon_name: String, title_text: String, text: String, tag := "") -> void:
+	_clear(b)
+	_frame_button(b, "frame_wood")
+	var col := _column(b, 0.0, 24.0)
+	col.add_theme_constant_override("separation", 9)
+	var well := StyleBoxFlat.new()
+	well.bg_color = (cloth[screen] as Color).lightened(0.08)
+	var art := Ui.panel(well, _center(Ui.icon(icon_name, TXT, 4.2)))
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(art)
+	col.add_child(_gap(3))
+	col.add_child(_t(title_text, 30, TXT))
+	col.add_child(_wrap(_t(text, 15, TXT_SOFT)))
+	_ignore_mouse(col)
+	if tag != "":
+		var p := Ui.panel(Ui.px_box("tag_gold", 9, 0), _t(tag, 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
+		p.position = Vector2(30, 30)
+		b.add_child(p)
+		_ignore_mouse(p)
+
+
+## The Grand Plate lobby on Championship day: "duel", "championship" or "back".
 func lobby() -> String:
 	var champ := season.phase() == "championship"
 	%BubbleText.text = "Today is the day, chef. Five rounds, no shopping in between. Ready?" if champ \
@@ -219,7 +306,7 @@ func lobby() -> String:
 			"" if not champ else "Closed on Championship day")
 	_fill_choice(%LobbyChampionship, "crown", "Championship", "3 qualifiers, Élodie, then \"Iron\" Bruno.",
 			"" if champ else "Opens on Day %d  ·  %d days left" % [season.championship_day(), season.days_to_championship()])
-	_open(%Lobby, true, not champ, "Street")
+	_open(%Lobby, true, not champ)
 	return String(await picked)
 
 
@@ -228,7 +315,7 @@ func board(offers: Array[Dictionary]) -> int:
 	_clear(%BoardPosters)
 	for i in offers.size():
 		%BoardPosters.add_child(_rival_poster(i, offers[i]))
-	_open(%Board, true, true, "Lobby")
+	_open(%Board, true, true)
 	var v: Variant = await picked
 	return v if v is int else -1
 
@@ -244,7 +331,7 @@ func kitchens(list: Array[StarterKitchenDef]) -> String:
 
 
 ## The Gauntlet's Ante (GDD §5.11): its three tables, the current one lit. Returns "fight", "skip" or
-## "back" (the door to the street).
+## "back" (to the shops).
 func ante(g: Gauntlet) -> String:
 	(%Ante.get_node("Ribbon/RibbonText/Title") as Label).text = "Ante %d of %d" % [g.ante, Gauntlet.ANTES]
 	_clear(%AnteRow)
@@ -264,8 +351,7 @@ func ante(g: Gauntlet) -> String:
 	var x0: float = (%Ante.size.x - fight_w - gap - skip_w) / 2.0
 	%AnteFight.position.x = roundf(x0)
 	%AnteSkip.position.x = roundf(x0 + fight_w + gap)
-	_open(%Ante, true, true, "Shops")
-	_show_steps(%AnteRow, "ante %d %d" % [g.run_seed, g.ante], g.table)
+	_open(%Ante, true, true, "Shops", _show_steps.bind(%AnteRow, "ante %d %d" % [g.run_seed, g.ante], g.table))
 	return String(await picked)
 
 
@@ -287,8 +373,8 @@ func results(won: bool, enemy_name: String, res: Dictionary) -> void:
 		%ResultsLines.add_child(_line("crown", "LEVEL UP! You are level %d." % season.level, K_GOLD_HI))
 	if res.get("healed", 0) > 0:
 		%ResultsLines.add_child(_line("confidence", "+%d Confidence before the next round" % res.healed, TXT))
-	_open(%Results)
-	_results_intro(res)
+	_won = won
+	_open(%Results, false, false, "", _results_intro.bind(res))
 	await picked
 
 
@@ -380,7 +466,7 @@ func market() -> void:
 			%MarketTools.add_child(_shop_item(t.name, t.describe(), season.tool_price, "tool:" + t.id, Color("#73875a")))
 		if season.tools_for_sale().is_empty():
 			%MarketTools.add_child(_locked_slot("Sold out"))
-		_open(%Market, true, true, "Street")
+		_open(%Market, true, true)
 		var v := String(await picked)
 		if v == "back":
 			return
@@ -425,7 +511,7 @@ func bookshop() -> void:
 				%NotesList.add_child(_note_card(e, true))
 			elif season.notes_for_sale().has(id):
 				%NotesList.add_child(_note_card(e, false))
-		_open(%Bookshop, true, true, "Street")
+		_open(%Bookshop, true, true)
 		var v := String(await picked)
 		if v == "back":
 			return
@@ -450,16 +536,14 @@ func bookshop() -> void:
 				toast("Not enough Tips")
 
 
-## Practice Kitchen (GDD §5.8): paid card removal once a day. Upgrade / Master come later.
+## Practice Kitchen (GDD §5.8): paid card removal once a day. Upgrade and Master a Recipe are not built.
 func practice() -> void:
 	while true:
 		_clear(%PracticeServices)
 		var can := season.can_remove_today() and season.run.can_afford(season.removal_cost())
 		var note := "%d Tips" % season.removal_cost() if season.can_remove_today() else "Done for today"
-		%PracticeServices.add_child(_service("buff", "Remove a card", "Thin your deck. +25 Tips each time.", note, can, "remove"))
-		%PracticeServices.add_child(_service("composure", "Upgrade a card", "+1 Quality or a better effect.", "Coming soon", false, ""))
-		%PracticeServices.add_child(_service("book", "Master a Recipe", "Raise a recipe's base effect.", "Coming soon", false, ""))
-		_open(%Practice, true, true, "Street")
+		%PracticeServices.add_child(_service("discard", "Remove a card", "Thin your deck. +25 Tips each time.", note, can, "remove"))
+		_open(%Practice, true, true)
 		var v := String(await picked)
 		if v != "remove":
 			return
@@ -486,7 +570,7 @@ func poster() -> void:
 	%PosterCuisine.text = "Specialty %s   ·   Weakness %s" % [RecipeDef.cuisine_name(b.specialty), _weakness(b)]
 	var left := season.days_to_championship()
 	%PosterWhen.text = "TODAY" if left <= 0 else ("TOMORROW" if left == 1 else "In %d days" % left)
-	_open(%Poster, true, true, "Street")
+	_open(%Poster, true, true)
 	await picked
 
 
@@ -499,8 +583,7 @@ func bracket(rounds: Array[Dictionary], current: int) -> void:
 		%BracketRow.add_child(_bracket_node(season.enemy_def(rounds[i]), season.look(rounds[i]), names[i], state,
 				i == rounds.size() - 1))
 	%BracketFight.text = "Round %d: %s" % [current, season.enemy_def(rounds[current - 1]).name]
-	_open(%Bracket, true)
-	_show_steps(%BracketRow, "bracket %d" % season.run_seed, current - 1)
+	_open(%Bracket, true, false, "", _show_steps.bind(%BracketRow, "bracket %d" % season.run_seed, current - 1))
 	await picked
 
 
@@ -513,6 +596,7 @@ func end_screen(won: bool, lines: PackedStringArray) -> void:
 	%EndFace.visible = won
 	%EndScreen.get_node("Podium").visible = won
 	%EndScreen.get_node("LuxeFx").visible = won
+	_won = won
 	_open(%EndScreen)
 	await picked
 
@@ -628,7 +712,7 @@ func _show_steps(row: Control, key: String, now: int) -> void:
 	var before: int = _steps_seen.get(key, now)
 	_steps_seen[key] = now
 	var nodes := row.get_children()
-	var wait := fade_time + 0.1
+	var wait := 0.4  # the wipe is gone by then
 	for i in range(before, now):
 		var st: Stamp = nodes[i].find_child("Stamp", true, false)
 		if st:
@@ -656,11 +740,31 @@ func _add_stamp(p: Container, words: String, ink: Color, px := 45) -> void:
 
 # ================================================================ building blocks
 
-func _open(screen: Control, hud := false, door := false, door_label := "Street") -> void:
-	# A shop opens itself again after every purchase: no fade or pop-in then.
-	var again := visible and _open_screen == screen
-	visible = true
+## Change to `screen`: the wipe covers the old one, then _show_screen swaps them and runs `shown` (the
+## screen's own entrance).
+func _open(screen: Control, hud := false, door := false, door_label := "Back", shown := Callable()) -> void:
+	var again := _open_screen == screen
 	_open_screen = screen
+	if again and wipe and wipe.closing():
+		return  # still on its way in
+	var swap := _show_screen.bind(screen, hud, door, door_label, shown, again)
+	if again or wipe == null:
+		swap.call()
+	else:
+		wipe.cross(swap, _cloth_color(screen), _back)
+	_back = false
+
+
+func _cloth_color(screen: Control) -> Color:
+	var key := String(screen.name)
+	if screen in [%Results, %EndScreen]:
+		key = "Won" if _won else "Lost"
+	return cloth[key]
+
+
+func _show_screen(screen: Control, hud: bool, door: bool, door_label: String, shown: Callable, again: bool) -> void:
+	visible = true
+	(%Cloth.material as ShaderMaterial).set_shader_parameter("base", _cloth_color(screen))
 	for s in _screens:
 		s.visible = s == screen
 	%StepMarker.hide()
@@ -674,19 +778,20 @@ func _open(screen: Control, hud := false, door := false, door_label := "Street")
 		_refused = ""
 		if no:
 			_shake(no)
+	# A shop opens itself again after every purchase: no pop-in then.
 	if again:
 		return
+	if shown.is_valid():
+		shown.call()
 	# No clicks until the new screen is laid out: on its first frame the cards still sit on top of each
 	# other, so a click during a hitch (or a double click) could pick the wrong one.
 	screen.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	create_tween().tween_callback(screen.set_mouse_behavior_recursive.bind(Control.MOUSE_BEHAVIOR_INHERITED)).set_delay(click_guard)
-	screen.modulate.a = 0.0
-	create_tween().tween_property(screen, "modulate:a", 1.0, fade_time)
 	_stagger_in(screen)
 
 
 ## A screen's buttons and cards pop in one after another. Only scale and alpha move, so containers, the
-## idle bob and clicks are not disturbed. The street's invisible building hotspots stay out of it.
+## idle bob and clicks are not disturbed.
 func _stagger_in(screen: Control) -> void:
 	if stagger <= 0.0:
 		return
@@ -754,35 +859,7 @@ func _chip(icon_name: String, value: String, note: String, value_color := TXT) -
 	return p
 
 
-func _style_hotspot(hot: Button) -> void:
-	hot.flat = true
-	hot.set_meta("no_juice", true)
-	hot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var empty := StyleBoxEmpty.new()
-	# Hover: a soft gold wash over the building, square like the pixel art (no rounded glow).
-	var glow := StyleBoxFlat.new()
-	glow.bg_color = Color(K_GOLD_HI, 0.10)
-	glow.border_color = Color(K_GOLD_HI, 0.85)
-	glow.set_border_width_all(6)
-	glow.anti_aliasing = false
-	for st in ["normal", "pressed", "focus", "disabled"]:
-		hot.add_theme_stylebox_override(st, empty)
-	hot.add_theme_stylebox_override("hover", glow)
-	hot.add_theme_stylebox_override("hover_pressed", glow)
-	var place: String = String(hot.name).trim_prefix("Hot").to_lower()
-	hot.pressed.connect(picked.emit.bind(place))
-	var tag: Label = %Street.get_node(String(hot.name) + "Tag")
-	tag.add_theme_stylebox_override("normal", Ui.px_box("tag", 9, 0))
-	tag.add_theme_color_override("font_color", INK)
-	tag.add_theme_font_size_override("font_size", 15)
-	tag.add_theme_constant_override("shadow_offset_x", 0)
-	tag.add_theme_constant_override("shadow_offset_y", 0)
-	tag.hide()
-	hot.mouse_entered.connect(tag.show)
-	hot.mouse_exited.connect(tag.hide)
-
-
-## The round red door back to the street (or the lobby): the canvas door piece, lighter on hover.
+## The round red door back one step: the canvas door piece, lighter on hover.
 func _style_door() -> void:
 	var d: Button = %Door
 	var normal := StyleBoxTexture.new()
@@ -1028,7 +1105,7 @@ func _service(icon_name: String, title: String, text: String, note: String, enab
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN
 	col.add_theme_constant_override("separation", 9)
 	var art := StyleBoxFlat.new()
-	art.bg_color = Color("#2f4644")
+	art.bg_color = cloth.Practice.lightened(0.08)
 	art.border_color = Color("#100d0d")
 	art.border_width_top = 3
 	var art_box := Ui.panel(art, _center(Ui.icon(icon_name, TXT, 5.0)))

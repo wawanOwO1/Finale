@@ -54,7 +54,7 @@ python -m http.server 8060 --directory godot\build\web
 Open http://localhost:8060/ in Chrome and Firefox and check:
 
 - [ ] First frame < 10 s; title screen appears.
-- [ ] A full day: Market Street → Arena → duel (drag cards, Serve, End Turn, Signature) → result → back to the street.
+- [ ] A full day: hub → duel board → duel (drag cards, Serve, End Turn, Signature) → result → back to the hub. Screens wipe, the menu (Esc) changes the volume.
       Automated drag works only with the events Godot listens to: `mousedown` on the canvas, then `PointerEvent("pointermove")`
       in ~20 steps over ~0.4 s, then `mouseup` (an instant drag or `mousemove` is ignored).
 - [ ] Recipes match in the Web build (a dish forms on the Counter; guards the binary-conversion bug above).
@@ -70,7 +70,7 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 
 - [ ] Zip the **contents** of `godot/build/web/` (not the folder itself) so `index.html` is at the zip root.
 - [ ] Upload as an HTML/Web game; viewport 1920×1080 (or 1600×900), fullscreen button on, "SharedArrayBuffer support" **off**.
-- [ ] Page: title, short pitch, controls (drag cards, E = End Turn, S = Serve, hold click = fast-forward, P = pixel filter, F11 = fullscreen),
+- [ ] Page: title, short pitch, controls (drag cards, E = End Turn, S = Serve, hold click = fast-forward, Esc = menu, F11 = fullscreen),
       3–5 screenshots, the gameplay video (kept in `P:\PROJECT\OpenGameJam_media`, not in git).
 - [ ] Track: **05 Strategy**. Sponsors: **fal** (3D/2D assets), **ElevenLabs** (music, SFX, voices).
 - [ ] Credits on the page and in-game: fal, ElevenLabs, pixelfx (MIT, `godot/assets/fx/pixelfx/README`), Lumina SFX

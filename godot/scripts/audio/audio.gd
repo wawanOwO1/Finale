@@ -101,6 +101,8 @@ var _event_ms := {}
 var _last_take := {}
 var _duck_tw: Tween
 var _music_bus_db := 0.0
+## Each bus's own level before the player's volume (set_volume).
+var _bus_db := {}
 var _duel: Duel
 
 
@@ -238,6 +240,20 @@ func duck_music(db: float, time: float) -> void:
 	_duck_tw.tween_method(set_db, AudioServer.get_bus_volume_db(bus), _music_bus_db - db, 0.02)
 	_duck_tw.tween_method(set_db, _music_bus_db - db, _music_bus_db, maxf(time - 0.02, 0.05)) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## The player's volume for a bus ("Music", "SFX"), 0..1 on top of the level set in default_bus_layout.tres.
+func set_volume(bus_name: String, v: float) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
+	if bus < 0:
+		return
+	if not _bus_db.has(bus_name):
+		_bus_db[bus_name] = AudioServer.get_bus_volume_db(bus)
+	if _duck_tw and _duck_tw.is_valid():
+		_duck_tw.kill()
+		_duck_tw = null
+	AudioServer.set_bus_volume_db(bus, _bus_db[bus_name] + linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(bus, v <= 0.0)
 
 
 func _free_voice() -> AudioStreamPlayer:

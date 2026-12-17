@@ -7,6 +7,8 @@
 > Supersedes the HUD/layout parts of [ART_DIRECTION.md](ART_DIRECTION.md) §1–§2 and GDD §7 where they conflict. Gameplay rules (GDD §4) do **not** change.
 > Executor: this document is written so that a Sonnet session can implement it phase by phase (§10). Do not start a phase until the user approves the mockup for it.
 
+> **17 Dec:** the Street (§7.2) and all painted backdrops are out of the game: every screen uses the duel's tablecloth in its own color, the hub is a menu (GDD §5.2, §7).
+
 ---
 
 ## 0. Goals

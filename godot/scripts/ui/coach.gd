@@ -40,17 +40,17 @@ const TIPS := {
 	on_fire = ["On Fire!", "If you end your turn now the Counter burns: the cards are lost and you lose 5 Confidence. Serve it, or Clear it for free."],
 	signature = ["Signature Dish!", "The crowd's Hype is full: your Signature Dish card is in your hand. Play it, then Serve for Mult ×2."],
 	# The town.
-	street = ["Market Street", "Every day you can shop, then fight one duel in the Arena. The duel ends the day. On Day 8 the Championship starts: five duels in a row, no shopping in between."],
+	hub = ["Between duels", "Every day you can shop, then fight one duel. The duel ends the day. On Day 8 the Championship starts: five duels in a row, no shopping in between."],
 	board = ["Pick a rival", "Easy is safe but pays no card. Even pays one card pick. Hard pays two picks and the most Tips, and a loss there costs less. Cards are what win the Championship."],
 	market = ["The Market", "Buy cards for your deck with Tips. A card only shines when it fits a dish you know; outside a dish it is just filler."],
 	books = ["The Bookshop", "A Recipe Book teaches new dishes. After buying one, look for the ingredients it asks for at the Market and in card rewards."],
-	practice = ["Practice Kitchen", "Upgrade a card, master a recipe, or remove a weak card from your deck. Each service once per day."],
+	practice = ["Practice Kitchen", "Pay to remove a weak card from your deck, once between duels. A thin deck draws its best cards more often."],
 	level_up = ["Level up!", "Each level gives more Confidence and one modifier for the rest of the run. Pick the one that fits your deck."],
 	card_pick = ["Card reward", "Pick one card to add to your deck, or skip to keep it lean. One card always comes from the rival you beat."],
 	loss = ["Lost, but not out", "A loss on a free day costs some Tips and the day ends, but the run goes on. Only a loss in the Championship ends the run."],
 	# The Gauntlet (GDD §5.11).
 	gauntlet = ["The Gauntlet", "Three Antes, three tables each: Small, Big, then the Head Chef. Your Confidence is full at every table, but one loss ends the run. Skip a Small or Big table to take its Tag instead of the duel. Every Head Chef plays a Boss Rule, shown from the start of the Ante."],
-	gauntlet_shop = ["Shop between tables", "Spend your Tips in the Market, the Bookshop and the Practice Kitchen. Click the Arena when you are ready for the next table."],
+	gauntlet_shop = ["Shop between tables", "Spend your Tips in the Market, the Bookshop and the Practice Kitchen. Press Next table when you are ready."],
 	championship = ["Championship day", "Five duels in a row: three qualifiers, then the semi-final and the final. You keep the Confidence you have left (with a small recovery between rounds), so play safe."],
 }
 
@@ -181,6 +181,7 @@ func _show(key: String, target: Callable) -> void:
 	%CoachBox.visible = true
 	%CoachBox.reset_size()
 	_place()
+	Pop.open(%CoachBox)
 	if _pulse:
 		_pulse.kill()
 	%CoachRing.modulate.a = 1.0

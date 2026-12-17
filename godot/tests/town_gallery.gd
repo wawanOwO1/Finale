@@ -36,8 +36,8 @@ func _initialize() -> void:
 	town.season = season
 	town.day_card(2)
 	await _show("DayCard", "t02_day_card")
-	town.street()
-	await _show("Street", "t03_street")
+	town.hub()
+	await _show("Hub", "t03_hub")
 	town.lobby()
 	await _show("Lobby", "t04_lobby")
 	var offers: Array[Dictionary] = season.arena_offers()
@@ -79,8 +79,8 @@ func _initialize() -> void:
 	await _show("EndScreen", "t14_end_screen")
 	_luxe("EndScreen", await _moves("t14b_end_screen_later", 1.0))
 	var end_fx: LuxeFx = town.get_node("%EndScreen").get_node("LuxeFx")
-	town.street()
-	await _wait(0.1)
+	town.hub()
+	await _wait(0.5)
 	_report("luxe FX stops and frees its confetti when the screen closes", not end_fx.is_processing() and end_fx._bits.is_empty())
 
 	DirAccess.remove_absolute(save_path)

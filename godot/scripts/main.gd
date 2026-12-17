@@ -63,17 +63,14 @@ extends Node
 ## The pixel filter is always on for players (no toggle). Only the 3D view; the HUD stays sharp.
 ## Off is for test screenshots only (chef_drive).
 @export var pixel_on_start := true
-## Front edge of the back counter (2D, drawn over the 3D view) so the rival stands behind it.
-## Hidden while a cutscene camera is live.
-@export var counter_front: CanvasItem
 @export_group("Focus Mode")
-## Focus Mode (art/focus_mockup): no 3D chefs, no rival trays, a dimmed backdrop, and the floating
+## Focus Mode (art/focus_mockup): no 3D chefs, no rival trays, and the floating
 ## numbers on the HUD portraits, so only cards, stations and statuses compete for the eye.
-## Off = the full The Pass stage with both chefs.
+## Off = both chefs on the 3D stage.
 @export var focus_mode := true
-## Dimmer over the backdrop, shown in Focus Mode (its color is the dim).
-@export var focus_dim: CanvasItem
 @export_group("")
+## Color of the duel's tablecloth, for the wipe into a duel (the cloth itself: Backdrop and DuelBackdrop).
+@export var duel_cloth := Color(0.141, 0.255, 0.247)
 
 @onready var view: SubViewportContainer = $StageView
 @onready var stage: Stage = $StageView/StageViewport/Stage
@@ -94,8 +91,12 @@ extends Node
 @onready var season_director: SeasonDirector = $SeasonDirector
 ## The Gauntlet (GDD §5.11): its tuning and records.
 @onready var gauntlet_director: GauntletDirector = $GauntletDirector
-## The town between calendar duels: street, Arena, shops (GDD §5.2).
+## The screens between duels: hub, Arena, shops (GDD §5.2).
 @onready var town: TownView = $Town
+## The tablecloth that covers every change of screen (GDD §7).
+@onready var wipe: ScreenWipe = $Wipe
+## Volume and the way back to the title (GDD §7).
+@onready var pause_menu: PauseMenu = $PauseMenu
 ## Contextual tips, each shown once (GDD §7); texts and save in coach.gd.
 @onready var coach: Coach = $Coach
 
@@ -127,12 +128,38 @@ func _ready() -> void:
 	ui.almanac_keeper = almanac_keeper
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
 	_apply_focus()
+	town.wipe = wipe
+	pause_menu.in_duel = func() -> bool: return not town.visible
+	pause_menu.quit_note = _quit_note
+	pause_menu.quit_pressed.connect(_to_title)
 	if use_course and calendar:
+		wipe.cover_now(town.cloth.Title)
 		_begin_calendar()
 	elif use_course:
 		_begin_run()
 	else:
 		_start_duel()
+
+
+## What "Main menu" costs right now ("" = already there).
+func _quit_note() -> String:
+	if not (use_course and calendar) or season == null:
+		return ""
+	if season.status != "playing":
+		return "This run is over."
+	if season is Gauntlet:
+		return "A Gauntlet is not saved: leaving ends this run."
+	if not town.visible and not duel.over():
+		return "Your run is saved, but this duel counts as a loss."
+	return "Your run is saved. Continue it from the title."
+
+
+## Back to the title: the whole scene starts over, so nothing of the old run is left waiting.
+func _to_title() -> void:
+	wipe.cross(func() -> void:
+		Engine.time_scale = 1.0
+		get_tree().paused = false
+		get_tree().reload_current_scene(), town.cloth.Title, true)
 
 
 ## F11 = real fullscreen. Do not drag the window bigger than the screen instead: Windows then
@@ -148,16 +175,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _apply_focus() -> void:
 	stage.player.visible = not focus_mode
 	stage.rival.visible = not focus_mode
-	if focus_dim:
-		focus_dim.visible = focus_mode
 	ui.focus_mode = focus_mode
 	# No chef to cut to: the Signature plays its short version (no close-up).
 	signature_cutscene.closeup = not focus_mode
 
 
 func _process(_delta: float) -> void:
-	if counter_front:
-		counter_front.visible = stage.camera.current and not focus_mode
 	# HUD blocks that follow the 3D stage (rival HUD, Prep Board, floating numbers).
 	ui.anchors = {
 		rival = _screen(stage.rival_intent_anchor),
@@ -491,7 +514,7 @@ func _use_season(s: Season) -> void:
 	town.coach = coach
 
 
-## Between duels: end screens, level-up picks, the day card, then the forced fight or the street.
+## Between duels: end screens, level-up picks, the day card, then the forced fight or the hub.
 func _season_loop() -> void:
 	Audio.play_music("menu")
 	match season.status:
@@ -508,7 +531,7 @@ func _season_loop() -> void:
 		await town.day_card(season.day)
 	var forced := season.forced_fight()
 	if forced.is_empty():
-		_street()
+		_hub()
 		return
 	if forced.kind == "championship":
 		# Championship day: the lobby, then the bracket before every round (GDD §5.4).
@@ -529,15 +552,16 @@ func _fight(fight: Dictionary) -> void:
 	ui.vs_intro().next_look = season.look(fight)
 	ui.vs_intro().caption = season.vs_caption()
 	ui.vs_intro().player_title = "LEVEL %d · %d HP" % [season.level, run.max_confidence]
-	town.close()
-	_start_duel()
+	wipe.cross(func() -> void:
+		town.close()
+		_start_duel(), duel_cloth)
 
 
-## The street (GDD §5.2): click a building to go in, the door brings you back out.
-func _street() -> void:
+## The hub (GDD §5.2): one button per place, Back brings you here again.
+func _hub() -> void:
 	while true:
-		_coach_town("street")
-		match await town.street():
+		_coach_town("hub")
+		match await town.hub():
 			"arena":
 				if await _arena():
 					return
@@ -552,22 +576,25 @@ func _street() -> void:
 				await town.practice()
 			"board":
 				await town.poster()
+			"almanac":
+				await _almanac()
 
 
-## The Grand Plate: lobby → duel board → straight into the duel. True when a duel started.
+## The Almanac over the hub.
+func _almanac() -> void:
+	ui.open_almanac()
+	await (ui.get_node("%Almanac") as AlmanacView).closed
+
+
+## The duel board: pick one of today's rivals, straight into the duel. True when a duel started.
 func _arena() -> bool:
-	while true:
-		if await town.lobby() != "duel":
-			return false
-		var offers := season.arena_offers()
-		while true:
-			_coach_town("board")
-			var pick := await town.board(offers)
-			if pick < 0:
-				break
-			_fight(offers[pick])
-			return true
-	return false
+	var offers := season.arena_offers()
+	_coach_town("board")
+	var pick := await town.board(offers)
+	if pick < 0:
+		return false
+	_fight(offers[pick])
+	return true
 
 
 ## After a calendar duel: results, card reward, then back to the loop.
@@ -575,6 +602,7 @@ func _after_calendar_duel() -> void:
 	var won := duel.phase == "won"
 	var enemy := duel.enemy_def
 	var res := season.settle(duel)
+	season_director.save()  # leaving from here on keeps the result
 	await town.results(won, enemy.name, res)
 	if not won and res.get("lost_tips", 0) > 0:
 		await coach.modal("loss")
@@ -632,9 +660,9 @@ func _summary() -> PackedStringArray:
 
 
 # ================================================================ Gauntlet (GDD §5.11, GAUNTLET.md)
-# Kitchen pick → Ante screen → duel → results, card pick, level-up → the street (shops) → Ante screen.
+# Kitchen pick → Ante screen → duel → results, card pick, level-up → the hub (shops) → Ante screen.
 
-## Between tables: level-up picks, then the Ante screen (Fight / Skip / the street).
+## Between tables: level-up picks, then the Ante screen (Fight / Skip / the hub).
 func _gauntlet_loop() -> void:
 	Audio.play_music("menu")
 	var g := season as Gauntlet
@@ -660,10 +688,10 @@ func _gauntlet_loop() -> void:
 					await _pick_cards(g.pantry_offer(), "Secret Pantry",
 							"Pick a card for your deck  ·  Skip = keep your deck as it is", null)
 			"back":
-				await _gauntlet_street()
+				await _gauntlet_hub()
 
 
-## After a table: results, card picks and the level-up, then the street to shop. A loss or the last
+## After a table: results, card picks and the level-up, then the hub to shop. A loss or the last
 ## Head Chef goes straight to the end screen.
 func _after_gauntlet_duel() -> void:
 	var g := season as Gauntlet
@@ -681,7 +709,7 @@ func _after_gauntlet_duel() -> void:
 		while g.pending_level_ups > 0:
 			await _level_up()
 		_coach_town("gauntlet_shop")
-		await _gauntlet_street()
+		await _gauntlet_hub()
 	_gauntlet_loop()
 
 
@@ -696,10 +724,10 @@ func _pick_cards(offer: Array[Dictionary], title: String, sub: String, enemy: En
 		run.add_card(offer[i].card)
 
 
-## The street between tables: the shops; the Arena (or the board) goes back to the Ante screen.
-func _gauntlet_street() -> void:
+## The hub between tables: the shops; Next table goes back to the Ante screen.
+func _gauntlet_hub() -> void:
 	while true:
-		match await town.street():
+		match await town.hub():
 			"arena", "board":
 				return
 			"market":
@@ -711,6 +739,8 @@ func _gauntlet_street() -> void:
 			"practice":
 				_coach_town("practice")
 				await town.practice()
+			"almanac":
+				await _almanac()
 
 
 func _gauntlet_summary(g: Gauntlet, rec: Dictionary) -> PackedStringArray:
@@ -821,4 +851,6 @@ func _not_player_phase() -> bool:
 ## A town tip over the screen that is about to open (the screen's await starts first, the tip sits on top).
 func _coach_town(key: String) -> void:
 	await get_tree().process_frame
+	if wipe.closing():
+		await wipe.covered
 	await coach.modal(key)

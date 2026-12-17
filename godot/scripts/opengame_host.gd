@@ -7,14 +7,18 @@ extends Node
 ## Frames drawn before the signal: the title is up and takes clicks by then.
 @export var frames := 2
 
+## Sent once per page: the menu's "Main menu" starts the scene again.
+static var _sent := false
+
 
 func _ready() -> void:
-	if not OS.has_feature("web"):
+	if _sent or not OS.has_feature("web"):
 		return
 	var sdk := JavaScriptBridge.get_interface("OpenGame")
 	if sdk == null:
 		push_warning("OpenGame SDK not on the page: no ready signal")
 		return
+	_sent = true
 	sdk.init()
 	for i in frames:
 		await RenderingServer.frame_post_draw
