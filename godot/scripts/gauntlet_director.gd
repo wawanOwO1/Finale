@@ -38,7 +38,7 @@ extends Node
 @export_range(0, 3) var head_cards := 1
 ## Max Confidence per level (a level per Head Chef win).
 @export_range(0, 50) var level_confidence := 15
-## Skip Tags: Tip Jar Tips, Thick Apron max Confidence.
+## Skip Tags: Windfall Tips, Thick Apron max Confidence.
 @export_range(0, 300) var tag_tips := 60
 @export_range(0, 50) var tag_confidence := 10
 ## Level each card rarity unlocks at in the Market: Common, Uncommon, Rare, Signature.

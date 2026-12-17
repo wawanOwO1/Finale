@@ -81,7 +81,7 @@ func _skips() -> void:
 		_check("%s: skip moves to the Head Chef" % tag, got == tag and g.table == 2 and g.day == day + 1 and g.skipped == 1)
 		match tag:
 			"cash":
-				_check("Tip Jar pays its Tips", g.run.tips == tips + g.tag_tips)
+				_check("Windfall pays its Tips", g.run.tips == tips + g.tag_tips)
 			"tough":
 				_check("Thick Apron raises max Confidence", g.run.max_confidence == max_conf + g.tag_confidence)
 			"double":

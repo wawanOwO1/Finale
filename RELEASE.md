@@ -68,8 +68,19 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 
 ## 4. Upload (jam page)
 
-- [ ] Zip the **contents** of `godot/build/web/` (not the folder itself) so `index.html` is at the zip root.
-- [ ] Upload as an HTML/Web game; viewport 1920×1080 (or 1600×900), fullscreen button on, "SharedArrayBuffer support" **off**.
+OpenGame takes the build through its CLI ([jam guide](https://docs.opengame.io/guides/jams.md)); there is no zip to
+upload by hand and no other host. From `godot/build/web/`:
+
+```powershell
+npm i -g @opengamehq/cli                     # once
+opengame login                               # once
+opengame check .
+opengame deploy . --no-build --title "Finale" --wait
+```
+
+A deploy is only a private preview. The entry counts once it is **published** (deploy page: Confirm details → Enter
+the jam → track, models used, sponsor account emails → Publish). The deploy must start before the deadline.
+
 - [ ] Page: title, short pitch, controls (drag cards, E = End Turn, S = Serve, hold click = fast-forward, Esc = menu, F11 = fullscreen),
       3–5 screenshots, the gameplay video (kept in `P:\PROJECT\OpenGameJam_media`, not in git).
       Trailer: `finale_trailer.mp4` there (52 s, 1080p60). Rebuild with `sh tools/trailer/make_trailer.sh <out.mp4>`;
@@ -81,8 +92,8 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 - [ ] No login, ads, tracking or API keys in the build (`grep -ri "key" godot/build/web/*.js` finds nothing of ours).
 - [x] Ready signal (`og.ready()`) via the OpenGame SDK (§2). Check on the real host that the page reports it.
 - [ ] Optional: follow the page's pause and mute buttons (`onPause`, `audio.onHostMute`); the game ignores them now.
-- [ ] The OpenGame checks look for "a tip jar" under payments ([limits](https://docs.opengame.io/reference/limits)). Our Skip Tag is called
-      **Tip Jar** (in-game Tips, no real money): rename it, or watch for the finding.
+- [x] The OpenGame checks look for "a tip jar" under payments ([limits](https://docs.opengame.io/reference/limits)):
+      our Skip Tag that pays in-game Tips is called **Windfall**.
 - [ ] Play the uploaded build once on the jam host itself (first frame < 10 s there too).
 - [ ] Tag the commit: `git tag jam-upload-1` (and `jam-final` for the last upload).
 

@@ -37,7 +37,7 @@ Later, only if there is time: more starting kitchens, unlocked by wins.
   Head Chef's has one Uncommon or better). A Head Chef win is a level-up: +max Confidence and one run
   modifier (GDD §5.5). There is no XP.
 - **Skip Tags.** Small and Big tables can be skipped for the Tag shown on their poster:
-  - **Tip Jar:** +60 Tips now.
+  - **Windfall:** +60 Tips now.
   - **Thick Apron:** +10 max Confidence.
   - **Big Tipper:** double Tips on the next win.
   - **Clean Slate:** the next card removal is free.

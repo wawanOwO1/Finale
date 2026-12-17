@@ -13,7 +13,7 @@ const BLIND_NAMES := {small = "Small table", big = "Big table", boss = "Head Che
 const ANTES := 3
 ## Skip Tags: [name, text].
 const TAGS := {
-	cash = ["Tip Jar", "+%d Tips now"],
+	cash = ["Windfall", "+%d Tips now"],
 	tough = ["Thick Apron", "+%d max Confidence"],
 	double = ["Big Tipper", "Double Tips on your next win"],
 	trim = ["Clean Slate", "Your next card removal is free"],
