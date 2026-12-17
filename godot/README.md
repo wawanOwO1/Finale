@@ -32,7 +32,7 @@ Match flow: (VS intro, Head Chefs only) → 3 · 2 · 1 → ROUND N / FIGHT! →
 In-game shortcuts: **E** = End Turn, **S** = Serve, **hold click / Space** during the rival's turn or the Serve count-up = ×3 speed,
 **F11** = fullscreen, **F3** = FX debug overlay, **Shift+F3** = FX Quality Low.
 
-The design resolution is 1920x1080 (`canvas_items` stretch + `expand`), but the window opens at **1600x900**
+The design resolution is 1920x1080 (`canvas_items` stretch + `keep`: other window shapes get black bars, so every screen always lays out at 16:9), but the window opens at **1600x900**
 (`window_*_override`) so the window + title bar fit on a 1080p screen. The UI follows any window size;
 `tests/hit_probe.gd` makes sure every button is fully clickable after a resize.
 

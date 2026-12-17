@@ -31,6 +31,7 @@ func _initialize() -> void:
 	# Almanac from the Recipe Book (GRAND_DESIGN §6.4): always opens before the duel.
 	_key(KEY_TAB)
 	await _wait(0.3)
+	_check("the game keeps 16:9 in any window", root.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_KEEP)
 	_check("Almanac opens from the Recipe Book", ui.get_node("%Almanac").visible and paused)
 	_check("your deck is already in it", keeper.almanac.knows_card("bread") and keeper.almanac.knows_recipe("toast"))
 	_shot("1b_almanac")
