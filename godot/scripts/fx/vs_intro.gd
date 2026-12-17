@@ -19,6 +19,8 @@ signal done
 const G := 3.0
 ## Chibi pixels at 4 grid px each: 12 stage px.
 const CHIBI_PX := 12
+## Widest a name may be, in grid px (the rival's half is narrower at the top of the band).
+const NAME_WIDTH := 210
 
 @onready var _left_pic: ChefPortrait = $Clip/LeftPic
 @onready var _right_pic: ChefPortrait = $Clip/RightPic
@@ -117,10 +119,14 @@ func _chef(pic: ChefPortrait, look: Dictionary, cx: float) -> void:
 	pic.position = Vector2(cx * G - ChibiArt.FEET.x * CHIBI_PX, (344 - 30) * G - ChibiArt.FEET.y * CHIBI_PX)
 
 
-## slamText(name, cx, 74, 6, …, -1) and the small line under it, both centred on cx.
+## slamText(name, cx, 74, 6, …, -1) and the small line under it, both centred on cx. A long name ("Iron"
+## Bruno) takes the next smaller size that fits its half.
 func _name(word: PixelText, title_l: Label, n: String, title: String, cx: float) -> void:
 	word.text = n
-	word.position.x = (cx - floorf(PixelText.text_w(n) * 6 / 2.0) - 2.0) * G
+	word.k = 6
+	while word.k > 3 and PixelText.text_w(n) * word.k > NAME_WIDTH:
+		word.k -= 1
+	word.position.x = (cx - floorf(PixelText.text_w(n) * word.k / 2.0) - 2.0) * G
 	title_l.text = title.to_upper()
 	title_l.position.x = (cx - floorf(PixelText.text_w(title_l.text) / 2.0)) * G
 

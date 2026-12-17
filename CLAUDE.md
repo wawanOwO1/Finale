@@ -74,7 +74,7 @@ powershell -File tools\run_tests.ps1 -Only hit_probe,fx_drive
 | Headless | `sim`, `combo_sim`, `season_check`, `gauntlet_check`, `audio_check`, `fx_check`, `glb_check` |
 | Window (opens a game window) | `ui_drive` (timing-sensitive, rerun once), `hit_probe`, `season_drive`, `gauntlet_drive`, `debug_drive`, `coach_drive`, `town_gallery`, `juice_drive`, `course_drive`, `gimmick_drive`, `chef_drive`, `chef_rig_drive`, `fx_drive` |
 | Measurements, not pass/fail | `run_sim` (whole calendar runs, GDD §5.10), `combo_balance` (single fights per tier), `gauntlet_sim` (whole Gauntlet runs), `balance` / `run_balance` (old duel, outdated) |
-| Tools | `gameplay_demo` (Movie Maker recording, needs a window), `glb_render` |
+| Tools | `gameplay_demo` (Movie Maker recording, needs a window), `trailer/` (the trailer's shots, run by `tools/trailer/make_trailer.sh`), `glb_render` |
 
 Details per test: `godot/README.md` → Tests.
 

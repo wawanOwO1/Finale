@@ -72,6 +72,8 @@ Open http://localhost:8060/ in Chrome and Firefox and check:
 - [ ] Upload as an HTML/Web game; viewport 1920×1080 (or 1600×900), fullscreen button on, "SharedArrayBuffer support" **off**.
 - [ ] Page: title, short pitch, controls (drag cards, E = End Turn, S = Serve, hold click = fast-forward, Esc = menu, F11 = fullscreen),
       3–5 screenshots, the gameplay video (kept in `P:\PROJECT\OpenGameJam_media`, not in git).
+      Trailer: `finale_trailer.mp4` there (52 s, 1080p60). Rebuild with `sh tools/trailer/make_trailer.sh <out.mp4>`;
+      the cut list is `CUTS` in `tools/trailer/cut.mjs` (`… cut` re-cuts without recording again).
 - [ ] Track: **05 Strategy**. Sponsors: **fal** (3D/2D assets), **ElevenLabs** (music, SFX, voices).
 - [ ] Credits on the page and in-game: fal, ElevenLabs, pixelfx (MIT, `godot/assets/fx/pixelfx/README`), Lumina SFX
       sources (CC0), fonts (OFL, with their license files), Godot Engine (MIT).

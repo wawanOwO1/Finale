@@ -77,11 +77,16 @@ static func glyphs() -> Dictionary:
 	return _glyphs
 
 
+## Upper case, accents the font has no glyph for dropped ("Élodie" → "ELODIE").
+static func plain(s: String) -> String:
+	return s.to_upper().replace("É", "E")
+
+
 ## Width of `s` in font pixels (canvas textW).
 static func text_w(s: String) -> int:
 	var g := glyphs()
 	var w := 0
-	for ch in s.to_upper():
+	for ch in plain(s):
 		w += (2 if ch == " " else (g[ch][0].length() if g.has(ch) else 3)) + 1
 	return maxi(0, w - 1)
 
@@ -104,7 +109,7 @@ func _refit() -> void:
 
 func _draw() -> void:
 	var g := glyphs()
-	var s := text.to_upper()
+	var s := plain(text)
 	var e := _extra()
 	var w_px := (text_w(s) * k + e.x) * grid
 	var ox := 0.0
