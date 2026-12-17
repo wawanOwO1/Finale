@@ -19,15 +19,26 @@ signal pointed(entry: Dictionary)
 @export var paper_ready := Color("#fff4dc")
 @export var paper_close := Color("#d9c3a0")
 @export var paper_far := Color("#8b7660")
+@export_group("Motion")
+## A ticket that becomes ready swings on its clip and a light runs over it.
+@export var swing_time := 0.9
+@export var swing_degrees := 9.0
+## A served ticket wears its stamp this long.
+@export var stamp_time := 1.5
 
 const INK := Color("#2f2724")
 const GOLD := Color("#f2b632")
 const GREEN := Color("#5d8a3f")
 const SHADOW := Color("#100d0d")
+const STAMP := Color("#a24c43")
 
 var entries: Array[Dictionary] = []
 var _hits: Array[Control] = []
 var _over := -1
+## Recipe id -> seconds since it became ready / was served.
+var _swings := {}
+var _stamps := {}
+var _was_ready := {}
 
 
 func _ready() -> void:
@@ -40,6 +51,27 @@ func _ready() -> void:
 		h.mouse_exited.connect(func() -> void: if _over == i: _point(-1))
 		add_child(h)
 		_hits.append(h)
+
+	set_process(false)
+
+
+## These recipes were just served: stamp their tickets.
+func stamp(recipes: Array) -> void:
+	for r: RecipeDef in recipes:
+		_stamps[r.id] = 0.0
+		_swings.erase(r.id)
+	set_process(not _stamps.is_empty() or not _swings.is_empty())
+
+
+func _process(delta: float) -> void:
+	for pair: Array in [[_swings, swing_time], [_stamps, stamp_time]]:
+		for id: String in pair[0].keys():
+			pair[0][id] += delta
+			if pair[0][id] >= pair[1]:
+				pair[0].erase(id)
+	if _swings.is_empty() and _stamps.is_empty():
+		set_process(false)
+	queue_redraw()
 
 
 ## Ticket hover areas, for tooltips (duel_ui.gd) and tests.
@@ -54,8 +86,16 @@ func refresh(known: Array[RecipeDef], stack: Array[CardInstance], hand: Array[Ca
 		var e := RecipeMatch.progress(known[i], stack, hand, heat)
 		e.order = i
 		all.append(e)
+		var id := known[i].id
+		if e.ready and not _was_ready.get(id, false) and not _stamps.has(id):
+			_swings[id] = 0.0
+			set_process(true)
+		_was_ready[id] = e.ready
 	if all.size() > max_tickets:
 		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			# A ticket that was just served stays until its stamp is gone.
+			if _stamps.has(a.recipe.id) != _stamps.has(b.recipe.id):
+				return _stamps.has(a.recipe.id)
 			if a.ready != b.ready:
 				return a.ready
 			if a.missing != b.missing:
@@ -91,7 +131,36 @@ func _origin(i: int) -> Vector2:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	for i in entries.size():
-		_ticket(_origin(i), entries[i], font, i == _over)
+		var id: String = entries[i].recipe.id
+		var at := _origin(i)
+		var clip := at + Vector2(ticket_size.x / 2.0, 6.0)
+		if _swings.has(id):
+			# Swings around the clip on the rail and settles.
+			var k: float = _swings[id] / swing_time
+			draw_set_transform(clip, deg_to_rad(swing_degrees) * sin(k * TAU * 2.0) * (1.0 - k))
+			_ticket(at - clip, entries[i], font, i == _over)
+			_shine(at - clip, k)
+		else:
+			_ticket(at, entries[i], font, i == _over)
+		if _stamps.has(id):
+			var t: float = _stamps[id]
+			var ink := Color(STAMP, clampf((stamp_time - t) / 0.3, 0.0, 1.0))
+			Stamp.draw_on(self, at + ticket_size / 2.0 + Vector2(0, 12), "SERVED", ink, Color(paper_ready, ink.a * 0.9), 15,
+					deg_to_rad(-10.0), lerpf(2.6, 1.3, clampf(t / 0.14, 0.0, 1.0)))
+		draw_set_transform(Vector2.ZERO)
+
+
+## A band of light that runs over the paper once, clipped to it.
+func _shine(at: Vector2, k: float) -> void:
+	var box := Rect2(at + Vector2(0, 6), ticket_size - Vector2(0, 6))
+	var x := box.position.x - 60.0 + (box.size.x + 60.0) * clampf(k * 1.8, 0.0, 1.0)
+	# Pixel steps of 6 px, so the slanted band needs no polygon clipping.
+	for s: Array in [[0.0, 24.0], [33.0, 9.0]]:
+		for y in range(0, int(box.size.y), 6):
+			var left := maxf(box.position.x, x + s[0] + 30.0 * (1.0 - y / box.size.y))
+			var right := minf(box.end.x, x + s[0] + s[1] + 30.0 * (1.0 - y / box.size.y))
+			if right > left:
+				draw_rect(Rect2(left, box.position.y + y, right - left, 6), Color(1, 1, 1, 0.6))
 
 
 func _ticket(at: Vector2, e: Dictionary, font: Font, over: bool) -> void:

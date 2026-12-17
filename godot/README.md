@@ -127,6 +127,7 @@ A fresh checkout or worktree has no `.godot/` class cache yet; the runner import
 | `debug_drive.gd` | window | ~60 s | The Gauntlet debug tool (`debug/gauntlet_debug.tscn`): jump to Ante 2 Big, odds buttons, Win this duel, jump to Ante 3's Head Chef |
 | `gauntlet_drive.gd` | window | ~40 s | Gauntlet: title → kitchen pick → Ante screen → Tony → street → skip → Rosa with her Boss Rule → card pick + level-up → Ante 2 → loss → record on the title |
 | `coach_drive.gd` | window | ~40 s | Tips (Coach): Menu Board tip, Day 1 duel steps drag → score → serve → end turn, a town tip with its dim, Skip tips |
+| `juice_drive.gd` | window | ~25 s | Small motions: card flight to the Deck, Tips count, shake, SOLD / WON / SERVED stamps, the arrow on the Ante and bracket, ticket swing, Flow pick flight, Hype fill; each plays and cleans up |
 | `town_gallery.gd` | window | ~20 s | Opens every town screen straight from code and saves a screenshot of each (compare with `art/canvas/town_screens.html`); checks the luxe FX keeps moving (`t10b_…`, `t14b_…` shots), picker cards bob, the FX stops on close |
 | `course_drive.gd` | window | ~30 s | Old Course Path run (legacy) |
 | `gimmick_drive.gd` | window | ~20 s | Rival gimmick HUD (Marco Showtime, Bruno flare + phase 2) |

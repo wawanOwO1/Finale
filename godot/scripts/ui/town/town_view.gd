@@ -48,6 +48,8 @@ const DAY_LINES := ["The Grand Plate opens", "Market Street wakes up", "Smoke ov
 @export_range(0.0, 0.5, 0.01) var click_guard := 0.1
 ## Seconds for a screen to fade in.
 @export var fade_time := 0.22
+## Seconds a bought or picked card takes to fly to the Deck counter.
+@export var fly_time := 0.45
 ## How far a hovered card pops up (stage px; 4 grid px in the canvas motion notes = 12).
 @export var hover_lift := 12.0
 ## Idle bob of the Level up and Card picker cards (grid pixels; 0 = still).
@@ -58,6 +60,10 @@ var almanac: Almanac
 ## The tips (main.tscn node "Coach"); the title screen turns them on or off.
 var coach: Coach
 var _screens: Array[Control] = []
+## The shop button that was refused (not enough Tips): it shakes once the shop is laid out again.
+var _refused := ""
+## Gauntlet Ante / Championship -> the table shown last, so a newly beaten one gets its stamp.
+var _steps_seen := {}
 var _open_screen: Control
 
 
@@ -117,6 +123,7 @@ func title(saved: Season, gauntlet_note := "") -> String:
 	_layout_title(saved != null)
 	%ContinueInfo.text = "Day %d  ·  Level %d  ·  %d Tips" % [saved.day, saved.level, saved.run.tips] if saved else ""
 	_show_tips_state()
+	_hud_tips = -1
 	_open(%Title)
 	_title_intro()
 	return String(await picked)
@@ -258,6 +265,7 @@ func ante(g: Gauntlet) -> String:
 	%AnteFight.position.x = roundf(x0)
 	%AnteSkip.position.x = roundf(x0 + fight_w + gap)
 	_open(%Ante, true, true, "Shops")
+	_show_steps(%AnteRow, "ante %d %d" % [g.run_seed, g.ante], g.table)
 	return String(await picked)
 
 
@@ -329,7 +337,8 @@ func level_up(level: int, offer: Array[ModifierDef], bonus: String) -> int:
 
 
 ## Real cards to pick 1 of (card reward, card removal). `offers`: [{card, ribbon}]. -1 = skip.
-func pick_card(title: String, sub: String, offers: Array[Dictionary]) -> int:
+## The picked card flies to the Deck counter, or with `keep` off (removal) it drops out of sight.
+func pick_card(title: String, sub: String, offers: Array[Dictionary], keep := true) -> int:
 	(%Picker.get_node("Ribbon/RibbonText/Title") as Label).text = title
 	(%Picker.get_node("Ribbon/RibbonText/Sub") as Label).text = sub
 	_clear(%PickerCards)
@@ -344,6 +353,8 @@ func pick_card(title: String, sub: String, offers: Array[Dictionary]) -> int:
 		%PickerCards.add_child(b)
 	_open(%Picker, true)
 	var v: Variant = await picked
+	if v is int and v >= 0 and v < %PickerCards.get_child_count():
+		_fly_card(%PickerCards.get_child(v), offers[v].card, s, keep)
 	return v if v is int else -1
 
 
@@ -355,8 +366,10 @@ func market() -> void:
 			var o: Dictionary = season.market_stock()[i]
 			almanac.discover_card(o.card.id) if almanac else null
 			var label := "SOLD" if o.sold else "%d Tips" % o.price
-			%MarketCards.add_child(_card_button(o.card, label, market_scale, picked.emit.bind("card:%d" % i),
-					o.sold or not season.run.can_afford(o.price)))
+			var b := _card_button(o.card, label, market_scale, picked.emit.bind("card:%d" % i),
+					o.sold or not season.run.can_afford(o.price))
+			b.set_meta("value", "card:%d" % i)
+			%MarketCards.add_child(b)
 		for r in range(1, CardDef.Rarity.size()):
 			if not season.rarity_unlocked(r):
 				%MarketCards.add_child(_locked_slot("%s\nLevel %d" % [CardDef.Rarity.keys()[r].capitalize(),
@@ -371,8 +384,22 @@ func market() -> void:
 		var v := String(await picked)
 		if v == "back":
 			return
-		var ok := season.buy_card(int(v.substr(5))) if v.begins_with("card:") else season.buy_tool(v.substr(5))
-		toast("Bought!" if ok else "Not enough Tips")
+		var ok := false
+		var sold_out := false
+		if v.begins_with("card:"):
+			var slot := int(v.substr(5))
+			var card: CardDef = season.market_stock()[slot].card
+			sold_out = season.market_stock()[slot].sold
+			ok = season.buy_card(slot)
+			if ok:
+				_fly_card(%MarketCards.get_child(slot), card, market_scale)
+		else:
+			ok = season.buy_tool(v.substr(5))
+			if ok:
+				_stamp_away(v)
+		if not ok:
+			_refused = v
+		toast("Bought!" if ok else ("Sold out" if sold_out else "Not enough Tips"))
 
 
 ## The Bookshop: Recipe Books (one on sale) and Rival Notes (from Day 3).
@@ -403,7 +430,12 @@ func bookshop() -> void:
 		if v == "back":
 			return
 		if v.begins_with("book:"):
-			toast("Book mastered!" if season.buy_book(v.substr(5)) else "Not enough Tips")
+			if season.buy_book(v.substr(5)):
+				_stamp_away(v)
+				toast("Book mastered!")
+			else:
+				_refused = v
+				toast("Not enough Tips")
 		elif v.begins_with("notes:"):
 			var id := v.substr(6)
 			if season.buy_notes(id):
@@ -414,6 +446,7 @@ func bookshop() -> void:
 						almanac.reveal_weakness(id, e.weakness_phase2)
 				toast("%s is weak to %s!" % [e.name, RecipeDef.cuisine_name(e.weakness)])
 			else:
+				_refused = v
 				toast("Not enough Tips")
 
 
@@ -437,7 +470,7 @@ func practice() -> void:
 		var shown: Array[Dictionary] = []
 		for c in unique:
 			shown.append({card = c, ribbon = "×%d" % season.run.count_card(c)})
-		var i := await pick_card("Remove a card", "%d Tips  ·  Skip = keep them all" % season.removal_cost(), shown)
+		var i := await pick_card("Remove a card", "%d Tips  ·  Skip = keep them all" % season.removal_cost(), shown, false)
 		if i >= 0 and season.remove_card(unique[i]):
 			toast("Removed %s." % unique[i].name)
 
@@ -467,6 +500,7 @@ func bracket(rounds: Array[Dictionary], current: int) -> void:
 				i == rounds.size() - 1))
 	%BracketFight.text = "Round %d: %s" % [current, season.enemy_def(rounds[current - 1]).name]
 	_open(%Bracket, true)
+	_show_steps(%BracketRow, "bracket %d" % season.run_seed, current - 1)
 	await picked
 
 
@@ -496,6 +530,130 @@ func toast(text: String) -> void:
 	tw.tween_callback(t.hide)
 
 
+# ================================================================ motion
+
+## A copy of card button `b`'s card flies in an arc to the Deck counter, which hops when it lands. With
+## `keep` off it tips over and drops instead. It lives in FlyLayer, so the screen can change meanwhile.
+func _fly_card(b: Control, def: CardDef, s: float, keep := true) -> void:
+	var from: Vector2 = (b.find_child("Holder", true, false) as Control).global_position
+	var px := CARD_PX * s
+	var g := Control.new()
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.size = px
+	g.pivot_offset = px / 2.0
+	%FlyLayer.add_child(g)
+	g.global_position = from
+	var v: CardView = CARD_VIEW.instantiate()
+	g.add_child(v)
+	v.setup(CardInstance.new(-1, def), true, false)
+	v.pivot_offset = Vector2.ZERO
+	v.set_base_scale(s)
+	_ignore_mouse(v)
+	var tw := g.create_tween()
+	if not keep:
+		tw.tween_property(g, "position:y", from.y - 30.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(g, "position:y", from.y + 900.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(g, "rotation", 0.5, 0.5)
+		tw.parallel().tween_property(g, "modulate", Color(0.3, 0.28, 0.28, 0.0), 0.5)
+		tw.tween_callback(g.queue_free)
+		return
+	tw.tween_property(g, "scale", Vector2.ONE * 1.12, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(k: float) -> void:
+		var to := _deck_point() - px / 2.0
+		g.global_position = from.lerp(to, k) + Vector2(0, sin(k * PI) * 120.0)
+		g.scale = Vector2.ONE * lerpf(1.12, 0.12, k)
+		g.rotation = k * 0.5, 0.0, 1.0, fly_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		g.queue_free()
+		var audio := get_node_or_null("/root/Audio")
+		if audio:
+			audio.play_event("card_place")
+		var chip: Control = %Hud.get_node_or_null("DeckChip")
+		if chip:
+			_hop(chip))
+
+
+## Centre of the Deck chip; the top right corner while a screen without the HUD is open.
+func _deck_point() -> Vector2:
+	var chip: Control = %Hud.get_node_or_null("DeckChip")
+	return chip.get_global_rect().get_center() if chip and chip.size.x > 0.0 else Vector2(1780, 50)
+
+
+## A bought tool or book: its row lifts off the shelf, gets a SOLD stamp and slides away.
+func _stamp_away(value: String) -> void:
+	var b := _button_for(value)
+	if b == null:
+		return
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.set_meta("no_juice", true)
+	b.reparent(%FlyLayer)
+	var st := Stamp.make("SOLD", K_GOLD_HI, 30)
+	b.add_child(st)
+	st.slam()
+	var tw := b.create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_property(b, "position:x", b.position.x + 160.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(b, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(b.queue_free)
+
+
+func _button_for(value: String) -> Button:
+	for b: Button in _open_screen.find_children("*", "Button", true, false):
+		if b.get_meta("value", "") == value:
+			return b
+	return null
+
+
+## "No": the button you cannot pay for shakes its head.
+func _shake(b: Control) -> void:
+	await get_tree().process_frame  # the container sorts it first
+	if not is_instance_valid(b) or not b.is_inside_tree():
+		return
+	var x := b.position.x
+	var tw := b.create_tween()
+	for d: float in [-12.0, 12.0, -9.0, 6.0, 0.0]:
+		tw.tween_property(b, "position:x", x + d, 0.05)
+
+
+func _hop(c: Control) -> void:
+	var tw := c.create_tween()
+	tw.tween_callback(func() -> void: c.pivot_offset = c.size / 2.0).set_delay(0.02)
+	tw.tween_property(c, "scale", Vector2.ONE * 1.2, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Ante and bracket: the arrow stands over table `now`. Tables beaten since the last look get their stamp
+## first, then the arrow hops on.
+func _show_steps(row: Control, key: String, now: int) -> void:
+	var before: int = _steps_seen.get(key, now)
+	_steps_seen[key] = now
+	var nodes := row.get_children()
+	var wait := fade_time + 0.1
+	for i in range(before, now):
+		var st: Stamp = nodes[i].find_child("Stamp", true, false)
+		if st:
+			st.slam(wait)
+			wait += 0.3
+	await get_tree().process_frame  # the row is sorted now
+	if now >= nodes.size() or not is_instance_valid(nodes[now]) or not nodes[now].is_visible_in_tree():
+		return
+	var marker: StepMarker = %StepMarker
+	if before < now:
+		marker.point(nodes[now], nodes[before], wait, _hop.bind(nodes[now]))
+	else:
+		marker.point(nodes[now])
+
+
+## A stamp over the whole of `p` (a container would lay the stamp out itself, so it sits in a plain box).
+func _add_stamp(p: Container, words: String, ink: Color, px := 45) -> void:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := Stamp.make(words, ink, px)
+	st.name = "Stamp"
+	box.add_child(st)
+	p.add_child(box)
+
+
 # ================================================================ building blocks
 
 func _open(screen: Control, hud := false, door := false, door_label := "Street") -> void:
@@ -505,11 +663,17 @@ func _open(screen: Control, hud := false, door := false, door_label := "Street")
 	_open_screen = screen
 	for s in _screens:
 		s.visible = s == screen
+	%StepMarker.hide()
 	%Hud.visible = hud
 	if hud:
 		_fill_hud()
 	%Door.visible = door
 	%DoorLabel.text = door_label
+	if _refused != "":
+		var no := _button_for(_refused)
+		_refused = ""
+		if no:
+			_shake(no)
 	if again:
 		return
 	# No clicks until the new screen is laid out: on its first frame the cards still sit on top of each
@@ -549,11 +713,15 @@ func _fill_hud() -> void:
 	var tips := _chip("tips", str(run.tips), "Tips")
 	%Hud.add_child(tips)
 	if run.tips != _hud_tips and _hud_tips >= 0:
-		# Tips earned or spent: the chip hops.
-		var tw := tips.create_tween()
-		tw.tween_callback(func() -> void: tips.pivot_offset = tips.size / 2.0).set_delay(0.02)
-		tw.tween_property(tips, "scale", Vector2.ONE * 1.2, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(tips, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		# Tips earned or spent: the chip hops and the number runs up or down.
+		_hop(tips)
+		var l: Label = tips.find_children("*", "Label", true, false)[0]
+		var was := _hud_tips
+		l.text = str(maxi(was, run.tips))
+		l.custom_minimum_size.x = l.get_minimum_size().x  # the chips beside it stay put
+		l.text = str(was)
+		tips.create_tween().tween_method(func(x: float) -> void: l.text = str(roundi(x)), float(was), float(run.tips), 0.4) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_hud_tips = run.tips
 	var g := season as Gauntlet
 	var lv := _chip("", "Lv %d" % season.level, "Head Chef = level up" if g else "%d / %d XP" % [season.xp, season.xp_for_next()], K_GOLD_HI)
@@ -569,7 +737,9 @@ func _fill_hud() -> void:
 		var left := season.days_to_championship()
 		%Hud.add_child(_chip("", "Day %d" % season.day, "Championship!" if left <= 0 else "Championship in %d" % left))
 	var rep := run.reputation()
-	%Hud.add_child(_chip("book", str(run.deck.size()), "Deck" + ("  ·  Known for %s" % RecipeDef.cuisine_name(rep) if rep != "" else "")))
+	var deck := _chip("book", str(run.deck.size()), "Deck" + ("  ·  Known for %s" % RecipeDef.cuisine_name(rep) if rep != "" else ""))
+	deck.name = "DeckChip"
+	%Hud.add_child(deck)
 
 
 func _chip(icon_name: String, value: String, note: String, value_color := TXT) -> PanelContainer:
@@ -822,6 +992,7 @@ func _shop_item(title: String, text: String, price: int, value: String, color: C
 	row.add_child(tag)
 	b.add_child(row)
 	_ignore_mouse(row)
+	b.set_meta("value", value)
 	b.pressed.connect(picked.emit.bind(value))
 	return b
 
@@ -843,6 +1014,7 @@ func _note_card(e: EnemyDef, bought: bool) -> Button:
 	if not bought:
 		var tag := Ui.panel(Ui.px_box("tag", 9, 0), _t("%d Tips" % season.notes_price, 15, INK, HORIZONTAL_ALIGNMENT_CENTER, false))
 		col.add_child(_center(tag))
+	b.set_meta("value", "notes:" + e.id)
 	b.pressed.connect(picked.emit.bind("notes:" + e.id))
 	return b
 
@@ -894,11 +1066,15 @@ func _bracket_node(e: EnemyDef, look: Dictionary, round_name: String, state: Str
 	face_box.add_child(face)
 	if state == "locked":
 		face.modulate = Color(0.45, 0.45, 0.45)
+	elif state == "done":
+		face.modulate = Color(0.6, 0.6, 0.6)
 	col.add_child(face_box)
 	col.add_child(_wrap(_t(e.name, 15, TXT if state == "current" else TXT_DIM)))
 	var label_col := K_GOLD_HI if state == "current" else (K_RED_HI if boss else TXT_GREY)
-	col.add_child(_t(round_name + ("  ✓" if state == "done" else ""), 15, label_col, HORIZONTAL_ALIGNMENT_CENTER, false))
+	col.add_child(_t(round_name, 15, label_col, HORIZONTAL_ALIGNMENT_CENTER, false))
 	p.add_child(col)
+	if state == "done":
+		_add_stamp(p, "WON", K_GOLD_HI)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore_mouse(col)
 	return p
@@ -946,10 +1122,11 @@ func _table_node(g: Gauntlet, f: Dictionary, state: String) -> PanelContainer:
 		var tag: Array = Gauntlet.TAGS[f.tag]
 		col.add_child(_t("SKIP TAG: " + String(tag[0]).to_upper(), 15, K_TEAL_HI))
 		col.add_child(_wrap(_t(Gauntlet.tag_text(f.tag, g), 15, TXT_DIM)))
-	if state == "won" or state == "skipped":
-		col.add_child(_gap(6))
-		col.add_child(_t("WON  ✓" if state == "won" else "SKIPPED", 30, K_GOLD_HI if state == "won" else TXT_GREY))
 	p.add_child(col)
+	if state == "won":
+		_add_stamp(face_box, "WON", K_GOLD_HI)
+	elif state == "skipped":
+		_add_stamp(face_box, "SKIPPED", TXT_SOFT, 30)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore_mouse(col)
 	if state == "locked":

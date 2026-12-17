@@ -1,6 +1,6 @@
 # JUICE_PLAN.md — FINALE juice pass (17 Dec 2026)
 
-Status: **steps 1 to 4 built 17 Dec** (§6); of §5 the items E (Hype bar), F (card flight), G, H and I are open. Owner doc for this pass; when a phase ships, its rules move into
+Status: **everything built 17 Dec** (§6). Owner doc for this pass; when a phase ships, its rules move into
 `GDD.md` §4.5/§8 and `FX_MASTERPLAN.md`, and its row in §6 is ticked.
 
 Request (playtest, 17 Dec): the victory / lose song must fade when the player clicks Continue; every card
@@ -144,9 +144,8 @@ Entries close **18 Dec 23:59 PT = 19 Dec 14:59 WIB**.
 | 2 | Phase 2 Serve, with 4A (bars) because the attack needs it | **highest**: touches the core moment | ✅ 5.1 s measured for 7 cards |
 | 3 | Phase 3 Main menu | low | ✅ without the steam wisps (the pattern is enough) |
 | 4 | 4B, 4C, 4D; from 4E the Heat pips and shield, from 4F the Tips chip | low | ✅ |
-| 5 | New Web export, playtest, deploy | — | |
-| — | *Cut line: below here only if there is time* | | |
-| 6 | 4E to 4I | low | |
+| 5 | 4E to 4I: the rest (`juice_drive` checks them) | low | ✅ |
+| 6 | New Web export, playtest, deploy | — | |
 
 Each step is merged to `main` on its own after `run_tests.ps1 -Quick`, so it can ship without the next ones.
 `serve_countup = false` on DuelUI still skips the whole Serve sequence if something goes wrong late.

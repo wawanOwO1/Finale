@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/town/town_view.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/ui/fx/step_marker.gd" id="step_marker"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/street.png" id="street"]
 [ext_resource type="PackedScene" path="res://scenes/ui/chef_portrait.tscn" id="portrait"]
 [ext_resource type="Texture2D" path="res://assets/ui/town/title_pattern.png" id="title_pattern"]
@@ -2033,6 +2034,15 @@ text = "New run"
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
+[node name="StepMarker" type="Control" parent="Stage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 39.0
+offset_bottom = 33.0
+mouse_filter = 2
+script = ExtResource("step_marker")
+
 [node name="Hud" type="HBoxContainer" parent="Stage"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -2071,6 +2081,13 @@ mouse_filter = 2
 theme_override_colors/font_shadow_color = Color(0.063, 0.051, 0.051, 1)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 3
+
+[node name="FlyLayer" type="Control" parent="Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
 
 [node name="Toast" type="Label" parent="Stage"]
 unique_name_in_owner = true

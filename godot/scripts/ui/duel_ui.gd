@@ -595,7 +595,7 @@ func _refresh() -> void:
 	%RivalTitle.text = d.enemy_def.title
 	# Layout D name plates and the pass labels.
 	%RivalPlateName.text = d.enemy_def.name.to_upper()
-	%RivalPlateTitle.text = d.enemy_def.title
+	%RivalPlateTitle.text = _fit_title(%RivalPlateTitle, d.enemy_def.title)
 	%PassRivalLabel.text = d.enemy_def.name
 	%RivalLetter.text = d.enemy_def.name.left(1).to_upper()
 	_tip(%RivalPortrait, d.enemy_def.name, d.enemy_def.title, "confidence")
@@ -633,7 +633,9 @@ func _refresh() -> void:
 	# Hype
 	var full := d.hype >= Duel.MAX_HYPE or d.signature_armed
 	%HypeBar.max_value = Duel.MAX_HYPE
-	%HypeBar.value = d.hype
+	var more: bool = d.hype > %HypeBar.value
+	if (%HypeBar as SegBar).slide_to(d.hype) and more:
+		_bump(%HypeStar, 1.35)
 	%HypeBar.full = full
 	%HypeStar.texture = hype_star_on if full else hype_star_off
 	_hype_pulse = _pulse(%HypeBar, full, _hype_pulse)
@@ -660,6 +662,16 @@ func _refresh() -> void:
 
 
 ## The result box (duel_moments.html 5 Victory / 6 Defeat): title, a rule, three lines, a gold button.
+## "Prep Cook · Trickster · Handheld" without the parts at the end that the plate has no room for (the
+## tooltip has the whole title).
+func _fit_title(l: Label, title: String) -> String:
+	var parts := title.split(" · ")
+	while parts.size() > 1 and l.get_theme_font("font").get_string_size(" · ".join(parts), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			l.get_theme_font_size("font_size")).x > l.size.x:
+		parts.remove_at(parts.size() - 1)
+	return " · ".join(parts)
+
+
 func _fill_result_box(d: Duel) -> void:
 	var won := d.phase == "won"
 	%ResultTitle.text = "VICTORY" if won else "DEFEAT"
@@ -1113,6 +1125,7 @@ func _on_combo_scored(side: String, sc: Dictionary) -> void:
 	if side != "player":
 		return
 	_last_combo = sc
+	(%MenuBoard as MenuBoard).stamp(sc.dishes.map(func(x: Dictionary) -> RecipeDef: return x.recipe))
 	if _counted:
 		_counted = false
 		return
@@ -2853,6 +2866,7 @@ func _fill_flow(box: HBoxContainer, side: String) -> void:
 		var n: int = k.modifiers[id]
 		var chip := _modifier_badge(m, n, FLOW_BADGE_EM)
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		chip.set_meta("modifier", id)
 		_tip(chip, m.name + (" x%d" % n if n > 1 else ""), m.describe(n), m.icon)
 		box.add_child(chip)
 
@@ -2917,8 +2931,36 @@ func _pick_flow(id: String) -> void:
 		return
 	if not duel.pick_modifier(id).ok:
 		return
+	for card: FlowPickCard in %FlowChoices.get_children():
+		_fly_pick(card, card.modifier.id == id)
 	%FlowPick.hide()
 	_refresh()
+
+
+## The picked modifier shrinks into its chip beside Apis; the other cards drop away. The pick itself is
+## already over, so nothing waits for this.
+func _fly_pick(card: FlowPickCard, chosen: bool) -> void:
+	card.let_go()
+	card.reparent(%Floaters)
+	card.pivot_offset = card.size / 2.0
+	var tw := card.create_tween()
+	if not chosen:
+		tw.tween_property(card, "position:y", card.position.y + 700.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(card, "rotation", 0.35 * (1.0 if card.position.x > 800.0 else -1.0), 0.4)
+		tw.parallel().tween_property(card, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(card.queue_free)
+		return
+	var id := card.modifier.id
+	var row: Control = %PlayerFlow
+	var to := row.get_global_rect().position + Vector2(row.size.x, row.size.y / 2.0) - card.size / 2.0
+	tw.tween_property(card, "scale", Vector2.ONE * 1.1, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "global_position", to, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE * 0.08, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		card.queue_free()
+		for chip in row.get_children():
+			if chip.get_meta("modifier", "") == id and not chip.is_queued_for_deletion():
+				_bump(chip, 1.6))
 
 
 ## A modifier was taken: Apis's floats up from the HUD; the rival's is announced by the

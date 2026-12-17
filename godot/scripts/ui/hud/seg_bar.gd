@@ -38,6 +38,28 @@ extends Control
 ## Trough inside the frame sprite, as fractions of the bar size: left, top, right, bottom.
 @export var trough := Vector4(0.015, 0.16, 0.015, 0.17)
 
+## Seconds slide_to() takes (0 = jump).
+@export var slide_time := 0.35
+
+var _goal := -1.0
+var _slide: Tween
+
+
+## Fill or drain to `v` smoothly. Returns true when the value is new.
+func slide_to(v: float) -> bool:
+	if is_equal_approx(v, _goal):
+		return false
+	var first := _goal < 0.0
+	_goal = v
+	if _slide and _slide.is_valid():
+		_slide.kill()
+	if first or slide_time <= 0.0 or not is_inside_tree():
+		value = v
+		return not first
+	_slide = create_tween()
+	_slide.tween_property(self, "value", v, slide_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	return true
+
 
 func _draw() -> void:
 	if frame_texture:

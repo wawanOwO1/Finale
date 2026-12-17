@@ -47,6 +47,7 @@ $all = @(
     @{ Name = "debug_drive";    Window = $true; Res = "1600x900" },
     @{ Name = "coach_drive";    Window = $true; Res = "1600x900" },
     @{ Name = "town_gallery";   Window = $true; Res = "1600x900" },
+    @{ Name = "juice_drive";    Window = $true; Res = "1600x900" },
     @{ Name = "course_drive";   Window = $true; Res = "1600x900" },
     @{ Name = "gimmick_drive";  Window = $true; Res = "1600x900" },
     @{ Name = "chef_drive";     Window = $true; Res = "1600x900" },

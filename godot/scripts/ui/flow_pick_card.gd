@@ -18,6 +18,7 @@ const PLATE := Vector2(72, 47)
 
 var modifier: ModifierDef
 var _rest_y := 0.0
+var _gone := false
 var _t := 0.0
 
 
@@ -61,7 +62,19 @@ func place(at: Vector2) -> void:
 	_rest_y = at.y
 
 
+
+## The pick is made: no more hover, bob or clicks, so the caller can fly the card away.
+func let_go() -> void:
+	_gone = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	%Glow.visible = false
+	%Bob.hold = true
+	set_process(false)
+
+
 func _hover(on: bool) -> void:
+	if _gone:
+		return
 	%Glow.visible = on
 	# The idle bob (Bob, an IdleBob) parks while the card is lifted; the halo breathes meanwhile.
 	%Bob.hold = on
