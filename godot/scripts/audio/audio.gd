@@ -104,6 +104,12 @@ var _music_bus_db := 0.0
 ## Each bus's own level before the player's volume (set_volume).
 var _bus_db := {}
 var _duel: Duel
+## SFX and event keys that stay silent. Empty in the game; the trailer recording fills it so only the
+## edit's own song is musical (tests/trailer).
+var muted_keys: PackedStringArray = []
+
+## Every SFX or event key as it plays (after muted_keys), for recordings and tests.
+signal sound_played(key: String)
 
 
 func _ready() -> void:
@@ -166,6 +172,9 @@ func play_music(key: String, fade := FADE) -> void:
 
 
 func sfx(key: String, volume_db := 0.0, pitch := 1.0) -> void:
+	if key in muted_keys:
+		return
+	sound_played.emit(key)
 	_play_stream(SFX[key], volume_db + GAIN_DB.get(key, 0.0), pitch)
 
 
@@ -184,11 +193,14 @@ func _play_stream(stream: AudioStream, volume_db: float, pitch: float) -> AudioS
 ##   semitones         a fixed transpose on top (the Signature cutscene's rising chops)
 ##   volume_db         on top of the event's own level
 func play_event(key: String, opts := {}) -> void:
+	if key in muted_keys:
+		return
 	var ev: SfxEvent = EVENTS[key]
 	var now := Time.get_ticks_msec()
 	if ev.cooldown_ms > 0 and now - int(_event_ms.get(key, -100000)) < ev.cooldown_ms:
 		return
 	_event_ms[key] = now
+	sound_played.emit(key)
 	var intensity := clampf(float(opts.get("intensity", 0.0)), 0.0, 1.0)
 	var shared := randf_range(-ev.pitch_semitones, ev.pitch_semitones)
 	var musical := ev.ladder_semitones(int(opts.get("step", -1))) + ev.intensity_semitones * intensity 		+ float(opts.get("semitones", 0.0))

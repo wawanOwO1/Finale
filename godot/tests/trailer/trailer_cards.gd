@@ -37,12 +37,21 @@ var cloth: ColorRect
 var stage: Control
 
 
+## Same muted stings as the shots.
+const TRAILER_MUTED: PackedStringArray = preload("res://tests/trailer/trailer_shots.gd").TRAILER_MUTED
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	await process_frame
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"SFX"), false)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"SFX"), 0.0)
+	# Only the edit's song is musical: in-game songs (Music bus) and the stings that are melodies stay out.
+	var audio := root.get_node("Audio")
+	audio.muted_keys = TRAILER_MUTED
+	# The game re-applies the player's volumes when its menus load (pause menu): keep Music muted every frame.
+	process_frame.connect(func() -> void: AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true))
+	audio.sound_played.connect(func(k: String) -> void: print("SND %s %.3f" % [k, get_frame() / 60.0]))
 	if args.size() > 1 and args[0] == "captions":
 		await _captions(args[1])
 	else:
@@ -288,7 +297,7 @@ func _sfx(key: String) -> void:
 
 
 func _mark(what: String) -> void:
-	print("MARK %s %.3f" % [what, get_frame() / 60.0])
+	print("MARK %s %.3f music_muted=%s" % [what, get_frame() / 60.0, AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music"))])
 
 
 func _wait(t: float) -> void:
