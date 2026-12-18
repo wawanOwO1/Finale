@@ -606,6 +606,10 @@ godot/
 - [ ] Responsive at 1920×1080, 1366×768, 2560×1440, 3440×1440, 1024×640 (`tests/hit_probe.gd` already exists)
 - [ ] No login, ads, tracking or API keys in the build
 - [x] `og.ready()` signal via the OpenGame SDK (`OpenGameHost`, RELEASE.md §2)
+- [x] 8 OpenGame achievements (19 Dec): First Plate (win a duel), Signature Dish, Chef's Kiss (2 dishes in one Serve),
+  Combo Stack (300 damage in one Serve), In the Flow (a Chef's Flow modifier), Collector (10 recipes in the Almanac),
+  The Grand Plate (win the Championship), Gauntlet Champion (clear the Gauntlet). Declared in
+  `tools/opengame_sdk/opengame.json`, unlocked by `OpenGameHost` (RELEASE.md §2)
 - [ ] Credits and a check of the fal & ElevenLabs terms
 - [ ] Fully playable with a mouse
 - [x] Git from day one (proof of development history)

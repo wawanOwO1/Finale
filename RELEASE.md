@@ -33,6 +33,14 @@ frames of the title, `OpenGame.ready()`. Builds without threads must ship the SD
 ([docs](https://docs.opengame.io/engines/services)). To test it, load `index.html` in an iframe and listen for the message
 `{og: 1, type: "ready", phase: "playable"}`.
 
+**Achievements (19 Dec):** 8 declared in `tools/opengame_sdk/opengame.json`, the manifest `export_web.ps1` copies into the
+build (title, kind and the rest as at the first publish). `OpenGameHost.unlock(id)` calls `og.achievements.unlock` once per
+page and ignores the answer. Hooks: `watch(duel)` (first_win, signature, perfect_dish = 2 dishes in one Serve, big_combo =
+300+ damage, flow_pick), `watch_almanac` (almanac_10 = 10 recipes), and Main's season / Gauntlet end screens
+(championship, gauntlet_clear). Thresholds are `@export` on the node. Outside OpenGame the SDK answers `unavailable`;
+a private preview answers `unavailable_in_preview`, so unlocks only show on the published game. Checked locally 19 Dec:
+the tutorial's Toast + Omelette Serve and win sent `perfect_dish` and `first_win`, no console errors.
+
 Check:
 
 - [ ] Export log has no errors (warnings about unused files are fine).

@@ -10,9 +10,11 @@ New-Item -ItemType Directory -Force $out | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host "Export failed (exit $LASTEXITCODE)"; exit 1 }
 
 Copy-Item (Join-Path $PSScriptRoot "opengame_sdk\opengame-global.js*") $out -Force
+# The manifest (title, kind, achievements) lives in git next to the SDK; the build folder is ignored.
+Copy-Item (Join-Path $PSScriptRoot "opengame_sdk\opengame.json") $out -Force
 
 $bad = @()
-foreach ($f in "index.html", "index.pck", "index.wasm", "index.js", "opengame-global.js", "opengame-global.js.LEGAL.txt") {
+foreach ($f in "index.html", "index.pck", "index.wasm", "index.js", "opengame-global.js", "opengame-global.js.LEGAL.txt", "opengame.json") {
 	if (-not (Test-Path (Join-Path $out $f))) { $bad += "missing $f" }
 }
 if (-not (Select-String -Path (Join-Path $out "index.html") -Pattern 'src="opengame-global.js"' -SimpleMatch -Quiet)) {

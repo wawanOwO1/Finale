@@ -99,6 +99,8 @@ extends Node
 @onready var pause_menu: PauseMenu = $PauseMenu
 ## Contextual tips, each shown once (GDD §7); texts and save in coach.gd.
 @onready var coach: Coach = $Coach
+## OpenGame page: og.ready and the achievements (GDD §9).
+@onready var opengame_host: OpenGameHost = $OpenGameHost
 
 var duel: Duel
 ## Deck, Confidence, Tips, books and Tools carried from duel to duel.
@@ -126,6 +128,7 @@ func _ready() -> void:
 	ui.fx_debug().fx = fx
 	ui.director = director
 	ui.almanac_keeper = almanac_keeper
+	opengame_host.watch_almanac(almanac_keeper.almanac)
 	director.rival_acted.connect(func(_a: Dictionary) -> void: stage.act("rival"))
 	_apply_focus()
 	town.wipe = wipe
@@ -413,6 +416,7 @@ func _start_duel() -> void:
 		stage.hit("rival" if target == "enemy" else "player"))
 	_bind_chefs()
 	almanac_keeper.watch(duel)
+	opengame_host.watch(duel)
 	ui.bind(duel)
 	coach.set_rules(_coach_duel_rules() if duel.combo() else [] as Array[Dictionary])
 	duel.duel_ended.connect(func(_w: String) -> void: coach.clear_rules())
@@ -520,6 +524,8 @@ func _season_loop() -> void:
 	match season.status:
 		"won", "over":
 			season_director.delete_save()
+			if season.status == "won":
+				opengame_host.unlock("championship")
 			await town.end_screen(season.status == "won", _summary())
 			_begin_calendar()
 			return
@@ -668,6 +674,8 @@ func _gauntlet_loop() -> void:
 	var g := season as Gauntlet
 	if g.status != "playing":
 		var rec := gauntlet_director.record(g)
+		if g.status == "won":
+			opengame_host.unlock("gauntlet_clear")
 		await town.end_screen(g.status == "won", _gauntlet_summary(g, rec))
 		_begin_calendar()
 		return

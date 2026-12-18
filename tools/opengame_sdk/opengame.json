@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Finale",
+  "tagline": "auto",
+  "description": "auto",
+  "genre": "auto",
+  "kind": "game",
+  "controls": "auto",
+  "players": "auto",
+  "achievements": [
+    { "id": "first_win", "title": "First Plate", "description": "Win your first duel." },
+    { "id": "signature", "title": "Signature Dish", "description": "Serve your Signature dish." },
+    { "id": "perfect_dish", "title": "Chef's Kiss", "description": "Serve two dishes in one Serve." },
+    { "id": "big_combo", "title": "Combo Stack", "description": "Deal 300 damage with one Serve." },
+    { "id": "flow_pick", "title": "In the Flow", "description": "Take your first Chef's Flow modifier." },
+    { "id": "almanac_10", "title": "Collector", "description": "Have 10 recipes in the Almanac." },
+    { "id": "championship", "title": "The Grand Plate", "description": "Win the Championship at the end of the season." },
+    { "id": "gauntlet_clear", "title": "Gauntlet Champion", "description": "Beat all three Head Chefs in the Gauntlet." }
+  ]
+}
