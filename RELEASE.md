@@ -103,7 +103,7 @@ the jam → track, models used, sponsor account emails → Publish). The deploy 
 - [x] The OpenGame checks look for "a tip jar" under payments ([limits](https://docs.opengame.io/reference/limits)):
       our Skip Tag that pays in-game Tips is called **Windfall**.
 - [ ] Play the uploaded build once on the jam host itself (first frame < 10 s there too).
-- [x] Tag the commit: `jam-final` is the published build, version 1.1 with achievements (bf31b8d, moved 19 Dec; first publish 02729e4).
+- [x] Tag the commit: `jam-final` is the published build, version 1.2 (f1d0985, moved 19 Dec; earlier: 1.1 bf31b8d, first publish 02729e4).
 
 ## 5. Export log
 
