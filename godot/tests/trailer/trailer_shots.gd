@@ -16,6 +16,7 @@ var _uid := 70000
 ## Impacts (KO finish, Signature boom, VS slam, hits, cards, chops, bell) stay.
 const TRAILER_MUTED: PackedStringArray = [
 	"round_start", "round_won", "signature", "perfect_serve", "flow_offer", "lose_sting", "boss", "stack_note",
+	"buff", "debuff", "weak_hit",
 ]
 
 func _initialize() -> void:
