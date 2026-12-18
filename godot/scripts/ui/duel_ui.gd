@@ -140,6 +140,16 @@ var show_vs := true
 @export_group("FX")
 ## Pressure loss that slams a big number instead of the usual float (FX_MASTERPLAN.md §5.6).
 @export var slam_number_at := 15
+@export_group("Warnings")
+## On Fire: %EdgeWarning pulses red and this alarm plays once as the Counter catches fire.
+@export var fire_alarm_sfx := "timer"
+@export var fire_alarm_db := -2.0
+## Last Heat: its flame blinks while Heat is 1, and a high bell dings once as Heat drops to 1.
+@export var last_heat_sfx := "bell"
+@export var last_heat_pitch := 1.6
+@export var last_heat_db := -4.0
+## Seconds per blink of the last flame.
+@export var last_heat_blink := 0.7
 @export_group("")
 
 ## Focus Mode (set by Main): no rival trays, and floating numbers sit on the HUD portraits
@@ -147,6 +157,10 @@ var show_vs := true
 var focus_mode := false
 var _views: Array[CardView] = []
 var _prev_hand := {}
+## Warnings: On Fire last refresh, Heat last refresh, and the last flame's blink loop.
+var _was_fire := false
+var _prev_heat := -1
+var _heat_blink: Tween
 var _placed_uid := -1
 var _hover: CardView
 var _drag := {}
@@ -235,6 +249,9 @@ func show_cookbook(recipes: Array[RecipeDef]) -> void:
 func bind(d: Duel) -> void:
 	duel = d
 	_prev_hand = {}
+	_was_fire = false
+	_prev_heat = -1
+	%EdgeWarning.active = false
 	_result_done = false
 	_smug_armed = true
 	_angry_shown = false
@@ -620,6 +637,7 @@ func _refresh() -> void:
 			pips[i].texture = pip
 			_bump(pips[i], 1.5)
 	%HeatText.text = str(d.player.heat)
+	_warn_last_heat(d, pips)
 	%IconShield.modulate.a = 1.0 if d.player.composure > 0 else 0.35
 	if %ShieldValue.text != str(d.player.composure) and d.player.composure > 0:
 		_bump(%IconShield, 1.3)
@@ -762,6 +780,36 @@ func _sfx(key: String) -> void:
 	var audio := get_node_or_null("/root/Audio")
 	if audio:
 		audio.sfx(key)
+
+
+func _sfx_at(key: String, db: float, pitch := 1.0) -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		audio.sfx(key, db, pitch)
+
+
+## Last Heat: on the player's turn with 1 Heat left, its flame blinks; dropping to 1 dings once.
+func _warn_last_heat(d: Duel, pips: Array) -> void:
+	var heat := d.player.heat
+	var live := d.phase == "player" and not d.over()
+	if live and heat == 1 and _prev_heat > 1:
+		_sfx_at(last_heat_sfx, last_heat_db, last_heat_pitch)
+	_prev_heat = heat
+	var blink := live and heat == 1 and not pips.is_empty()
+	if blink and _heat_blink == null:
+		var flame: Control = pips[0]
+		_heat_blink = create_tween().set_loops()
+		_heat_blink.tween_property(flame, "modulate", Color(1.6, 1.3, 1.0), last_heat_blink * 0.5) \
+				.set_trans(Tween.TRANS_SINE)
+		_heat_blink.tween_property(flame, "modulate", Color(1, 1, 1, 0.35), last_heat_blink * 0.5) \
+				.set_trans(Tween.TRANS_SINE)
+		_heat_blink.parallel().tween_property(%HeatText, "modulate", Color(1.0, 0.75, 0.55), last_heat_blink * 0.5)
+	elif not blink and _heat_blink != null:
+		_heat_blink.kill()
+		_heat_blink = null
+		for p: Control in pips:
+			p.modulate = Color.WHITE
+		%HeatText.modulate = Color.WHITE
 
 
 ## Intent (HUD v2): a big diamond with the main number (red attack, blue block, purple status),
@@ -1112,6 +1160,12 @@ func _refresh_combo_hud() -> void:
 	meter.value = k.overcook
 	meter.fire = d.on_fire()
 	meter.caption = "ON FIRE!" if meter.fire else "Overcook"
+	# On Fire: the screen's edges pulse red, and the alarm rings once as it starts.
+	var fire := meter.fire and not d.over()
+	%EdgeWarning.active = fire
+	if fire and not _was_fire:
+		_sfx_at(fire_alarm_sfx, fire_alarm_db)
+	_was_fire = fire
 	_tip(%OvercookBox, "Overcook", "+1 per card, +%d at the start of your turn while the Counter holds cards. At %d the Counter is On Fire: End Turn burns it (-%d Confidence). Serve or Clear resets it." % [
 			d.hold_overcook, d.overcook_cap, d.burn_penalty], "heat")
 

@@ -157,3 +157,11 @@ Not in this pass: balance, new cards, Endless Ante, boss music.
 
 Attack style (user, 17 Dec): **energy bolts with the ingredient's icon** (cards stay readable and it is light on the Web),
 not **the cards themselves flying at the rival** (more literal, but large sprites cross the rival's tray and Menu Board).
+
+## 8. Playtest additions (19 Dec, built)
+
+- **Tip focus:** a Coach tip darkens the screen around it (soft hole over the ringed piece) and muffles the music
+  (low-pass 650 Hz, -7 dB); it holds 1.5 s between tips, Skip tips ends it. `Focus` exports on Coach, constants in `audio.gd`.
+- **On Fire warning:** red pulse on the screen edges (`%EdgeWarning`) and the unused "Timer running out warning" SFX once.
+- **Last Heat:** the last flame blinks while Heat is 1, and the cooking bell at pitch 1.6 dings once as Heat drops to 1.
+  Sounds, levels and blink speed: `Warnings` exports on DuelUI. Details in GDD §4.4 and §7.

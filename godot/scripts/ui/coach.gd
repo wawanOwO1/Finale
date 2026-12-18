@@ -25,6 +25,16 @@ signal closed(key: String)
 @export var box_gap := 18.0
 ## Pulse of the ring (seconds per beat).
 @export var pulse_time := 0.6
+@export_group("Focus")
+## While a tip is up the screen darkens around it (a soft hole over its target) and the music is
+## muffled (Audio.set_music_focus). Darkness of the screen at full focus (duel tips; town tips keep CoachDim).
+@export_range(0.0, 1.0) var focus_alpha := 0.6
+## Seconds to fade the focus in or out.
+@export var focus_fade := 0.35
+## Seconds the focus stays after a tip closes, so Got it → the next tip keeps the mood.
+## Skip tips drops it at once.
+@export var focus_hold := 1.5
+@export_group("")
 
 ## Every tip's text. Keywords are highlighted like card text (Keywords.highlight).
 const TIPS := {
@@ -62,6 +72,11 @@ var _current := ""
 var _target: Callable
 var _modal := false
 var _pulse: Tween
+## Focus 0..1 (screen dim + muffled music) and the seconds it still holds after a tip closed.
+var _focus := 0.0
+var _focus_hold_left := 0.0
+var _focus_hole := Rect2()
+var _focus_dims := true
 
 
 func _ready() -> void:
@@ -135,13 +150,50 @@ func reset() -> void:
 func skip_all() -> void:
 	off = true
 	_save()
+	_focus_hold_left = 0.0
 	var k := _current
 	_hide()
 	if k != "":
 		closed.emit(k)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tips()
+	_update_focus(delta)
+
+
+## Focus follows the tip: in while one is up, held for focus_hold after it closes, then out.
+func _update_focus(delta: float) -> void:
+	if _current != "":
+		_focus_hold_left = focus_hold
+		# Town tips are modal and already dim the screen (CoachDim); only the music follows them.
+		_focus_dims = not _modal
+		if %CoachRing.visible:
+			_focus_hole = Rect2(%CoachRing.position, %CoachRing.size)
+		else:
+			_focus_hole = Rect2()
+	elif _focus_hold_left > 0.0:
+		_focus_hold_left -= delta
+	var want := 1.0 if is_on() and (_current != "" or _focus_hold_left > 0.0) else 0.0
+	var was := _focus
+	_focus = move_toward(_focus, want, delta / maxf(focus_fade, 0.01))
+	if _focus == 0.0 and was == 0.0:
+		return
+	var eased := smoothstep(0.0, 1.0, _focus)
+	var rect: ColorRect = %CoachFocus
+	rect.visible = _focus > 0.0 and _focus_dims
+	var mat := rect.material as ShaderMaterial
+	mat.set_shader_parameter("alpha", eased * focus_alpha)
+	mat.set_shader_parameter("size", rect.size)
+	mat.set_shader_parameter("hole", Vector4(_focus_hole.position.x, _focus_hole.position.y,
+			_focus_hole.size.x, _focus_hole.size.y))
+	# By path: window tests run as --script, where the autoload's name is not an identifier.
+	var audio := get_node_or_null("/root/Audio")
+	if audio:
+		audio.set_music_focus(eased)
+
+
+func _tips() -> void:
 	if not is_on():
 		if _current != "":
 			_hide()

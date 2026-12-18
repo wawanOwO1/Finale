@@ -98,6 +98,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/ui/duel/almanac_cover.png" id="m_alm_cover"]
 [ext_resource type="Texture2D" path="res://assets/ui/duel/alm_tab_off.png" id="m_alm_tab"]
+[ext_resource type="Script" path="res://scripts/ui/fx/edge_warning.gd" id="edge_warning"]
+[ext_resource type="Shader" path="res://assets/shaders/edge_warning.gdshader" id="edge_warning_shader"]
 
 
 [sub_resource type="StyleBoxEmpty" id="pass_empty"]
@@ -341,6 +343,9 @@ shader_parameter/count = 70.0
 [sub_resource type="ShaderMaterial" id="fx_lines_mat"]
 shader = ExtResource("fx_lines_shader")
 shader_parameter/alpha = 0.0
+
+[sub_resource type="ShaderMaterial" id="edge_warning_mat"]
+shader = ExtResource("edge_warning_shader")
 
 [sub_resource type="ShaderMaterial" id="fx_screen_mat"]
 shader = ExtResource("fx_screen_shader")
@@ -2953,6 +2958,20 @@ z_index = 200
 unique_name_in_owner = true
 layout_mode = 0
 mouse_filter = 2
+
+[node name="EdgeWarning" type="ColorRect" parent="FxLayer"]
+visible = false
+z_index = 180
+material = SubResource("edge_warning_mat")
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("edge_warning")
 
 [node name="FxLines" type="ColorRect" parent="FxLayer"]
 visible = false

@@ -78,6 +78,10 @@ const LOOPING: PackedStringArray = ["menu", "battle"]
 ## Enough for a rival turn (chops, pot, hits) plus a five-card draw without stealing voices.
 const VOICES := 12
 const FADE := 0.6
+## Coach focus (set_music_focus): the Music bus's low-pass cutoff and the dB it drops at full focus.
+## The effects are in default_bus_layout.tres, off until focus rises.
+const FOCUS_CUTOFF_HZ := 650.0
+const FOCUS_DB := 7.0
 ## Card draw: one flick per card, up to DRAW_MAX, spaced DRAW_GAP seconds apart.
 const DRAW_MAX := 5
 ## Hovering a hand card (card_hover): softer than a draw, and at most one per HOVER_GAP_MS.
@@ -252,6 +256,24 @@ func duck_music(db: float, time: float) -> void:
 	_duck_tw.tween_method(set_db, AudioServer.get_bus_volume_db(bus), _music_bus_db - db, 0.02)
 	_duck_tw.tween_method(set_db, _music_bus_db - db, _music_bus_db, maxf(time - 0.02, 0.05)) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## Muffle the music while a tip is up (Coach): 0 = normal, 1 = low-passed and quieter. Coach eases it.
+## Its own effects on the Music bus, so it never fights duck_music or the player's volume.
+func set_music_focus(t: float) -> void:
+	var bus := AudioServer.get_bus_index(&"Music")
+	if bus < 0 or AudioServer.get_bus_effect_count(bus) < 2:
+		return
+	t = clampf(t, 0.0, 1.0)
+	var lp := AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter
+	var amp := AudioServer.get_bus_effect(bus, 1) as AudioEffectAmplify
+	if lp == null or amp == null:
+		return
+	# Cutoff moves on a log scale, so the muffle sounds even all the way down.
+	lp.cutoff_hz = exp(lerpf(log(20000.0), log(FOCUS_CUTOFF_HZ), t))
+	amp.volume_db = -FOCUS_DB * t
+	AudioServer.set_bus_effect_enabled(bus, 0, t > 0.0)
+	AudioServer.set_bus_effect_enabled(bus, 1, t > 0.0)
 
 
 ## The player's volume for a bus ("Music", "SFX"), 0..1 on top of the level set in default_bus_layout.tres.
