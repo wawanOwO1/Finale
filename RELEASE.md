@@ -85,7 +85,7 @@ the jam → track, models used, sponsor account emails → Publish). The deploy 
       3–5 screenshots, the gameplay video (kept in `P:\PROJECT\OpenGameJam_media`, not in git).
       Trailer: `finale_trailer.mp4` there (52 s, 1080p60). Rebuild with `sh tools/trailer/make_trailer.sh <out.mp4>`;
       the cut list is `CUTS` in `tools/trailer/cut.mjs` (`… cut` re-cuts without recording again).
-- [ ] Track: **05 Strategy**. Sponsors: **fal** (3D/2D assets), **ElevenLabs** (music, SFX, voices).
+- [x] Track: **Strategy**, no sponsor tracks (§5, 18 Dec).
 - [ ] Credits on the page and in-game: fal, ElevenLabs, pixelfx (MIT, `godot/assets/fx/pixelfx/README`), Lumina SFX
       sources (CC0), fonts (OFL, with their license files), Godot Engine (MIT).
 - [ ] Check the fal and ElevenLabs terms for commercial/jam use of generated assets.
@@ -95,7 +95,7 @@ the jam → track, models used, sponsor account emails → Publish). The deploy 
 - [x] The OpenGame checks look for "a tip jar" under payments ([limits](https://docs.opengame.io/reference/limits)):
       our Skip Tag that pays in-game Tips is called **Windfall**.
 - [ ] Play the uploaded build once on the jam host itself (first frame < 10 s there too).
-- [ ] Tag the commit: `git tag jam-upload-1` (and `jam-final` for the last upload).
+- [x] Tag the commit: `jam-final` is the published build (18 Dec).
 
 ## 5. Export log
 
@@ -105,3 +105,4 @@ the jam → track, models used, sponsor account emails → Publish). The deploy 
 | 16 Dec 2026 | bc9ec80 | 62 raw / ~28.5 gzip | Export clean, no test or debug code in the pack. Chromium (Claude browser pane), RTX 2060, 1600×900: Gauntlet → Grill → a full duel with Tony won in 3 turns by dragging cards → Victory. Recipes match, Serve notes play (do-re-mi, then the chord), 60 fps (one 100 ms frame at the KO), no console errors. Season save and Tips setting survive a reload; title and day card fine at 1366×768 and 1280×720. Found: the Overcook count was cut ("0 / 12" showed as "0 / 1"); fixed the same day and exported again. Not checked: Firefox, a weak laptop GPU, the sound by ear, Head Chef duels, the duel at small sizes, the upload host. |
 | 16 Dec 2026 | OpenGame ready signal | 62 raw / ~28.5 gzip | Title loads; an iframe host page receives `ready` / `playable` 2.1 s after opening (local server). Not checked: the real OpenGame page. |
 | 18 Dec 2026 | b5211e4 | 55 raw / ~26 on the wire | `opengame check` 0.13.30: no blockers (notes: size, and `alert` in Godot's loader, which the game never calls). Title loads in the Claude browser pane, no console errors. The game keeps 16:9, so it letterboxes at 3440×1440 and 1024×640; OpenGame lists that as a warning. Not checked: a duel, the real OpenGame page. |
+| 18 Dec 2026 | 02729e4 | 55 raw / ~26 on the wire | **Published and entered** (wawan): https://opengame.io/g/94586fw37v, release 462dab5e, version 1.0. Track Strategy; models Claude, Claude Code, ElevenLabs, other (Google Flow Music); no sponsor tracks (fal assets are not visible in the game, ElevenLabs only a few SFX). Review passed with no blockers; the game boots on the jam page. The page banner was made by OpenGame, not by us. |
