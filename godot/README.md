@@ -283,7 +283,7 @@ Each is mono, peak -1 dBFS; the balance lives in the `.tres`.
 
 **Volume balance:** `Audio.GAIN_DB` holds a per-key dB offset on top of the caller's volume. Targets (RMS of the audible part): small frequent sounds ~-29 dB, status / turn ~-27, big moments ~-21. Retune one number there, no need to touch the file.
 
-**Muting keys:** `Audio.muted_keys` silences SFX / event keys (empty in the game). The trailer recordings (`tests/trailer/`) mute the Music bus and every sting that is a short melody (`TRAILER_MUTED` in `trailer_shots.gd`: round start / won, Signature activation, Perfect serve, Flow offer, Lose sting, Boss sting, the count-up notes), so the edit's battle song is the only music; impacts stay. `Audio.sound_played` reports each key as it plays (the recordings log it as `SND` lines).
+**Muting keys:** `Audio.muted_keys` silences SFX / event keys (empty in the game). The trailer recordings (`tests/trailer/`) mute the Music bus and every sting that is a short melody (`TRAILER_MUTED` in `trailer_shots.gd`: round start / won, Signature activation, Perfect serve, Flow offer, Lose sting, Boss sting, the count-up notes, Buff / Debuff applied, Weak spot hit), so the edit's battle song is the only music; impacts stay. `Audio.sound_played` reports each key as it plays (the recordings log it as `SND` lines).
 
 Not used yet because the features do not exist: `Stun or freeze`
 (no stun status yet), `Timer running out warning` (no timer yet). The keys are already registered,

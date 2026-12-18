@@ -97,11 +97,15 @@ piece(bar(45), climaxBeat, finaleBeat, 'm1', 0.3);
 // The logo slams 3 beats after the mark (2 beats of black first); the last 19 beats are the song's ending.
 piece(bar(72), finaleBeat + 5, beats, 'm2', 0.4);
 
-vf.push(`${labels.join('')}concat=n=${CUTS.length}:v=1:a=1[v][sfx]`);
+vf.push(`${labels.join('')}concat=n=${CUTS.length}:v=1:a=1[v][sfx0]`);
+// TRAILER_STEM=<file.wav>: also write the game sound alone (no song), to check what the shots bring in.
+const stem = process.env.TRAILER_STEM;
+vf.push(stem ? '[sfx0]asplit=2[sfx][stem]' : '[sfx0]anull[sfx]');
 vf.push(`[m0][m1][m2]amix=inputs=3:normalize=0,volume=0.62[mus]`);
 vf.push(`[mus][sfx]amix=inputs=2:normalize=0:duration=longest,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,atrim=end=${total.toFixed(4)}[a]`);
 for (const s of starts) console.log(`beat ${String(s[0]).padStart(3)}  ${s[1].padStart(6)} s  ${s[2]} ${s[3]}  ${s[4]}`);
 console.log(`total ${beats} beats, ${total.toFixed(2)} s`);
 execFileSync('ffmpeg', ['-y', '-v', 'error', ...inputs, '-filter_complex', vf.join(';'), '-map', '[v]', '-map', '[a]',
-  '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out],
+  '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out,
+  ...(stem ? ['-map', '[stem]', stem] : [])],
   { stdio: 'inherit' });
